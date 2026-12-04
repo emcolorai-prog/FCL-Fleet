@@ -510,3 +510,15 @@ body.side-collapsed .brand{align-items:center}
 body.side-collapsed .brand-plate{padding:4px 0}
 body.side-collapsed .brand-plate .brand-full{display:none}
 body.side-collapsed .brand-plate .brand-small{display:block}
+
+/* access password screen (hosted site) */
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(800px 400px at 0% 0%,rgba(247,103,7,.25),transparent 60%),linear-gradient(160deg,#0E1217,#1D2939);font-family:Inter,system-ui,sans-serif;color:#fff}
+.gate-card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;background:rgba(16,24,40,.72);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:32px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.gate-logo{width:200px;height:auto;margin-bottom:4px}
+.gate-title{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#98A2B3}
+.gate-sub{font-size:13.5px;line-height:1.5;color:#D0D5DD;margin-bottom:6px}
+.gate-input{height:42px;border-radius:10px;border:1px solid #344054;background:#0E1217;color:#fff;padding:0 12px;font-size:14px;outline:none}
+.gate-input:focus{border-color:#F6901A;box-shadow:0 0 0 3px rgba(246,144,26,.2)}
+.gate-btn{height:42px;border:0;border-radius:10px;background:#F6901A;color:#111;font-weight:700;font-size:14px;cursor:pointer}
+.gate-btn:disabled{opacity:.7;cursor:default}
+.gate-err{min-height:18px;font-size:13px;color:#F97066}

@@ -49,3 +49,11 @@ MODULES
   Customers & orders, Finance (trip P&L, invoices, payables, trip vouchers),
   Compliance, Reports, AI assistant, Automations, Integrations, Users & access
   (incl. user activity), Settings.
+
+HOSTED SITE (Vercel)
+The plain data file (assets/js/fcl-data.js) never leaves this computer. The hosted
+site uses an encrypted copy (assets/js/fcl-data.enc.js) and asks for an access
+password before it shows anything. After refreshing the data, run:
+    node tools/encrypt-data.js
+then commit and push fcl-data.enc.js. The password is kept in .site-password
+(not in git). To change it: node tools/encrypt-data.js "new password".
