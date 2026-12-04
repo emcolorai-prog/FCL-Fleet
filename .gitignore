@@ -1,0 +1,6 @@
+# FCL's data export contains personal data (driver names, WhatsApp messages).
+# It stays on this machine only and is never committed.
+assets/js/fcl-data.js
+source-data/
+*.zip
+*.csv

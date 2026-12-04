@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 118 920 400" role="img" aria-label="FCL — Fidahussein &amp; Company Ltd">
+  <g fill="none" stroke="#FFFFFF" stroke-width="40">
+    <!-- F -->
+    <path d="M75 335V185a25 25 0 0 1 25-25H262M95 232H262"/>
+    <!-- C -->
+    <path d="M450 160H350a45 45 0 0 0-45 45v65a45 45 0 0 0 45 45H450"/>
+    <!-- L -->
+    <path d="M510 140v130a45 45 0 0 0 45 45H710"/>
+  </g>
+  <!-- arrow -->
+  <path d="M650 222V150L922 328L650 486V408" fill="none" stroke="#F6901A" stroke-width="36" stroke-linejoin="miter" stroke-miterlimit="6"/>
+  <text x="55" y="440" fill="#FFFFFF" font-family="Montserrat, 'Segoe UI', Inter, Arial, sans-serif" font-size="68" font-weight="800" textLength="530" lengthAdjust="spacingAndGlyphs">FIDAHUSSEIN</text>
+  <text x="55" y="496" fill="#FFFFFF" font-family="Montserrat, 'Segoe UI', Inter, Arial, sans-serif" font-size="44" font-weight="400" textLength="540" lengthAdjust="spacing">&amp; COMPANY LTD</text>
+</svg>
