@@ -7,7 +7,7 @@
   const ui = () => App.ui;
   const STATUS_C = { 'On trip': 'var(--c1)', Loading: 'var(--c7)', 'At border': 'var(--c3)', Idle: 'var(--c6)', Workshop: 'var(--c2)', Breakdown: 'var(--c5)' };
   const ACTIVE = ['Loading', 'In transit', 'At border'];
-  const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+  const greet = () => { const h = UI.eatHour(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
   /* ======================= COMMAND CENTRE ======================= */
   App.pages.dashboard = {

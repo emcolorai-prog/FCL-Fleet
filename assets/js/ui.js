@@ -18,14 +18,20 @@
   UI.pct = (n, d = 0) => (n == null || isNaN(n) ? '—' : (n * 100).toFixed(d) + '%');
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  // FCL works in Tanzania: every date and time is shown in East Africa Time (UTC+3), whatever the viewer's computer is set to.
+  UI.TZ_OFFSET = 3 * 36e5;
+  UI.eat = (x) => { const t = new Date(x).getTime(); return new Date(t + UI.TZ_OFFSET); };
+  const p2 = (n) => String(n).padStart(2, '0');
   UI.date = (iso, withTime) => {
     if (!iso) return '—';
-    const d = new Date(iso); if (isNaN(d)) return iso;
-    const s = d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
-    return withTime ? d.getDate() + ' ' + MON[d.getMonth()] + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : s;
+    const t = new Date(iso); if (isNaN(t)) return iso;
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(String(iso)) ? t : UI.eat(t);
+    const s = d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+    return withTime ? d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ', ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) : s;
   };
-  UI.time = (iso) => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  UI.longDate = (d = new Date()) => DAY[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
+  UI.time = (iso) => { const d = UI.eat(iso); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+  UI.longDate = (x = new Date()) => { const d = UI.eat(x); return DAY[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+  UI.eatHour = () => UI.eat(Date.now()).getUTCHours();
   // Reference 'now' for relative times. With a data snapshot loaded, times are measured from the snapshot,
   // so "2 h ago" stays true to the data however many days later the app is opened.
   UI.refTime = null;

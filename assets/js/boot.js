@@ -3,7 +3,7 @@
    On the hosted site only the encrypted copy (fcl-data.enc.js) exists: ask for the password,
    decrypt in the browser, then start the app. */
 (function () {
-  const APP = ['ui.js', 'data.js', 'fcl-live.js', 'app.js', 'actions.js', 'pages-ops.js', 'pages-biz.js', 'pages-gov.js', 'pages-fcl.js'];
+  const APP = ['ui.js', 'xlsx.js', 'data.js', 'fcl-live.js', 'app.js', 'actions.js', 'pages-ops.js', 'pages-biz.js', 'pages-gov.js', 'pages-fcl.js', 'reports-fcl.js'];
   const root = document.getElementById('app');
   const load = (src) => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'assets/js/' + src; s.async = false; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
   const start = async () => { for (const f of APP) await load(f); window.App.boot(); };

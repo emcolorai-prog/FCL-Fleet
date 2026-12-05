@@ -86,6 +86,14 @@ const inPoly = (lng, lat, poly) => { let inside = false; for (let i = 0, j = pol
   const hq = geofences.find((g) => g.type === 'yard'); const borders = geofences.filter((g) => g.type === 'border');
   const G = {}; const daily = {}; const drivers = {}; let posRows = 0; let minT = Infinity, maxT = 0;
   const gate = []; const borderVisits = [];
+  /* report stats: one compact row per truck per EAT day with movement, plus yard/border visits */
+  const gpsDays = {}; const geoV = [];
+  const repDays = (id, R) => {
+    if (R.km < 1 && !R.os.length) return;
+    const drv = Object.entries(R.drv).sort((a, b) => b[1] - a[1])[0];
+    (gpsDays[id] = gpsDays[id] || []).push([R.d, R.s[0], R.s[1], R.s[2], R.e[0], R.e[1], R.e[2], Math.round(R.km), Math.round(R.eng), Math.round(R.mot), Math.round(R.mx), R.odo ? Math.round(R.odo) : null, R.stops, R.parks,
+      R.os.map((o) => [o[0], o[1], Math.round(o[2])]), Object.values(R.nt).map((n) => [n[0], Math.round(n[1] * 10) / 10, n[2], n[3], Math.round(n[4])]), drv ? drv[0] : null]);
+  };
   await readCsv(P('positions'), (r) => {
     posRows++;
     const t = ms(r.recorded_at); const lat = +r.lat, lng = +r.lng; if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) return;
@@ -109,13 +117,40 @@ const inPoly = (lng, lat, poly) => { let inside = false; for (let i = 0, j = pol
     /* border dwell */
     let bn = null; for (const b of borders) if (inPoly(lng, lat, b.poly)) { bn = b.name; break; }
     if (bn !== g.inB) { if (g.inB && g.bSince) borderVisits.push({ truck: r.truck_id, border: g.inB, from: g.bSince, to: t }); g.inB = bn; g.bSince = bn ? t : null; }
+    /* report stats */
+    const dayK = eatDay(t); const mod = Math.floor(((t + 3 * 36e5) % DAY) / 6e4);
+    let R = g.rep;
+    if (!R || R.d !== dayK) { if (R) repDays(r.truck_id, R); R = g.rep = { d: dayK, s: [mod, r5(lat), r5(lng)], e: null, km: 0, eng: 0, mot: 0, mx: 0, odo: null, stops: 0, parks: 0, os: [], nt: {}, drv: {} }; g.osCur = null; }
+    R.e = [mod, r5(lat), r5(lng)];
+    const odoN = num(r.odometer_km); if (odoN) R.odo = odoN;
+    const dn0 = (r.driver_name || '').trim().replace(/\s+/g, ' ').toUpperCase(); if (dn0) R.drv[dn0] = (R.drv[dn0] || 0) + 1;
+    const spOk = sp <= 140;
+    if (spOk && sp > R.mx) R.mx = sp;
+    if (g.prev && t > g.prev.t) {
+      const dtm = Math.min((t - g.prev.t) / 6e4, 30);
+      let dd = hav(g.prev.lat, g.prev.lng, lat, lng); if (dd / ((t - g.prev.t) / 36e5) > 140) dd = 0;
+      if (dd > 0.05) R.km += dd;
+      if (g.prev.ign) R.eng += dtm;
+      const moving = sp > 5 || g.prev.sp > 5;
+      if (moving) R.mot += dtm;
+      if (moving && dd > 0.05) { const h = Math.floor(mod / 60); if (h >= 18) { const n = R.nt[h] || (R.nt[h] = [h, 0, mod, mod, 0]); n[1] += dd; n[3] = mod; if (spOk) n[4] = Math.max(n[4], sp); } }
+    }
+    /* overspeed incidents (>= 80 km/h; the page filters by the chosen limit) */
+    if (spOk && sp >= 80) { if (g.osCur && t - g.osCur.t <= 15 * 6e4) { g.osCur.o[1] = mod; g.osCur.o[2] = Math.max(g.osCur.o[2], sp); g.osCur.t = t; } else { const o = [mod, mod, sp]; R.os.push(o); g.osCur = { o, t }; } } else if (sp < 80) g.osCur = null;
+    /* stops (5–60 min stationary) and parking (60 min +) */
+    if (sp <= 5) { if (g.still == null) g.still = t; } else if (g.still != null) { const len = (t - g.still) / 6e4; if (len >= 60) R.parks++; else if (len >= 5) R.stops++; g.still = null; }
+    /* yard / border visits */
+    const zn = bn || (g.inHQ ? 'HQ yard' : null);
+    if (zn !== g.zn) { if (g.zn) geoV.push([r.truck_id, g.zn, Math.round(g.znSince / 6e4), Math.round(g.znLast / 6e4), Math.round(g.znMov)]); g.zn = zn; g.znSince = t; g.znMov = 0; }
+    if (zn) { if (g.prev && sp > 5) g.znMov += Math.min((t - g.prev.t) / 6e4, 30); g.znLast = t; }
     g.prev = { t, lat, lng, sp, ign: r.ignition === 't', fuel: num(r.fuel_pct), odo: num(r.odometer_km), drv: r.driver_name };
     /* drivers (Trakzee driver field) */
     const dn = (r.driver_name || '').trim().replace(/\s+/g, ' ').toUpperCase();
     if (dn) { let d = drivers[dn]; if (!d) d = drivers[dn] = { name: dn, first: t, last: t, trucks: {}, days: new Set() }; d.last = t; d.trucks[r.truck_id] = t; d.days.add(eatDay(t)); }
   });
   Object.values(G).forEach((g) => Object.entries(g.days).forEach(([d, km]) => { const x = (daily[d] = daily[d] || { km: 0, trucks: 0 }); x.km += km; if (km > 20) x.trucks++; }));
-  log('positions ' + posRows + ' rows, ' + Object.keys(G).length + ' trucks with GPS');
+  Object.entries(G).forEach(([id, g]) => { if (g.rep) repDays(id, g.rep); if (g.zn) geoV.push([id, g.zn, Math.round(g.znSince / 6e4), null, Math.round(g.znMov)]); });
+  log('positions ' + posRows + ' rows, ' + Object.keys(G).length + ' trucks with GPS · report days ' + Object.values(gpsDays).reduce((a, x) => a + x.length, 0) + ' · zone visits ' + geoV.length);
 
   /* ---------- tracking report (latest row per truck) + checkpoints ---------- */
   const snaps = await readAll(P('sharepoint_file_snapshots'));
@@ -216,6 +251,8 @@ const inPoly = (lng, lat, poly) => { let inside = false; for (let i = 0, j = pol
     },
     assets, trips, fin, breakdowns, bdManual, fines, alerts, gateLog, borderStats: bStats,
     drivers: driverList, geofences, known, locMap,
+    gpsDays: (() => { const ix = {}; driverList.forEach((d, i) => { ix[d.name] = i; }); Object.values(gpsDays).forEach((rows) => rows.forEach((x) => { x[16] = x[16] != null && ix[title(x[16])] != null ? ix[title(x[16])] : null; })); return gpsDays; })(),
+    geoVisits: geoV,
     gpsDaily: Object.keys(daily).sort().map((d) => [d, Math.round(daily[d].km), daily[d].trucks]),
     trackerTrend: Object.keys(trend).sort().map((d) => [d, trend[d]]),
     whatsapp: { groups: groups.map((g) => ({ ...g, msgs: msgByGroup[g.name] || 0 })), total: msgs.length, daily: Object.keys(msgDaily).sort().map((d) => [d, msgDaily[d]]), recent: msgs.slice(0, 400).map((m) => ({ g: m.g, s: m.s, x: m.x.slice(0, 600), t: new Date(m.t).toISOString() })) },
