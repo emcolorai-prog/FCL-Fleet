@@ -11,7 +11,7 @@ dist/
 
 # FCL's data export contains personal data (driver names, WhatsApp messages).
 # Only the encrypted public/data/fcl-data.enc.json is committed; the plain data never is.
-data/
+/data/
 source-data/
 *.zip
 *.csv

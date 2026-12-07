@@ -1,0 +1,68 @@
+/* Supabase mode: the workspace is read from the Postgres tables (see src/data/schema.ts) and every
+   change is written back row by row. Row-level security means this only works for signed-in staff. */
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { buildEmpty } from '../buildFcl';
+import { COLLECTIONS, SETTINGS_KEYS, TABLES, fromRow, toRow } from '../schema';
+import type { CollectionKey, Db, FclRaw } from '../types';
+
+const PAGE = 1000;
+
+async function selectAll(sb: SupabaseClient, table: string, cols = '*') {
+  const rows: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await sb.from(table).select(cols).order('id').range(from, from + PAGE - 1);
+    if (error) throw new Error(table + ': ' + error.message);
+    rows.push(...((data as unknown as Record<string, unknown>[]) || []));
+    if (!data || data.length < PAGE) return rows;
+  }
+}
+
+export async function loadSupabase(sb: SupabaseClient, me: Db['me']): Promise<{ db: Db; F: FclRaw | null }> {
+  const db = buildEmpty() as Db & Record<string, unknown>;
+  db.source = 'supabase';
+  await Promise.all(
+    COLLECTIONS.map(async (key) => {
+      const rows = await selectAll(sb, TABLES[key].table);
+      (db as Record<string, unknown>)[key] = rows.map((r) => fromRow(key, r));
+    }),
+  );
+  const [settings, snap] = await Promise.all([selectAll(sb, 'workspace_settings', 'key,value'), sb.from('fcl_snapshot').select('key,data')]);
+  for (const s of settings) if ((SETTINGS_KEYS as readonly string[]).includes(s.key as string)) db[s.key as string] = s.value;
+  if (snap.error) throw new Error('fcl_snapshot: ' + snap.error.message);
+  let F: FclRaw | null = null;
+  if (snap.data && snap.data.length) {
+    F = {} as FclRaw;
+    for (const r of snap.data as { key: string; data: unknown }[]) (F as Record<string, unknown>)[r.key] = r.data;
+    if (F.meta) db.source = 'fcl';
+  }
+  // Newest first, as the app expects for feeds and logs.
+  const desc = (k: 'notifications' | 'inbox' | 'audit' | 'gateLog') => db[k].sort((a, b) => (a.time < b.time ? 1 : -1));
+  desc('notifications'); desc('inbox'); desc('audit'); desc('gateLog');
+  db.me = me;
+  return { db, F };
+}
+
+/** Writes what changed between two workspace states. Rows are compared by reference: the store
+    uses immer, so an edited record is a new object and an untouched one is the same object. */
+export async function saveDiff(sb: SupabaseClient, prev: Db, next: Db) {
+  const jobs: PromiseLike<unknown>[] = [];
+  for (const key of COLLECTIONS as CollectionKey[]) {
+    const a = prev[key] as { id: string }[], b = next[key] as { id: string }[];
+    if (a === b) continue;
+    const before = new Map(a.map((r) => [r.id, r]));
+    const changed = b.filter((r) => before.get(r.id) !== r);
+    const ids = new Set(b.map((r) => r.id));
+    const removed = a.filter((r) => !ids.has(r.id)).map((r) => r.id);
+    const table = TABLES[key].table;
+    if (changed.length) jobs.push(sb.from(table).upsert(changed.map((r) => toRow(key, r as Record<string, unknown>))).then(check(table)));
+    if (removed.length) jobs.push(sb.from(table).delete().in('id', removed).then(check(table)));
+  }
+  for (const k of SETTINGS_KEYS) {
+    if (prev[k as keyof Db] !== next[k as keyof Db]) jobs.push(sb.from('workspace_settings').upsert({ key: k, value: next[k as keyof Db] ?? null }).then(check('workspace_settings')));
+  }
+  await Promise.all(jobs);
+}
+
+const check = (table: string) => (r: { error: { message: string } | null }) => {
+  if (r.error) throw new Error(table + ': ' + r.error.message);
+};
