@@ -1,6 +1,4 @@
 # FCL Fleet
-
-
 Fleet operations app for Fidahussein & Company Ltd (FCL): command centre, live tracking, trips and
 transit report, fleet, drivers, fuel and LPOs, workshop and breakdowns, inventory, customers,
 finance, compliance, GPS reports with Excel exports, AI assistant, automations, integrations,
