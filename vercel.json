@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/fleet-chat.js": { "includeFiles": "public/data/fcl-data.enc.json", "maxDuration": 30 },
+    "api/fleet-chat-file.js": { "includeFiles": "public/data/fcl-data.enc.json", "maxDuration": 30 }
+  },
+  "headers": [
+    { "source": "/data/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}

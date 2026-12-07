@@ -1,0 +1,263 @@
+/* Command centre: FCL live-data dashboard. Port of the FCL dashboard view (pages-fcl.js). */
+import { Link } from 'react-router';
+import { Card, Clip, Empty, Icon, Kpis, Legend, PageHead, Btn } from '../components/ui';
+import { DataTable } from '../components/ui/DataTable';
+import { AreaChart, BarChart, Donut } from '../components/charts/Charts';
+import { openMenu } from '../components/overlays/overlayStore';
+import { csvDownload, openDataSources, openNotifs } from '../actions/common';
+import { openTrip } from '../actions/trips';
+import { go } from '../app/nav';
+import { LiveClock } from '../shell/Shell';
+import { ago, date, greet, kd, money, monthLabel, num, share, sum } from '../lib/format';
+import { ACTIVE, DayBadge, STATUS_COLORS, mapStatus } from '../lib/trips';
+import { isFcl, setTable, setUi, useStore } from '../store/store';
+import type { Trip } from '../data/types';
+
+const monthKey = (t: Trip) => (t.delivered || t.created || '').slice(0, 7);
+
+export function Dashboard() {
+  const db = useStore((s) => s.db);
+  const F = useStore((s) => s.F);
+  if (!isFcl(db) || !F) {
+    return (
+      <>
+        <PageHead section="Overview" title={greet()} sub={<LiveClock />} />
+        <div className="card"><Empty icon="database" title="No data loaded" text="This workspace has no FCL snapshot. Add vehicles and drivers, or connect your systems." /></div>
+      </>
+    );
+  }
+  const meta = F.meta;
+  const vs = db.vehicles;
+  const act = db.trips.filter((t) => ACTIVE.includes(t.status));
+  const c = (s: string) => vs.filter((v) => v.status === s).length;
+  const working = c('On trip') + c('Loading') + c('At border');
+  const moving = vs.filter((v) => mapStatus(v) === 'Moving').length;
+  const over = act.filter((t) => t.health === 'Overdue' || t.health === 'Urgent');
+  const finRows = db.trips.filter((t) => t.fin);
+  const fin26 = finRows.filter((t) => monthKey(t) >= '2026-01');
+  const rev26 = sum(fin26, (t) => t.revenue), pr26 = sum(fin26, (t) => t.profit);
+  const asOf = `Data as of ${date(meta.snapshot, true)} · tracking report ${date(meta.trackerLast)}`;
+
+  const exportMenu = (el: HTMLElement) =>
+    openMenu(el, [
+      { label: 'Board pack (print / PDF)', icon: 'file', on: () => window.print() },
+      { label: 'Active trips (CSV)', icon: 'download', on: () => csvDownload('fcl-active-trips.csv', act, [{ key: 'id', label: 'Trip' }, { key: 'plate', label: 'Truck' }, { key: 'direction', label: 'Leg' }, { key: 'customer', label: 'Client' }, { key: 'route', label: 'Route' }, { key: 'day', label: 'Trip day' }, { key: 'health', label: 'Health' }, { key: 'tstatus', label: 'Status' }, { key: 'near', label: 'Near' }, { key: 'why', label: 'Remarks' }]) },
+    ]);
+
+  return (
+    <>
+      <PageHead section="Overview" title={greet() + ', FCL'} sub={<><LiveClock /> · {meta.company} · {asOf}</>}
+        actions={<><Btn icon="database" onClick={openDataSources}>Data sources</Btn><Btn icon="download" onClick={(e) => exportMenu(e.currentTarget)}>Export</Btn></>} />
+      <Kpis items={[
+        { label: 'Trucks working', value: share(working, vs.length) + '%', icon: 'gauge', tone: 'purple', sub: working + ' of ' + vs.length + ' trucks', onClick: () => go('fleet') },
+        { label: 'Active trips', value: act.length, icon: 'route', tone: 'blue', sub: act.filter((t) => t.direction === 'Going').length + ' going · ' + act.filter((t) => t.direction === 'Return').length + ' return', onClick: () => go('trips') },
+        { label: 'Past day 60', value: over.length, icon: 'clock', tone: 'red', sub: act.filter((t) => t.health === 'Watch').length + ' more on watch (45–60)', onClick: () => { setUi({ tripTab: 'active' }); go('trips'); } },
+        { label: 'Moving now (GPS)', value: moving, icon: 'navigation', tone: 'green', sub: vs.filter((v) => mapStatus(v) === 'At border').length + ' inside a border zone', onClick: () => go('tracking') },
+        { label: 'Off the road', value: c('Workshop') + c('Breakdown'), icon: 'wrench', tone: 'amber', sub: c('Workshop') + ' workshop · ' + c('Breakdown') + ' breakdown', onClick: () => go('workshop') },
+        { label: 'Revenue 2026 (Finance)', value: kd(rev26), icon: 'dollar', tone: 'brand', sub: share(pr26, rev26) + '% core margin · ' + fin26.length + ' trips', onClick: () => go('finance') },
+      ]} />
+      <div className="grid g-main-r" style={{ marginBottom: 16 }}>
+        <FleetCard />
+        <AgeCard act={act} />
+      </div>
+      <div className="grid g-main" style={{ marginBottom: 16 }}>
+        <WatchCard act={act} />
+        <ExceptionsCard />
+      </div>
+      <div className="grid g-main" style={{ marginBottom: 16 }}>
+        <RevenueCard finRows={finRows} />
+        <LoadedByClient act={act} />
+      </div>
+      <div className="grid g-main">
+        <GpsCard />
+        <BorderCard />
+      </div>
+    </>
+  );
+}
+
+function FleetCard() {
+  const vs = useStore((s) => s.db.vehicles);
+  const c = (s: string) => vs.filter((v) => v.status === s).length;
+  const offline = vs.filter((v) => v.gps === 'Offline').length;
+  return (
+    <Card title="Fleet status" sub={vs.length + ' trucks · ' + vs.filter((v) => v.gps === 'Online').length + ' reporting GPS'}
+      actions={<Link to="/tracking" className="btn sm ghost"><Icon name="map" size={14} />Live map</Link>}>
+      <Donut center={vs.length} centerSub="trucks" segments={Object.keys(STATUS_COLORS).map((s) => ({
+        label: s, value: c(s), color: STATUS_COLORS[s],
+        onClick: () => { setTable('fleet', { filter: s, page: 1 }); go('fleet'); },
+      }))} />
+      <div className="kv three" style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+        <div><div className="k">Distance, last 24 h</div><div className="v">{num(sum(vs, (v) => v.km24))} km</div></div>
+        <div><div className="k">In HQ yard</div><div className="v">{vs.filter((v) => v.inYard).length}</div></div>
+        <div><div className="k">GPS silent &gt; 6 h</div><div className={'v ' + (offline ? 'tx-red' : '')}>{offline}</div></div>
+      </div>
+    </Card>
+  );
+}
+
+const AGE_BUCKETS: [string, number, number][] = [['0–14', 0, 14], ['15–29', 15, 29], ['30–44', 30, 44], ['45–60', 45, 60], ['61–100', 61, 100], ['100+', 101, 9999]];
+
+function AgeCard({ act }: { act: Trip[] }) {
+  const inB = (dir: string, b: [string, number, number]) => act.filter((t) => t.direction === dir && t.day != null && t.day >= b[1] && t.day <= b[2]).length;
+  return (
+    <Card title="Round-trip age of active trips" sub="Days since trip start · FCL rule: target 44, allowed 60"
+      actions={<Link className="btn sm ghost" to="/trips">Transit report <Icon name="arrowRight" size={14} /></Link>}>
+      <BarChart labels={AGE_BUCKETS.map((b) => b[0] + ' d')} height={230} format={(n) => Math.round(n)}
+        series={[
+          { name: 'Going', color: 'var(--c1)', values: AGE_BUCKETS.map((b) => inB('Going', b)) },
+          { name: 'Return', color: 'var(--c4)', values: AGE_BUCKETS.map((b) => inB('Return', b)) },
+        ]} />
+      <Legend items={[['Going (sulphur & reagents out)', 'var(--c1)'], ['Return (copper back to Dar)', 'var(--c4)']]} />
+    </Card>
+  );
+}
+
+function WatchCard({ act }: { act: Trip[] }) {
+  const watch = act.filter((t) => (t.day ?? 0) > 44).sort((a, b) => (b.day ?? 0) - (a.day ?? 0));
+  return (
+    <Card title="Trips past target day" sub={watch.length + ' of ' + act.length + ' active trips beyond day 44'} cls="flush" raw
+      actions={<Link className="btn sm ghost" to="/trips">All trips <Icon name="arrowRight" size={14} /></Link>}>
+      <div style={{ marginTop: 12 }}>
+        <DataTable id="dash-over" rows={watch.slice(0, 7)} tools={false} noPaging compact onRow={(t) => openTrip(t.id)}
+          empty={{ icon: 'checkCircle', title: 'All trips within target' }}
+          columns={[
+            { key: 'plate', label: 'Truck', render: (t) => <span className="mono strong">{t.plate}</span> },
+            { key: 'direction', label: 'Leg', render: (t) => <span className="small">{t.direction}</span> },
+            { key: 'near', label: 'Where', render: (t) => <span className="small">{t.near}</span> },
+            { key: 'day', label: 'Day', render: (t) => <DayBadge t={t} /> },
+            { key: 'why', label: 'Tracker remark', render: (t) => <Clip text={t.why} /> },
+          ]} />
+      </div>
+    </Card>
+  );
+}
+
+const MODT: Record<string, [string, string]> = { trips: ['TRIPS', 'tone-blue'], gps: ['GPS', 'tone-blue'], compliance: ['COMPLY', 'tone-red'], ai: ['DATA', 'tone-brand'], workshop: ['WORKSHOP', 'tone-amber'] };
+
+function ExceptionsCard() {
+  const list = useStore((s) => s.db.notifications).filter((n) => !n.resolved).slice(0, 6);
+  return (
+    <Card title="Exceptions" sub="fcl-ops alerts and computed checks" actions={<button className="btn sm ghost" onClick={(e) => openNotifs(e.currentTarget)}>View all</button>}>
+      {list.map((n) => {
+        const t = MODT[n.mod] || ['INFO', 'tone-gray'];
+        return (
+          <div key={n.id} className="list-row" style={{ alignItems: 'flex-start', cursor: 'pointer' }} onClick={() => go(n.route)}>
+            <span className={'tag ' + t[1]} style={{ minWidth: 74, justifyContent: 'center' }}>{t[0]}</span>
+            <div className="grow">
+              <div className="strong small">{n.title}</div>
+              <div style={{ lineHeight: 1.45 }} className="small">{n.text}</div>
+              <div className="xs muted" style={{ marginTop: 2 }}>{ago(n.time)}</div>
+            </div>
+          </div>
+        );
+      })}
+    </Card>
+  );
+}
+
+function RevenueCard({ finRows }: { finRows: Trip[] }) {
+  const months: Record<string, { r: number; p: number }> = {};
+  finRows.forEach((t) => {
+    const k = monthKey(t);
+    if (k < '2025-06' || k > '2026-11') return;
+    const o = (months[k] = months[k] || { r: 0, p: 0 });
+    o.r += t.revenue || 0;
+    o.p += t.profit || 0;
+  });
+  const mk = Object.keys(months).sort();
+  return (
+    <Card title="Revenue and core profit by month" sub="Finance trip register, by trip end month · currency unconfirmed (indicates USD)"
+      actions={<Link className="btn sm ghost" to="/finance">Finance <Icon name="arrowRight" size={14} /></Link>}>
+      {mk.length ? (
+        <>
+          <Legend style={{ marginBottom: 8 }} items={[['Revenue', 'var(--c1)'], ['Core profit', 'var(--c4)', { height: 3 }]]} />
+          <BarChart labels={mk.map(monthLabel)} format={(n) => money(n, 'k')}
+            series={[
+              { name: 'Revenue', color: 'var(--c1)', values: mk.map((k) => Math.round(months[k].r)) },
+              { name: 'Core profit', type: 'line', color: 'var(--c4)', values: mk.map((k) => Math.round(months[k].p)) },
+            ]} />
+          <div className="small muted">November is partial — Finance import stopped on 22 Nov.</div>
+        </>
+      ) : <Empty icon="chart" title="No finance data" sm />}
+    </Card>
+  );
+}
+
+/** Loaded trucks by customer (going and return). */
+export function LoadedByClient({ act }: { act: Trip[] }) {
+  const by: Record<string, { going: number; ret: number }> = {};
+  act.forEach((t) => { const c = (by[t.customer] = by[t.customer] || { going: 0, ret: 0 }); if (t.direction === 'Return') c.ret++; else c.going++; });
+  const rows = Object.entries(by).sort((a, b) => b[1].going + b[1].ret - (a[1].going + a[1].ret)).slice(0, 8);
+  const mx = Math.max(1, ...rows.map((r) => r[1].going + r[1].ret));
+  return (
+    <Card title="Loaded trucks by customer" sub={act.length + ' trucks on active trips · going and return'}
+      actions={<Link className="btn sm ghost" to="/trips">Transit report <Icon name="arrowRight" size={14} /></Link>}>
+      {rows.length ? (
+        <>
+          <Legend style={{ marginBottom: 8 }} items={[['Going', 'var(--c1)'], ['Return', 'var(--c4)']]} />
+          {rows.map(([c, v]) => (
+            <div key={c} className="hbar" style={{ gridTemplateColumns: 'minmax(110px,170px) minmax(0,1fr) 64px', cursor: 'pointer' }} onClick={() => go('trips')}>
+              <span className="strong" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c}</span>
+              <div className="track" style={{ display: 'flex' }}>
+                <span style={{ width: (v.going / mx) * 100 + '%', background: 'var(--c1)', borderRadius: '6px 0 0 6px' }} />
+                <span style={{ width: (v.ret / mx) * 100 + '%', background: 'var(--c4)', borderRadius: '0 6px 6px 0' }} />
+              </div>
+              <span className="right num"><b>{v.going + v.ret}</b> <span className="muted small">{v.going}/{v.ret}</span></span>
+            </div>
+          ))}
+        </>
+      ) : <Empty icon="truck" title="No loaded trucks" sm />}
+    </Card>
+  );
+}
+
+function GpsCard() {
+  const gd = (useStore((s) => s.F?.gpsDaily) || []).slice(-30);
+  return (
+    <Card title="Distance driven per day" sub="All tracked trucks, from GPS · last 30 days">
+      <AreaChart height={210} format={(n) => num(n)} labels={gd.map((x) => x[0].slice(8) + '/' + x[0].slice(5, 7))}
+        series={[
+          { name: 'km', color: 'var(--c1)', values: gd.map((x) => x[1]) },
+          { name: 'Trucks moving > 20 km', color: 'var(--c3)', values: gd.map((x) => x[2] * 100), dash: true },
+        ]} />
+      <Legend items={[['Kilometres', 'var(--c1)'], ['Trucks moving (×100)', 'var(--c3)']]} />
+    </Card>
+  );
+}
+
+/** Border dwell times and trucks inside each border zone now. */
+export function BorderCard() {
+  const st = useStore((s) => s.F?.borderStats) || {};
+  const vs = useStore((s) => s.db.vehicles).filter((v) => v.border);
+  const zones: [string, { n?: number; avg?: number; max?: number }, string][] = [['Tunduma / Nakonde', st.Tunduma || {}, 'Tunduma'], ['Kasumbalesa / Sakania', st['Kasumbalesa/Sakania'] || {}, 'Kasumbalesa/Sakania']];
+  return (
+    <Card title="Border dwell" sub="Time inside border geofences, from GPS · last 30 days">
+      {zones.map(([n, s, key]) => {
+        const now = vs.filter((v) => v.border === key);
+        return (
+          <div key={key} className="list-row" style={{ alignItems: 'flex-start' }}>
+            <span className="kpi-ic tone-purple"><Icon name="flag" size={16} /></span>
+            <div className="grow">
+              <div className="strong">{n}</div>
+              <div className="small muted">{s.n || 0} crossings · average {s.avg ? Math.round(s.avg) + ' h' : '—'} · longest {s.max ? Math.round(s.max / 24) + ' d' : '—'}</div>
+              <div className="small" style={{ marginTop: 4 }}>
+                {now.length ? (
+                  <>Inside now: {now.map((v, i) => (
+                    <span key={v.id}>
+                      {i ? ', ' : ''}
+                      <a href="#" className="mono" onClick={(e) => { e.preventDefault(); setUi({ mapFocus: v.plate }); go('tracking'); }}>{v.plate}</a>{' '}
+                      <span className="muted">({ago(v.borderSince).replace(' ago', '')})</span>
+                    </span>
+                  ))}</>
+                ) : <span className="muted">No trucks inside now</span>}
+              </div>
+            </div>
+            <span className="strong" style={{ fontSize: 20 }}>{now.length}</span>
+          </div>
+        );
+      })}
+      <div className="small muted" style={{ marginTop: 8 }}>The Tunduma and Nakonde geofences overlap, so they are counted together.</div>
+    </Card>
+  );
+}

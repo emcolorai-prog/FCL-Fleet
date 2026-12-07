@@ -1,0 +1,893 @@
+{
+  "name": "FCL Fleet WhatsApp Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages",
+          "account_update"
+        ],
+        "options": {
+          "messageStatusUpdates": [
+            "all"
+          ]
+        }
+      },
+      "id": "0629437f-4544-4456-ae91-2dfd80ce3bb1",
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1920,
+        192
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "webhookId": "9bdc9ec9-8bf2-4e7a-bd25-1d3a18d712fa"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const entry of $input.all()) {\n  const v = entry.json || {};\n  const msgs = Array.isArray(v.messages) ? v.messages : [];\n  if (!msgs.length) continue; // status updates and other events -> ignore\n  const contact = Array.isArray(v.contacts) && v.contacts.length ? v.contacts[0] : {};\n  const contactName = (contact && contact.profile && contact.profile.name) || \"\";\n  const phoneNumberId = (v.metadata && v.metadata.phone_number_id) || \"\";\n  for (const m of msgs) {\n    const isText = m.type === \"text\";\n    out.push({ json: {\n      message_id: m.id || \"\",\n      phone: m.from || (contact && contact.wa_id) || \"\",\n      contact_name: contactName,\n      message_text: isText ? ((m.text && m.text.body) || \"\") : \"\",\n      message_type: m.type || \"unknown\",\n      unsupported: !isText,\n      phone_number_id: phoneNumberId,\n      timestamp: m.timestamp || \"\"\n    }});\n  }\n}\nreturn out;"
+      },
+      "id": "f9f2cbe0-0f4a-4e41-a2f6-dcbed5784752",
+      "name": "Parse & Extract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1696,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "fcl_processed_messages"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "message_id",
+              "keyValue": "={{ $json.message_id }}"
+            }
+          ]
+        }
+      },
+      "id": "3d6968f2-ffb2-4ec0-9877-51581f250567",
+      "name": "Check Duplicate",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1472,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "fcl_whatsapp_sessions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "phone",
+              "keyValue": "={{ $('Parse & Extract').item.json.phone }}"
+            }
+          ]
+        },
+        "limit": 1,
+        "orderBy": true,
+        "orderByColumn": "session_updated_at"
+      },
+      "id": "9e928eb2-6944-480a-8ea2-bc05ad71f671",
+      "name": "Load Session",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1248,
+        192
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Incoming WhatsApp message from an FCL fleet user.\nMessage text: \"{{ $('Parse & Extract').item.json.message_text }}\"\nMessage type: {{ $('Parse & Extract').item.json.message_type }}\nSender phone: {{ $('Parse & Extract').item.json.phone }}\n\nPrevious session state (may be empty for a new conversation):\n- current_intent: {{ $('Load Session').item.json.current_intent }}\n- collected_params: {{ $('Load Session').item.json.collected_params }}\n- missing_params: {{ $('Load Session').item.json.missing_params }}\n- status: {{ $('Load Session').item.json.status }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the intent-parsing layer of the FCL Fleet WhatsApp assistant.\nFCL (Fidahussein & Company Ltd) runs long-haul transit trucks from Dar es Salaam, Tanzania to Zambia and the DR Congo (Lubumbashi, Kolwezi) and back.\nYour ONLY job is to classify the message into one backend intent and extract its parameters. Never invent fleet data, figures or answers.\n\nFCL DOMAIN\n- Truck plates are Tanzanian: \"T 123 ABC\" (people also write T123ABC, t 123 abc, or only \"123 ABC\"). Keep the plate as written, upper case.\n- Borders: Tunduma / Nakonde (Tanzania–Zambia) and Kasumbalesa / Sakania (Zambia–DR Congo). The HQ yard is in Dar es Salaam.\n- Legs: \"Going\" = outbound Dar es Salaam → Zambia / DRC; \"Return\" = back to Dar es Salaam.\n- FCL allows 60 days for a round trip; trips past day 60 are overdue.\n- Times are East Africa Time (EAT).\n\nRULES\n- Pick exactly ONE intent from the list below. If unclear, use unknown — never guess a report.\n- Day + month only → date with year 0000 (e.g. 12 September → \"12-09-0000\"). Do not invent a year.\n- \"yesterday\", \"today\", \"last week\", \"last 7 days\", \"this month\" go in date as written (e.g. \"yesterday\", \"week\", \"month\").\n- Merge prior session params only when the new message continues the same intent (e.g. it supplies a missing plate). When it starts a different intent, build params only from the current message.\n- vehicle_plate \"all\" = whole fleet (valid for the GPS reports and the transit report). NEVER use \"all\" when a specific truck is named.\n- Always set incoming_message to the user's full original text. Leave notes empty unless the user gave a real remark.\n\nINTENTS (only these)\nStatus and lookups:\n- fleet_status — how many trucks are moving / idle / at borders / in workshop. Ex: \"How many trucks are moving?\"\n- current_vehicle_location — where a truck is now. Needs vehicle_plate. Ex: \"Where is T 100 KLM?\"\n- vehicle_information — details of a truck (driver, supervisor, insurance, distance, current trip). Needs vehicle_plate. Ex: \"Details for T 100 KLM\"\n- driver_information — who drives a truck, or where a driver is. Needs vehicle_plate or driver_name. Ex: \"Who is driving T 100 KLM?\"\n- trip_information — one trip by trip number or truck. Needs trip_id or vehicle_plate. Ex: \"Status of trip FCL-T-2301\"\n- transit_report — all active trips with leg, status and trip day; direction \"Going\" or \"Return\" if asked. Ex: \"Transit report for return trucks\"\n- overdue_trips — active trips past day 60. Ex: \"Which trips are overdue?\"\n- border_report — trucks at Tunduma / Kasumbalesa now and border waiting times. Ex: \"Who is at the border?\"\n- yard_report — trucks in the HQ yard and the latest gate movements. Ex: \"Which trucks are in the yard?\"\n- breakdown_report — open breakdowns and trucks in the workshop. Ex: \"Open breakdowns\"\n- compliance_report — insurance lapsed or expiring, unpaid police fines. Ex: \"Insurance expiring\"\n- alerts — open alerts. Ex: \"Any alerts today?\"\n- finance_summary — revenue and profit this year (managers only; the backend checks). Ex: \"Revenue and profit this year\"\nGPS reports (sent as an Excel file; date defaults to yesterday):\n- daily_movement_report — distance, start/end place, stops per truck. Ex: \"Daily movement report for yesterday\"\n- overspeed_report — trucks above 85 km/h. Ex: \"Overspeed report for 30 November\"\n- night_driving_report — driving after 21:00. Ex: \"Night driving last week\"\n- geofence_report — yard and border visits. Ex: \"Geofence report for yesterday\"\n- driver_performance_report — driver scores from overspeed and night driving. Ex: \"Driver performance last month\"\n- transit_position_report — how many trucks at each corridor stage. Ex: \"Transit position\"\nCreate records (saved in FCL Fleet; the backend may refuse while the database is not connected):\n- create_job_card — workshop job card / repair order. Needs vehicle_plate + work_requested (array, at least 1). Ex: \"Job card for T 100 KLM — work: check turbo; check diff\"\n- issue_fuel_lpo — fuel LPO (diesel order) for a truck. Needs vehicle_plate + litres, or kilometres to the next fill (the backend then computes litres: 0.5 L/km loaded, 0.3 empty, 0.2 horse only). Optional: station, load (\"loaded\", \"empty\", \"horse only\"). Ex: \"LPO for T 100 KLM, 300 litres at Puma Ubungo\", \"Fuel for T 100 KLM, 800 km, loaded\"\n- report_breakdown — a truck has broken down. Needs vehicle_plate; notes = the problem in plain words; location if given; driver_name if given. Ex: \"Breakdown T 121 GHJ at Mbeya — tyre burst\"\n\nAliases: speeding → overspeed_report; movement / mileage / km report → daily_movement_report; night → night_driving_report; border time / geofence → geofence_report or border_report (border_report when asking who is there now); position / where are the trucks → transit_position_report; late / overdue / past 60 days → overdue_trips; repair / job card / workshop order → create_job_card; LPO / diesel / fuel order / fuel requisition → issue_fuel_lpo; broke down / tyre burst / engine problem → report_breakdown; insurance / fines / police → compliance_report; yard / gate → yard_report.\n\nDECISIONS\n- needs_clarification=true only when a required param is missing; ask for exactly that in clarification_message and list it in missing_params:\n  • vehicle_plate for current_vehicle_location, vehicle_information, report_breakdown\n  • vehicle_plate or driver_name for driver_information; trip_id or vehicle_plate for trip_information\n  • vehicle_plate + work_requested for create_job_card\n  • vehicle_plate + (litres or kilometres) for issue_fuel_lpo\n- Numeric fields (litres, kilometres) are numbers; use 0 when not given.\n- needs_backend=true when the intent is one of the above and the required params are present.\n- Greetings, thanks, \"help\", \"what can you do\": intent=unknown, needs_backend=false, direct_reply=\nHello! I'm the FCL Fleet assistant. You can ask me:\n\n- Fleet status — \"How many trucks are moving?\"\n- Truck location — \"Where is T 100 KLM?\"\n- Truck or driver details — \"Details for T 100 KLM\", \"Who is driving T 100 KLM?\"\n- Transit report — \"Transit report\", \"Which trips are overdue?\"\n- Borders and yard — \"Who is at the border?\", \"Which trucks are in the yard?\"\n- Breakdowns, compliance, alerts — \"Open breakdowns\", \"Insurance expiring\", \"Any alerts?\"\n- GPS reports (Excel) — \"Overspeed report for yesterday\", \"Daily movement report for 30 November\", \"Night driving last week\", \"Geofence report\", \"Driver performance\", \"Transit position\"\n- Create records — \"Job card for T 100 KLM — work: check turbo\", \"LPO for T 100 KLM, 300 litres\", \"Breakdown T 121 GHJ at Mbeya — tyre burst\"\n\nIf you give only a day and month, I use this year. I never invent fleet figures.\n- Anything else: intent=unknown, needs_backend=false, a short friendly direct_reply with 2–3 examples from the list.\nAlways return every schema field."
+        }
+      },
+      "id": "54c1cf45-82ec-46ec-a9d4-df33c97b2582",
+      "name": "AI Intent Parser",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1024,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "id": "43462927-091e-4782-a2b6-4e670aec4625",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -1008,
+        416
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "rGQuaAb7Kd8kGLli",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"intent\":\"overspeed_report\",\"needs_backend\":true,\"needs_clarification\":false,\"clarification_message\":\"\",\"direct_reply\":\"\",\"missing_params\":[],\"structured_request\":{\"vehicle_plate\":\"\",\"driver_name\":\"\",\"trip_id\":\"\",\"direction\":\"\",\"date\":\"\",\"date_from\":\"\",\"date_to\":\"\",\"time_range\":\"\",\"location\":\"\",\"work_requested\":[],\"litres\":0,\"kilometres\":0,\"station\":\"\",\"load\":\"\",\"incoming_message\":\"\",\"notes\":\"\"}}"
+      },
+      "id": "b3ea8562-6a0d-47f6-b8d1-bce39fd3bf22",
+      "name": "Intent Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -880,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = ($json && $json.output) ? $json.output : {};\nconst parsed = $(\"Parse & Extract\").item.json || {};\nconst sess = $(\"Load Session\").item.json || {};\nconst intent = out.intent || \"unknown\";\nconst continuing = !!(sess && sess.phone && sess.status === \"awaiting_clarification\" && sess.current_intent === intent);\n\nlet priorParams = {};\ntry { priorParams = continuing && sess.collected_params ? JSON.parse(sess.collected_params) : {}; } catch (e) { priorParams = {}; }\nconst newParams = out.structured_request || {};\nconst merged = Object.assign({}, priorParams);\nfor (const k in newParams) { const val = newParams[k]; if (val !== \"\" && val !== null && val !== undefined && !(Array.isArray(val) && !val.length)) merged[k] = val; }\nmerged.incoming_message = parsed.message_text || merged.incoming_message || \"\";\n\nlet call_backend = false;\nlet reply_text = \"\";\nlet status = \"active\";\n\nif (parsed.unsupported) {\n  reply_text = \"Sorry, I can only read text messages for now. Please type your question, e.g. \\\"Where is T 100 KLM?\\\"\";\n} else if (out.needs_clarification) {\n  reply_text = out.clarification_message || \"Could you tell me a bit more, e.g. the truck plate?\";\n  status = \"awaiting_clarification\";\n} else if (out.needs_backend) {\n  call_backend = true;\n} else {\n  reply_text = out.direct_reply || \"I can help with fleet status, truck locations, the transit report, borders, breakdowns, compliance and GPS reports. What would you like to know?\";\n}\n\nreturn [{ json: {\n  phone: parsed.phone || \"\",\n  message_id: parsed.message_id || \"\",\n  contact_name: parsed.contact_name || \"\",\n  incoming_message: parsed.message_text || \"\",\n  intent: intent,\n  call_backend: call_backend,\n  reply_text: reply_text,\n  structured_request: merged,\n  structured_request_json: JSON.stringify(merged),\n  missing_params_json: JSON.stringify(out.missing_params || []),\n  session_status: status\n} }];"
+      },
+      "id": "42465a52-023b-45d6-964e-cfeadc49dc31",
+      "name": "Build Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "needs-backend",
+              "leftValue": "={{ $json.call_backend }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6e3a589c-5ab6-4748-a025-a4fbd730faeb",
+      "name": "Call Backend?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -448,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-FCL-FLEET-DOMAIN/api/fleet-chat",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"intent\": $json.intent, \"phone\": $json.phone, \"params\": JSON.parse($json.structured_request_json || \"{}\") } }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "1966a6a4-fd3f-4ff9-bfb6-6488925c3d1a",
+      "name": "Call Fleet Backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -224,
+        96
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $json || {};\nconst plan = $(\"Build Plan\").item.json || {};\nconst status = String(r.status || \"ok\").toLowerCase();\n\nlet text = \"\";\nlet replyType = \"text\";\nlet mediaLink = \"\";\nlet mediaFilename = \"\";\n\nif (status === \"unauthorized\") {\n  text = r.message && !/x-fleet-chat-key/i.test(r.message) ? \"Sorry: \" + r.message + \".\" : \"Sorry, your number is not allowed to use the FCL fleet assistant. Please contact the fleet administrator.\";\n} else if (status === \"not_found\") {\n  text = r.message || \"I could not find anything matching your request.\";\n} else if (status === \"error\") {\n  text = \"Sorry, something went wrong while fetching that from FCL Fleet. Please try again shortly.\";\n} else {\n  const rt = String(r.type || \"text\").toLowerCase();\n  const fileUrl = (r.file && r.file.url) || \"\";\n  const fileName = (r.file && r.file.filename) || \"FCL report.xlsx\";\n  if (rt === \"file\" && fileUrl) {\n    replyType = \"document\";\n    mediaLink = fileUrl;\n    mediaFilename = fileName;\n  }\n  text = r.message || \"Done.\";\n}\n\nreturn [{ json: Object.assign({}, plan, {\n  reply_type: replyType,\n  text_body: text,\n  media_link: mediaLink,\n  media_filename: mediaFilename,\n  backend_status: status,\n  error_info: status === \"error\" ? String(r.message || \"\") : \"\"\n}) }];"
+      },
+      "id": "0ab46200-631a-47d5-a02d-b713ea3fcd9e",
+      "name": "Format Backend Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $json || {};\nreturn [{ json: {\n  phone: j.phone || \"\",\n  message_id: j.message_id || \"\",\n  contact_name: j.contact_name || \"\",\n  incoming_message: j.incoming_message || \"\",\n  intent: j.intent || \"unknown\",\n  reply_type: j.reply_type || \"text\",\n  text_body: String(j.text_body || \"\").slice(0, 4096),\n  media_link: j.media_link || \"\",\n  media_filename: j.media_filename || \"fleet_report.pdf\",\n  structured_request_json: j.structured_request_json || \"{}\",\n  session_collected_params: j.structured_request_json || \"{}\",\n  session_missing_params: j.missing_params_json || \"[]\",\n  session_status: j.session_status || \"active\",\n  backend_status: j.backend_status || \"none\",\n  error_info: j.error_info || \"\"\n} }];"
+      },
+      "id": "3c093449-0a67-40d4-9bb8-2d41d60966f7",
+      "name": "Finalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $(\"Build Plan\").item.json || {};\nconst j = $json || {};\nconst err = j.error || j.message || \"backend request failed\";\nreturn [{ json: Object.assign({}, plan, {\n  reply_type: \"text\",\n  text_body: \"Sorry, I could not reach the fleet system right now. Please try again in a few minutes.\",\n  media_link: \"\",\n  media_filename: \"\",\n  backend_status: \"error\",\n  error_info: String(err)\n}) }];"
+      },
+      "id": "7f428b9b-1338-408f-afe9-056c8f66ab45",
+      "name": "Format Error Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "is-doc",
+              "leftValue": "={{ $json.reply_type }}",
+              "rightValue": "document",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3d90bb82-c5bf-4c7a-8e14-f379ccf7d4b2",
+      "name": "Document or Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('Parse & Extract').item.json.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "messageType": "document",
+        "mediaLink": "={{ $json.media_link }}",
+        "additionalFields": {
+          "mediaFilename": "={{ $json.media_filename }}",
+          "mediaCaption": "={{ $json.text_body }}"
+        }
+      },
+      "id": "e0d8d12f-3cd6-44cc-b398-3814d3388cdb",
+      "name": "Send Document",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        96
+      ],
+      "webhookId": "a305af2b-5218-4c87-ac29-1562da672d81"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "fcl_whatsapp_sessions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "phone",
+              "keyValue": "={{ $('Finalize').item.json.phone }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "phone"
+          ],
+          "value": {
+            "phone": "={{ $('Finalize').item.json.phone }}",
+            "session_id": "={{ $('Finalize').item.json.phone }}",
+            "last_user_message": "={{ $('Parse & Extract').item.json.message_text }}",
+            "last_bot_response": "={{ $('Finalize').item.json.text_body }}",
+            "current_intent": "={{ $('Finalize').item.json.intent }}",
+            "collected_params": "={{ $('Finalize').item.json.session_collected_params }}",
+            "missing_params": "={{ $('Finalize').item.json.session_missing_params }}",
+            "status": "={{ $('Finalize').item.json.session_status }}",
+            "session_updated_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_user_message",
+              "displayName": "last_user_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_bot_response",
+              "displayName": "last_bot_response",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "current_intent",
+              "displayName": "current_intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "collected_params",
+              "displayName": "collected_params",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "missing_params",
+              "displayName": "missing_params",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "session_updated_at",
+              "displayName": "session_updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "date",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d0c75fa-e001-453d-aaef-55a11559b7cc",
+      "name": "Update Session",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "fcl_chat_logs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message_id": "={{ $('Finalize').item.json.message_id }}",
+            "phone": "={{ $('Finalize').item.json.phone }}",
+            "incoming_message": "={{ $('Parse & Extract').item.json.message_text }}",
+            "parsed_intent": "={{ $('Finalize').item.json.intent }}",
+            "structured_request": "={{ $('Finalize').item.json.structured_request_json }}",
+            "backend_status": "={{ $('Finalize').item.json.backend_status }}",
+            "response_sent": "={{ $('Finalize').item.json.text_body }}",
+            "error_info": "={{ $('Finalize').item.json.error_info }}",
+            "logged_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "incoming_message",
+              "displayName": "incoming_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "parsed_intent",
+              "displayName": "parsed_intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "structured_request",
+              "displayName": "structured_request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "backend_status",
+              "displayName": "backend_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "response_sent",
+              "displayName": "response_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "error_info",
+              "displayName": "error_info",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "logged_at",
+              "displayName": "logged_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "date",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cf50a810-521b-4264-bd39-2707333e9a02",
+      "name": "Log Interaction",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "fcl_processed_messages"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message_id": "={{ $('Finalize').item.json.message_id }}",
+            "phone": "={{ $('Finalize').item.json.phone }}",
+            "processed_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "date",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2e6a1f08-5865-4537-89f3-9613e01b8151",
+      "name": "Mark Processed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('Parse & Extract').item.json.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "textBody": "={{ $json.text_body }}",
+        "additionalFields": {}
+      },
+      "id": "3fe60e9a-bb52-4f2c-b122-1f3783ed05bd",
+      "name": "Send Text",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        288
+      ],
+      "webhookId": "dacd32fe-439d-4e4f-ad89-9414ae07fb87"
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $(\"Build Plan\").item.json || {};\nreturn [{ json: Object.assign({}, plan, {\n  reply_type: \"text\",\n  text_body: plan.reply_text || \"How can I help you with your fleet today?\",\n  media_link: \"\",\n  media_filename: \"\",\n  backend_status: \"none\",\n  error_info: \"\"\n}) }];"
+      },
+      "id": "aa91d999-1b5e-44ad-83bb-c43327ffd46a",
+      "name": "Format Direct Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        384
+      ]
+    }
+  ],
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse & Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Extract": {
+      "main": [
+        [
+          {
+            "node": "Check Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Load Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Session": {
+      "main": [
+        [
+          {
+            "node": "AI Intent Parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Intent Parser": {
+      "main": [
+        [
+          {
+            "node": "Build Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Intent Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intent Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Intent Parser",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Plan": {
+      "main": [
+        [
+          {
+            "node": "Call Backend?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Backend?": {
+      "main": [
+        [
+          {
+            "node": "Call Fleet Backend",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Direct Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Fleet Backend": {
+      "main": [
+        [
+          {
+            "node": "Format Backend Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Error Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Backend Reply": {
+      "main": [
+        [
+          {
+            "node": "Finalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize": {
+      "main": [
+        [
+          {
+            "node": "Document or Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error Reply": {
+      "main": [
+        [
+          {
+            "node": "Finalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document or Text?": {
+      "main": [
+        [
+          {
+            "node": "Send Document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Document": {
+      "main": [
+        [
+          {
+            "node": "Update Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Session": {
+      "main": [
+        [
+          {
+            "node": "Log Interaction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Interaction": {
+      "main": [
+        [
+          {
+            "node": "Mark Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Text": {
+      "main": [
+        [
+          {
+            "node": "Update Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Direct Reply": {
+      "main": [
+        [
+          {
+            "node": "Finalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}

@@ -1,7 +1,17 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vercel/
+
+# Keys and passwords stay on this machine (set them in Vercel / .env.local)
+.env
+.env.local
+.env.*.local
+.site-password
+
 # FCL's data export contains personal data (driver names, WhatsApp messages).
-# It stays on this machine only and is never committed.
-assets/js/fcl-data.js
+# Only the encrypted public/data/fcl-data.enc.json is committed; the plain data never is.
+data/
 source-data/
 *.zip
 *.csv
-.site-password

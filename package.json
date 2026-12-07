@@ -1,0 +1,37 @@
+{
+  "name": "fcl-fleet",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build-api.mjs && tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "gen-sql": "tsx scripts/gen-sql.ts",
+    "seed": "tsx scripts/seed-supabase.ts",
+    "check-mapping": "tsx scripts/check-mapping.ts",
+    "try-chat": "tsx scripts/try-fleet-chat.ts",
+    "build:api": "node scripts/build-api.mjs",
+    "data:build": "node tools/build-fcl-data.cjs",
+    "data:encrypt": "node tools/encrypt-data.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "immer": "^11.2.14",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

@@ -1,0 +1,104 @@
+# FCL Fleet WhatsApp assistant (n8n)
+
+`fcl-whatsapp-assistant.json` is an n8n workflow. Staff send a WhatsApp message ("Where is
+T 100 KLM?", "Overspeed report for yesterday", "Breakdown T 121 GHJ at Mbeya — tyre burst"), an
+AI model turns it into an intent, FCL Fleet's backend (`/api/fleet-chat` on the Vercel deployment)
+answers from FCL's data, and n8n sends the reply as text or as an Excel document.
+
+It follows the same layout as the Milly Logistics assistant:
+
+```
+WhatsApp Trigger → Parse & Extract → Check Duplicate → Load Session → AI Intent Parser (Groq)
+  → Build Plan → Call Backend? → Call Fleet Backend → Format reply → Finalize
+  → Document or Text? → Send Document / Send Text → Update Session → Log Interaction → Mark Processed
+```
+
+## What it can do
+
+| Ask | Intent | Reply |
+|---|---|---|
+| How many trucks are moving? | `fleet_status` | text |
+| Where is T 100 KLM? | `current_vehicle_location` | text + Google Maps link |
+| Details for T 100 KLM | `vehicle_information` | text |
+| Who is driving T 100 KLM? | `driver_information` | text |
+| Status of trip … / trip for T 100 KLM | `trip_information` | text |
+| Transit report (going / return) | `transit_report` | text |
+| Which trips are overdue? | `overdue_trips` | text (past day 60) |
+| Who is at the border? | `border_report` | text |
+| Which trucks are in the yard? | `yard_report` | text |
+| Open breakdowns | `breakdown_report` | text |
+| Insurance expiring / police fines | `compliance_report` | text |
+| Any alerts? | `alerts` | text |
+| Revenue and profit this year | `finance_summary` | text, **managers only** |
+| Daily movement / overspeed / night driving / geofence report for a day or range | `daily_movement_report`, `overspeed_report`, `night_driving_report`, `geofence_report` | summary + Excel |
+| Driver performance | `driver_performance_report` | summary + Excel |
+| Transit position | `transit_position_report` | summary + Excel |
+| Job card for T 100 KLM — work: check turbo; check diff | `create_job_card` | creates a JC- job card |
+| LPO for T 100 KLM, 300 litres / 800 km loaded | `issue_fuel_lpo` | creates an LPO (above 400 L waits for approval) |
+| Breakdown T 121 GHJ at Mbeya — tyre burst | `report_breakdown` | creates BD- breakdown + job card, marks truck Breakdown |
+
+The Excel files are the same workbooks as the Reports page's "Export Excel" buttons. WhatsApp
+fetches them from a signed link that works for 15 minutes.
+
+**Creating records needs Supabase.** While FCL Fleet runs on the demo snapshot, the assistant
+answers questions but replies that nothing was saved when asked to create a job card, LPO or
+breakdown. Every reply in demo mode ends with the snapshot date and "demo snapshot, not live".
+
+## Set up
+
+1. **Deploy FCL Fleet on Vercel** (see the main README) and set these environment variables:
+   - `FLEET_CHAT_KEY`: a long random secret, for example the output of
+     `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`.
+   - `FLEET_CHAT_PHONES`: the WhatsApp numbers allowed to use the assistant, with roles:
+     `255712345678:manager,255754000111:ops,255765000222:viewer`.
+     `manager` sees everything including finance, `ops` (the default) can also create records,
+     `viewer` can only read. Numbers not on the list get "not authorized".
+   - Demo mode: `FCL_SITE_PASSWORD` (the site access password).
+     Supabase mode: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+
+   Check it with: `curl https://<your-domain>/api/fleet-chat` (it answers `{"ok":true,…}`).
+
+2. **Create three data tables in n8n** (Overview → Data tables), all columns of type string unless noted:
+   - `fcl_processed_messages`: `message_id`, `phone`, `processed_at` (date)
+   - `fcl_whatsapp_sessions`: `phone`, `session_id`, `last_user_message`, `last_bot_response`,
+     `current_intent`, `collected_params`, `missing_params`, `status`, `session_updated_at` (date)
+   - `fcl_chat_logs`: `message_id`, `phone`, `incoming_message`, `parsed_intent`, `structured_request`,
+     `backend_status`, `response_sent`, `error_info`, `logged_at` (date)
+
+3. **Import** `fcl-whatsapp-assistant.json` (Workflows → Import from file). Then:
+   - **WhatsApp Trigger**: choose the WhatsApp OAuth credential of FCL's WhatsApp Business number.
+   - **Send Document** and **Send Text**: choose the WhatsApp API credential of the same number.
+   - **Groq Chat Model**: the Groq credential is pre-selected; change it if FCL uses another account.
+   - **Call Fleet Backend**: replace `YOUR-FCL-FLEET-DOMAIN` in the URL with the Vercel domain, and
+     create a **Header Auth** credential with name `x-fleet-chat-key` and value = `FLEET_CHAT_KEY`.
+   - **Check Duplicate**, **Mark Processed**, **Load Session**, **Update Session**, **Log Interaction**:
+     pick the tables from step 2.
+
+4. **Activate** the workflow and send "hi" from an allowed number: the assistant replies with the
+   list of things it can do.
+
+A WhatsApp Business number delivers its messages to one webhook. If the Milly assistant already
+uses a number, give FCL its own number (or its own Meta app), otherwise the two workflows compete.
+
+## Privacy
+
+Replies contain driver names and truck positions, and n8n's `fcl_chat_logs` table keeps every
+question and answer. Only numbers on `FLEET_CHAT_PHONES` get answers; keep that list short and
+remove people who leave. Finance figures go to `manager` numbers only.
+
+## Test the backend without WhatsApp
+
+```bash
+npm run try-chat -- fleet_status '{}'
+npm run try-chat -- overspeed_report '{"date":"yesterday"}'
+npm run try-chat -- current_vehicle_location '{"vehicle_plate":"T 100 KLM"}'
+```
+
+It reads `.env.local` (`FCL_SITE_PASSWORD`, or the Supabase keys) and calls the same handler as
+the deployed function.
+
+## Change the intents
+
+The backend intents live in `server/fleet-chat/intents.ts` and `server/fleet-chat/reports.ts`. When
+you add one, also add it to the **AI Intent Parser** system prompt in the workflow, and rebuild
+(`npm run build`) so `api/` is regenerated.
