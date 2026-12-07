@@ -1,0 +1,5 @@
+phone,session_id,last_user_message,last_bot_response,current_intent,collected_params,missing_params,status,session_updated_at
+255700000001,255700000001,Which trips are overdue?,"5 trips are past day 60. Oldest: T 100 KLM, day 71, Dar es Salaam to Lubumbashi. | Snapshot 06-12-2026 (demo snapshot, not live)",overdue_trips,{},[],active,2026-12-07T07:30:00.000+03:00
+255700000002,255700000002,Transit report,"Sorry, the fleet system did not respond. Please try again in a minute.",transit_report,{},[],active,2026-12-06T16:40:13.000+03:00
+255700000003,255700000003,Where is my truck?,"Which truck? Send the plate number, for example T 100 KLM.",current_vehicle_location,{},"[""vehicle_plate""]",awaiting_clarification,2026-12-06T10:35:40.000+03:00
+255700000099,255700000099,Fleet status,"Sorry, this number is not authorized to use the FCL Fleet assistant.",fleet_status,{},[],active,2026-12-06T14:22:08.000+03:00
