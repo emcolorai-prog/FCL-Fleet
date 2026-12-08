@@ -3,7 +3,7 @@
    style) is kept in the store, so it survives navigation and other pages can focus a truck. */
 import { useRef } from 'react';
 import { Badge, Btn, Card, Chips, Empty, Icon, Kpis, PageHead } from '../components/ui';
-import { CorridorMap, BASE_VB, VB_RATIO, type MapTheme } from '../components/map/CorridorMap';
+import { LiveMap, type LiveMapApi, type MapBase, type MapTheme } from '../components/map/LiveMap';
 import { openForm } from '../components/overlays/Overlays';
 import { openMenu } from '../components/overlays/overlayStore';
 import { toast } from '../components/overlays/toast';
@@ -17,8 +17,6 @@ import { ACTIVE, DayBadge, MAP_COLORS, mapStatus, tstatTone } from '../lib/trips
 import { isFcl, setUi, useStore } from '../store/store';
 import type { Vehicle } from '../data/types';
 
-type VB = [number, number, number, number];
-
 const ALERT_LABEL: Record<string, string> = { gps_silence: 'GPS silent', loaded_no_active_trip: 'Loaded, no active trip', border_crossing_conflict: 'Border crossing conflict', location_conflict: 'Location conflict' };
 
 export function Tracking() {
@@ -27,6 +25,7 @@ export function Tracking() {
   const ui = useStore((s) => s.ui);
   const appTheme = useStore((s) => s.prefs.theme);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<LiveMapApi>(null);
 
   if (!isFcl(db) || !F) {
     return (
@@ -38,10 +37,10 @@ export function Tracking() {
   }
 
   const driverName = (v: Vehicle) => db.drivers.find((d) => d.id === v.driverId)?.name || '';
-  const vs = db.vehicles.filter((v) => v.x != null);
+  const vs = db.vehicles.filter((v) => v.lat != null && v.lng != null);
   const f: string = ui.mapFilter || 'all';
   const q = String(ui.mapQ || '').toLowerCase();
-  const vb: VB = ui.mapVB || BASE_VB;
+  const base: MapBase = ui.mapBase || 'street';
   const theme: MapTheme = ui.mapTheme || (appTheme === 'dark' ? 'dark' : 'light');
   const cnt = (s: string) => vs.filter((v) => mapStatus(v) === s).length;
   const list = vs
@@ -50,13 +49,7 @@ export function Tracking() {
     .sort((a, b) => (b.speed || 0) - (a.speed || 0));
   const focus = ui.mapFocus ? vs.find((v) => v.plate === ui.mapFocus) : undefined;
 
-  const zoom = (k: number) => {
-    const cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2;
-    const w = Math.max(200, Math.min(BASE_VB[2], vb[2] * k)), h = w * VB_RATIO;
-    setUi({ mapVB: w >= BASE_VB[2] ? null : [cx - w / 2, cy - h / 2, w, h] });
-  };
-  const zoomVB = (v: Vehicle): VB => [v.x! - 160, v.y! - 160 * VB_RATIO, 320, 320 * VB_RATIO];
-  const focusOn = (v: Vehicle) => setUi({ mapFocus: v.plate, mapVB: zoomVB(v) });
+  const focusOn = (v: Vehicle) => setUi({ mapFocus: v.plate });
 
   const playback = () =>
     openForm({
@@ -64,8 +57,8 @@ export function Tracking() {
       fields: [{ name: 'plate', label: 'Truck', type: 'select', options: vs.map((v) => v.plate), value: focus ? focus.plate : vs[0]?.plate }],
       onSubmit: (x) => {
         const v = vs.find((y) => y.plate === x.plate);
-        setUi(v ? { mapFocus: x.plate, mapVB: zoomVB(v) } : { mapFocus: x.plate });
-        toast('Showing last 24 h', x.plate + ' · orange line on the map', 'info');
+        setUi({ mapFocus: x.plate });
+        toast('Showing last 24 h', x.plate + (v ? ' · orange line on the map' : ' has no GPS position'), 'info');
       },
     });
   const exportPositions = () =>
@@ -77,7 +70,7 @@ export function Tracking() {
 
   return (
     <>
-      <PageHead section="Overview" title="Live tracking" sub={'Trakzee GPS · real positions on the Dar es Salaam – Kolwezi corridor · last fix ' + ago(F.meta.gpsTo)}
+      <PageHead section="Overview" title="Live tracking" sub={'Trakzee GPS · real truck positions on the map, Dar es Salaam – Kolwezi · last fix ' + ago(F.meta.gpsTo)}
         actions={<>
           <Btn icon="building" onClick={openGateLog}>Gate log</Btn>
           <Btn icon="play" onClick={playback}>Route playback (24 h)</Btn>
@@ -124,23 +117,26 @@ export function Tracking() {
         </section>
         <section className="card" style={{ padding: 12 }}>
           <div ref={wrapRef} className={'map-wrap ' + theme} id="mapwrap">
-            <CorridorMap vehicles={db.vehicles} filter={f} focus={ui.mapFocus || null} vb={vb} theme={theme} labels={ui.mapLabels !== false} onPick={(plate) => setUi({ mapFocus: plate })} />
+            <LiveMap ref={mapRef} vehicles={db.vehicles} filter={f} focus={ui.mapFocus || null} theme={theme} base={base} labels={ui.mapLabels !== false} fences={ui.mapFences !== false} onPick={(plate) => setUi({ mapFocus: plate })} />
             <div className="map-ctrl">
-              <button title="Zoom in" aria-label="Zoom in" onClick={() => zoom(0.7)}><Icon name="plus" size={16} /></button>
-              <button title="Zoom out" aria-label="Zoom out" onClick={() => zoom(1.43)}><Icon name="minus" size={16} /></button>
-              <button title="Reset view" aria-label="Reset view" onClick={() => setUi({ mapVB: null, mapFocus: null })}><Icon name="refresh" size={15} /></button>
-              <button title={theme === 'dark' ? 'Light map' : 'Dark map'} aria-label={'Switch map to ' + (theme === 'dark' ? 'light' : 'dark') + ' style'} onClick={() => setUi({ mapTheme: theme === 'dark' ? 'light' : 'dark' })}>
+              <button title="Zoom in" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}><Icon name="plus" size={16} /></button>
+              <button title="Zoom out" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}><Icon name="minus" size={16} /></button>
+              <button title="Reset view" aria-label="Reset view" onClick={() => { setUi({ mapFocus: null }); mapRef.current?.reset(); }}><Icon name="refresh" size={15} /></button>
+              <button disabled={base === 'satellite'} title={theme === 'dark' ? 'Light map' : 'Dark map'} aria-label={'Switch map to ' + (theme === 'dark' ? 'light' : 'dark') + ' style'} onClick={() => setUi({ mapTheme: theme === 'dark' ? 'light' : 'dark' })}>
                 <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
               </button>
               <button title="Layers" aria-label="Layers" onClick={(e) => openMenu(e.currentTarget, [
+                { head: 'Map' },
+                { label: 'Street map', icon: 'map', check: base === 'street', on: () => setUi({ mapBase: 'street' }) },
+                { label: 'Satellite', icon: 'globe', check: base === 'satellite', on: () => setUi({ mapBase: 'satellite' }) },
                 { head: 'Layers' },
-                { label: 'Place labels', icon: 'pin', check: ui.mapLabels !== false, on: () => setUi({ mapLabels: ui.mapLabels === false }) },
-                { label: 'Geofences (HQ, borders)', icon: 'layers', check: true, on: () => toast('Geofences', 'HQ yard, Tunduma, Nakonde and Kasumbalesa/Sakania are drawn from fcl-ops', 'info') },
+                { label: 'Place names', icon: 'pin', check: ui.mapLabels !== false, on: () => setUi({ mapLabels: ui.mapLabels === false }) },
+                { label: 'Geofences (HQ yard, borders)', icon: 'layers', check: ui.mapFences !== false, on: () => setUi({ mapFences: ui.mapFences === false }) },
               ])}><Icon name="layers" size={15} /></button>
-              <button title="Fullscreen" aria-label="Fullscreen" onClick={() => wrapRef.current?.requestFullscreen?.()}><Icon name="maximize" size={15} /></button>
+              <button title="Fullscreen" aria-label="Fullscreen" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : wrapRef.current?.requestFullscreen?.())}><Icon name="maximize" size={15} /></button>
             </div>
             <div className="map-legend">{Object.entries(MAP_COLORS).map(([k, c]) => <span key={k}><i style={{ background: c }} />{k}</span>)}</div>
-            {focus ? <FocusCard v={focus} vb={vb} driver={driverName(focus)} /> : null}
+            {focus ? <FocusCard v={focus} driver={driverName(focus)} /> : null}
           </div>
         </section>
       </div>
@@ -153,13 +149,12 @@ export function Tracking() {
   );
 }
 
-function FocusCard({ v, vb, driver }: { v: Vehicle; vb: VB; driver: string }) {
+function FocusCard({ v, driver }: { v: Vehicle; driver: string }) {
   const trips = useStore((s) => s.db.trips);
-  const px = ((v.x! - vb[0]) / vb[2]) * 100, py = ((v.y! - vb[1]) / vb[3]) * 100;
   const t = trips.find((x) => x.plate === v.plate && ACTIVE.includes(x.status));
   const s = mapStatus(v);
   return (
-    <div className="map-pop" style={{ left: Math.min(80, Math.max(2, px)) + '%', top: Math.min(70, py) + '%' }}>
+    <div className="map-pop docked">
       <div className="row-between">
         <span className="mono strong">{v.plate}</span>
         <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Close" onClick={() => setUi({ mapFocus: null })}><Icon name="x" size={14} /></button>

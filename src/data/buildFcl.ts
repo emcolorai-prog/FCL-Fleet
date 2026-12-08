@@ -55,7 +55,7 @@ const nearest = (lat: number, lng: number) => {
 };
 
 export const FCLMAP = {
-  CITIES, PATHS: { corridor: CORRIDOR }, proj, along, nearest,
+  CITIES, LATLNG: C, PATHS: { corridor: CORRIDOR }, proj, along, nearest,
   big: ['dar', 'tun', 'kas', 'lub', 'kol', 'ndo'],
   borders: { tun: 'Tunduma', kas: 'Kasumbalesa/Sakania' } as Record<string, string>,
   labels: [['TANZANIA', 640, 70], ['ZAMBIA', 600, 530], ['DR CONGO', 40, 120], ['MALAWI', 560, 430]] as [string, number, number][],
