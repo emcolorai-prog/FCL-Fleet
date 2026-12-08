@@ -4,7 +4,7 @@ import type { IconName } from '../components/ui/Icon';
 export interface NavItem { id: string; label: string; icon: IconName }
 export const NAV: [string, NavItem[]][] = [
   ['Overview', [{ id: 'dashboard', label: 'Command centre', icon: 'dashboard' }, { id: 'tracking', label: 'Live tracking', icon: 'map' }]],
-  ['Operations', [{ id: 'trips', label: 'Trips & dispatch', icon: 'route' }, { id: 'fleet', label: 'Fleet', icon: 'truck' }, { id: 'drivers', label: 'Drivers', icon: 'users' }, { id: 'fuel', label: 'Fuel & LPO', icon: 'fuel' }, { id: 'workshop', label: 'Workshop', icon: 'wrench' }, { id: 'inventory', label: 'Inventory & tyres', icon: 'box' }]],
+  ['Operations', [{ id: 'trips', label: 'Trips & dispatch', icon: 'route' }, { id: 'tickets', label: 'Trip tickets', icon: 'flag' }, { id: 'fleet', label: 'Fleet', icon: 'truck' }, { id: 'drivers', label: 'Drivers', icon: 'users' }, { id: 'fuel', label: 'Fuel & LPO', icon: 'fuel' }, { id: 'workshop', label: 'Workshop', icon: 'wrench' }, { id: 'inventory', label: 'Inventory & tyres', icon: 'box' }]],
   ['Commercial', [{ id: 'customers', label: 'Customers & orders', icon: 'briefcase' }, { id: 'finance', label: 'Finance', icon: 'dollar' }]],
   ['Governance', [{ id: 'compliance', label: 'Compliance', icon: 'shield' }, { id: 'reports', label: 'Reports', icon: 'chart' }]],
   ['Intelligence', [{ id: 'ai', label: 'AI assistant', icon: 'sparkles' }, { id: 'automation', label: 'Automations', icon: 'zap' }, { id: 'integrations', label: 'Integrations', icon: 'plug' }]],

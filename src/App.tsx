@@ -7,6 +7,7 @@ import { Shell } from './shell/Shell';
 import { Gate, Loading, Login } from './shell/Gate';
 import { Dashboard } from './pages/Dashboard';
 import { Trips } from './pages/Trips';
+import { TripTickets } from './pages/TripTickets';
 import { Fleet } from './pages/Fleet';
 import { Drivers } from './pages/Drivers';
 import { useStore } from './store/store';
@@ -32,6 +33,7 @@ const PAGES: Record<string, ComponentType> = {
   dashboard: Dashboard,
   tracking: Tracking,
   trips: Trips,
+  tickets: TripTickets,
   fleet: Fleet,
   drivers: Drivers,
   fuel: Fuel,
