@@ -55,7 +55,7 @@ export interface Integration extends Extra { id: Id; name: string; cat: string; 
 export interface AppUser extends Extra { id: Id; name: string; email: string; role: string; branch: string; status: string; last: string | null }
 export interface AuditEntry extends Extra { id: Id; time: string; user: string; action: string; record: string; device: string }
 export interface Automation extends Extra { id: Id; name: string; desc: string; channel: string; on: boolean; sent: number }
-/** A WhatsApp number allowed to use the FCL assistant. phone: digits with country code, e.g. 923191105356.
+/** A WhatsApp number allowed to use the FCL assistant. phone: digits with country code, e.g. 255712345678.
     role: manager (everything incl. finance) | ops (operations + creating records) | viewer (read-only). */
 export interface ChatUser extends Extra {
   id: Id; name: string; phone: string; role: 'manager' | 'ops' | 'viewer'; status: 'Active' | 'Blocked';

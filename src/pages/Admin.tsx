@@ -201,7 +201,7 @@ const CHAT_ROLES: { value: ChatUser['role']; label: string }[] = [
 ];
 const chatRoleName = (r: string) => (r === 'manager' ? 'Manager' : r === 'viewer' ? 'Viewer' : 'Operations');
 const digitsOf = (p: string) => String(p || '').replace(/\D/g, '');
-/** Same rule as the server: numbers match on their last 9 digits (0319…, 92319…, +92 319… are one number). */
+/** Same rule as the server: numbers match on their last 9 digits (0712…, 255712…, +255 712… are one number). */
 const sameNumber = (a: string, b: string) => digitsOf(a).slice(-9) === digitsOf(b).slice(-9);
 const showNumber = (p: string) => '+' + digitsOf(p);
 
@@ -210,14 +210,14 @@ function chatUserForm(u?: ChatUser) {
     title: u ? 'Edit WhatsApp access · ' + u.name : 'Add WhatsApp number', icon: 'whatsapp',
     sub: u ? undefined : 'This number can then chat with the FCL WhatsApp assistant. Include the country code.',
     fields: [
-      { name: 'name', label: 'Name', required: true, value: u?.name, placeholder: 'e.g. Awais Ali' },
-      { name: 'phone', label: 'WhatsApp number', required: true, value: u ? showNumber(u.phone) : '', placeholder: '+92 319 1105356', hint: 'With country code: +255… Tanzania, +260… Zambia, +92… Pakistan' },
+      { name: 'name', label: 'Name', required: true, value: u?.name, placeholder: 'Full name' },
+      { name: 'phone', label: 'WhatsApp number', required: true, value: u ? showNumber(u.phone) : '', placeholder: '+255 712 345 678', hint: 'With country code: +255… Tanzania, +260… Zambia' },
       { name: 'role', label: 'What they can do', type: 'select', options: CHAT_ROLES, value: u?.role || 'ops', full: true },
     ],
     submit: u ? 'Save' : 'Add number',
     onSubmit: (f) => {
       const phone = digitsOf(f.phone);
-      if (phone.length < 10 || phone.length > 15) { toast('Enter the full number with country code', f.phone + ' · e.g. +92 319 1105356', 'error'); return false; }
+      if (phone.length < 10 || phone.length > 15) { toast('Enter the full number with country code', f.phone + ' · e.g. +255 712 345 678', 'error'); return false; }
       const dup = (useStore.getState().db.chatUsers || []).find((x) => x.id !== u?.id && sameNumber(x.phone, phone));
       if (dup) { toast('Number already on the list', showNumber(dup.phone) + ' · ' + dup.name, 'error'); return false; }
       update((d) => {
