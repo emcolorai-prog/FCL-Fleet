@@ -23950,8 +23950,41 @@ var INTENTS = {
   issue_fuel_lpo: issueFuelLpo,
   ...REPORT_INTENTS
 };
+var GUESS = [
+  [/overspeed|speeding|over speed/, "overspeed_report"],
+  [/night/, "night_driving_report"],
+  [/geo ?fence/, "geofence_report"],
+  [/driver (performance|score|ranking|rating)/, "driver_performance_report"],
+  [/transit position/, "transit_position_report"],
+  [/movement|mileage|km driven|distance/, "daily_movement_report"],
+  [/overdue|delayed|late trip/, "overdue_trips"],
+  [/border/, "border_report"],
+  [/yard|parked|depot/, "yard_report"],
+  [/break ?down|broken/, "breakdown_report"],
+  [/compliance|insurance|fines?\b|expir|licen[cs]e/, "compliance_report"],
+  [/alert|warning/, "alerts"],
+  [/finance|revenue|profit|income/, "finance_summary"],
+  [/transit|on the road/, "transit_report"],
+  [/where|location|locate|position/, "current_vehicle_location"],
+  [/who is driving|driver/, "driver_information"],
+  [/trip/, "trip_information"],
+  [/vehicle|truck (info|detail)|details/, "vehicle_information"],
+  [/fleet|summary|status|overview|how many|moving|trucks/, "fleet_status"]
+];
+function resolveIntent(intent, message = "") {
+  const name = String(intent || "").trim().toLowerCase();
+  if (INTENTS[name]) return name;
+  if (/job.?card|lpo|fuel order|create|issue|report_breakdown/.test(name)) return null;
+  const words = name.replace(/[_-]+/g, " ");
+  for (const text2 of [words, String(message).toLowerCase()]) {
+    for (const [re, to] of GUESS) if (re.test(text2)) return to;
+  }
+  return null;
+}
 async function answer(c, intent, p) {
-  const h = INTENTS[intent];
+  const name = resolveIntent(intent, p?.incoming_message);
+  const h = name ? INTENTS[name] : void 0;
+  if (name && name !== intent) console.log("fleet-chat: intent", JSON.stringify(intent), "->", name);
   if (!h) return notFound(`I can't answer "${intent}" yet. Ask for fleet status, a truck's location, the transit report, a GPS report (movement, overspeed, night driving, geofence), border or yard, breakdowns, compliance or alerts.`);
   setRefTime(c.w.F ? Date.parse(c.w.F.meta.snapshot) : null);
   return h(c, p || {});
