@@ -66,6 +66,7 @@ async function main() {
   if (reset) {
     // Children before parents (vehicles reference drivers).
     for (const key of [...COLLECTIONS].reverse()) {
+      if (key === 'chatUsers') continue; // the WhatsApp allowlist is entered in the app, not part of the snapshot
       const { error } = await sb.from(TABLES[key].table).delete().neq('id', '');
       if (error) throw new Error(TABLES[key].table + ': ' + error.message);
     }

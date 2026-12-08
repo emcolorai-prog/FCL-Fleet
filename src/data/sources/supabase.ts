@@ -22,7 +22,8 @@ export async function loadSupabase(sb: SupabaseClient, me: Db['me']): Promise<{ 
   db.source = 'supabase';
   await Promise.all(
     COLLECTIONS.map(async (key) => {
-      const rows = await selectAll(sb, TABLES[key].table);
+      // chat_users came after the first migration: a database without it still opens (empty list).
+      const rows = await selectAll(sb, TABLES[key].table).catch((e) => { if (key === 'chatUsers') { console.warn(e); return []; } throw e; });
       (db as Record<string, unknown>)[key] = rows.map((r) => fromRow(key, r));
     }),
   );
@@ -47,8 +48,8 @@ export async function loadSupabase(sb: SupabaseClient, me: Db['me']): Promise<{ 
 export async function saveDiff(sb: SupabaseClient, prev: Db, next: Db) {
   const jobs: PromiseLike<unknown>[] = [];
   for (const key of COLLECTIONS as CollectionKey[]) {
-    const a = prev[key] as { id: string }[], b = next[key] as { id: string }[];
-    if (a === b) continue;
+    const a = (prev[key] || []) as { id: string }[], b = (next[key] || []) as { id: string }[];
+    if (prev[key] === next[key]) continue;
     const before = new Map(a.map((r) => [r.id, r]));
     const changed = b.filter((r) => before.get(r.id) !== r);
     const ids = new Set(b.map((r) => r.id));

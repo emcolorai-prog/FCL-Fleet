@@ -378,6 +378,22 @@ create table if not exists public.automations (
   updated_at timestamptz not null default now()
 );
 
+-- chatUsers
+create table if not exists public.chat_users (
+  id text primary key,
+  "name" text,
+  "phone" text not null,
+  "role" text not null,
+  "status" text not null,
+  "added" timestamptz,
+  "added_by" text,
+  "last_used" timestamptz,
+  extra jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists chat_users_phone_idx on public.chat_users ("phone");
+
 -- orders
 create table if not exists public.orders (
   id text primary key,
@@ -598,6 +614,13 @@ drop policy if exists "automations: staff write" on public.automations;
 create policy "automations: staff write" on public.automations for all to authenticated using (true) with check (true);
 drop trigger if exists automations_touch on public.automations;
 create trigger automations_touch before update on public.automations for each row execute function public.touch_updated_at();
+alter table public.chat_users enable row level security;
+drop policy if exists "chat_users: staff read" on public.chat_users;
+create policy "chat_users: staff read" on public.chat_users for select to authenticated using (true);
+drop policy if exists "chat_users: staff write" on public.chat_users;
+create policy "chat_users: staff write" on public.chat_users for all to authenticated using (true) with check (true);
+drop trigger if exists chat_users_touch on public.chat_users;
+create trigger chat_users_touch before update on public.chat_users for each row execute function public.touch_updated_at();
 alter table public.orders enable row level security;
 drop policy if exists "orders: staff read" on public.orders;
 create policy "orders: staff read" on public.orders for select to authenticated using (true);

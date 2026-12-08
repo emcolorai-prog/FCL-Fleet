@@ -100,6 +100,13 @@ export const TABLES: Record<CollectionKey, TableDef> = {
     table: 'automations',
     columns: { name: 'text', desc: 'text', channel: 'text', on: 'bool', sent: 'int' },
   },
+  /* WhatsApp assistant allowlist: the backend (server/fleet-chat/auth.ts) reads it on every message. */
+  chatUsers: {
+    table: 'chat_users',
+    columns: { name: 'text', phone: 'text', role: 'text', status: 'text', added: 'timestamptz', addedBy: 'text', lastUsed: 'timestamptz' },
+    required: ['phone', 'role', 'status'],
+    indexes: ['phone'],
+  },
   /* Modules without an FCL source yet: columns are added when their pages are ported. */
   orders: { table: 'orders', columns: {} },
   invoices: { table: 'invoices', columns: {} },

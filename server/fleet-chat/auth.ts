@@ -1,14 +1,21 @@
 /* Who may use the WhatsApp assistant.
    FLEET_CHAT_KEY    shared secret that n8n sends in the x-fleet-chat-key header (required).
-   FLEET_CHAT_PHONES comma-separated allowlist of WhatsApp numbers, each optionally with a role:
-                     "255712345678:manager, 255754000111:ops, 255765000222"
-                     Roles: manager (everything, incl. finance), ops (default: operations + creating
-                     records), viewer (read-only). Numbers not on the list get "unauthorized". */
+   Allowed numbers   are managed in the app: Users & access → WhatsApp access (table chat_users).
+                     Each has a role: manager (everything, incl. finance), ops (operations + creating
+                     records) or viewer (read-only), and can be blocked. The table is read on every
+                     message, so a change applies to the next message.
+   FLEET_CHAT_PHONES optional fallback, e.g. "255712345678:manager,255754000111:ops". Needed only in
+                     demo mode (no Supabase), where the app has no database the server can read.
+   Numbers on neither list get "unauthorized". */
 import crypto from 'node:crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type Role = 'manager' | 'ops' | 'viewer';
+const ROLES: Role[] = ['manager', 'ops', 'viewer'];
 
 export const digits = (p: string) => String(p || '').replace(/\D/g, '');
+// Compare on the last 9 digits so 0712…, 255712… and +255 712… all match.
+const same = (a: string, b: string) => digits(a).length >= 9 && digits(a).slice(-9) === digits(b).slice(-9);
 
 export function keyOk(given: string | null): boolean {
   const want = process.env.FLEET_CHAT_KEY || '';
@@ -18,15 +25,31 @@ export function keyOk(given: string | null): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
-export function roleOf(phone: string): Role | null {
-  const me = digits(phone);
-  if (!me) return null;
+/** Role from the in-app list (chat_users). A blocked number is refused even if FLEET_CHAT_PHONES lists it. */
+async function roleFromDb(sb: SupabaseClient, phone: string): Promise<Role | null | 'blocked'> {
+  const { data, error } = await sb.from('chat_users').select('id,phone,role,status');
+  if (error) { console.error('chat_users', error.message); return null; }
+  const hit = (data || []).find((r) => same(phone, String(r.phone)));
+  if (!hit) return null;
+  if (hit.status !== 'Active') return 'blocked';
+  // Shown as "Last message" in the app; a failed write must not stop the answer.
+  await sb.from('chat_users').update({ last_used: new Date().toISOString() }).eq('id', hit.id).then(() => undefined, () => undefined);
+  return ROLES.includes(hit.role) ? hit.role : 'ops';
+}
+
+function roleFromEnv(phone: string): Role | null {
   for (const entry of (process.env.FLEET_CHAT_PHONES || '').split(',')) {
     const [num, role] = entry.trim().split(':');
-    // Compare on the last 9 digits so 0712…, 255712… and +255 712… all match.
-    if (num && digits(num).slice(-9) === me.slice(-9)) return (['manager', 'ops', 'viewer'].includes(role) ? role : 'ops') as Role;
+    if (num && same(phone, num)) return ROLES.includes(role as Role) ? (role as Role) : 'ops';
   }
   return null;
+}
+
+export async function roleOf(phone: string, sb: SupabaseClient | null): Promise<Role | null> {
+  if (digits(phone).length < 9) return null;
+  const fromDb = sb ? await roleFromDb(sb, phone) : null;
+  if (fromDb === 'blocked') return null;
+  return fromDb || roleFromEnv(phone);
 }
 
 /** HMAC-signed, expiring token for report file links (WhatsApp fetches the file from this link). */

@@ -5,7 +5,7 @@
                "message": "…", "file"?: { "url", "filename" } }
    Always answers 200 with a status, so n8n can word the WhatsApp reply; a wrong key gets 401. */
 import { keyOk, roleOf } from '../fleet-chat/auth';
-import { workspace } from '../fleet-chat/data';
+import { supabaseAdmin, workspace } from '../fleet-chat/data';
 import { answer, type Params } from '../fleet-chat/intents';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -15,8 +15,8 @@ export async function POST(req: Request): Promise<Response> {
   let body: { intent?: string; phone?: string; params?: Params };
   try { body = (await req.json()) as typeof body; } catch { return json({ status: 'error', type: 'text', message: 'Body must be JSON' }, 400); }
   const phone = String(body.phone || '');
-  const role = roleOf(phone);
-  if (!role) return json({ status: 'unauthorized', type: 'text', message: 'This number is not on the FCL assistant allowlist' });
+  const role = await roleOf(phone, supabaseAdmin());
+  if (!role) return json({ status: 'unauthorized', type: 'text', message: 'This number is not allowed to use the FCL assistant. Ask an FCL Fleet admin to add it under Users & access → WhatsApp access' });
   try {
     const origin = new URL(req.url).origin;
     const w = await workspace(origin);

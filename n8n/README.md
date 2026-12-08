@@ -49,12 +49,20 @@ breakdown. Every reply in demo mode ends with the snapshot date and "demo snapsh
 1. **Deploy FCL Fleet on Vercel** (see the main README) and set these environment variables:
    - `FLEET_CHAT_KEY`: a long random secret, for example the output of
      `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`.
-   - `FLEET_CHAT_PHONES`: the WhatsApp numbers allowed to use the assistant, with roles:
-     `255712345678:manager,255754000111:ops,255765000222:viewer`.
-     `manager` sees everything including finance, `ops` (the default) can also create records,
-     `viewer` can only read. Numbers not on the list get "not authorized".
    - Demo mode: `FCL_SITE_PASSWORD` (the site access password).
      Supabase mode: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+
+   **Who may chat with the assistant** is managed in the app: **Users & access → WhatsApp access**.
+   Add each person's WhatsApp number (with country code) and what they can do: `Manager` sees
+   everything including finance, `Operations` can also create job cards, LPOs and breakdowns,
+   `Viewer` can only ask. Numbers can be blocked or removed there; the backend reads the list
+   (table `chat_users`) on every message, so changes apply straight away. Numbers not on the list
+   get "not allowed".
+
+   This needs Supabase mode: in demo mode the list is saved only in the browser, and the backend
+   cannot see it. Until Supabase is connected, set `FLEET_CHAT_PHONES` on Vercel instead, e.g.
+   `255712345678:manager,255754000111:ops,255765000222:viewer` (a number blocked in the app is
+   refused even if it is on this list).
 
    Check it with: `curl https://<your-domain>/api/fleet-chat` (it answers `{"ok":true,…}`).
 
@@ -83,8 +91,8 @@ uses a number, give FCL its own number (or its own Meta app), otherwise the two 
 ## Privacy
 
 Replies contain driver names and truck positions, and n8n's `fcl_chat_logs` table keeps every
-question and answer. Only numbers on `FLEET_CHAT_PHONES` get answers; keep that list short and
-remove people who leave. Finance figures go to `manager` numbers only.
+question and answer. Only numbers on the WhatsApp access list get answers; keep that list short
+and remove people who leave. Finance figures go to `manager` numbers only.
 
 ## Test the backend without WhatsApp
 

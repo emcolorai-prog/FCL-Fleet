@@ -13990,7 +13990,9 @@ var require_main3 = __commonJS({
 
 // server/fleet-chat/auth.ts
 import crypto2 from "node:crypto";
+var ROLES = ["manager", "ops", "viewer"];
 var digits = (p) => String(p || "").replace(/\D/g, "");
+var same = (a, b) => digits(a).length >= 9 && digits(a).slice(-9) === digits(b).slice(-9);
 function keyOk(given) {
   const want = process.env.FLEET_CHAT_KEY || "";
   if (!want || !given) return false;
@@ -13998,14 +14000,30 @@ function keyOk(given) {
   const b = crypto2.createHash("sha256").update(want).digest();
   return crypto2.timingSafeEqual(a, b);
 }
-function roleOf(phone) {
-  const me = digits(phone);
-  if (!me) return null;
+async function roleFromDb(sb, phone) {
+  const { data, error } = await sb.from("chat_users").select("id,phone,role,status");
+  if (error) {
+    console.error("chat_users", error.message);
+    return null;
+  }
+  const hit = (data || []).find((r) => same(phone, String(r.phone)));
+  if (!hit) return null;
+  if (hit.status !== "Active") return "blocked";
+  await sb.from("chat_users").update({ last_used: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", hit.id).then(() => void 0, () => void 0);
+  return ROLES.includes(hit.role) ? hit.role : "ops";
+}
+function roleFromEnv(phone) {
   for (const entry of (process.env.FLEET_CHAT_PHONES || "").split(",")) {
     const [num2, role] = entry.trim().split(":");
-    if (num2 && digits(num2).slice(-9) === me.slice(-9)) return ["manager", "ops", "viewer"].includes(role) ? role : "ops";
+    if (num2 && same(phone, num2)) return ROLES.includes(role) ? role : "ops";
   }
   return null;
+}
+async function roleOf(phone, sb) {
+  if (digits(phone).length < 9) return null;
+  const fromDb = sb ? await roleFromDb(sb, phone) : null;
+  if (fromDb === "blocked") return null;
+  return fromDb || roleFromEnv(phone);
 }
 function signToken(payload, ttlMin = 15) {
   const body = Buffer.from(JSON.stringify({ ...payload, exp: Date.now() + ttlMin * 6e4 })).toString("base64url");
@@ -22471,6 +22489,7 @@ function buildEmpty() {
     supervisors: [],
     breakdowns: [],
     vouchers: [],
+    chatUsers: [],
     gateLog: [],
     dailyAlerts: null,
     automations: AUTOMATIONS.map((a, i) => ({ id: "AU" + i, name: a[0], desc: a[1], channel: a[2], on: false, sent: 0 })),
@@ -22880,6 +22899,7 @@ function buildFcl(F) {
     supervisors: [],
     breakdowns,
     vouchers: [],
+    chatUsers: [],
     gateLog,
     dailyAlerts: null,
     automations: AUTOMATIONS.map((a, i) => ({ id: "AU" + i, name: a[0], desc: a[1], channel: a[2], on: false, sent: 0 })),
@@ -22980,6 +23000,13 @@ var TABLES = {
     table: "automations",
     columns: { name: "text", desc: "text", channel: "text", on: "bool", sent: "int" }
   },
+  /* WhatsApp assistant allowlist: the backend (server/fleet-chat/auth.ts) reads it on every message. */
+  chatUsers: {
+    table: "chat_users",
+    columns: { name: "text", phone: "text", role: "text", status: "text", added: "timestamptz", addedBy: "text", lastUsed: "timestamptz" },
+    required: ["phone", "role", "status"],
+    indexes: ["phone"]
+  },
   /* Modules without an FCL source yet: columns are added when their pages are ported. */
   orders: { table: "orders", columns: {} },
   invoices: { table: "invoices", columns: {} },
@@ -23041,7 +23068,13 @@ async function loadSupabase(sb, me) {
   db.source = "supabase";
   await Promise.all(
     COLLECTIONS.map(async (key) => {
-      const rows = await selectAll(sb, TABLES[key].table);
+      const rows = await selectAll(sb, TABLES[key].table).catch((e) => {
+        if (key === "chatUsers") {
+          console.warn(e);
+          return [];
+        }
+        throw e;
+      });
       db[key] = rows.map((r) => fromRow(key, r));
     })
   );
@@ -23935,8 +23968,8 @@ async function POST(req) {
     return json({ status: "error", type: "text", message: "Body must be JSON" }, 400);
   }
   const phone = String(body.phone || "");
-  const role = roleOf(phone);
-  if (!role) return json({ status: "unauthorized", type: "text", message: "This number is not on the FCL assistant allowlist" });
+  const role = await roleOf(phone, supabaseAdmin());
+  if (!role) return json({ status: "unauthorized", type: "text", message: "This number is not allowed to use the FCL assistant. Ask an FCL Fleet admin to add it under Users & access \u2192 WhatsApp access" });
   try {
     const origin = new URL(req.url).origin;
     const w = await workspace(origin);

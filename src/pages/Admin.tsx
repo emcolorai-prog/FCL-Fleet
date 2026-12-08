@@ -6,8 +6,9 @@ import { Avatar, Badge, Btn, Card, Icon, Kpis, PageHead, Person, SrcNote, Tabs }
 import { TableCard } from '../components/ui/DataTable';
 import { toast } from '../components/overlays/toast';
 import { BRANCHES, MODULES, ROLES } from '../data/reference';
-import type { AppUser } from '../data/types';
-import { ago, avColor, date, num, sum } from '../lib/format';
+import { confirm } from '../components/overlays/Overlays';
+import type { AppUser, ChatUser } from '../data/types';
+import { ago, avColor, date, num, sum, uid } from '../lib/format';
 import { download, toCsv } from '../lib/download';
 import { log, setUi, update, useStore } from '../store/store';
 import { inviteUser } from '../actions/admin';
@@ -191,6 +192,90 @@ function RulesTab() {
   );
 }
 
+/* ---- WhatsApp access: who may use the WhatsApp assistant (table chat_users, read by server/fleet-chat/auth.ts). ---- */
+
+const CHAT_ROLES: { value: ChatUser['role']; label: string }[] = [
+  { value: 'manager', label: 'Manager · everything, including finance' },
+  { value: 'ops', label: 'Operations · questions + job cards, LPOs, breakdowns' },
+  { value: 'viewer', label: 'Viewer · questions only' },
+];
+const chatRoleName = (r: string) => (r === 'manager' ? 'Manager' : r === 'viewer' ? 'Viewer' : 'Operations');
+const digitsOf = (p: string) => String(p || '').replace(/\D/g, '');
+/** Same rule as the server: numbers match on their last 9 digits (0319…, 92319…, +92 319… are one number). */
+const sameNumber = (a: string, b: string) => digitsOf(a).slice(-9) === digitsOf(b).slice(-9);
+const showNumber = (p: string) => '+' + digitsOf(p);
+
+function chatUserForm(u?: ChatUser) {
+  form({
+    title: u ? 'Edit WhatsApp access · ' + u.name : 'Add WhatsApp number', icon: 'whatsapp',
+    sub: u ? undefined : 'This number can then chat with the FCL WhatsApp assistant. Include the country code.',
+    fields: [
+      { name: 'name', label: 'Name', required: true, value: u?.name, placeholder: 'e.g. Awais Ali' },
+      { name: 'phone', label: 'WhatsApp number', required: true, value: u ? showNumber(u.phone) : '', placeholder: '+92 319 1105356', hint: 'With country code: +255… Tanzania, +260… Zambia, +92… Pakistan' },
+      { name: 'role', label: 'What they can do', type: 'select', options: CHAT_ROLES, value: u?.role || 'ops', full: true },
+    ],
+    submit: u ? 'Save' : 'Add number',
+    onSubmit: (f) => {
+      const phone = digitsOf(f.phone);
+      if (phone.length < 10 || phone.length > 15) { toast('Enter the full number with country code', f.phone + ' · e.g. +92 319 1105356', 'error'); return false; }
+      const dup = (useStore.getState().db.chatUsers || []).find((x) => x.id !== u?.id && sameNumber(x.phone, phone));
+      if (dup) { toast('Number already on the list', showNumber(dup.phone) + ' · ' + dup.name, 'error'); return false; }
+      update((d) => {
+        const list = (d.chatUsers ||= []);
+        const y = u && list.find((k) => k.id === u.id);
+        if (y) { y.name = f.name; y.phone = phone; y.role = f.role; log(d, 'Changed WhatsApp access', showNumber(phone) + ' · ' + chatRoleName(f.role)); }
+        else {
+          list.unshift({ id: uid('WA-'), name: f.name, phone, role: f.role, status: 'Active', added: new Date().toISOString(), addedBy: d.me.name, lastUsed: null });
+          log(d, 'Allowed WhatsApp number', showNumber(phone) + ' · ' + chatRoleName(f.role));
+        }
+      }, u ? 'WhatsApp access updated' : showNumber(phone) + ' can now use the assistant', f.name + ' · ' + chatRoleName(f.role));
+    },
+  });
+}
+
+function chatUserMenu(u: ChatUser): MenuItem[] {
+  const blocked = u.status === 'Blocked';
+  return [
+    { label: 'Edit', icon: 'edit', on: () => chatUserForm(u) },
+    { label: blocked ? 'Allow again' : 'Block', icon: blocked ? 'checkCircle' : 'xCircle', on: () => update((d) => {
+      const y = d.chatUsers?.find((k) => k.id === u.id);
+      if (y) y.status = blocked ? 'Active' : 'Blocked';
+      log(d, (blocked ? 'Unblocked' : 'Blocked') + ' WhatsApp number', showNumber(u.phone));
+    }, showNumber(u.phone) + (blocked ? ' allowed again' : ' blocked'), u.name, blocked ? 'success' : 'warn') },
+    '-',
+    { label: 'Remove', icon: 'trash', danger: true, on: () => confirm({
+      title: 'Remove ' + u.name + '?', text: showNumber(u.phone) + ' will no longer get answers from the WhatsApp assistant.', danger: true, yes: 'Remove',
+      onYes: () => update((d) => { d.chatUsers = (d.chatUsers || []).filter((k) => k.id !== u.id); log(d, 'Removed WhatsApp number', showNumber(u.phone)); }, 'Number removed', showNumber(u.phone), 'warn'),
+    }) },
+  ];
+}
+
+function ChatAccessTab() {
+  const rows = useStore((s) => s.db.chatUsers) || [];
+  const sb = useStore((s) => s.mode === 'supabase');
+  const add = <button className="btn sm primary" onClick={() => chatUserForm()}><Icon name="plus" size={14} />Add number</button>;
+  return (
+    <>
+      <div style={{ marginBottom: 12 }}>
+        <SrcNote>{sb
+          ? <>Only the numbers below get answers from the FCL WhatsApp assistant. It checks this list on every message, so a change applies straight away.</>
+          : <>Demo mode: this list is saved in this browser only, and the WhatsApp assistant cannot read it. Once FCL Fleet is connected to Supabase, the assistant uses this list.</>}</SrcNote>
+      </div>
+      <TableCard id="chatUsers" rows={rows} pageSize={12} search={['name', 'phone', 'role']} title="WhatsApp access" sub="Who can chat with the FCL assistant, and what they can do" actions={add}
+        empty={{ icon: 'whatsapp', title: 'No numbers yet', text: 'Add the WhatsApp numbers of staff who may use the assistant.', actions: add }}
+        columns={[
+          { key: 'name', label: 'Name', render: (u) => <Person name={u.name} sub={'Added by ' + (u.addedBy || '—')} /> },
+          { key: 'phone', label: 'WhatsApp number', render: (u) => <span className="mono">{showNumber(u.phone)}</span> },
+          { key: 'role', label: 'Access', render: (u) => <Badge tone={u.role === 'manager' ? 'purple' : u.role === 'viewer' ? 'gray' : 'blue'} nodot>{chatRoleName(u.role)}</Badge> },
+          { key: 'status', label: 'Status', render: (u) => <Badge tone={u.status === 'Active' ? 'green' : 'red'}>{u.status === 'Active' ? 'Allowed' : 'Blocked'}</Badge> },
+          { key: 'added', label: 'Added', render: (u) => <span className="muted">{date(u.added)}</span> },
+          { key: 'lastUsed', label: 'Last message', render: (u) => (u.lastUsed ? <span className="muted">{ago(u.lastUsed)}</span> : <span className="faint">Never</span>) },
+        ]}
+        rowMenu={chatUserMenu} />
+    </>
+  );
+}
+
 function AuditTab() {
   const audit = useStore((s) => s.db.audit);
   return (
@@ -221,10 +306,11 @@ export function Admin() {
         { id: 'users', label: 'Users', count: d.users.length },
         { id: 'activity', label: 'User activity', count: d.users.filter((u) => u.online).length || undefined },
         { id: 'roles', label: 'Roles & permissions' },
+        { id: 'chat', label: 'WhatsApp access', count: (d.chatUsers || []).filter((u) => u.status === 'Active').length || undefined },
         { id: 'rules', label: 'Approval rules', count: d.approvals.length },
         { id: 'audit', label: 'Audit trail', count: d.audit.length },
       ]} />
-      {tab === 'users' ? <UsersTab /> : tab === 'activity' ? <ActivityTab /> : tab === 'roles' ? <RolesTab /> : tab === 'rules' ? <RulesTab /> : <AuditTab />}
+      {tab === 'users' ? <UsersTab /> : tab === 'activity' ? <ActivityTab /> : tab === 'roles' ? <RolesTab /> : tab === 'chat' ? <ChatAccessTab /> : tab === 'rules' ? <RulesTab /> : <AuditTab />}
     </>
   );
 }

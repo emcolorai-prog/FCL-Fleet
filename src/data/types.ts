@@ -55,6 +55,12 @@ export interface Integration extends Extra { id: Id; name: string; cat: string; 
 export interface AppUser extends Extra { id: Id; name: string; email: string; role: string; branch: string; status: string; last: string | null }
 export interface AuditEntry extends Extra { id: Id; time: string; user: string; action: string; record: string; device: string }
 export interface Automation extends Extra { id: Id; name: string; desc: string; channel: string; on: boolean; sent: number }
+/** A WhatsApp number allowed to use the FCL assistant. phone: digits with country code, e.g. 923191105356.
+    role: manager (everything incl. finance) | ops (operations + creating records) | viewer (read-only). */
+export interface ChatUser extends Extra {
+  id: Id; name: string; phone: string; role: 'manager' | 'ops' | 'viewer'; status: 'Active' | 'Blocked';
+  added: string; addedBy: string; lastUsed: string | null;
+}
 export interface Approval extends Extra { when: string; who: string; on: boolean }
 
 /** Records of modules that have no FCL source yet (fuel, finance documents, stores…). */
@@ -74,6 +80,8 @@ export interface Db {
   users: AppUser[]; audit: AuditEntry[]; inbox: InboxMsg[]; notifications: Notification[];
   metrics: any; supervisors: string[]; breakdowns: Breakdown[]; vouchers: GenericRec[]; gateLog: GateEvent[]; dailyAlerts: any;
   automations: Automation[]; integrations: Integration[]; approvals: Approval[];
+  /** WhatsApp assistant allowlist. Optional: browsers may hold a workspace saved before it existed. */
+  chatUsers?: ChatUser[];
   company: { name: string; fy: string; tally: string; currency: string; tz: string; twofa: boolean; backups: string; retention: string };
   me: { name: string; role: string; email: string };
 }
