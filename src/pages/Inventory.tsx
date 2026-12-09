@@ -22,7 +22,7 @@ export function Inventory() {
   const pos = useStore((s) => s.db.purchaseOrders);
   const tabUi = useStore((s) => s.ui.invTab);
   const head = (stores: boolean) => (
-    <PageHead section="Operations" title="Inventory & tyres" sub={stores ? 'Spare parts, tyres by serial number and purchase orders' : 'Spare parts, tyres and purchase orders'}
+    <PageHead section="Operations" title="Parts & tyres" sub={stores ? 'Spare parts, tyres by serial number and purchase orders' : 'Spare parts, tyres and purchase orders'}
       actions={<>
         {stores ? <Btn icon="clipboard" onClick={cycleCount}>Cycle count</Btn> : <Btn icon="upload" onClick={() => importData()}>Import stock list</Btn>}
         {stores ? <Btn icon="cart" onClick={() => newPO()}>New purchase order</Btn> : null}

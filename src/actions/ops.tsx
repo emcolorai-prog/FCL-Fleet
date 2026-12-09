@@ -352,7 +352,7 @@ function JobBody({ id }: { id: string }) {
 
 function issueParts(j: JobCard) {
   const parts = db().parts;
-  if (!parts.length) return toast('No stock items yet', 'Add stock items in Inventory & tyres first', 'warn');
+  if (!parts.length) return toast('No stock items yet', 'Add stock items in Parts & tyres first', 'warn');
   openForm({
     title: 'Issue parts to ' + j.id, icon: 'box',
     fields: [

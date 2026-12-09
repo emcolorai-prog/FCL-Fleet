@@ -18,14 +18,14 @@ const TABS = ['transit', 'active', 'done', 'trend'];
 export function Trips() {
   const db = useStore((s) => s.db);
   const ui = useStore((s) => s.ui);
-  if (!isFcl(db)) return <><PageHead section="Operations" title="Trips & dispatch" /><div className="card"><Empty icon="route" title="No FCL data loaded" text="Trips come from FCL's tracking report and Finance register. Load the FCL snapshot (Settings → Data) or connect the database." /></div></>;
+  if (!isFcl(db)) return <><PageHead section="Operations" title="Trips" /><div className="card"><Empty icon="route" title="No FCL data loaded" text="Trips come from FCL's tracking report and Finance register. Load the FCL snapshot (Settings → Data) or connect the database." /></div></>;
   const all = db.trips;
   const act = all.filter((t) => ACTIVE.includes(t.status));
   const done = all.filter((t) => t.status === 'Delivered');
   const tab = TABS.includes(ui.tripTab) ? ui.tripTab : 'transit';
   return (
     <>
-      <PageHead section="Operations" title="Trips & dispatch"
+      <PageHead section="Operations" title="Trips"
         sub={act.length + ' active trips from the tracking report · ' + num(done.length) + ' completed trips in the Finance register'}
         actions={
           <>

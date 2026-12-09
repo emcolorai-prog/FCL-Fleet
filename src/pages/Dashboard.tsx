@@ -16,6 +16,7 @@ import { LiveMap } from '../components/map/LiveMap';
 import { COST_KEYS, buildTickets, dayNum, defaultTargets, finTrips, loadStageOverrides } from '../lib/tickets';
 import { FCL_RULE } from '../data/buildFcl';
 import type { Trip } from '../data/types';
+import type { IconName } from '../components/ui/Icon';
 
 const monthKey = (t: Trip) => (t.delivered || t.created || '').slice(0, 7);
 
@@ -60,6 +61,7 @@ export function Dashboard() {
         { label: 'Off the road', value: c('Workshop') + c('Breakdown'), icon: 'wrench', tone: 'amber', sub: c('Workshop') + ' workshop · ' + c('Breakdown') + ' breakdown', onClick: () => go('workshop') },
         { label: 'Revenue 2026 (Finance)', value: kd(rev26), icon: 'dollar', tone: 'brand', sub: share(pr26, rev26) + '% core margin · ' + fin26.length + ' trips', onClick: () => go('finance') },
       ]} />
+      <QuickFind />
       <div className="grid g-main" style={{ marginBottom: 16 }}>
         <MapCard />
         <TicketsCard />
@@ -277,8 +279,8 @@ function MapCard() {
   const onMap = vehicles.filter((v) => v.lat != null && v.lng != null);
   const moving = onMap.filter((v) => mapStatus(v) === 'Moving').length;
   return (
-    <Card title="Fleet on the map" sub={onMap.length + ' trucks with a GPS position · ' + moving + ' moving · click a truck to open it on Live tracking'} cls="flush" raw
-      actions={<Link className="btn sm ghost" to="/tracking">Live tracking <Icon name="arrowRight" size={14} /></Link>}>
+    <Card title="Fleet on the map" sub={onMap.length + ' trucks with a GPS position · ' + moving + ' moving · click a truck to open it on the Live map'} cls="flush" raw
+      actions={<Link className="btn sm ghost" to="/tracking">Live map <Icon name="arrowRight" size={14} /></Link>}>
       <div className={'map-wrap mini ' + theme}>
         <LiveMap vehicles={vehicles} filter="all" focus={null} theme={theme} base="street" labels fences height={430}
           onPick={(plate) => { if (plate) { setUi({ mapFocus: plate }); go('tracking'); } }} />
@@ -317,7 +319,7 @@ function TicketsCard() {
   );
 }
 
-const COST_COL: Record<string, string> = { fuel: '#2E90FA', driver: '#7A5AF8', border: '#F79009', road: '#12B76A', repairs: '#F04438', overweight: '#EE46BC', penalty: '#B42318', other: '#98A2B3' };
+const COST_COL: Record<string, string> = { fuel: '#2E90FA', driver: '#7A5AF8', border: '#F79009', road: '#12B76A', repairs: '#F04438', overweight: '#EE46BC', penalty: '#B42318', other: '#98A2B3', tyres: '#06AED4', unsplit: '#667085' };
 function CostSplitCard() {
   const F = useStore((s) => s.F)!;
   const rows = useMemo(() => finTrips(F).filter((x) => x.cost > 0 && (x.end || '') >= '2026-01'), [F]);
@@ -337,5 +339,31 @@ function CostSplitCard() {
       ))}
       <div className="tkc-foot">Currency not stated by Finance (indicates USD).</div>
     </Card>
+  );
+}
+
+/* "What do you want to see?": the questions people ask most, one click to the answer. */
+const QUICK: { q: string; a: string; icon: IconName; to: string; tone: string }[] = [
+  { q: 'Where are my trucks?', a: 'Live map', icon: 'map', to: 'tracking', tone: 'blue' },
+  { q: 'Which trips are late?', a: 'Trip tickets', icon: 'flag', to: 'tickets', tone: 'red' },
+  { q: 'What has each truck cost?', a: 'Truck costs', icon: 'receipt', to: 'costs', tone: 'amber' },
+  { q: 'What is broken down?', a: 'Breakdowns & repairs', icon: 'wrench', to: 'workshop', tone: 'purple' },
+  { q: 'What did WhatsApp say?', a: 'WhatsApp agents', icon: 'whatsapp', to: 'agents', tone: 'green' },
+  { q: 'Any insurance or fines due?', a: 'Insurance & fines', icon: 'shield', to: 'compliance', tone: 'gray' },
+];
+function QuickFind() {
+  return (
+    <section className="qf" aria-label="Quick find">
+      <div className="qf-head">What do you want to see?</div>
+      <div className="qf-grid">
+        {QUICK.map((x) => (
+          <button key={x.to} className="qf-item" onClick={() => go(x.to)}>
+            <span className={'kpi-ic tone-' + x.tone}><Icon name={x.icon} size={17} /></span>
+            <span className="qf-txt"><b>{x.q}</b><span>{x.a}</span></span>
+            <Icon name="chevronRight" size={15} />
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

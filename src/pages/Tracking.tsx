@@ -30,7 +30,7 @@ export function Tracking() {
   if (!isFcl(db) || !F) {
     return (
       <>
-        <PageHead section="Overview" title="Live tracking" />
+        <PageHead section="Overview" title="Live map" />
         <div className="card"><Empty icon="map" title="No GPS data" text="Connect a GPS provider or load the FCL snapshot to see trucks on the map." /></div>
       </>
     );
@@ -70,7 +70,7 @@ export function Tracking() {
 
   return (
     <>
-      <PageHead section="Overview" title="Live tracking" sub={'Trakzee GPS · real truck positions on the map, Dar es Salaam – Kolwezi · last fix ' + ago(F.meta.gpsTo)}
+      <PageHead section="Overview" title="Live map" sub={'Trakzee GPS · real truck positions on the map, Dar es Salaam – Kolwezi · last fix ' + ago(F.meta.gpsTo)}
         actions={<>
           <Btn icon="building" onClick={openGateLog}>Gate log</Btn>
           <Btn icon="play" onClick={playback}>Route playback (24 h)</Btn>

@@ -5,6 +5,8 @@ import { avColor, initials } from '../../lib/format';
 import { scoreTone, toneOf, type Tone } from '../../lib/tone';
 import { Icon, type IconName } from './Icon';
 import { Spark } from '../charts/Charts';
+import { useLocation } from 'react-router';
+import { navGroup } from '../../app/nav';
 
 export { Icon };
 export type { IconName };
@@ -144,6 +146,9 @@ export function Empty({ icon = 'database', title = 'Nothing here yet', text, act
 }
 
 export function PageHead({ section, title, sub, actions }: { section?: string; title: string; sub?: ReactNode; actions?: ReactNode }) {
+  // the crumb follows the sidebar group the page sits in, so the two always agree
+  const route = useLocation().pathname.split('/')[1] || 'dashboard';
+  section = navGroup(route) || section;
   return (
     <div className="page-head">
       <div>

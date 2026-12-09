@@ -24,7 +24,7 @@ export function Workshop() {
   const log = jobCards.filter((j) => j.source === 'Breakdown tracker (manual)');
   return (
     <>
-      <PageHead section="Operations" title="Workshop & breakdowns"
+      <PageHead section="Operations" title="Breakdowns & repairs"
         sub={open.length + ' trucks in repair · ' + bds.filter((b) => b.status !== 'Back on road').length + ' open breakdown leads'}
         actions={<><Btn icon="alert" onClick={() => newBreakdown()}>Report breakdown</Btn><Btn icon="plus" cls="primary" onClick={() => newJob()}>New job card</Btn></>} />
       <Tabs active={tab} onPick={(x) => setUi({ wsTab: x })} items={[

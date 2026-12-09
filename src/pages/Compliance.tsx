@@ -20,7 +20,7 @@ export function Compliance() {
   const dl = (x: DocumentRec) => Math.floor((Date.parse(x.expiry) - snap) / 864e5);
 
   const head = (
-    <PageHead section="Governance" title="Compliance" sub="TIRA insurance register, Tanzania Police fines and TERMIS parking — checked automatically by fcl-ops"
+    <PageHead section="Governance" title="Insurance & fines" sub="TIRA insurance register, Tanzania Police fines and TERMIS parking — checked automatically by fcl-ops"
       actions={<>
         <Btn icon="download" onClick={() => csvDownload('fcl-insurance.csv', docs.map((x) => ({ ...x, days: dl(x) })), [
           { key: 'owner', label: 'Asset' }, { key: 'assetType', label: 'Type' }, { key: 'name', label: 'Cover' }, { key: 'note', label: 'Cover note' }, { key: 'expiry', label: 'Expiry' }, { key: 'days', label: 'Days left' },

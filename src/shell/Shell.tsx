@@ -9,7 +9,7 @@ import { toast } from '../components/overlays/toast';
 import { openDataSources, openNotifs } from '../actions/common';
 import { openDriver, openVehicle } from '../actions/fleet';
 import { openTrip } from '../actions/trips';
-import { go, NAV, NAV_ITEMS } from '../app/nav';
+import { go, NAV, NAV_FOLDED, NAV_ITEMS } from '../app/nav';
 import { signOut } from '../app/session';
 import { BRANCHES, ROLES } from '../data/reference';
 import { date, longDate, money, time } from '../lib/format';
@@ -34,6 +34,8 @@ function Sidebar() {
   const collapsed = useStore((s) => s.prefs.collapsed);
   const vs = db.vehicles;
   const online = vs.filter((v) => v.gps === 'Online').length;
+  const route = useLocation().pathname.split('/')[1] || '';
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   return (
     <aside className="sidebar" aria-label="Main navigation">
       <NavLink className="brand" to="/dashboard" aria-label="FCL Fleet — home">
@@ -44,10 +46,17 @@ function Sidebar() {
         <span className="brand-text"><div className="brand-sub">Fleet operations</div></span>
       </NavLink>
       <nav className="side-scroll">
-        {NAV.map(([group, items]) => (
-          <div key={group} className="nav-group">
-            <div className="nav-label">{group}</div>
-            {items.map((it) => {
+        {NAV.map(([group, items]) => {
+          const folded = NAV_FOLDED.has(group);
+          const open = !folded || collapsed || openGroups[group] || items.some((it) => it.id === route);
+          return (
+          <div key={group} className={'nav-group' + (folded ? ' folded' : '')}>
+            {folded
+              ? <button className="nav-label nav-fold" aria-expanded={open} onClick={() => setOpenGroups((o) => ({ ...o, [group]: !open }))}>
+                  <span>{group}</span><Icon name={open ? 'chevronDown' : 'chevronRight'} size={13} />
+                </button>
+              : <div className="nav-label">{group}</div>}
+            {open && items.map((it) => {
               const c = navCount(db, it.id);
               return (
                 <NavLink key={it.id} to={'/' + it.id} className={({ isActive }) => 'nav-item' + (isActive ? ' active' : '')} title={it.label}>
@@ -58,7 +67,8 @@ function Sidebar() {
               );
             })}
           </div>
-        ))}
+          );
+        })}
       </nav>
       <div className="side-foot">
         <div className="side-card">
@@ -102,7 +112,7 @@ export const openShortcuts = () =>
     title: 'Keyboard shortcuts', size: 'sm',
     body: (
       <div className="col" style={{ gap: 2 }}>
-        {[['Ctrl / ⌘ + K', 'Search & command palette'], ['?', 'Show shortcuts'], ['N', 'Quick create menu'], ['T', 'Toggle dark mode'], ['G then D', 'Go to Command centre'], ['G then T', 'Go to Trips'], ['G then F', 'Go to Fleet'], ['Esc', 'Close dialogs']].map(([k, v]) => (
+        {[['Ctrl / ⌘ + K', 'Search & command palette'], ['?', 'Show shortcuts'], ['N', 'Quick create menu'], ['T', 'Toggle dark mode'], ['G then D', 'Go to Home'], ['G then T', 'Go to Trips'], ['G then F', 'Go to Trucks'], ['Esc', 'Close dialogs']].map(([k, v]) => (
           <div key={k} className="list-row"><span className="grow">{v}</span><kbd>{k}</kbd></div>
         ))}
       </div>

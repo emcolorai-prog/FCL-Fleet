@@ -107,7 +107,7 @@ export function newVehicle() {
           if (e) d.documents.push({ id: uid('DOC-'), kind: 'truck', name: n, owner: v.plate, expiry: new Date(e).toISOString(), resp: 'Fleet admin', renewal: 'Not due' } as DocumentRec);
         });
         log(d, 'Added vehicle', v.plate);
-      }, 'Vehicle ' + v.plate + ' added', 'Now visible in Fleet, Live tracking and reports');
+      }, 'Vehicle ' + v.plate + ' added', 'Now visible in Trucks, Live map and Reports');
       if (again) setTimeout(newVehicle, 200);
     },
   });

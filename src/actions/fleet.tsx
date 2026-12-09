@@ -16,6 +16,9 @@ import { messageDriver, openTrip, showOnMap } from './trips';
 import { issueLPO, newJob, openBreakdown } from './ops';
 import { issueAdvance, renewDoc, uploadDoc } from './biz';
 import { newTrip } from './admin';
+import { go } from '../app/nav';
+import { loadAgents, runAgents, truckMessages, type WaMsg } from '../lib/waAgents';
+import { openTruckCost, truckCosts } from '../pages/TruckCosts';
 
 export { assignSupervisor } from './trips';
 
@@ -117,12 +120,15 @@ function VehicleTabs({ plate }: { plate: string }) {
   const vdocs = db.documents.filter((x) => x.owner === plate || (v.trailer && x.owner === v.trailer));
   const jobs = db.jobCards.filter((j) => j.plate === plate);
   const bds = (db.breakdowns || []).filter((b) => b.plate === plate);
+  const F = useStore((s) => s.F);
+  const waCount = F ? truckMessages(F, plate).length : 0;
   return (
     <Tabs active={tab} onPick={(x) => setUi({ vehTab: x })} items={[
       { id: 'overview', label: 'Overview' },
       { id: 'docs', label: v.aid ? 'Insurance' : 'Documents', count: vdocs.length },
       { id: 'service', label: v.aid ? 'Breakdowns & repairs' : 'Service history', count: v.aid ? jobs.length + bds.length : jobs.length },
-      { id: 'pl', label: v.aid ? 'Trip P&L' : 'P&L' },
+      { id: 'pl', label: v.aid ? 'Costs & P&L' : 'P&L' },
+      ...(v.aid ? [{ id: 'wa', label: 'WhatsApp', count: waCount }] : []),
     ]} />
   );
 }
@@ -180,6 +186,7 @@ function VehicleBody({ plate }: { plate: string }) {
           ))}
         </>
       ) : <Empty icon="wrench" title="No breakdowns or job cards" sm />;
+    if (tab === 'wa') return <TruckWhatsApp plate={plate} />;
     if (tab === 'pl') {
       const fin = db.trips.filter((x) => x.plate === plate && x.fin).sort((a, b) => ((a.created || '') < (b.created || '') ? 1 : -1));
       const months: Record<string, { rev: number; profit: number }> = {};
@@ -193,6 +200,7 @@ function VehicleBody({ plate }: { plate: string }) {
       const keys = Object.keys(months).sort();
       return (
         <>
+          <TruckSpend plate={plate} />
           <div className="kv three" style={{ marginBottom: 16 }}>
             <Tile k="Trips in Finance register" v={fin.length} />
             <Tile k="Revenue (all)" v={money(fin.reduce((a, x) => a + (x.revenue || 0), 0), 'k')} />
@@ -508,9 +516,55 @@ function TruckMap({ v }: { v: Vehicle }) {
       </div>
       <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
         <span className="small muted grow">{v.lat!.toFixed(4)}, {v.lng!.toFixed(4)} · GPS fix {ago(v.lastPing)} · orange line = last 24 h</span>
-        <button className="btn xs" onClick={() => showOnMap(v.plate)}>Open on Live tracking</button>
+        <button className="btn xs" onClick={() => showOnMap(v.plate)}>Open on Live map</button>
         <a className="btn xs" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${v.lat},${v.lng}`}>Google Maps</a>
       </div>
     </div>
+  );
+}
+
+/* ---------- truck file: spend summary and WhatsApp ---------- */
+function TruckSpend({ plate }: { plate: string }) {
+  const F = useStore((s) => s.F);
+  const db = useStore((s) => s.db);
+  if (!F) return null;
+  const owners = Object.fromEntries(db.vehicles.map((x) => [x.plate, x.owner || '']));
+  const r = truckCosts(F, db.breakdowns || [], owners, 'all').find((x) => x.plate === plate);
+  if (!r || !r.n) return null;
+  const top = Object.entries(r.split).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])[0];
+  return (
+    <div className="suggest" style={{ marginBottom: 16, alignItems: 'center' }}>
+      <Icon name="receipt" size={18} />
+      <div className="grow"><b>{money(r.cost, 'k')} spent</b> on this truck over {r.n} round trips{top ? <> · most on <b>{top[0] === 'unsplit' ? 'not itemised' : top[0]}</b></> : null}{r.finesN ? <> · {r.finesN} fines</> : null}</div>
+      <button className="btn sm" onClick={() => openTruckCost(r, 'all years')}>Cost breakdown</button>
+      <button className="btn sm" onClick={() => { closeAll(); go('costs'); }}>Compare trucks</button>
+    </div>
+  );
+}
+
+function TruckWhatsApp({ plate }: { plate: string }) {
+  const F = useStore((s) => s.F);
+  if (!F) return null;
+  const msgs = truckMessages(F, plate);
+  if (!msgs.length) return <Empty icon="whatsapp" title="Not mentioned on WhatsApp" text="No message in FCL's WhatsApp groups names this truck." sm />;
+  const agents = loadAgents();
+  const tags: Record<number, string[]> = {};
+  runAgents(F, agents).forEach((f) => { if (f.plates.includes(plate)) (tags[f.msg.i] ??= []).push(f.agent); });
+  const row = (m: WaMsg) => (
+    <div key={m.i} className="list-row" style={{ alignItems: 'flex-start' }}>
+      <Icon name="whatsapp" size={16} />
+      <div className="grow">
+        <div className="small muted">{date(new Date(m.t).toISOString(), true)} · {m.g}</div>
+        <div style={{ whiteSpace: 'pre-line', fontSize: 13, lineHeight: 1.45, marginTop: 2 }}>{m.text.length > 320 ? m.text.slice(0, 320) + '…' : m.text}</div>
+        {tags[m.i] ? <div className="row wrap" style={{ gap: 4, marginTop: 6 }}>{tags[m.i].map((id) => { const a = agents.find((x) => x.id === id); return <span key={id} className="ag-tag" style={{ ['--ag' as string]: a?.color }}>{a?.name}</span>; })}</div> : null}
+      </div>
+    </div>
+  );
+  return (
+    <>
+      <div className="small muted" style={{ marginBottom: 8 }}>{msgs.length} messages name {plate} · newest first · tags show which WhatsApp agent picked each one up</div>
+      {msgs.slice(0, 40).map(row)}
+      <div style={{ marginTop: 10 }}><button className="btn sm" onClick={() => { closeAll(); go('agents'); }}><Icon name="whatsapp" size={14} />Open WhatsApp agents</button></div>
+    </>
   );
 }

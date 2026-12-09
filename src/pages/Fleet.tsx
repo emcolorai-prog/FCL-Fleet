@@ -31,7 +31,7 @@ export function Fleet() {
   const driverName = (v: Vehicle) => db.drivers.find((d) => d.id === v.driverId)?.name;
 
   const head = (
-    <PageHead section="Operations" title="Fleet"
+    <PageHead section="Operations" title="Trucks"
       sub={isFcl(db)
         ? vs.length + ' trucks · ' + trailers.filter((a) => a.type === 'trailer').length + ' trailers · ' + trailers.filter((a) => a.type === 'dangler').length + ' danglers · ' + cv.length + ' company vehicles'
         : vs.length + ' vehicles'}

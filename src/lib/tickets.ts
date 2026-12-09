@@ -270,16 +270,21 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 export const fmtDay = (n: number | null | undefined) => { if (n == null) return '—'; const s = dayIso(n); return +s.slice(8, 10) + ' ' + MON[+s.slice(5, 7) - 1]; };
 
 /* ---------- costs, fines, GPS for a ticket window ---------- */
-export const COST_KEYS: [string, string][] = [['fuel', 'Fuel'], ['driver', 'Driver'], ['border', 'Border'], ['road', 'Road & tolls'], ['repairs', 'Repairs'], ['overweight', 'Overweight'], ['penalty', 'Penalties'], ['other', 'Other']];
+/** Finance's cost lines (Fleet_Operations workbook). 'unsplit' holds the total of trips whose cost lines did not come across
+    from the workbook: Finance's own profit gives the total (revenue − core profit), not the split. */
+export const COST_KEYS: [string, string][] = [['fuel', 'Fuel'], ['driver', 'Driver'], ['border', 'Border'], ['road', 'Road & tolls'], ['repairs', 'Repairs'], ['tyres', 'Tyres'], ['overweight', 'Overweight'], ['penalty', 'Penalties'], ['other', 'Other'], ['unsplit', 'Not itemised']];
 
-export interface FinTrip { id: string; truck: string; plate: string; start: string | null; end: string | null; days: number | null; client: string; dest: string; cargo: string; retClient: string; retCargo: string; rev: number; cost: number; profit: number; ppd: number | null; split: Record<string, number>; standing: number | null }
+export interface FinTrip { linesMissing: boolean; id: string; truck: string; plate: string; start: string | null; end: string | null; days: number | null; client: string; dest: string; cargo: string; retClient: string; retCargo: string; rev: number; cost: number; profit: number; ppd: number | null; split: Record<string, number>; standing: number | null }
 
 export function finTrips(F: FclRaw): FinTrip[] {
   const reg: Record<string, string> = {}; F.assets.forEach((a: any) => { reg[a.id] = a.reg; });
   return (F.fin || []).map((f: any, i: number) => {
     const split: Record<string, number> = {}; COST_KEYS.forEach(([k]) => { split[k] = +(f.cost?.[k] || 0); });
-    const cost = Object.values(split).reduce((a, b) => a + b, 0);
-    return { id: f.id || 'FIN-' + i, truck: String(f.truck), plate: reg[f.truck] || f.reg || '—', start: f.start, end: f.end, days: f.days, client: f.outClient || '—', dest: f.outDest || '—', cargo: f.outCargo || '—', retClient: f.retClient || '', retCargo: f.retCargo || '', rev: +(f.rev || 0), cost, profit: f.profit != null ? +f.profit : +(f.rev || 0) - cost, ppd: f.ppd ?? null, split, standing: f.standing ?? null };
+    let cost = Object.values(split).reduce((a, b) => a + b, 0);
+    // Cost lines blank in the export but Finance has a profit: the workbook knew the costs, the lines did not come across.
+    const linesMissing = cost === 0 && f.profit != null && +(f.rev || 0) - +f.profit > 1;
+    if (linesMissing) { split.unsplit = Math.round((+(f.rev || 0) - +f.profit) * 100) / 100; cost = split.unsplit; }
+    return { linesMissing, id: f.id || 'FIN-' + i, truck: String(f.truck), plate: reg[f.truck] || f.reg || '—', start: f.start, end: f.end, days: f.days, client: f.outClient || '—', dest: f.outDest || '—', cargo: f.outCargo || '—', retClient: f.retClient || '', retCargo: f.retCargo || '', rev: +(f.rev || 0), cost, profit: f.profit != null ? +f.profit : +(f.rev || 0) - cost, ppd: f.ppd ?? null, split, standing: f.standing ?? null };
   });
 }
 

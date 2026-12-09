@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const root = path.join(__dirname, '..');
 const pwFile = path.join(root, '.site-password');
@@ -41,9 +42,11 @@ const salt = crypto.randomBytes(16);
 const iv = crypto.randomBytes(12);
 const key = crypto.pbkdf2Sync(pw, salt, ITER, 32, 'sha256');
 const c = crypto.createCipheriv('aes-256-gcm', key, iv);
-const body = Buffer.concat([c.update(json, 'utf8'), c.final(), c.getAuthTag()]);
+// gzip first (v2): the app and the WhatsApp backend decompress after decrypting
+const packed = zlib.gzipSync(Buffer.from(json, 'utf8'), { level: 9 });
+const body = Buffer.concat([c.update(packed), c.final(), c.getAuthTag()]);
 
 fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, JSON.stringify({ v: 1, iter: ITER, salt: salt.toString('base64'), iv: iv.toString('base64'), data: body.toString('base64') }));
+fs.writeFileSync(out, JSON.stringify({ v: 2, z: 'gzip', iter: ITER, salt: salt.toString('base64'), iv: iv.toString('base64'), data: body.toString('base64') }));
 console.log('wrote', path.relative(root, out), Math.round(fs.statSync(out).size / 1024) + ' KB');
 console.log('password saved in .site-password');

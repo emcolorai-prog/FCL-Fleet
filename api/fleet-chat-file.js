@@ -22410,6 +22410,7 @@ var nearest = (lat, lng) => {
 };
 var FCLMAP = {
   CITIES,
+  LATLNG: C,
   PATHS: { corridor: CORRIDOR },
   proj,
   along,
@@ -22884,7 +22885,8 @@ async function decryptSnapshot(enc, password) {
   const base = await subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
   const key = await subtle.deriveKey({ name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
   const plain = await subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key, b64(enc.data));
-  return JSON.parse(new TextDecoder().decode(plain));
+  const bytes = enc.z === "gzip" ? await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : plain;
+  return JSON.parse(new TextDecoder().decode(bytes));
 }
 
 // src/data/schema.ts

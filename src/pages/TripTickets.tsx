@@ -344,7 +344,7 @@ function Closed({ fin, F }: { fin: FinTrip[]; F: FclRaw }) {
           { key: 'border', label: 'Border', align: 'right', sortVal: (x) => x.split.border, render: (x) => (x.cost > 0 ? money(x.split.border) : <span className="muted">—</span>) },
           { key: 'road', label: 'Road', align: 'right', sortVal: (x) => x.split.road, render: (x) => (x.cost > 0 ? money(x.split.road) : <span className="muted">—</span>) },
           { key: 'other', label: 'Driver · repairs · other', align: 'right', sortVal: (x) => x.cost - x.split.fuel - x.split.border - x.split.road, render: (x) => (x.cost > 0 ? money(x.cost - x.split.fuel - x.split.border - x.split.road) : <span className="muted">—</span>) },
-          { key: 'cost', label: 'Total cost', align: 'right', render: (x) => (x.cost > 0 ? <span className="strong">{money(x.cost)}</span> : <Badge tone="amber">Costs not booked</Badge>) },
+          { key: 'cost', label: 'Total cost', align: 'right', render: (x) => (x.cost > 0 ? <><div className="strong">{money(x.cost)}</div>{x.linesMissing ? <div className="cell-sub" title="The cost lines of this trip did not come across from Finance's workbook; the total is revenue minus Finance's core profit">not itemised</div> : null}</> : <Badge tone="amber">Costs not booked</Badge>) },
           { key: 'profit', label: 'Profit', align: 'right', render: (x) => x.cost <= 0 ? <span className="muted">—</span> : <><div className={'strong ' + (x.profit < 0 ? 'tx-red' : 'tx-green')}>{money(x.profit)}</div><div className="cell-sub">{x.rev ? Math.round((x.profit / x.rev) * 100) + '%' : '—'}</div></> },
         ]} />
       <div style={{ marginTop: 14 }}><SrcNote>{F.meta.currencyNote}</SrcNote></div>
@@ -352,7 +352,7 @@ function Closed({ fin, F }: { fin: FinTrip[]; F: FclRaw }) {
   );
 }
 
-const COST_COL: Record<string, string> = { fuel: '#2E90FA', driver: '#7A5AF8', border: '#F79009', road: '#12B76A', repairs: '#F04438', overweight: '#EE46BC', penalty: '#B42318', other: '#98A2B3' };
+const COST_COL: Record<string, string> = { fuel: '#2E90FA', driver: '#7A5AF8', border: '#F79009', road: '#12B76A', repairs: '#F04438', overweight: '#EE46BC', penalty: '#B42318', other: '#98A2B3', tyres: '#06AED4', unsplit: '#667085' };
 function CostBar({ split }: { split: Record<string, number> }) {
   const tot = Object.values(split).reduce((a, b) => a + b, 0) || 1;
   return (
@@ -375,7 +375,7 @@ function openClosed(x: FinTrip, F: FclRaw) {
           <Tile k="Total cost" v={x.cost > 0 ? money(x.cost) : '—'} sub={x.cost <= 0 ? 'not booked by Finance' : x.rev ? Math.round((x.cost / x.rev) * 100) + '% of revenue' : '—'} tone="gray" />
           <Tile k="Core profit" v={x.cost > 0 ? money(x.profit) : '—'} sub={x.cost > 0 && x.ppd != null ? money(x.ppd) + ' per day' : '—'} tone={x.cost <= 0 ? 'gray' : x.profit < 0 ? 'red' : 'green'} />
         </div>
-        <Card title="Costs on this trip" sub="Finance register · currency to be confirmed">{x.cost <= 0 ? <div className="tk-note" style={{ marginTop: 0, marginBottom: 12 }}>Finance has recorded the revenue for this trip but no costs yet, so cost and profit are not shown.</div> : null}<CostBar split={x.split} />
+        <Card title="Costs on this trip" sub="Finance register · currency to be confirmed">{x.cost <= 0 ? <div className="tk-note" style={{ marginTop: 0, marginBottom: 12 }}>Finance has recorded the revenue for this trip but no costs yet, so cost and profit are not shown.</div> : x.linesMissing ? <div className="tk-note" style={{ marginTop: 0, marginBottom: 12 }}>The cost lines of this trip did not come across from Finance's workbook. The total shown is revenue minus Finance's core profit; ask Finance to re-send the Trip_Entry row to see the split.</div> : null}<CostBar split={x.split} />
           <table className="tbl compact" style={{ marginTop: 12 }}><tbody>{COST_KEYS.map(([k, l]) => <tr key={k}><td>{l}</td><td className="r strong">{money(x.split[k])}</td></tr>)}{x.standing ? <tr><td>Standing charge (billed)</td><td className="r">{money(x.standing)}</td></tr> : null}<tr><td className="strong">Total</td><td className="r strong">{money(x.cost)}</td></tr></tbody></table>
         </Card>
         <div style={{ height: 14 }} />

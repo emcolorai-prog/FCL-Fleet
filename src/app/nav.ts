@@ -3,14 +3,19 @@ import type { IconName } from '../components/ui/Icon';
 
 export interface NavItem { id: string; label: string; icon: IconName }
 export const NAV: [string, NavItem[]][] = [
-  ['Overview', [{ id: 'dashboard', label: 'Command centre', icon: 'dashboard' }, { id: 'tracking', label: 'Live tracking', icon: 'map' }]],
-  ['Operations', [{ id: 'trips', label: 'Trips & dispatch', icon: 'route' }, { id: 'tickets', label: 'Trip tickets', icon: 'flag' }, { id: 'fleet', label: 'Fleet', icon: 'truck' }, { id: 'drivers', label: 'Drivers', icon: 'users' }, { id: 'fuel', label: 'Fuel & LPO', icon: 'fuel' }, { id: 'workshop', label: 'Workshop', icon: 'wrench' }, { id: 'inventory', label: 'Inventory & tyres', icon: 'box' }]],
-  ['Commercial', [{ id: 'customers', label: 'Customers & orders', icon: 'briefcase' }, { id: 'finance', label: 'Finance', icon: 'dollar' }]],
-  ['Governance', [{ id: 'compliance', label: 'Compliance', icon: 'shield' }, { id: 'reports', label: 'Reports', icon: 'chart' }]],
-  ['Intelligence', [{ id: 'ai', label: 'AI assistant', icon: 'sparkles' }, { id: 'automation', label: 'Automations', icon: 'zap' }, { id: 'integrations', label: 'Integrations', icon: 'plug' }]],
-  ['System', [{ id: 'admin', label: 'Users & access', icon: 'lock' }, { id: 'settings', label: 'Settings', icon: 'settings' }]],
+  ['Today', [{ id: 'dashboard', label: 'Home', icon: 'dashboard' }, { id: 'tracking', label: 'Live map', icon: 'map' }]],
+  ['Trips', [{ id: 'trips', label: 'Trips', icon: 'route' }, { id: 'tickets', label: 'Trip tickets', icon: 'flag' }]],
+  ['Trucks', [{ id: 'fleet', label: 'Trucks', icon: 'truck' }, { id: 'costs', label: 'Truck costs', icon: 'receipt' }, { id: 'workshop', label: 'Breakdowns & repairs', icon: 'wrench' }, { id: 'drivers', label: 'Drivers', icon: 'users' }]],
+  ['Money', [{ id: 'finance', label: 'Finance', icon: 'dollar' }, { id: 'customers', label: 'Customers', icon: 'briefcase' }]],
+  ['Checks', [{ id: 'compliance', label: 'Insurance & fines', icon: 'shield' }, { id: 'reports', label: 'Reports', icon: 'chart' }]],
+  ['Ask', [{ id: 'ai', label: 'AI assistant', icon: 'sparkles' }, { id: 'agents', label: 'WhatsApp agents', icon: 'whatsapp' }]],
+  ['More', [{ id: 'fuel', label: 'Fuel & LPO', icon: 'fuel' }, { id: 'inventory', label: 'Parts & tyres', icon: 'box' }, { id: 'automation', label: 'Automations', icon: 'zap' }, { id: 'integrations', label: 'Integrations', icon: 'plug' }, { id: 'admin', label: 'Users & access', icon: 'lock' }, { id: 'settings', label: 'Settings', icon: 'settings' }]],
 ];
+/** Groups folded away in the sidebar until opened (or until one of their pages is open). */
+export const NAV_FOLDED = new Set(['More']);
 export const NAV_ITEMS = NAV.flatMap(([, items]) => items);
+/** The sidebar group a page sits in, used as the small heading above each page title. */
+export const navGroup = (id: string) => NAV.find(([, items]) => items.some((n) => n.id === id))?.[0] || '';
 export const navLabel = (id: string) => NAV_ITEMS.find((n) => n.id === id)?.label || 'FCL Fleet';
 
 let navigate: ((to: string) => void) | null = null;
