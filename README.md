@@ -122,7 +122,8 @@ open. No webhook is used.
 2. Set `WHAPI_TOKEN` (Whapi dashboard → channel → token) and `WHAPI_WEBHOOK_KEY` (a long random string) in Vercel.
 3. In Whapi → channel → Settings → Webhooks, add `https://<your-site>/api/whapi-webhook?key=<WHAPI_WEBHOOK_KEY>`
    for the **messages** event.
-4. Open WhatsApp groups, press **Refresh groups**, mark the ops groups. New messages are read as they
+4. Open WhatsApp groups, press **Refresh groups**, mark the ops groups. Only groups listed in
+   `WHAPI_GROUPS` are shown (default: the test group `120363434494968205@g.us`; `all` for every group). New messages are read as they
    arrive; **Read recent** on a marked group reads up to the last 7 days (messages already read are skipped).
 
 Endpoints: `api/whatsapp-groups` (the page; Supabase token, or the site password in demo mode) and

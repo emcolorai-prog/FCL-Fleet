@@ -9,7 +9,7 @@ import type { Db } from '../../src/data/types';
 import { REPLY_WINDOW, apply, decide, findTruck, isOwnReply, replyText, type GroupMsg, type Op, type Outcome } from '../../src/lib/groupAgent';
 import { RECORDING, classify, type Kind } from '../../src/lib/groupAgentRules';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
-import { messageText, sendText, type WhapiMessage } from './whapi';
+import { groupAllowed, messageText, sendText, type WhapiMessage } from './whapi';
 
 export type { GroupMsg, Outcome } from '../../src/lib/groupAgent';
 export type { Kind } from '../../src/lib/groupAgentRules';
@@ -33,7 +33,7 @@ async function run(sb: SupabaseClient, ops: Op[]) {
 export const fromWhapi = (m: WhapiMessage): GroupMsg | null => {
   const jid = String(m.chat_id || '');
   const text = messageText(m);
-  if (!jid.endsWith('@g.us') || !text || !m.id || isOwnReply(text)) return null;
+  if (!jid.endsWith('@g.us') || !groupAllowed(jid) || !text || !m.id || isOwnReply(text)) return null;
   return { id: String(m.id), jid, group: String(m.chat_name || ''), sender: String(m.from || ''), senderName: String(m.from_name || ''), text, t: (m.timestamp || Date.now() / 1000) * 1000 };
 };
 

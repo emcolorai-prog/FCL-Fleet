@@ -63,6 +63,7 @@ export function WhatsApp() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [dbError, setDbError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [only, setOnly] = useState<string[] | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -76,6 +77,7 @@ export function WhatsApp() {
     try {
       const r = await syncGroupsFromWhapi();
       setLastAt(Object.fromEntries(r.groups.map((g) => [g.id, g.lastAt])));
+      setOnly((r as { only?: string[] | null }).only || null);
       setApiError(null);
       await reload();
       if (!quietOk) toast('Groups refreshed from Whapi', num(r.groups.length) + ' groups on the channel');
@@ -175,7 +177,8 @@ export function WhatsApp() {
 
   if (groups === null) return <><PageHead title="WhatsApp groups" /><div className="page-sub" style={{ padding: 24 }}>Loading…</div></>;
 
-  const marked = groups.filter((g) => g.marked);
+  const shown = only ? groups.filter((g) => only.includes(g.jid)) : groups;
+  const marked = shown.filter((g) => g.marked);
   const byGroup: Record<string, number> = {};
   msgs.forEach((m) => { byGroup[m.group_jid] = (byGroup[m.group_jid] || 0) + 1; });
   const week = Date.now() - 7 * 864e5;
@@ -183,7 +186,7 @@ export function WhatsApp() {
   const recCount = recent.reduce((a, m) => a + (DONE.includes(m.status) ? m.records.length : 0), 0);
   const reviewN = msgs.filter((m) => m.status === 'review').length;
   const hook = location.origin + '/api/whapi-webhook?key=<WHAPI_WEBHOOK_KEY>';
-  const sorted = [...groups].sort((a, b) => Number(b.marked) - Number(a.marked) || a.name.localeCompare(b.name));
+  const sorted = [...shown].sort((a, b) => Number(b.marked) - Number(a.marked) || a.name.localeCompare(b.name));
 
   return (
     <>
@@ -196,7 +199,7 @@ export function WhatsApp() {
       {apiError ? <div className="wg-warn"><Icon name="alert" size={16} /><span><b>Could not reach Whapi:</b> {apiError}. The groups below are the ones saved earlier; marking still works.</span></div> : null}
 
       <Kpis items={[
-        { label: 'Marked groups', value: num(marked.length), icon: 'whatsapp', tone: 'green', sub: 'of ' + num(groups.length) + ' on the channel' },
+        { label: 'Marked groups', value: num(marked.length), icon: 'whatsapp', tone: 'green', sub: 'of ' + num(shown.length) + (only ? ' allowed' : ' on the channel') },
         { label: 'Messages read', value: num(recent.length), icon: 'message', tone: 'blue', sub: 'last 7 days, from marked groups' },
         { label: 'Records made', value: num(recCount), icon: 'wrench', tone: 'amber', sub: 'breakdowns, job cards, incidents · 7 days' },
         { label: 'Need a look', value: num(reviewN), icon: 'alert', tone: reviewN ? 'red' : 'gray', sub: 'several trucks, unknown truck or a question', onClick: () => setFilter('review') },

@@ -2,6 +2,7 @@
    Who may call it:
      Supabase mode  signed-in staff (header Authorization: Bearer <Supabase access token>)
      demo mode      anyone who has the site password (header x-site-password = FCL_SITE_PASSWORD)
+   Only the groups in WHAPI_GROUPS (default: FCL's test group) are listed, read or answered.
    GET                         the groups the Whapi channel is in. In Supabase mode it also keeps
                                wa_groups in step (new groups added, names updated).
    POST { action: 'messages', jid, since }  a group's messages after `since` (ms, at most 7 days
@@ -18,7 +19,7 @@ import { supabaseAdmin } from '../fleet-chat/data';
 import { isOwnReply } from '../../src/lib/groupAgent';
 import { decideByHand, fromWhapi, ingest, type GroupMsg, type Kind } from '../whatsapp/agent';
 import { staffUser } from '../whatsapp/staff';
-import { groupMessages, listGroups, sendText, whapiConfigured } from '../whatsapp/whapi';
+import { allowedGroups, groupAllowed, groupMessages, listGroups, sendText, whapiConfigured } from '../whatsapp/whapi';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
@@ -49,12 +50,13 @@ export async function GET(req: Request): Promise<Response> {
   const g = await guard(req);
   if (g.fail) return g.fail;
   try {
-    const groups = await listGroups();
+    const only = allowedGroups();
+    const groups = (await listGroups()).filter((x) => !only || only.includes(x.id));
     if (g.sb && groups.length) {
       const { error } = await g.sb.from('wa_groups').upsert(groups.map((x) => ({ jid: x.id, name: x.name, participants: x.participants })), { onConflict: 'jid' });
       if (error) throw new Error('wa_groups: ' + error.message);
     }
-    return json({ whapi: true, mode: g.sb ? 'supabase' : 'demo', groups });
+    return json({ whapi: true, mode: g.sb ? 'supabase' : 'demo', groups, only });
   } catch (e) {
     console.error('whatsapp-groups GET', e);
     return json({ error: (e as Error).message }, 502);
@@ -68,6 +70,7 @@ export async function POST(req: Request): Promise<Response> {
   try { body = (await req.json()) as typeof body; } catch { return json({ error: 'Body must be JSON' }, 400); }
   const origin = new URL(req.url).origin;
   try {
+    if (body.jid && !groupAllowed(String(body.jid))) return json({ error: 'This group is not one the app may use (WHAPI_GROUPS)' }, 403);
     if (body.action === 'messages') {
       const jid = String(body.jid || '');
       if (!jid.endsWith('@g.us')) return json({ error: 'Not a group id' }, 400);

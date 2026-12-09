@@ -23304,6 +23304,15 @@ function replyText(out) {
 }
 
 // server/whatsapp/whapi.ts
+var DEFAULT_GROUPS = "120363434494968205@g.us";
+function allowedGroups() {
+  const v = (process.env.WHAPI_GROUPS || DEFAULT_GROUPS).trim();
+  return v.toLowerCase() === "all" ? null : v.split(/[\s,]+/).filter(Boolean);
+}
+var groupAllowed = (jid) => {
+  const a = allowedGroups();
+  return !a || a.includes(jid);
+};
 var base = () => (process.env.WHAPI_URL || "https://gate.whapi.cloud").replace(/\/+$/, "");
 var whapiConfigured = () => !!process.env.WHAPI_TOKEN;
 async function call(path2, body) {
@@ -23351,6 +23360,7 @@ async function groupMessages(jid, since, max = 400) {
 var messageText = (m) => String(m.text?.body || m.link_preview?.body || m.image?.caption || m.video?.caption || m.document?.caption || "").trim();
 async function sendText(to, body, quoted) {
   if (!to.endsWith("@g.us")) throw new Error("Replies go to groups only");
+  if (!groupAllowed(to)) throw new Error("This group is not one the app may use (WHAPI_GROUPS)");
   await call("/messages/text", { to, body, ...quoted ? { quoted } : {} });
 }
 
@@ -23371,7 +23381,7 @@ async function run(sb, ops) {
 var fromWhapi = (m) => {
   const jid = String(m.chat_id || "");
   const text = messageText(m);
-  if (!jid.endsWith("@g.us") || !text || !m.id || isOwnReply(text)) return null;
+  if (!jid.endsWith("@g.us") || !groupAllowed(jid) || !text || !m.id || isOwnReply(text)) return null;
   return { id: String(m.id), jid, group: String(m.chat_name || ""), sender: String(m.from || ""), senderName: String(m.from_name || ""), text, t: (m.timestamp || Date.now() / 1e3) * 1e3 };
 };
 async function context(origin2) {
@@ -23514,12 +23524,13 @@ async function GET(req) {
   const g = await guard(req);
   if (g.fail) return g.fail;
   try {
-    const groups = await listGroups();
+    const only = allowedGroups();
+    const groups = (await listGroups()).filter((x) => !only || only.includes(x.id));
     if (g.sb && groups.length) {
       const { error } = await g.sb.from("wa_groups").upsert(groups.map((x) => ({ jid: x.id, name: x.name, participants: x.participants })), { onConflict: "jid" });
       if (error) throw new Error("wa_groups: " + error.message);
     }
-    return json({ whapi: true, mode: g.sb ? "supabase" : "demo", groups });
+    return json({ whapi: true, mode: g.sb ? "supabase" : "demo", groups, only });
   } catch (e) {
     console.error("whatsapp-groups GET", e);
     return json({ error: e.message }, 502);
@@ -23536,6 +23547,7 @@ async function POST(req) {
   }
   const origin2 = new URL(req.url).origin;
   try {
+    if (body.jid && !groupAllowed(String(body.jid))) return json({ error: "This group is not one the app may use (WHAPI_GROUPS)" }, 403);
     if (body.action === "messages") {
       const jid = String(body.jid || "");
       if (!jid.endsWith("@g.us")) return json({ error: "Not a group id" }, 400);

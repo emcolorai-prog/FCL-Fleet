@@ -113,8 +113,12 @@ async function readHere(jid: string, since: number): Promise<PullResult> {
 
 /** Asks Whapi for the channel's groups (Supabase mode: the server also adds them to wa_groups). */
 export async function syncGroupsFromWhapi(): Promise<{ groups: WhapiGroup[] }> {
-  const r = await api<{ groups: WhapiGroup[] }>('GET');
-  if (!isSupabase) ls.set(K.list, r.groups);
+  const r = await api<{ groups: WhapiGroup[]; only: string[] | null }>('GET');
+  if (!isSupabase) {
+    ls.set(K.list, r.groups);
+    // groups the server no longer allows are unmarked here too
+    if (r.only) { const mk = marks(); Object.keys(mk).forEach((j) => { if (!r.only!.includes(j)) delete mk[j]; }); ls.set(K.marks, mk); }
+  }
   return r;
 }
 

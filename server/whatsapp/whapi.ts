@@ -15,6 +15,15 @@ export interface WhapiMessage {
   link_preview?: { body?: string };
 }
 
+/* The groups the app may use. WHAPI_GROUPS: comma-separated group ids, or "all" for every group the
+   channel is in. Unset: FCL's ops test group only. Other groups are not listed, read or answered. */
+const DEFAULT_GROUPS = '120363434494968205@g.us';
+export function allowedGroups(): string[] | null {
+  const v = (process.env.WHAPI_GROUPS || DEFAULT_GROUPS).trim();
+  return v.toLowerCase() === 'all' ? null : v.split(/[\s,]+/).filter(Boolean);
+}
+export const groupAllowed = (jid: string) => { const a = allowedGroups(); return !a || a.includes(jid); };
+
 const base = () => (process.env.WHAPI_URL || 'https://gate.whapi.cloud').replace(/\/+$/, '');
 export const whapiConfigured = () => !!process.env.WHAPI_TOKEN;
 
@@ -73,5 +82,6 @@ export const messageText = (m: WhapiMessage) =>
 /** Sends a text message to a group, as a reply to message `quoted` when given (POST /messages/text). */
 export async function sendText(to: string, body: string, quoted?: string): Promise<void> {
   if (!to.endsWith('@g.us')) throw new Error('Replies go to groups only');
+  if (!groupAllowed(to)) throw new Error('This group is not one the app may use (WHAPI_GROUPS)');
   await call('/messages/text', { to, body, ...(quoted ? { quoted } : {}) });
 }
