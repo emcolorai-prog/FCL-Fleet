@@ -12,7 +12,8 @@ import { ago, date, greet, kd, money, monthLabel, num, share, sum } from '../lib
 import { ACTIVE, DayBadge, STATUS_COLORS, mapStatus } from '../lib/trips';
 import { isFcl, setTable, setUi, useStore } from '../store/store';
 import { useMemo } from 'react';
-import { LiveMap } from '../components/map/LiveMap';
+import { openDrawer } from '../components/overlays/overlayStore';
+import { openBreakdown } from '../actions/ops';
 import { COST_KEYS, buildTickets, dayNum, defaultTargets, finTrips, loadStageOverrides } from '../lib/tickets';
 import { FCL_RULE } from '../data/buildFcl';
 import type { Trip } from '../data/types';
@@ -63,8 +64,12 @@ export function Dashboard() {
       ]} />
       <QuickFind />
       <div className="grid g-main" style={{ marginBottom: 16 }}>
-        <MapCard />
+        <TransitCard />
         <TicketsCard />
+      </div>
+      <div className="grid g-2" style={{ marginBottom: 16 }}>
+        <BreakdownsCard />
+        <MovingCard />
       </div>
       <div className="grid g-main-r" style={{ marginBottom: 16 }}>
         <FleetCard />
@@ -273,23 +278,107 @@ export function BorderCard() {
 }
 
 /* ---------- live map, trip tickets and trip costs (command centre) ---------- */
-function MapCard() {
-  const vehicles = useStore((s) => s.db.vehicles);
-  const theme = useStore((s) => s.prefs.theme) === 'light' ? 'light' : 'dark';
-  const onMap = vehicles.filter((v) => v.lat != null && v.lng != null);
-  const moving = onMap.filter((v) => mapStatus(v) === 'Moving').length;
+/* ---------- trucks on the road by status, open breakdowns, moving now (command centre) ---------- */
+const TS_TONE = (s: string) => (/breakdown|accident|incident/i.test(s) ? 'var(--red)' : /workshop/i.test(s) ? 'var(--amber)' : /moving/i.test(s) ? 'var(--green)' : /queue|clearance|documents/i.test(s) ? 'var(--purple, #7A5AF8)' : 'var(--gray-400, #98A2B3)');
+
+function tripList(title: string, trips: Trip[]) {
+  openDrawer({
+    kicker: 'Trucks on the road', title, sub: trips.length + ' trucks · from the tracking report and GPS',
+    body: (
+      <div className="dl-list">
+        {trips.sort((a, b) => (b.day || 0) - (a.day || 0)).map((t) => (
+          <button key={t.id} className="dl-row" onClick={() => openTrip(t.id)}>
+            <div className="grow">
+              <div className="row-between"><span className="mono strong">{t.plate}</span><DayBadge t={t} /></div>
+              <div className="small muted">{t.route}</div>
+              <div className="xs faint">{t.driver ? t.driver + ' · ' : ''}near {t.near || '—'}{t.why && t.why !== 'On plan' ? ' · ' + t.why : ''}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+    ),
+  });
+}
+
+/** Active trips split Going / Return and grouped by where they are stuck, like the transit report. */
+function TransitCard() {
+  const trips = useStore((s) => s.db.trips);
+  const act = trips.filter((t) => ACTIVE.includes(t.status) && (t.direction === 'Going' || t.direction === 'Return'));
+  const col = (dir: 'Going' | 'Return', label: string) => {
+    const list = act.filter((t) => t.direction === dir);
+    const by: Record<string, Trip[]> = {};
+    list.forEach((t) => { (by[t.tstatus || 'Not reported'] ??= []).push(t); });
+    const rows = Object.entries(by).sort((a, b) => b[1].length - a[1].length);
+    return (
+      <div className="tr-col">
+        <div className="tr-head" role="button" tabIndex={0} onClick={() => tripList(label, list)}><span>{label}</span><b>{list.length} trucks</b></div>
+        {rows.map(([k, ts]) => (
+          <div key={k} className="tr-row" role="button" tabIndex={0} onClick={() => tripList(label + ' · ' + k, ts)} onKeyDown={(e) => e.key === 'Enter' && tripList(label + ' · ' + k, ts)}>
+            <i style={{ background: TS_TONE(k) }} /><span className="grow">{k}</span><b>{ts.length}</b>
+          </div>
+        ))}
+        {!rows.length ? <div className="small muted" style={{ padding: '8px 0' }}>None</div> : null}
+      </div>
+    );
+  };
   return (
-    <Card title="Fleet on the map" sub={onMap.length + ' trucks with a GPS position · ' + moving + ' moving · click a truck to open it on the Live map'} cls="flush" raw
-      actions={<Link className="btn sm ghost" to="/tracking">Live map <Icon name="arrowRight" size={14} /></Link>}>
-      <div className={'map-wrap mini ' + theme}>
-        <LiveMap vehicles={vehicles} filter="all" focus={null} theme={theme} base="street" labels fences height={430}
-          onPick={(plate) => { if (plate) { setUi({ mapFocus: plate }); go('tracking'); } }} />
-        <div className="map-legend">{Object.entries(STATUS_DOT).map(([k, c]) => <span key={k}><i style={{ background: c }} />{k} {onMap.filter((v) => mapStatus(v) === k).length}</span>)}</div>
+    <Card title="Trucks on the road by status" sub={act.length + ' active trips · tracking report + GPS · click a line to see the trucks'}
+      actions={<Link className="btn sm ghost" to="/trips">All trips <Icon name="arrowRight" size={14} /></Link>}>
+      <div className="tr-grid">
+        {col('Going', 'Going · to the mine')}
+        {col('Return', 'Return · back to Dar')}
       </div>
     </Card>
   );
 }
-const STATUS_DOT: Record<string, string> = { Moving: '#36BFFA', Stopped: '#98A2B3', Loading: '#A6F4C5', 'At border': '#B692F6', Workshop: '#FDB022', Breakdown: '#F97066' };
+
+/** Open breakdowns, newest first. */
+function BreakdownsCard() {
+  const bds = useStore((s) => s.db.breakdowns);
+  const open = bds.filter((b) => b.status !== 'Back on road').sort((a, b) => (a.reported < b.reported ? 1 : -1));
+  return (
+    <Card title={<>Open breakdowns <span className="muted" style={{ fontWeight: 500 }}>({open.length})</span></>} sub="From WhatsApp reports and GPS · click one to open it"
+      actions={<Link className="btn sm ghost" to="/workshop">View all <Icon name="arrowRight" size={14} /></Link>}>
+      <div className="dl-scroll">
+        {open.slice(0, 30).map((b) => (
+          <button key={b.id} className="dl-card" onClick={() => openBreakdown(String(b.id))}>
+            <div className="row-between"><span className="mono strong">{b.plate}</span><span className="dl-pill red">{b.downH >= 48 ? Math.round(b.downH / 24) + ' d down' : b.downH + ' h down'}</span></div>
+            <div className="small dl-clamp">{b.reason || 'Breakdown reported'}</div>
+            <div className="xs faint">{b.location && b.location !== '—' ? b.location + ' · ' : ''}{date(b.reported, true)}</div>
+          </button>
+        ))}
+        {!open.length ? <Empty icon="checkCircle" title="No open breakdowns" sm /> : null}
+      </div>
+    </Card>
+  );
+}
+
+/** Trucks moving right now with their trip, driver and speed; click to follow it on the Live map. */
+function MovingCard() {
+  const db = useStore((s) => s.db);
+  const F = useStore((s) => s.F)!;
+  const moving = db.vehicles.filter((v) => (v.speed || 0) > 5).sort((a, b) => (b.speed || 0) - (a.speed || 0));
+  const tripOf = (plate: string) => db.trips.find((t) => t.plate === plate && ACTIVE.includes(t.status));
+  return (
+    <Card title={<>Moving now <span className="dl-live"><i />{moving.length} trucks</span></>} sub={'Trakzee GPS · last fix ' + ago(F.meta.gpsTo) + ' · click to follow on the Live map'}
+      actions={<Link className="btn sm ghost" to="/tracking">Live map <Icon name="arrowRight" size={14} /></Link>}>
+      <div className="dl-scroll">
+        {moving.map((v) => {
+          const t = tripOf(v.plate);
+          const drv = t?.driver || F.assets.find((a: { id: unknown }) => a.id === v.aid)?.gps?.driver;
+          return (
+            <button key={v.id} className="dl-card" onClick={() => { setUi({ mapFocus: v.plate, mapOnly: false }); go('tracking'); }}>
+              <div className="row-between"><span><span className="mono strong">{v.plate}</span>{t ? <span className="xs faint"> · {t.direction}</span> : null}</span><span className="dl-pill blue">{v.speed} km/h</span></div>
+              <div className="small dl-route">{t ? t.route : 'No active trip'}</div>
+              <div className="xs faint">{drv ? drv + ' · ' : ''}near {v.near ? v.near.name : '—'} · {ago(v.lastPing)}</div>
+            </button>
+          );
+        })}
+        {!moving.length ? <Empty icon="navigation" title="No trucks moving" sm /> : null}
+      </div>
+    </Card>
+  );
+}
 
 function TicketsCard() {
   const F = useStore((s) => s.F)!;

@@ -851,3 +851,27 @@ body.side-collapsed .brand-plate .brand-small{display:block}
 .tp-v{font-weight:600;word-break:break-word}
 .tp-h{display:flex;align-items:center;gap:7px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-weight:700;font-size:13px;color:var(--brand-600,#F76707)}
 .tp .btn.sm{justify-content:center}
+
+/* ---- Home: trucks on the road by status, open breakdowns, moving now ---- */
+.tr-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.tr-head{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;margin-bottom:4px;border-bottom:1px solid var(--border);cursor:pointer}
+.tr-head span{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.4px}
+.tr-head b{font-weight:500;color:var(--muted);font-size:13px}
+.tr-row{display:flex;align-items:center;gap:10px;padding:7px 6px;margin:0 -6px;border-radius:7px;font-size:13.5px;cursor:pointer}
+.tr-row:hover{background:var(--surface-2)}
+.tr-row i{width:8px;height:8px;border-radius:50%;flex:none}
+.tr-row b{font-variant-numeric:tabular-nums}
+.dl-scroll{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;padding-right:4px}
+.dl-card{display:flex;flex-direction:column;gap:3px;text-align:left;width:100%;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 12px;cursor:pointer;color:inherit;font:inherit}
+.dl-card:hover{border-color:var(--brand);background:var(--surface-2)}
+.dl-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dl-route{color:var(--blue-tx);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-pill{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.dl-pill.red{background:var(--red);color:#fff}
+.dl-pill.blue{background:#2E90FA;color:#fff}
+.dl-live{display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-size:12.5px;font-weight:500;color:var(--muted)}
+.dl-live i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 25%,transparent)}
+.dl-list{display:flex;flex-direction:column;gap:8px}
+.dl-row{display:flex;text-align:left;width:100%;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 12px;cursor:pointer;color:inherit;font:inherit}
+.dl-row:hover{border-color:var(--brand)}
+@media (max-width:900px){.tr-grid{grid-template-columns:1fr}}
