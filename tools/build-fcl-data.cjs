@@ -214,9 +214,12 @@ const inPoly = (lng, lat, poly) => { let inside = false; for (let i = 0, j = pol
     const m = list.filter((x) => (x.x || '').trim()).map((x) => [ix(g, gi, x.g), Math.round(x.t / 6e4), ix(s, si, x.s || ''), x.x.slice(0, 1500)]);
     return { g, s, m };
   };
-  const groups = (await readAll(P('whatsapp_groups'))).filter((g) => g.capture_enabled === 't').map((g) => ({ name: g.display_name, cat: g.category }));
+  const allGroups = await readAll(P('whatsapp_groups'));
+  const groups = allGroups.filter((g) => g.capture_enabled === 't').map((g) => ({ name: g.display_name, cat: g.category }));
+  // only groups FCL switched on for capture; anything else (an unrelated group that slipped in) is left out
+  const captured = new Set(allGroups.filter((g) => g.capture_enabled === 't').flatMap((g) => [g.display_name, g.jid]));
   const msgs = []; const msgDaily = {}; const msgByGroup = {};
-  await readCsv(P('whatsapp_messages'), (m) => { const t = ms(m.sent_at); const d = eatDay(t); msgDaily[d] = (msgDaily[d] || 0) + 1; msgByGroup[m.group_name] = (msgByGroup[m.group_name] || 0) + 1; msgs.push({ id: +m.id, g: m.group_name, s: contacts[m.sender] || (/@lid$|^\d{6,}@/.test(m.sender) || !m.sender ? '' : maskPhone(m.sender)), x: maskPhone(m.message_text || ''), t }); });
+  await readCsv(P('whatsapp_messages'), (m) => { if (!captured.has(m.group_name)) return; const t = ms(m.sent_at); const d = eatDay(t); msgDaily[d] = (msgDaily[d] || 0) + 1; msgByGroup[m.group_name] = (msgByGroup[m.group_name] || 0) + 1; msgs.push({ id: +m.id, g: m.group_name, s: contacts[m.sender] || (/@lid$|^\d{6,}@/.test(m.sender) || !m.sender ? '' : maskPhone(m.sender)), x: maskPhone(m.message_text || ''), t }); });
   msgs.sort((a, b) => b.t - a.t);
   const msgIdx = {}; msgs.forEach((m) => (msgIdx[m.id] = m));
   const evCount = {}; const evDaily = {}; const events = [];
