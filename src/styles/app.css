@@ -369,7 +369,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
 [data-theme="dark"] .suggest{border-color:#4A2A10}
 .suggest .s-ic{width:38px;height:38px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none}
 .map-wrap{position:relative;background:#0E1419;border-radius:12px;overflow:hidden}
-.map-wrap svg{display:block;width:100%;height:auto}
+.map-wrap svg#mapsvg{display:block;width:100%;height:auto}
 .map-truck{cursor:pointer;transition:r .15s}
 .map-ctrl{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px}
 .map-ctrl button{width:34px;height:34px;border-radius:8px;border:1px solid #2A333D;background:rgba(14,20,25,.85);color:#E4E7EC;display:grid;place-items:center}
@@ -796,3 +796,58 @@ body.side-collapsed .brand-plate .brand-small{display:block}
 
 /* Live map: darken the road overlay on the light map so highways stand out */
 .leaflet-tile.lm-roads, .lm-roads .leaflet-tile{filter:brightness(.45) sepia(1) hue-rotate(-20deg) saturate(4) contrast(1.4)}
+
+/* ---- Live map: Map / Satellite / Dark switch, clusters, speed-coloured route, truck panel ---- */
+.map-style{position:absolute;top:12px;left:12px;z-index:1000;display:flex;background:rgba(14,20,25,.88);border:1px solid #2A333D;border-radius:10px;padding:3px;gap:2px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.map-style button{border:0;background:transparent;color:#C5CBD3;font:600 13px var(--font);padding:6px 12px;border-radius:7px;cursor:pointer}
+.map-style button:hover{color:#fff}
+.map-style button.on{background:var(--brand-600,#F76707);color:#fff}
+.map-wrap.light .map-style{background:rgba(255,255,255,.95);border-color:#D0D5DD}
+.map-wrap.light .map-style button{color:#475467}
+.map-wrap.light .map-style button.on{color:#fff}
+.lm-cluster span{display:grid;place-items:center;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.45);cursor:pointer;transition:transform .15s}
+.lm-cluster span:hover{transform:scale(1.08)}
+.lm-cluster b{display:grid;place-items:center;width:72%;height:72%;border-radius:50%;background:#1849A9;color:#fff;font:800 14px var(--font)}
+.lm-sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.lm-hint{opacity:.7;font-size:11px}
+.leaflet-tooltip.lm-tipwrap{padding:0;border:0;background:#1849A9;color:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.leaflet-tooltip-top.lm-tipwrap::before{border-top-color:#1849A9!important}
+.lm-tip{padding:10px 12px;font:12px var(--font);min-width:190px}
+.lm-tip b{font-size:14px;display:block;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.2)}
+.lm-tip td{padding:1px 0;vertical-align:top}
+.lm-tip td:first-child{opacity:.75;padding-right:14px;white-space:nowrap}
+.lm-tip td:last-child{font-weight:600;max-width:190px;white-space:normal}
+.lm-arrow span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.lm-stop span{display:grid;place-items:center;width:20px;height:20px;border-radius:5px;background:#1D2939;color:#fff;border:2px solid #fff;font:800 11px var(--font);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.lm-start span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#12B76A;border:2px solid #fff;box-shadow:0 0 0 3px rgba(18,183,106,.35),0 1px 4px rgba(0,0,0,.4)}
+.map-speed{position:absolute;left:12px;bottom:58px;z-index:1000;background:rgba(14,20,25,.88);border:1px solid #2A333D;border-radius:10px;padding:8px 12px;font-size:12px;color:#E4E7EC;display:flex;flex-direction:column;gap:4px}
+.map-speed .strong{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.map-speed div{display:flex;align-items:center;gap:8px}
+.map-speed i{width:22px;height:5px;border-radius:3px}
+.lm-stop-key{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;background:#1D2939;color:#fff;border:1.5px solid #fff;font-size:9px;margin-right:6px}
+.map-wrap.light .map-speed{background:rgba(255,255,255,.95);border-color:#D0D5DD;color:#344054}
+.map-play{position:absolute;right:12px;bottom:12px;z-index:1000;display:flex;gap:4px;background:rgba(14,20,25,.88);border:1px solid #2A333D;border-radius:10px;padding:4px}
+.map-play button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#E4E7EC;font:600 13px var(--font);padding:6px 10px;border-radius:7px;cursor:pointer}
+.map-play button:hover{background:#1D2939}
+.map-play button:first-child svg{color:#32D583}
+.map-play button:last-child svg{color:#F97066}
+.map-wrap.light .map-play{background:rgba(255,255,255,.95);border-color:#D0D5DD}
+.map-wrap.light .map-play button{color:#344054}
+.map-wrap.light .map-play button:hover{background:#F2F4F7}
+.lm-row{padding:11px 14px;cursor:pointer;align-items:flex-start;gap:10px}
+.lm-row:hover{background:var(--surface-2,rgba(127,127,127,.06))}
+.lm-row > svg{margin-top:12px;opacity:.45;flex:none}
+.lm-rowdot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.lm-row > .lm-rowdot{margin-top:5px}
+.lm-route{display:flex;align-items:center;gap:5px;color:var(--blue-tx);font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-route svg{flex:none}
+.lm-ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp{padding:14px 16px 18px}
+.tp-plate{font-size:20px;font-weight:800;letter-spacing:.2px}
+.tp-sec{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.tp-row{display:grid;grid-template-columns:118px 1fr;gap:8px;font-size:13px;align-items:baseline}
+.tp-k{display:inline-flex;align-items:center;gap:7px;color:var(--muted)}
+.tp-k svg{flex:none;opacity:.8}
+.tp-v{font-weight:600;word-break:break-word}
+.tp-h{display:flex;align-items:center;gap:7px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-weight:700;font-size:13px;color:var(--brand-600,#F76707)}
+.tp .btn.sm{justify-content:center}

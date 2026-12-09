@@ -113,7 +113,7 @@ const inPoly = (lng, lat, poly) => { let inside = false; for (let i = 0, j = pol
       }
     }
     if (sp > 5) g.lastMove = t;
-    if (t >= since24 && (!g.trail.length || t - g.trail[g.trail.length - 1][2] >= 15 * 6e4)) g.trail.push([r5(lat), r5(lng), t]);
+    if (t >= since24) { g.n24 = (g.n24 || 0) + 1; if (sp <= 140 && sp > (g.mx24 || 0)) g.mx24 = sp; if (!g.trail.length || t - g.trail[g.trail.length - 1][2] >= 5 * 6e4) g.trail.push([r5(lat), r5(lng), t, Math.round(Math.min(sp, 140))]); }
     /* yard gate (HQ geofence) */
     if (hq) { const inside = inPoly(lng, lat, hq.poly); if (g.inHQ !== null && inside !== g.inHQ) { gate.push({ truck: r.truck_id, type: inside ? 'Entry' : 'Exit', t, prevSince: g.hqSince }); g.hqSince = t; } if (g.inHQ === null) g.hqSince = t; g.inHQ = inside; }
     /* border dwell */
@@ -236,7 +236,9 @@ const inPoly = (lng, lat, poly) => { let inside = false; for (let i = 0, j = pol
       parking: pk ? { status: pk.status, outstanding: num(pk.total_outstanding), checked: iso(pk.checked_at) } : null,
       note: (notes.find((n) => n.truck_id === t.id) || {}).note || null };
     if (p) a.gps = { lat: r5(p.lat), lng: r5(p.lng), t: new Date(p.t).toISOString(), speed: p.sp, ign: p.ign, fuel: p.fuel, driver: p.drv ? title(p.drv) : null, km24: Math.round(g.km24), km7: Math.round(g.km7), km30: Math.round(g.km30), km90: Math.round(g.km90), lastMove: g.lastMove ? new Date(g.lastMove).toISOString() : null, inYard: !!g.inHQ, border: g.inB || null, borderSince: g.bSince ? new Date(g.bSince).toISOString() : null, fixes: g.n,
-      trail: g.trail.map((x) => [x[0], x[1]]) };
+      fixes24: g.n24 || 0, max24: Math.round(g.mx24 || 0),
+      /* last-24 h route, one point every 5 min: [lat, lng, km/h, minutes since the epoch] */
+      trail: g.trail.map((x) => [x[0], x[1], x[3], Math.round(x[2] / 6e4)]) };
     if (L) a.tracker = { snap: +L.snapshot_id, at: iso(L.captured_at), tripNo: L.trip_no, client: canonClient(L.client) || title(L.client), loc: L.location, phase: L.status, cargo: title(L.cargo), from: title(L.loading_point), to: DEST_CANON(L.destination), alloc: title(L.allocation), retClient: canonClient(L.return_client) || title(L.return_client), retCargo: (L.return_cargo || '').replace(/^Loose:\s*/i, ''), retTo: L.return_destination,
       dates: { wsIn: L.workshop_in, wsOut: L.workshop_out, atLoading: L.arrive_at_loading, loaded: L.loading_date, exitPort: L.exit_port, start: L.start_date, offloaded: L.offloaded_outbound, pod: L.pod, atMine: L.arrival_mine, loadedMine: L.loaded_mine, eseal: L.document_eseal, escortExit: L.escort_exit_mine, offloadedRet: L.offloaded_return },
       tripDays: num(L.total_trip_days_from_start) > 10000 ? null : num(L.total_trip_days_from_start), daysAtLoc: num(L.days_at_current_location), remarks: L.remarks, health: (L.trip_status || '').replace(/[✔✘⚠]\s*/g, '').trim() || null, tonsOut: num(L.outbound_tons), tonsIn: num(L.inbound_tons), cps: cps[t.id] || [] };

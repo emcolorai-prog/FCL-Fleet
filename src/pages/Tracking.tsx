@@ -3,7 +3,8 @@
    style) is kept in the store, so it survives navigation and other pages can focus a truck. */
 import { useRef } from 'react';
 import { Badge, Btn, Card, Chips, Empty, Icon, Kpis, PageHead } from '../components/ui';
-import { LiveMap, type LiveMapApi, type MapBase, type MapTheme } from '../components/map/LiveMap';
+import { LiveMap, SPEED_BANDS, bearing, routeStops, type LiveMapApi, type MapBase, type MapTheme, type TrailPt } from '../components/map/LiveMap';
+import type { IconName } from '../components/ui/iconPaths';
 import { openForm } from '../components/overlays/Overlays';
 import { openMenu } from '../components/overlays/overlayStore';
 import { toast } from '../components/overlays/toast';
@@ -40,8 +41,12 @@ export function Tracking() {
   const vs = db.vehicles.filter((v) => v.lat != null && v.lng != null);
   const f: string = ui.mapFilter || 'all';
   const q = String(ui.mapQ || '').toLowerCase();
-  const base: MapBase = ui.mapBase || 'street';
+  /* Map / Satellite / Dark, like the buttons on the map; satellite by default */
+  const base: MapBase = ui.mapBase || 'satellite';
   const theme: MapTheme = ui.mapTheme || (appTheme === 'dark' ? 'dark' : 'light');
+  const style = base === 'satellite' ? 'Satellite' : theme === 'dark' ? 'Dark' : 'Map';
+  const showTrail = ui.mapTrail !== false;
+  const only = !!ui.mapOnly;
   const cnt = (s: string) => vs.filter((v) => mapStatus(v) === s).length;
   const list = vs
     .filter((v) => f === 'all' || mapStatus(v) === f)
@@ -50,6 +55,9 @@ export function Tracking() {
   const focus = ui.mapFocus ? vs.find((v) => v.plate === ui.mapFocus) : undefined;
 
   const focusOn = (v: Vehicle) => setUi({ mapFocus: v.plate });
+  const fa = focus ? F.assets.find((x: { id: unknown }) => x.id === focus.aid) : null;
+  const hasTrail = !!focus && showTrail && (fa?.gps?.trail?.length || 0) > 1;
+  const trackerOf = (v: Vehicle) => F.assets.find((x: { id: unknown }) => x.id === v.aid)?.tracker as { from?: string; to?: string } | undefined;
 
   const playback = () =>
     openForm({
@@ -98,45 +106,62 @@ export function Tracking() {
             ]} />
           </div>
           <div style={{ overflowY: 'auto', flex: 1 }}>
-            {list.map((v) => {
-              const s = mapStatus(v);
-              return (
-                <div key={v.id} className="list-row" role="button" tabIndex={0} style={{ padding: '10px 14px', cursor: 'pointer', background: ui.mapFocus === v.plate ? 'var(--brand-50)' : undefined }}
-                  onClick={() => focusOn(v)} onKeyDown={(e) => e.key === 'Enter' && focusOn(v)}>
-                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: MAP_COLORS[s], flex: 'none' }} />
-                  <div className="grow">
-                    <div className="row-between"><span className="mono strong">{v.plate}</span><span className="xs muted">{(v.speed || 0) > 5 ? v.speed + ' km/h' : ago(v.lastPing)}</span></div>
-                    <div className="small muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s} · near {v.near ? v.near.name : '—'}</div>
-                    {['Workshop', 'Breakdown'].includes(s) && (v.speed || 0) > 5 ? <div className="xs tx-amber strong">GPS shows moving · tracker says {s.toLowerCase()}</div> : null}
+            {focus ? <TruckPanel v={focus} driver={driverName(focus) || fa?.gps?.driver || ''} fa={fa} showTrail={showTrail} only={only} onRoute={() => mapRef.current?.fitRoute()} /> : <>
+              {list.map((v) => {
+                const s = mapStatus(v), tr = trackerOf(v), drv = driverName(v) || F.assets.find((x: { id: unknown }) => x.id === v.aid)?.gps?.driver;
+                return (
+                  <div key={v.id} className="list-row lm-row" role="button" tabIndex={0} onClick={() => focusOn(v)} onKeyDown={(e) => e.key === 'Enter' && focusOn(v)}>
+                    <span className="lm-rowdot" style={{ background: MAP_COLORS[s] }} />
+                    <div className="grow" style={{ minWidth: 0 }}>
+                      <div className="row-between"><span className="mono strong">{v.plate}</span><span className={'xs strong ' + ((v.speed || 0) > 5 ? 'tx-blue' : 'muted')}>{(v.speed || 0) > 5 ? v.speed + ' km/h' : s}</span></div>
+                      {tr?.from || tr?.to ? <div className="small lm-route"><Icon name="route" size={12} />{[tr.from, tr.to].filter(Boolean).join(' → ')}</div> : null}
+                      <div className="xs muted lm-ell">{drv ? 'Driver: ' + drv : 'Driver not reported'}</div>
+                      <div className="xs faint lm-ell">{(v.speed || 0) > 5 ? s + ' · ' : ''}near {v.near ? v.near.name : '—'} · {ago(v.lastPing)}</div>
+                      {['Workshop', 'Breakdown'].includes(s) && (v.speed || 0) > 5 ? <div className="xs tx-amber strong">GPS shows moving · tracker says {s.toLowerCase()}</div> : null}
+                    </div>
+                    <Icon name="chevronRight" size={14} />
                   </div>
-                </div>
-              );
-            })}
-            {!list.length ? <Empty icon="search" title="No trucks match" sm /> : null}
+                );
+              })}
+              {!list.length ? <Empty icon="search" title="No trucks match" sm /> : null}
+            </>}
           </div>
         </section>
         <section className="card" style={{ padding: 12 }}>
-          <div ref={wrapRef} className={'map-wrap ' + theme} id="mapwrap">
-            <LiveMap ref={mapRef} vehicles={db.vehicles} filter={f} focus={ui.mapFocus || null} theme={theme} base={base} labels={ui.mapLabels !== false} fences={ui.mapFences !== false} onPick={(plate) => setUi({ mapFocus: plate })} />
+          <div ref={wrapRef} className={'map-wrap ' + (base === 'satellite' ? 'dark sat' : theme)} id="mapwrap">
+            <LiveMap ref={mapRef} vehicles={db.vehicles} filter={f} focus={ui.mapFocus || null} theme={theme} base={base} labels={ui.mapLabels !== false} fences={ui.mapFences !== false} showTrail={showTrail} only={only} onPick={(plate) => setUi({ mapFocus: plate, ...(plate ? {} : { mapOnly: false }) })} />
+            <div className="map-style" role="group" aria-label="Map style">
+              {(['Map', 'Satellite', 'Dark'] as const).map((k) => (
+                <button key={k} className={style === k ? 'on' : ''} aria-pressed={style === k}
+                  onClick={() => setUi(k === 'Satellite' ? { mapBase: 'satellite' } : { mapBase: 'street', mapTheme: k === 'Dark' ? 'dark' : 'light' })}>{k}</button>
+              ))}
+            </div>
             <div className="map-ctrl">
               <button title="Zoom in" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}><Icon name="plus" size={16} /></button>
               <button title="Zoom out" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}><Icon name="minus" size={16} /></button>
-              <button title="Reset view" aria-label="Reset view" onClick={() => { setUi({ mapFocus: null }); mapRef.current?.reset(); }}><Icon name="refresh" size={15} /></button>
-              <button disabled={base === 'satellite'} title={theme === 'dark' ? 'Light map' : 'Dark map'} aria-label={'Switch map to ' + (theme === 'dark' ? 'light' : 'dark') + ' style'} onClick={() => setUi({ mapTheme: theme === 'dark' ? 'light' : 'dark' })}>
-                <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
-              </button>
+              <button title="Reset view" aria-label="Reset view" onClick={() => { setUi({ mapFocus: null, mapOnly: false }); mapRef.current?.reset(); }}><Icon name="refresh" size={15} /></button>
               <button title="Layers" aria-label="Layers" onClick={(e) => openMenu(e.currentTarget, [
-                { head: 'Map' },
-                { label: 'Street map', icon: 'map', check: base === 'street', on: () => setUi({ mapBase: 'street' }) },
-                { label: 'Satellite', icon: 'globe', check: base === 'satellite', on: () => setUi({ mapBase: 'satellite' }) },
                 { head: 'Layers' },
                 { label: 'Place names', icon: 'pin', check: ui.mapLabels !== false, on: () => setUi({ mapLabels: ui.mapLabels === false }) },
                 { label: 'Geofences (HQ yard, borders)', icon: 'layers', check: ui.mapFences !== false, on: () => setUi({ mapFences: ui.mapFences === false }) },
+                { label: 'Route trail of selected truck', icon: 'route', check: showTrail, on: () => setUi({ mapTrail: !showTrail }) },
               ])}><Icon name="layers" size={15} /></button>
               <button title="Fullscreen" aria-label="Fullscreen" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : wrapRef.current?.requestFullscreen?.())}><Icon name="maximize" size={15} /></button>
             </div>
+            {hasTrail ? (
+              <div className="map-speed">
+                <div className="strong"><Icon name="route" size={13} /> Route speed</div>
+                {SPEED_BANDS.map(([, c, l]) => <div key={l}><i style={{ background: c }} />{l}</div>)}
+                <div><b className="lm-stop-key">P</b>Stop 30 min +</div>
+              </div>
+            ) : null}
             <div className="map-legend">{Object.entries(MAP_COLORS).map(([k, c]) => <span key={k}><i style={{ background: c }} />{k}</span>)}</div>
-            {focus ? <FocusCard v={focus} driver={driverName(focus)} /> : null}
+            {hasTrail ? (
+              <div className="map-play">
+                <button onClick={() => mapRef.current?.start()}><Icon name="play" size={13} /> Start</button>
+                <button onClick={() => mapRef.current?.latest()}><Icon name="flag" size={13} /> Latest</button>
+              </div>
+            ) : null}
           </div>
         </section>
       </div>
@@ -149,30 +174,67 @@ export function Tracking() {
   );
 }
 
-function FocusCard({ v, driver }: { v: Vehicle; driver: string }) {
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const dur = (mins: number) => (mins >= 1440 ? Math.floor(mins / 1440) + ' d ' + Math.floor((mins % 1440) / 60) + ' h' : mins >= 60 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : Math.max(0, Math.round(mins)) + ' min');
+
+/** Selected truck, shown in place of the list: who, where, how fast, and its last 24 h on the road. */
+function TruckPanel({ v, driver, fa, showTrail, only, onRoute }: { v: Vehicle; driver: string; fa: any; showTrail: boolean; only: boolean; onRoute: () => void }) {
   const trips = useStore((s) => s.db.trips);
   const t = trips.find((x) => x.plate === v.plate && ACTIVE.includes(x.status));
   const s = mapStatus(v);
+  const g = fa?.gps || {};
+  const tr = fa?.tracker || {};
+  const trail: TrailPt[] = g.trail || [];
+  const n = trail.length;
+  const head = n > 1 ? bearing(trail[n - 2], trail[n - 1]) : null;
+  const moving = (v.speed || 0) > 5;
+  const snap = Date.parse(v.lastPing || '') || Date.now();
+  const stoppedFor = !moving && v.lastMove ? (snap - Date.parse(v.lastMove)) / 6e4 : null;
+  const stops = routeStops(trail);
+  const Row = ({ icon, k, children }: { icon: IconName; k: string; children: React.ReactNode }) => (
+    <div className="tp-row"><span className="tp-k"><Icon name={icon} size={13} />{k}</span><span className="tp-v">{children}</span></div>
+  );
   return (
-    <div className="map-pop docked">
-      <div className="row-between">
-        <span className="mono strong">{v.plate}</span>
-        <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Close" onClick={() => setUi({ mapFocus: null })}><Icon name="x" size={14} /></button>
+    <div className="tp">
+      <div className="row-between" style={{ alignItems: 'flex-start' }}>
+        <div>
+          <div className="tp-plate mono">{v.plate}</div>
+          <div className="small" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="lm-rowdot" style={{ background: MAP_COLORS[s] }} />{s}{moving ? ' · ' + v.speed + ' km/h' : ''}</div>
+        </div>
+        <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label="Close and show all trucks" onClick={() => setUi({ mapFocus: null, mapOnly: false })}><Icon name="x" size={15} /></button>
       </div>
-      <div className="small muted">{driver || 'Driver not reported'} · {v.owner}</div>
-      <div className="small" style={{ margin: '6px 0' }}>{s}{(v.speed || 0) > 5 ? ' · ' + v.speed + ' km/h' : ''} · near {v.near ? v.near.name : '—'}</div>
-      <div className="kv" style={{ gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
-        <div><div className="k">Last fix</div><div className="v small">{ago(v.lastPing)}</div></div>
-        <div><div className="k">Today / 24 h</div><div className="v small">{num(v.km24)} km</div></div>
-        <div><div className="k">Last moved</div><div className="v small">{v.lastMove ? ago(v.lastMove) : '—'}</div></div>
-        <div><div className="k">Position</div><div className="v small mono">{v.lat != null && v.lng != null ? v.lat.toFixed(3) + ', ' + v.lng.toFixed(3) : '—'}</div></div>
+      <div className="tp-sec">
+        <Row icon="user" k="Driver">{driver || '—'}</Row>
+        <Row icon="building" k="Owner">{v.owner || fa?.owner || '—'}</Row>
+        {tr.from || tr.to ? <Row icon="route" k="Route">{[tr.from, tr.to].filter(Boolean).join(' → ')}</Row> : null}
+        {tr.client ? <Row icon="briefcase" k="Client">{tr.client}</Row> : null}
+        <Row icon="gauge" k="Speed"><b className={moving ? 'tx-green' : ''}>{v.speed ?? 0} km/h</b></Row>
+        <Row icon="navigation" k="Heading">{head != null && moving ? Math.round(head) + '° ' + COMPASS[Math.round(head / 45) % 8] : '—'}</Row>
+        <Row icon="clock" k="Last data">{ago(v.lastPing)}</Row>
+        <Row icon="pin" k="Near">{v.near ? v.near.name : '—'}</Row>
+        <Row icon="globe" k="Position"><span className="mono xs">{v.lat != null && v.lng != null ? v.lat.toFixed(5) + ', ' + v.lng.toFixed(5) : '—'}</span></Row>
+        {g.fuel != null ? <Row icon="fuel" k="Fuel sensor">{g.fuel}%</Row> : null}
       </div>
-      {t ? <div className="row" style={{ marginBottom: 8, gap: 6 }}><DayBadge t={t} /><Badge tone={tstatTone(t.tstatus)}>{t.tstatus}</Badge></div> : null}
-      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-        {t ? <><button className="btn xs primary" onClick={() => openTrip(t.id)}>Trip</button><button className="btn xs" onClick={() => checkpointView(t)}>Checkpoints</button></> : null}
-        <button className="btn xs" onClick={() => openVehicle(v.plate)}>Truck</button>
-        <a className="btn xs" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${v.lat},${v.lng}`}>Google Maps</a>
+      {t ? <div className="row" style={{ gap: 6, margin: '2px 0 10px', flexWrap: 'wrap' }}><DayBadge t={t} /><Badge tone={tstatTone(t.tstatus)}>{t.tstatus}</Badge></div> : null}
+      <div className="tp-h"><Icon name="route" size={14} /> Last 24 hours</div>
+      <div className="tp-sec">
+        <Row icon="chart" k="Distance"><b className="tx-blue">{num(v.km24)} km</b></Row>
+        <Row icon="gauge" k="Max speed">{g.max24 != null ? g.max24 + ' km/h' : '—'}</Row>
+        <Row icon="clock" k={moving ? 'Moving' : 'Stopped for'}>{moving ? 'now' : stoppedFor != null ? dur(stoppedFor) : '—'}</Row>
+        <Row icon="flag" k="Stops 30 min +">{n > 1 ? stops.length : '—'}</Row>
+        <Row icon="activity" k="GPS points">{num(g.fixes24 || 0)}</Row>
       </div>
+      <div className="col" style={{ gap: 8, marginTop: 12 }}>
+        <button className="btn primary sm" disabled={n < 2} onClick={() => setUi({ mapTrail: !showTrail })}><Icon name="route" size={14} />{showTrail ? 'Hide route trail' : 'Show route trail'}</button>
+        <button className={'btn sm' + (only ? ' primary' : '')} onClick={() => setUi({ mapOnly: !only })}><Icon name="eye" size={14} />{only ? 'Showing only this truck · show all' : 'Show only this truck'}</button>
+        {n > 1 && showTrail ? <button className="btn sm" onClick={onRoute}><Icon name="maximize" size={14} />Zoom to route</button> : null}
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          {t ? <><button className="btn xs" onClick={() => openTrip(t.id)}>Trip</button><button className="btn xs" onClick={() => checkpointView(t)}>Checkpoints</button></> : null}
+          <button className="btn xs" onClick={() => openVehicle(v.plate)}>Truck file</button>
+          <a className="btn xs" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${v.lat},${v.lng}`}>Open in Google Maps</a>
+        </div>
+      </div>
+      {n < 2 ? <div className="xs muted" style={{ marginTop: 10 }}>No GPS route in the last 24 h of the snapshot.</div> : null}
     </div>
   );
 }
