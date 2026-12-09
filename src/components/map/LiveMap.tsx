@@ -17,12 +17,19 @@ export interface LiveMapApi { zoomIn(): void; zoomOut(): void; reset(): void; re
 /* Esri base maps: dark grey, street and satellite, no key needed. */
 const ESRI = (svc: string) => `https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`;
 const ATTR = 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> · Esri, HERE, Garmin, OpenStreetMap contributors';
-type Layer = { url: string; max: number };
+type Layer = { url: string; max: number; cls?: string };
+/* OpenStreetMap standard: colourful road map (trunk roads red/orange, towns, borders) like Google Maps, no key needed. */
+const OSM: Layer = { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', max: 19 };
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+const ROADS: Layer = { url: ESRI('Reference/World_Transportation'), max: 18 };
+/* On the light map the same road layer is tinted dark so highways read clearly at country zoom. */
+const ROADS_LIGHT: Layer = { ...ROADS, cls: 'lm-roads' };
 const TILES: Record<'dark' | 'light' | 'satellite', { base: Layer; labels: Layer[]; attr: string }> = {
-  dark: { base: { url: ESRI('Canvas/World_Dark_Gray_Base'), max: 16 }, labels: [{ url: ESRI('Canvas/World_Dark_Gray_Reference'), max: 16 }], attr: ATTR },
-  light: { base: { url: ESRI('World_Street_Map'), max: 18 }, labels: [], attr: ATTR },
-  satellite: { base: { url: ESRI('World_Imagery'), max: 18 }, labels: [{ url: ESRI('Reference/World_Transportation'), max: 18 }, { url: ESRI('Reference/World_Boundaries_and_Places'), max: 18 }], attr: 'Imagery &copy; Esri, Maxar, Earthstar Geographics · ' + ATTR },
+  dark: { base: { url: ESRI('Canvas/World_Dark_Gray_Base'), max: 16 }, labels: [ROADS, { url: ESRI('Canvas/World_Dark_Gray_Reference'), max: 16 }], attr: ATTR },
+  light: { base: OSM, labels: [ROADS_LIGHT], attr: OSM_ATTR + ' · roads: Esri' },
+  satellite: { base: { url: ESRI('World_Imagery'), max: 18 }, labels: [ROADS, { url: ESRI('Reference/World_Boundaries_and_Places'), max: 18 }], attr: 'Imagery &copy; Esri, Maxar, Earthstar Geographics · ' + ATTR },
 };
+/* Labels off on the light map: plain grey base with just the roads on top. */
 const LIGHT_PLAIN: Layer = { url: ESRI('Canvas/World_Light_Gray_Base'), max: 16 };
 
 /** The whole corridor, Dar es Salaam to Kolwezi. */
@@ -83,9 +90,12 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
     const g = L_.current; if (!g) return;
     g.tiles.clearLayers();
     const t = TILES[base === 'satellite' ? 'satellite' : theme];
-    const add = (l: Layer, attribution?: string) => L.tileLayer(l.url, { maxZoom: 18, maxNativeZoom: l.max, attribution }).addTo(g.tiles);
-    add(base !== 'satellite' && theme === 'light' && !labels ? LIGHT_PLAIN : t.base, t.attr);
-    if (labels) t.labels.forEach((l) => add(l));
+    const add = (l: Layer, attribution?: string) => L.tileLayer(l.url, { maxZoom: 18, maxNativeZoom: l.max, attribution, className: l.cls }).addTo(g.tiles);
+    const plain = base !== 'satellite' && theme === 'light' && !labels;
+    add(plain ? LIGHT_PLAIN : t.base, plain ? ATTR : t.attr);
+    if (plain) add(ROADS_LIGHT);
+    else if (labels) t.labels.forEach((l) => add(l));
+    else if (t.labels[0]?.url === ROADS.url) add(t.labels[0]);
     el.current?.classList.toggle('lm-sat', base === 'satellite');
   }, [theme, base, labels]);
 

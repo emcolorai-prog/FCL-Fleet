@@ -793,3 +793,6 @@ body.side-collapsed .brand-plate .brand-small{display:block}
 .qf-txt{display:flex;flex-direction:column;min-width:0;flex:1}
 .qf-txt b{font-size:13px;font-weight:600;color:var(--text);line-height:1.3}
 .qf-txt span{font-size:11.5px;color:var(--text-3)}
+
+/* Live map: darken the road overlay on the light map so highways stand out */
+.leaflet-tile.lm-roads, .lm-roads .leaflet-tile{filter:brightness(.45) sepia(1) hue-rotate(-20deg) saturate(4) contrast(1.4)}
