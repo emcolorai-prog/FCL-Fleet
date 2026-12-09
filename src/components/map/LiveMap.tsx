@@ -38,9 +38,12 @@ interface Props {
   labels: boolean;
   fences: boolean;
   onPick: (plate: string | null) => void;
+  height?: number;
+  /** Zoom used when the map first opens on the focused truck. */
+  focusZoom?: number;
 }
 
-export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles, filter, focus, theme, base, labels, fences, onPick }, ref) {
+export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles, filter, focus, theme, base, labels, fences, onPick, height, focusZoom = 11 }, ref) {
   const F = useStore((s) => s.F);
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -48,6 +51,7 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
   const pick = useRef(onPick);
   pick.current = onPick;
   const lastFocus = useRef<string | null>(null);
+  const moved = useRef(false);
 
   /* create once */
   useEffect(() => {
@@ -60,10 +64,11 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
     const zcls = () => el.current?.classList.toggle('lm-near', m.getZoom() >= 9);
     m.on('zoomend', zcls); zcls();
     m.on('click', () => pick.current(null));
+    m.on('movestart', () => { moved.current = true; });
     map.current = m;
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(el.current);
-    return () => { ro.disconnect(); m.remove(); map.current = null; L_.current = null; };
+    return () => { ro.disconnect(); m.remove(); map.current = null; L_.current = null; lastFocus.current = null; moved.current = false; };
   }, []);
 
   useImperativeHandle(ref, () => ({
@@ -139,10 +144,11 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
       if (trail.length > 1) L.polyline(trail, { color: '#F76707', weight: 4, opacity: 0.9, lineJoin: 'round' }).bindTooltip(v.plate + ' · last 24 h GPS trail', { sticky: true }).addTo(g.trail);
     }
     if (focus !== lastFocus.current) {
+      const first = lastFocus.current === null && !moved.current;
       lastFocus.current = focus;
-      if (v && v.lat != null && v.lng != null) m.flyTo([v.lat, v.lng], Math.max(m.getZoom(), 11), { duration: 0.8 });
+      if (v && v.lat != null && v.lng != null) { if (first) m.setView([v.lat, v.lng], focusZoom, { animate: false }); else m.flyTo([v.lat, v.lng], Math.max(m.getZoom(), 11), { duration: 0.8 }); }
     }
   }, [focus, vehicles, F]);
 
-  return <div ref={el} className="lmap" role="application" aria-label="Map with live truck positions" />;
+  return <div ref={el} className="lmap" style={height ? { height } : undefined} role="application" aria-label="Map with live truck positions" />;
 });

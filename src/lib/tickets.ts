@@ -300,3 +300,9 @@ export const visitsIn = (F: FclRaw, aid: string, from: number | null, to: number
   return ((F as any).geoVisits || []).filter((v: any) => String(v[0]) === String(aid)).map((v: any) => ({ zone: String(v[1]).replace('/Sakania', ' / Sakania'), entry: v[2] * 6e4, exit: v[3] == null ? null : v[3] * 6e4, hours: Math.round(((v[3] ?? snapMin) - v[2]) / 6) / 10 }))
     .filter((v: any) => { const a = Math.floor((v.entry + EAT) / DAY), b = Math.floor(((v.exit ?? snapMin * 6e4) + EAT) / DAY); return b >= (from ?? -1e9) && a <= to && v.hours >= 0.2; });
 };
+
+/** Stage allowances changed on this computer (Trip tickets → Stage targets). */
+export const STAGE_TARGETS_KEY = 'fcl.stageTargets';
+export const loadStageOverrides = (): Targets => {
+  try { return typeof localStorage === 'undefined' ? {} : JSON.parse(localStorage.getItem(STAGE_TARGETS_KEY) || '{}'); } catch { return {}; }
+};

@@ -11,6 +11,10 @@ import { LiveClock } from '../shell/Shell';
 import { ago, date, greet, kd, money, monthLabel, num, share, sum } from '../lib/format';
 import { ACTIVE, DayBadge, STATUS_COLORS, mapStatus } from '../lib/trips';
 import { isFcl, setTable, setUi, useStore } from '../store/store';
+import { useMemo } from 'react';
+import { LiveMap } from '../components/map/LiveMap';
+import { COST_KEYS, buildTickets, dayNum, defaultTargets, finTrips, loadStageOverrides } from '../lib/tickets';
+import { FCL_RULE } from '../data/buildFcl';
 import type { Trip } from '../data/types';
 
 const monthKey = (t: Trip) => (t.delivered || t.created || '').slice(0, 7);
@@ -56,6 +60,10 @@ export function Dashboard() {
         { label: 'Off the road', value: c('Workshop') + c('Breakdown'), icon: 'wrench', tone: 'amber', sub: c('Workshop') + ' workshop · ' + c('Breakdown') + ' breakdown', onClick: () => go('workshop') },
         { label: 'Revenue 2026 (Finance)', value: kd(rev26), icon: 'dollar', tone: 'brand', sub: share(pr26, rev26) + '% core margin · ' + fin26.length + ' trips', onClick: () => go('finance') },
       ]} />
+      <div className="grid g-main" style={{ marginBottom: 16 }}>
+        <MapCard />
+        <TicketsCard />
+      </div>
       <div className="grid g-main-r" style={{ marginBottom: 16 }}>
         <FleetCard />
         <AgeCard act={act} />
@@ -66,7 +74,7 @@ export function Dashboard() {
       </div>
       <div className="grid g-main" style={{ marginBottom: 16 }}>
         <RevenueCard finRows={finRows} />
-        <LoadedByClient act={act} />
+        <CostSplitCard />
       </div>
       <div className="grid g-main">
         <GpsCard />
@@ -119,7 +127,7 @@ function WatchCard({ act }: { act: Trip[] }) {
     <Card title="Trips past target day" sub={watch.length + ' of ' + act.length + ' active trips beyond day 44'} cls="flush" raw
       actions={<Link className="btn sm ghost" to="/trips">All trips <Icon name="arrowRight" size={14} /></Link>}>
       <div style={{ marginTop: 12 }}>
-        <DataTable id="dash-over" rows={watch.slice(0, 7)} tools={false} noPaging compact onRow={(t) => openTrip(t.id)}
+        <DataTable id="dash-over" rows={watch.slice(0, 12)} tools={false} noPaging compact onRow={(t) => openTrip(t.id)}
           empty={{ icon: 'checkCircle', title: 'All trips within target' }}
           columns={[
             { key: 'plate', label: 'Truck', render: (t) => <span className="mono strong">{t.plate}</span> },
@@ -258,6 +266,76 @@ export function BorderCard() {
         );
       })}
       <div className="small muted" style={{ marginTop: 8 }}>The Tunduma and Nakonde geofences overlap, so they are counted together.</div>
+    </Card>
+  );
+}
+
+/* ---------- live map, trip tickets and trip costs (command centre) ---------- */
+function MapCard() {
+  const vehicles = useStore((s) => s.db.vehicles);
+  const theme = useStore((s) => s.prefs.theme) === 'light' ? 'light' : 'dark';
+  const onMap = vehicles.filter((v) => v.lat != null && v.lng != null);
+  const moving = onMap.filter((v) => mapStatus(v) === 'Moving').length;
+  return (
+    <Card title="Fleet on the map" sub={onMap.length + ' trucks with a GPS position · ' + moving + ' moving · click a truck to open it on Live tracking'} cls="flush" raw
+      actions={<Link className="btn sm ghost" to="/tracking">Live tracking <Icon name="arrowRight" size={14} /></Link>}>
+      <div className={'map-wrap mini ' + theme}>
+        <LiveMap vehicles={vehicles} filter="all" focus={null} theme={theme} base="street" labels fences height={430}
+          onPick={(plate) => { if (plate) { setUi({ mapFocus: plate }); go('tracking'); } }} />
+        <div className="map-legend">{Object.entries(STATUS_DOT).map(([k, c]) => <span key={k}><i style={{ background: c }} />{k} {onMap.filter((v) => mapStatus(v) === k).length}</span>)}</div>
+      </div>
+    </Card>
+  );
+}
+const STATUS_DOT: Record<string, string> = { Moving: '#36BFFA', Stopped: '#98A2B3', Loading: '#A6F4C5', 'At border': '#B692F6', Workshop: '#FDB022', Breakdown: '#F97066' };
+
+function TicketsCard() {
+  const F = useStore((s) => s.F)!;
+  const db = useStore((s) => s.db);
+  const tickets = useMemo(() => buildTickets({ F, vehicles: db.vehicles, breakdowns: db.breakdowns, targets: { ...defaultTargets(F), ...loadStageOverrides() }, snapDay: dayNum(F.meta.snapshot)! }), [F, db.vehicles, db.breakdowns]);
+  const open = tickets.filter((t) => t.day != null && t.close == null);
+  const n = (c: string) => open.filter((t) => t.colour === c).length;
+  const parts: [string, number, string][] = [['On plan', n('green'), 'var(--green)'], ['Watch', n('amber'), 'var(--amber)'], ['Late', n('red'), 'var(--red)']];
+  const stuck: Record<string, { n: number; d: number }> = {};
+  open.forEach((t) => { if (t.cur == null) return; const s = t.stages[t.cur]; const k = s.def.label; const r = (stuck[k] = stuck[k] || { n: 0, d: 0 }); r.n++; r.d += s.days || 0; });
+  const top = Object.entries(stuck).sort((a, b) => b[1].n - a[1].n).slice(0, 5);
+  const avgDelay = open.length ? Math.round(open.reduce((a, t) => a + (t.delay || 0), 0) / open.length) : 0;
+  return (
+    <Card title="Trip tickets" sub={open.length + ' round trips open · FCL target day ' + FCL_RULE.target + ', allowed ' + FCL_RULE.allowed}
+      actions={<Link className="btn sm ghost" to="/tickets">Open <Icon name="arrowRight" size={14} /></Link>}>
+      <div className="tkc-big"><b>{avgDelay > 0 ? '+' + avgDelay : avgDelay}</b><span>days average delay against plan</span></div>
+      <div className="tkc-bar">{parts.filter((p) => p[1]).map(([l, v, c]) => <span key={l} style={{ flex: v, background: c }} title={l + ': ' + v} />)}</div>
+      <div className="tkc-leg">{parts.map(([l, v, c]) => <span key={l}><i style={{ background: c }} />{l} <b>{v}</b></span>)}</div>
+      <div className="tkc-sub">Where open trips are now</div>
+      {top.map(([k, r]) => (
+        <div key={k} className="tkc-row" onClick={() => go('tickets')} role="button" tabIndex={0}>
+          <span className="grow">{k}</span><span className="muted small">{Math.round(r.d / r.n)} d avg</span><b>{r.n}</b>
+        </div>
+      ))}
+      <div className="tkc-foot"><Icon name="navigation" size={13} /> {tickets.filter((t) => t.gpsAhead).length} trucks are further on by GPS than the tracking report (last update {date(F.meta.trackerLast)})</div>
+    </Card>
+  );
+}
+
+const COST_COL: Record<string, string> = { fuel: '#2E90FA', driver: '#7A5AF8', border: '#F79009', road: '#12B76A', repairs: '#F04438', overweight: '#EE46BC', penalty: '#B42318', other: '#98A2B3' };
+function CostSplitCard() {
+  const F = useStore((s) => s.F)!;
+  const rows = useMemo(() => finTrips(F).filter((x) => x.cost > 0 && (x.end || '') >= '2026-01'), [F]);
+  const tot: Record<string, number> = {}; COST_KEYS.forEach(([k]) => { tot[k] = rows.reduce((a, x) => a + (x.split[k] || 0), 0); });
+  const all = Object.values(tot).reduce((a, b) => a + b, 0) || 1;
+  const mx = Math.max(1, ...Object.values(tot));
+  return (
+    <Card title="Where trip money goes, 2026" sub={rows.length + ' closed trips with costs · Finance'}
+      actions={<button className="btn sm ghost" onClick={() => { setUi({ tkTab: 'closed' }); go('tickets'); }}>Trip costs <Icon name="arrowRight" size={14} /></button>}>
+      <div className="tkc-big"><b>{kd(all)}</b><span>trip costs · {kd(all / Math.max(1, rows.length))} per round trip</span></div>
+      {COST_KEYS.filter(([k]) => tot[k] > 0).sort((a, b) => tot[b[0]] - tot[a[0]]).map(([k, l]) => (
+        <div key={k} className="hbar" style={{ gridTemplateColumns: '96px minmax(0,1fr) 92px' }}>
+          <span className="small strong">{l}</span>
+          <div className="track"><span style={{ width: (tot[k] / mx) * 100 + '%', background: COST_COL[k] }} /></div>
+          <span className="right num small"><b>{kd(tot[k])}</b> <span className="muted">{Math.round((tot[k] / all) * 100)}%</span></span>
+        </div>
+      ))}
+      <div className="tkc-foot">Currency not stated by Finance (indicates USD).</div>
     </Card>
   );
 }

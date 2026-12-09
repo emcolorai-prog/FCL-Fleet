@@ -64,7 +64,7 @@ export function checkpoints(t: Trip): CheckpointView[] {
     return list.map((c, i) => {
       const dwell = c.in && c.out ? (Date.parse(c.out) - Date.parse(c.in)) / 864e5 : null;
       const actual = c.in && start ? +((Date.parse(c.in) - start) / 864e5).toFixed(1) : null;
-      return { k: c.name, name: c.name + (c.point ? ' #' + c.point : ''), plan: null, actual, diff: dwell, in: c.in, out: c.out, dwell,
+      return { k: c.name + (c.point ? '#' + c.point : '') + '-' + i, name: c.name + (c.point ? ' #' + c.point : ''), plan: null, actual, diff: dwell, in: c.in, out: c.out, dwell,
         tone: !c.in ? 'todo' : dwell == null ? 'warn' : dwell <= 1 ? 'ok' : dwell <= 3 ? 'warn' : 'late', at: c.in, current: i === lastIn && !c.out, real: true };
     });
   }

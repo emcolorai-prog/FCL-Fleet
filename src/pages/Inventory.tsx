@@ -10,6 +10,8 @@ import { importData } from '../actions/admin';
 import type { GenericRec } from '../data/types';
 import { date, money, num } from '../lib/format';
 import { log, setTable, setUi, update, useStore } from '../store/store';
+import { useMemo } from 'react';
+import { openBreakdown } from '../actions/ops';
 
 const TYRE_SIZES = ['Bridgestone 315/80 R22.5', 'Michelin 315/80 R22.5', 'Triangle 385/65 R22.5', 'Double Coin 315/80'];
 const POSITIONS = ['Steer L', 'Steer R', 'Drive L-outer', 'Drive L-inner', 'Drive R-outer', 'Drive R-inner', 'Trailer axle 1', 'Trailer axle 2', 'Trailer axle 3'];
@@ -41,6 +43,7 @@ export function Inventory() {
               <button className="btn" onClick={() => newPO()}><Icon name="cart" size={15} />New purchase order</button>
             </>} />
         </Card>
+        <DemandFromBreakdowns />
       </>
     );
 
@@ -197,5 +200,64 @@ function Pos({ rows }: { rows: GenericRec[] }) {
         '-',
         { label: 'Cancel PO', icon: 'xCircle', danger: true, on: () => setPo(p.id, 'Cancelled', 'Cancelled purchase order', p.id + ' cancelled', '', 'warn') },
       ]} />
+  );
+}
+
+/* Parts and tyre demand read from FCL's breakdown register (WhatsApp ops groups + GPS backstop).
+   Each report is put in a group by the words in it; reports can name more than one part. */
+const PART_GROUPS: [string, RegExp, string][] = [
+  ['Tyres & wheels', /tyre|tire|puncture|wheel|rim\b|tube\b|burst/i, 'var(--c1)'],
+  ['Brakes', /brake|break shoe|brake shoe|lining|drum/i, 'var(--c5)'],
+  ['Battery & electrical', /batter|electric|starter|alternator|wiring|\bfuse|\blights?\b/i, 'var(--c2)'],
+  ['Fuel system', /fuel|injector|diesel pump|filter/i, 'var(--c3)'],
+  ['Engine & cooling', /engine|radiator|overheat|coolant|oil leak|gasket|turbo/i, 'var(--c4)'],
+  ['Air & hoses', /\bair\b|hose|compressor|air leak|valve/i, 'var(--c7)'],
+  ['Gearbox, clutch & axle', /gear ?box|\bgear\b|clutch|propeller|prop shaft|differential|\bdiff\b|axle|bearing/i, '#EE46BC'],
+  ['Suspension & chassis', /spring|suspension|shock|chassis|bush/i, 'var(--c6)'],
+  ['Trailer', /trailer|landing leg|kingpin|twist lock/i, '#B692F6'],
+];
+function DemandFromBreakdowns() {
+  const bds = useStore((s) => s.db.breakdowns) || [];
+  const rows = useMemo(() => bds.map((b) => ({ ...b, groups: PART_GROUPS.filter(([, re]) => re.test(b.reason || '')).map(([g]) => g) })).filter((b) => b.groups.length), [bds]);
+  const count = PART_GROUPS.map(([g, , c]) => ({ g, c, n: rows.filter((r) => r.groups.includes(g)).length, trucks: new Set(rows.filter((r) => r.groups.includes(g)).map((r) => r.plate)).size })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  const mx = Math.max(1, ...count.map((x) => x.n));
+  const byTruck: Record<string, number> = {}; rows.forEach((r) => { byTruck[r.plate] = (byTruck[r.plate] || 0) + 1; });
+  const topTrucks = Object.entries(byTruck).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const tyre = rows.filter((r) => r.groups.includes('Tyres & wheels'));
+  if (!rows.length) return null;
+  return (
+    <div style={{ marginTop: 16 }}>
+      <Kpis items={[
+        { label: 'Parts named in breakdowns', value: num(rows.length), icon: 'wrench', tone: 'blue', sub: 'of ' + num(bds.length) + ' breakdown reports' },
+        { label: 'Tyre & wheel reports', value: num(tyre.length), icon: 'tyre', tone: 'brand', sub: new Set(tyre.map((r) => r.plate)).size + ' trucks' },
+        { label: 'Most named', value: count[0]?.g || '—', icon: 'alert', tone: 'amber', sub: count[0] ? count[0].n + ' reports · ' + count[0].trucks + ' trucks' : '' },
+        { label: 'Truck with most reports', value: topTrucks[0]?.[0] || '—', icon: 'truck', tone: 'red', sub: topTrucks[0] ? topTrucks[0][1] + ' part reports' : '' },
+      ]} />
+      <div className="grid g-main" style={{ marginBottom: 16 }}>
+        <Card title="What breaks most" sub="Breakdown reports grouped by the part they name · a guide for what to keep in stock">
+          {count.map((x) => (
+            <div key={x.g} className="hbar" style={{ gridTemplateColumns: '170px minmax(0,1fr) 110px' }}>
+              <span className="small strong">{x.g}</span>
+              <div className="track"><span style={{ width: (x.n / mx) * 100 + '%', background: x.c }} /></div>
+              <span className="right num small"><b>{x.n}</b> <span className="muted">· {x.trucks} trucks</span></span>
+            </div>
+          ))}
+        </Card>
+        <Card title="Trucks needing the most parts" sub="Part-related breakdown reports per truck">
+          {topTrucks.map(([p, n]) => (
+            <div key={p} className="list-row"><span className="mono strong grow">{p}</span><span className="small muted">{[...new Set(rows.filter((r) => r.plate === p).flatMap((r) => r.groups))].slice(0, 2).join(', ')}</span><b>{n}</b></div>
+          ))}
+        </Card>
+      </div>
+      <TableCard id="inv-bd-parts" rows={rows} pageSize={10} title="Breakdown reports that name a part" sub="From FCL's WhatsApp ops groups and GPS backstop · grouped by keyword, check the report before ordering"
+        search={['plate', 'reason', 'location']} defaultSort="reported" defaultDir="desc" onRow={(r) => openBreakdown(r.id)}
+        columns={[
+          { key: 'reported', label: 'Reported', render: (r) => date(r.reported, true) },
+          { key: 'plate', label: 'Truck', render: (r) => <span className="mono strong">{r.plate}</span> },
+          { key: 'groups', label: 'Part group', sortVal: (r) => r.groups[0], render: (r) => <>{r.groups.map((g) => <Badge key={g} tone="blue">{g}</Badge>)}</> },
+          { key: 'reason', label: 'Report', render: (r) => <span className="small" style={{ display: 'block', maxWidth: 460, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.reason}>{r.reason}</span> },
+          { key: 'status', label: 'Status', render: (r) => <Badge tone={/back on road/i.test(r.status) ? 'green' : 'red'}>{r.status}</Badge> },
+        ]} />
+    </div>
   );
 }

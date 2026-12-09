@@ -46,7 +46,7 @@ function Inbox() {
   return (
     <Card title="Unified inbox" sub={fcl ? 'FCL WhatsApp ops groups · latest 30 of ' + num(F!.whatsapp.total) + ' messages' : 'Email + WhatsApp, auto-linked to the right record'}
       actions={inbox.length ? <button className="btn sm ghost" onClick={() => update((d) => d.inbox.forEach((m) => (m.read = true)), 'Inbox marked as read')}>Mark all read</button> : null}>
-      {inbox.length ? inbox.slice(0, 30).map((m) => (
+      {inbox.length ? <div className="inbox-scroll">{inbox.slice(0, 30).map((m) => (
         <div key={m.id} className="list-row" style={{ alignItems: 'flex-start', ...(m.read ? {} : { background: 'var(--brand-50)', margin: '0 -18px', padding: '11px 18px' }) }}>
           <span className={'tag ' + (m.ch === 'WhatsApp' ? 'tone-green' : 'tone-blue')}>{m.ch === 'WhatsApp' ? 'WA' : 'EMAIL'}</span>
           <div className="grow">
@@ -58,7 +58,7 @@ function Inbox() {
             </div>
           </div>
         </div>
-      )) : <Empty icon="mail" title="Inbox not connected" text="Connect email and WhatsApp to file every message against the right trip, truck or customer." sm actions={<button className="btn sm" onClick={() => go('integrations')}>Connect</button>} />}
+      ))}</div> : <Empty icon="mail" title="Inbox not connected" text="Connect email and WhatsApp to file every message against the right trip, truck or customer." sm actions={<button className="btn sm" onClick={() => go('integrations')}>Connect</button>} />}
     </Card>
   );
 }
@@ -81,7 +81,7 @@ export function Ai() {
     <>
       <PageHead section="Intelligence" title="AI assistant" sub="Ask anything · unified inbox · daily briefs" actions={<Btn icon="refresh" onClick={() => setUi({ chat: [] })}>Clear conversation</Btn>} />
       <div className="grid g-main">
-        <section className="card" style={{ display: 'flex', flexDirection: 'column' }}>
+        <section className="card ai-chat-card">
           <div className="card-head">
             <div>
               <div className="card-title row"><Icon name="sparkles" size={18} style={{ color: 'var(--brand)' }} />Ask your business</div>
@@ -115,7 +115,7 @@ export function Ai() {
                 <Icon name="sparkles" size={16} />
                 <input id="ai-q" className="input" placeholder="e.g. Which trucks are at the border now?" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send(); }} />
               </div>
-              <button className="btn primary" onClick={send}><Icon name="send" size={15} />Ask</button>
+              <button className="btn primary" onClick={send} disabled={!q.trim()} title={q.trim() ? undefined : "Type a question first"}><Icon name="send" size={15} />Ask</button>
               <button className="icon-btn" title="Voice question" aria-label="Voice question" onClick={() => toast('Voice questions are not set up yet', 'English and Kiswahili voice input comes in a later phase', 'info')}><Icon name="message" size={18} /></button>
             </div>
             <div className="xs faint">Answers are worked out from the data in this workspace with fixed rules. No question leaves the browser.</div>

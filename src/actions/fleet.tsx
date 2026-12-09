@@ -10,6 +10,7 @@ import { BRANCHES } from '../data/reference';
 import type { Driver, Vehicle } from '../data/types';
 import { ago, avColor, date, daysFrom, money, num } from '../lib/format';
 import { Forecast } from '../lib/trips';
+import { LiveMap } from '../components/map/LiveMap';
 import { log, setUi, update, useStore } from '../store/store';
 import { messageDriver, openTrip, showOnMap } from './trips';
 import { issueLPO, newJob, openBreakdown } from './ops';
@@ -227,6 +228,7 @@ function VehicleBody({ plate }: { plate: string }) {
           <Tile k="Distance 7 days" v={v.km7 != null ? num(v.km7) + ' km' : '—'} />
           <Tile k="Distance 30 days" v={v.km30 != null ? num(v.km30) + ' km' : '—'} />
         </div>
+        {v.lat != null && v.lng != null ? <TruckMap v={v} /> : null}
         <div className="drawer-section">
           <h4>Assignment</h4>
           <div className="kv">
@@ -493,4 +495,22 @@ export function openDriver(id: string) {
     body: <DriverBody id={id} />,
     foot: <DriverFoot id={id} />,
   });
+}
+
+/** The truck's last GPS position (and 24 h trail) on a real map. */
+function TruckMap({ v }: { v: Vehicle }) {
+  const theme = useStore((s) => s.prefs.theme) === 'light' ? 'light' : 'dark';
+  return (
+    <div className="drawer-section">
+      <h4>Where it is now</h4>
+      <div className={'map-wrap mini-drawer ' + theme}>
+        <LiveMap vehicles={[v]} filter="all" focus={v.plate} theme={theme} base="street" labels fences height={260} focusZoom={8} onPick={() => undefined} />
+      </div>
+      <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+        <span className="small muted grow">{v.lat!.toFixed(4)}, {v.lng!.toFixed(4)} · GPS fix {ago(v.lastPing)} · orange line = last 24 h</span>
+        <button className="btn xs" onClick={() => showOnMap(v.plate)}>Open on Live tracking</button>
+        <a className="btn xs" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${v.lat},${v.lng}`}>Google Maps</a>
+      </div>
+    </div>
+  );
 }

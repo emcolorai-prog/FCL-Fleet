@@ -117,7 +117,7 @@ function ActiveTrips({ act }: { act: Trip[] }) {
     <TableCard id="fcl-active" rows={act} pageSize={12} search={['id', 'plate', 'driver', 'customer', 'route', 'cargo', 'near', 'why']} onRow={(t) => openTrip(t.id)} defaultSort="day" defaultDir="desc"
       filter={{ options: [{ id: 'all', label: 'All' }, { id: 'Going', label: 'Going' }, { id: 'Return', label: 'Return' }, { id: 'over', label: 'Past day 60' }], fn: (t, f) => (f === 'over' ? (t.day ?? 0) > 60 : t.direction === f) }}
       columns={[
-        { key: 'id', label: 'Trip', render: (t) => <><div className="mono strong">{t.id}</div><div className="cell-sub">{t.created ? 'started ' + date(t.created) : 'no start date'}</div></> },
+        { key: 'id', label: 'Trip', render: (t) => <><div className="strong" style={{ whiteSpace: 'nowrap' }} title={t.id}>Trip #{t.id.split('-').pop()}</div><div className="cell-sub" style={{ whiteSpace: 'nowrap' }}>{t.created ? 'started ' + date(t.created) : 'no start date'}</div></> },
         { key: 'plate', label: 'Truck · driver', render: (t) => <><div className="mono strong">{t.plate}</div><div className="cell-sub">{t.driver || '—'}</div></> },
         { key: 'customer', label: 'Client · cargo', render: (t) => <><div className="cell-main">{t.customer}</div><div className="cell-sub">{t.cargo}</div></> },
         { key: 'route', label: 'Route', render: (t) => <><div className="cell-main">{t.route}</div><div className="cell-sub">{t.direction}</div></> },
@@ -144,7 +144,7 @@ function DoneTrips({ done }: { done: Trip[] }) {
       <TableCard id="fcl-done" rows={rows} pageSize={12} search={['id', 'plate', 'customer', 'route', 'cargo']} onRow={(t) => openTrip(t.id)} defaultSort="created" defaultDir="desc"
         title="Completed trips" sub="Finance Fleet_Operations register · revenue and core profit per trip (currency unconfirmed)"
         columns={[
-          { key: 'id', label: 'Trip', render: (t) => <span className="mono strong">{t.id}</span> },
+          { key: 'id', label: 'Trip', render: (t) => <span className="mono strong" style={{ whiteSpace: 'nowrap' }}>{t.id}</span> },
           { key: 'plate', label: 'Truck', render: (t) => <span className="mono">{t.plate}</span> },
           { key: 'customer', label: 'Client' },
           { key: 'route', label: 'Destination', render: (t) => (t.fin && t.fin.outDest) || '—', csv: (t) => (t.fin && t.fin.outDest) || '' },

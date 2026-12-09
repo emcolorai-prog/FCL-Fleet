@@ -107,7 +107,7 @@ export function Fleet() {
           { key: 'plate', label: 'Truck', render: (v) => <><div className="mono strong">{v.plate}</div><div className="cell-sub">{v.owner}</div></> },
           { key: 'status', label: 'Status', render: (v) => <><Badge>{v.status}</Badge>{v.oos ? <div className="cell-sub tx-red">out of service</div> : null}</> },
           { key: 'driverId', label: 'Driver (GPS)', sortVal: (v) => driverName(v) || '', csv: (v) => driverName(v) || '', render: (v) => { const n = driverName(v); return n ? <span className="cell-main">{n}</span> : <span className="faint">—</span>; } },
-          { key: 'supervisor', label: 'Supervisor', render: (v) => (v.supervisor ? v.supervisor : <span className="faint">Unassigned</span>) },
+          ...(vs.some((v) => v.supervisor) ? [{ key: 'supervisor', label: 'Supervisor', render: (v: (typeof vs)[number]) => (v.supervisor ? v.supervisor : <span className="faint">Unassigned</span>) }] : []),
           { key: 'near', label: 'Location', sortVal: (v) => v.near?.name || '', csv: (v) => v.near?.name || '', render: (v) => (v.near ? <><div className="cell-main">{v.near.name}</div><div className="cell-sub">{(v.speed || 0) > 5 ? v.speed + ' km/h' : 'stopped'} · {ago(v.lastPing)}</div></> : <span className="faint">No GPS</span>) },
           { key: 'km7', label: 'km 7 days', align: 'right', render: (v) => num(v.km7) },
           { key: 'insuranceExp', label: 'Insurance', render: (v) => <><Badge tone={docTone(v.docs)}>{v.docs}</Badge><div className="cell-sub">{v.insuranceExp ? 'to ' + date(v.insuranceExp) : ''}</div></> },
