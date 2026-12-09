@@ -17,7 +17,8 @@ import { KIND_LABEL, RECORDING, RULES, type Kind, type RecRef, type Status } fro
 import { date, num } from '../lib/format';
 import type { Tone } from '../lib/tone';
 import { isSupabase } from '../lib/supabase';
-import { WA_EVENT, decide, loadGroups, loadMessages, pullGroup, setMarked, setReply, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
+import { replyText } from '../lib/groupAgent';
+import { WA_EVENT, decide, loadGroups, loadMessages, outcomeOf, pullGroup, sendReplyNow, setMarked, setReply, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
 import { useStore } from '../store/store';
 
 const STATUS: Record<Status, { label: string; tone: Tone }> = {
@@ -48,6 +49,13 @@ function openRecord(r: RecRef) {
 function Records({ list }: { list: RecRef[] }) {
   if (!list?.length) return null;
   return <div className="row wrap" style={{ gap: 6 }}>{list.map((r) => <button key={r.type + r.id} className="plate-chip" title={'Open ' + REC_LABEL[r.type].toLowerCase()} onClick={(e) => { e.stopPropagation(); openRecord(r); }}>{r.id}</button>)}</div>;
+}
+
+/** What happened to the agent's answer in the group, short. */
+function ReplyNote({ r }: { r?: string }) {
+  if (!r) return null;
+  if (r === 'sent') return <span className="tx-green small">↩ replied in group</span>;
+  return <span className={(r.startsWith('failed') ? 'tx-red' : 'faint') + ' small'} title={r}>↩ {r.startsWith('failed') ? 'reply failed' : r}</span>;
 }
 
 function Plates({ list }: { list: string[] }) {
@@ -157,6 +165,20 @@ export function WhatsApp() {
         <div className="row wrap" style={{ gap: 6 }}><Badge tone={STATUS[m.status]?.tone || 'gray'}>{STATUS[m.status]?.label || m.status}</Badge><Badge tone="gray" nodot>{KIND_LABEL[m.kind] || m.kind}</Badge></div>
         <div className="ag-bubble">{m.text}</div>
         {m.note ? <div className="drawer-section"><h4>What the agent did</h4><div className="small">{m.note}</div></div> : null}
+        {replyText(outcomeOf(m)) ? (
+          <div className="drawer-section">
+            <h4>Reply in the group</h4>
+            <div className="ag-bubble" style={{ marginBottom: 8 }}>{replyText(outcomeOf(m))}</div>
+            <div className="row wrap" style={{ gap: 8, alignItems: 'center' }}>
+              <span className={'small ' + (m.reply === 'sent' ? 'tx-green' : m.reply?.startsWith('failed') ? 'tx-red' : 'faint')}>{m.reply === 'sent' ? 'Sent' : m.reply ? m.reply : 'Not sent'}</span>
+              {m.reply !== 'sent' ? <Btn icon="send" cls="sm" onClick={() => {
+                sendReplyNow(m.id)
+                  .then((rep) => { if (rep === 'sent') toast('Reply sent', 'Check the WhatsApp group', 'success'); else toast('Reply not sent', rep.replace(/^failed: /, ''), 'error'); closeAll(); void reload(); })
+                  .catch((e: Error) => toast('Reply not sent', e.message, 'error'));
+              }}>Send reply now</Btn> : null}
+            </div>
+          </div>
+        ) : null}
         {m.records?.length ? <div className="drawer-section"><h4>Records</h4><table className="mini-table"><tbody>{m.records.map((r) => <tr key={r.id}><td>{REC_LABEL[r.type]}</td><td><button className="plate-chip" onClick={() => openRecord(r)}>{r.id}</button></td></tr>)}</tbody></table></div> : null}
         {m.plates?.length ? <div className="drawer-section"><h4>Trucks</h4><Plates list={m.plates} /></div> : null}
         {!DONE.includes(m.status) ? (
@@ -266,7 +288,7 @@ function Activity({ msgs, onOpen }: { msgs: WaMessage[]; onOpen: (m: WaMessage) 
           { key: 'sent_at', label: 'When', render: (m) => <div className="ag-when"><b>{date(m.sent_at, true)}</b><span>{m.group_name}</span></div> },
           { key: 'kind', label: 'About', render: (m) => (m.kind === 'other' ? <span className="faint">—</span> : <Badge tone="gray" nodot>{KIND_LABEL[m.kind] || m.kind}</Badge>) },
           { key: 'plates', label: 'Trucks', sortVal: (m) => m.plates.length, render: (m) => <Plates list={m.plates} /> },
-          { key: 'status', label: 'Outcome', render: (m) => <div className="wg-out"><Badge tone={STATUS[m.status]?.tone || 'gray'}>{STATUS[m.status]?.label || m.status}</Badge><Records list={m.records} />{m.note && !m.records?.length ? <span className="faint small">{clip(m.note, 70)}</span> : null}</div> },
+          { key: 'status', label: 'Outcome', render: (m) => <div className="wg-out"><Badge tone={STATUS[m.status]?.tone || 'gray'}>{STATUS[m.status]?.label || m.status}</Badge><Records list={m.records} />{m.note && !m.records?.length ? <span className="faint small">{clip(m.note, 70)}</span> : null}<ReplyNote r={m.reply} /></div> },
           { key: 'text', label: 'Message', sort: false, render: (m) => <div className="ag-msg">{m.sender_name ? <b>{m.sender_name}: </b> : null}{clip(tidy(m.text), 180)}</div> },
         ]} />
     </div>

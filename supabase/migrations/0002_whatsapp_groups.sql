@@ -37,6 +37,7 @@ create table if not exists public.wa_messages (
   plates text[] not null default '{}',
   records jsonb not null default '[]'::jsonb,
   note text not null default '',
+  reply text not null default '',          -- the agent's answer in the group: sent | failed: … | not sent: …
   processed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

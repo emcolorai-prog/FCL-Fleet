@@ -23391,11 +23391,14 @@ async function context(origin2) {
 }
 async function replyInGroup(m, out, anyAge = false) {
   const body = replyText(out);
-  if (!body || !anyAge && Date.now() - m.t > REPLY_WINDOW) return;
+  if (!body) return "";
+  if (!anyAge && Date.now() - m.t > REPLY_WINDOW) return "not sent: older than 30 min when read";
   try {
     await sendText(m.jid, body, m.id);
+    return "sent";
   } catch (e) {
     console.error("group-agent reply", m.id, e);
+    return "failed: " + e.message;
   }
 }
 async function handle(c, m, by) {
@@ -23438,14 +23441,14 @@ async function ingest(msgs, originUrl) {
   const c = await context(originUrl);
   if (!c) return { ...res, mode: "demo" };
   const rows = [];
-  const row = (m, out) => ({ id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4e3), sent_at: iso3(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: (/* @__PURE__ */ new Date()).toISOString() });
+  const row = (m, out, reply) => ({ reply, id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4e3), sent_at: iso3(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: (/* @__PURE__ */ new Date()).toISOString() });
   for (const m of todo) {
     const out = await handle(c, m);
-    if (replies.has(m.jid)) await replyInGroup(m, out);
+    const rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? "replies off" : "";
     if (out.records.length) {
-      const { error: e3 } = await sb.from("wa_messages").upsert(row(m, out));
+      const { error: e3 } = await sb.from("wa_messages").upsert(row(m, out, rep));
       if (e3) console.error("wa_messages", m.id, e3.message);
-    } else rows.push(row(m, out));
+    } else rows.push(row(m, out, rep));
     res.processed++;
     if (out.records.length) res.recorded++;
     if (out.status === "review") res.review++;
@@ -23473,17 +23476,18 @@ async function decideByHand(msgId, action, plate, who, originUrl) {
   if (!row) throw new Error("Message not found");
   const m = { id: row.id, jid: row.group_jid, group: row.group_name, sender: row.sender, senderName: row.sender_name, text: row.text, t: Date.parse(row.sent_at) };
   let out;
+  let reply = row.reply || "";
   if (action === "dismiss") {
     out = { kind: row.kind, status: "dismissed", plates: row.plates || [], records: row.records || [], note: "Dismissed by " + who };
   } else {
     if (!RECORDING.includes(action)) throw new Error('Cannot record a message as "' + action + '"');
     out = await handle(c, m, { kind: action, plate });
     const { data: grp } = await c.sb.from("wa_groups").select("reply").eq("jid", m.jid).maybeSingle();
-    if (grp?.reply !== false) await replyInGroup(m, out, true);
+    reply = grp?.reply !== false ? await replyInGroup(m, out, true) : "replies off";
     out.note = (out.note ? out.note + " \xB7 " : "") + "by " + who;
     invalidate();
   }
-  const { error: e2 } = await c.sb.from("wa_messages").update({ kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", msgId);
+  const { error: e2 } = await c.sb.from("wa_messages").update({ kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, reply, processed_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", msgId);
   if (e2) throw new Error("wa_messages: " + e2.message);
   return out;
 }

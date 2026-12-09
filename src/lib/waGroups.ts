@@ -21,6 +21,8 @@ export interface WaGroup {
 export interface WaMessage {
   id: string; group_jid: string; group_name: string; sender: string; sender_name: string; text: string; sent_at: string;
   kind: Kind; status: Status; plates: string[]; records: RecRef[]; note: string; processed_at: string | null;
+  /** What happened to the agent's answer in the group: sent | failed: … | older than 30 min | replies off | '' (none due). */
+  reply?: string;
 }
 export interface PullResult { received: number; processed: number; recorded: number; review: number }
 interface WhapiGroup { id: string; name: string; participants: number | null; lastAt: string | null }
@@ -61,11 +63,37 @@ const row = (m: GroupMsg, o: Outcome): WaMessage => ({
   kind: o.kind, status: o.status, plates: o.plates, records: o.records, note: o.note, processed_at: new Date().toISOString(),
 });
 
-/** Sends the agent's reply to a message through the server (which holds the Whapi token). */
-async function replyHere(m: GroupMsg, o: Outcome, anyAge = false) {
+/** A stored message's outcome, as the reply wording needs it. */
+export function outcomeOf(x: WaMessage): Outcome {
+  const why = x.note.startsWith('Names ') ? 'multi' : /not in the FCL fleet/.test(x.note) ? 'unknown' : undefined;
+  return { kind: x.kind, status: x.status as Outcome['status'], plates: x.plates, records: x.records, note: x.note, why };
+}
+
+/** Sends the agent's reply to a message through the server (which holds the Whapi token) and says
+    what happened. `force`: also for old messages and where replies are off (Send reply now). */
+async function replyHere(m: GroupMsg, o: Outcome, force = false): Promise<string> {
   const body = replyText(o);
-  if (!body || (!anyAge && Date.now() - m.t > REPLY_WINDOW) || marks()[m.jid]?.reply === false) return;
-  try { await api('POST', { action: 'reply', jid: m.jid, quoted: m.id, body }); } catch (e) { console.warn('WhatsApp reply', e); }
+  if (!body) return '';
+  if (!force && marks()[m.jid]?.reply === false) return 'replies off';
+  if (!force && Date.now() - m.t > REPLY_WINDOW) return 'not sent: older than 30 min when read';
+  try {
+    await api('POST', { action: 'reply', jid: m.jid, quoted: m.id, body });
+    return 'sent';
+  } catch (e) {
+    console.warn('WhatsApp reply', e);
+    return 'failed: ' + (e as Error).message;
+  }
+}
+
+/** Sends (again) the reply a stored message calls for, whatever its age. */
+export async function sendReplyNow(id: string): Promise<string> {
+  const log = isSupabase ? await loadMessages() : demoMsgs();
+  const x = log.find((r) => r.id === id);
+  if (!x) throw new Error('Message not found');
+  const m: GroupMsg = { id: x.id, jid: x.group_jid, group: x.group_name, sender: x.sender, senderName: x.sender_name, text: x.text, t: Date.parse(x.sent_at) };
+  const rep = await replyHere(m, outcomeOf(x), true);
+  if (!isSupabase) { x.reply = rep; ls.set(K.msgs, log); changed(); }
+  return rep;
 }
 
 /** Runs the group agent here on messages not read before; records go into the demo workspace,
@@ -93,7 +121,17 @@ async function processHere(msgs: GroupMsg[]): Promise<PullResult> {
   });
   ls.set(K.msgs, [...rows, ...log].sort((a, b) => (a.sent_at < b.sent_at ? 1 : -1)).slice(0, MAX_MSGS));
   changed();
-  for (const [m, o] of done) await replyHere(m, o);
+  // answer in the group, then keep what happened to each answer
+  const sent: Record<string, string> = {};
+  for (const [m, o] of done) sent[m.id] = await replyHere(m, o);
+  const fails = Object.values(sent).filter((x) => x.startsWith('failed'));
+  if (Object.values(sent).some(Boolean)) {
+    const now = demoMsgs();
+    now.forEach((x) => { if (sent[x.id] !== undefined) x.reply = sent[x.id]; });
+    ls.set(K.msgs, now);
+    changed();
+  }
+  if (fails.length) toast('WhatsApp reply not sent', fails[0].replace(/^failed: /, ''), 'error');
   return res;
 }
 
@@ -199,7 +237,8 @@ export async function decide(id: string, as: Kind | 'dismiss', plate = '', who =
     });
     if (err) throw err;
     o = got!;
-    await replyHere(m, o, true);
+    x.reply = await replyHere(m, o, true);
+    if (x.reply.startsWith('failed')) toast('WhatsApp reply not sent', x.reply.replace(/^failed: /, ''), 'error');
     o.note = (o.note ? o.note + ' · ' : '') + 'by ' + who;
   }
   Object.assign(x, { kind: o.kind, status: o.status, plates: o.plates, records: o.records, note: o.note, processed_at: new Date().toISOString() });

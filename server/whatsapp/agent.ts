@@ -47,11 +47,13 @@ async function context(origin?: string): Promise<Ctx | null> {
   return w.mode === 'supabase' && w.sb ? { sb: w.sb, db: w.db } : null;
 }
 
-/** Answers in the group (as a reply to the message) when the outcome calls for it. Never throws. */
-export async function replyInGroup(m: GroupMsg, out: Outcome, anyAge = false) {
+/** Answers in the group (as a reply to the message) when the outcome calls for it, and says what
+    happened (sent | failed: … | not sent: …; '' when no answer is due). Never throws. */
+export async function replyInGroup(m: GroupMsg, out: Outcome, anyAge = false): Promise<string> {
   const body = replyText(out);
-  if (!body || (!anyAge && Date.now() - m.t > REPLY_WINDOW)) return;
-  try { await sendText(m.jid, body, m.id); } catch (e) { console.error('group-agent reply', m.id, e); }
+  if (!body) return '';
+  if (!anyAge && Date.now() - m.t > REPLY_WINDOW) return 'not sent: older than 30 min when read';
+  try { await sendText(m.jid, body, m.id); return 'sent'; } catch (e) { console.error('group-agent reply', m.id, e); return 'failed: ' + (e as Error).message; }
 }
 
 /** Decides and writes one message. A failed write drops the cached workspace (it already holds the
@@ -104,15 +106,15 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
   if (!c) return { ...res, mode: 'demo' };
 
   const rows: Record<string, unknown>[] = [];
-  const row = (m: GroupMsg, out: Outcome) => ({ id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4000), sent_at: iso(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: new Date().toISOString() });
+  const row = (m: GroupMsg, out: Outcome, reply: string) => ({ reply, id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4000), sent_at: iso(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: new Date().toISOString() });
   for (const m of todo) {
     const out = await handle(c, m);
-    if (replies.has(m.jid)) await replyInGroup(m, out);
+    const rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? 'replies off' : '';
     // a message that changed a record is written at once; the rest in one go at the end
     if (out.records.length) {
-      const { error: e3 } = await sb.from('wa_messages').upsert(row(m, out));
+      const { error: e3 } = await sb.from('wa_messages').upsert(row(m, out, rep));
       if (e3) console.error('wa_messages', m.id, e3.message);
-    } else rows.push(row(m, out));
+    } else rows.push(row(m, out, rep));
     res.processed++;
     if (out.records.length) res.recorded++;
     if (out.status === 'review') res.review++;
@@ -140,17 +142,18 @@ export async function decideByHand(msgId: string, action: Kind | 'dismiss', plat
   if (!row) throw new Error('Message not found');
   const m: GroupMsg = { id: row.id, jid: row.group_jid, group: row.group_name, sender: row.sender, senderName: row.sender_name, text: row.text, t: Date.parse(row.sent_at) };
   let out: Outcome;
+  let reply: string = row.reply || '';
   if (action === 'dismiss') {
     out = { kind: row.kind, status: 'dismissed', plates: row.plates || [], records: row.records || [], note: 'Dismissed by ' + who };
   } else {
     if (!RECORDING.includes(action)) throw new Error('Cannot record a message as "' + action + '"');
     out = await handle(c, m, { kind: action, plate });
     const { data: grp } = await c.sb.from('wa_groups').select('reply').eq('jid', m.jid).maybeSingle();
-    if (grp?.reply !== false) await replyInGroup(m, out, true);
+    reply = grp?.reply !== false ? await replyInGroup(m, out, true) : 'replies off';
     out.note = (out.note ? out.note + ' · ' : '') + 'by ' + who;
     invalidate();
   }
-  const { error: e2 } = await c.sb.from('wa_messages').update({ kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: new Date().toISOString() }).eq('id', msgId);
+  const { error: e2 } = await c.sb.from('wa_messages').update({ kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, reply, processed_at: new Date().toISOString() }).eq('id', msgId);
   if (e2) throw new Error('wa_messages: ' + e2.message);
   return out;
 }
