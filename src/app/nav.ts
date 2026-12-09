@@ -8,7 +8,7 @@ export const NAV: [string, NavItem[]][] = [
   ['Trucks', [{ id: 'fleet', label: 'Trucks', icon: 'truck' }, { id: 'costs', label: 'Truck costs', icon: 'receipt' }, { id: 'workshop', label: 'Breakdowns & repairs', icon: 'wrench' }, { id: 'drivers', label: 'Drivers', icon: 'users' }]],
   ['Money', [{ id: 'finance', label: 'Finance', icon: 'dollar' }, { id: 'customers', label: 'Customers', icon: 'briefcase' }]],
   ['Checks', [{ id: 'compliance', label: 'Insurance & fines', icon: 'shield' }, { id: 'reports', label: 'Reports', icon: 'chart' }]],
-  ['Ask', [{ id: 'ai', label: 'AI assistant', icon: 'sparkles' }, { id: 'agents', label: 'WhatsApp agents', icon: 'whatsapp' }]],
+  ['Ask', [{ id: 'ai', label: 'AI assistant', icon: 'sparkles' }, { id: 'agents', label: 'WhatsApp agents', icon: 'whatsapp' }, { id: 'whatsapp', label: 'WhatsApp groups', icon: 'message' }]],
   ['More', [{ id: 'fuel', label: 'Fuel & LPO', icon: 'fuel' }, { id: 'inventory', label: 'Parts & tyres', icon: 'box' }, { id: 'automation', label: 'Automations', icon: 'zap' }, { id: 'integrations', label: 'Integrations', icon: 'plug' }, { id: 'admin', label: 'Users & access', icon: 'lock' }, { id: 'settings', label: 'Settings', icon: 'settings' }]],
 ];
 /** Groups folded away in the sidebar until opened (or until one of their pages is open). */

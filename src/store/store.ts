@@ -62,6 +62,14 @@ export function loadWorkspace(db: Db, F: FclRaw | null) {
   set({ db, F, phase: 'ready', error: null });
 }
 
+/** Puts freshly read data in place without writing it back (Supabase mode, after the server changed
+    rows, e.g. the WhatsApp group agent). Edits not yet saved are replaced by what the tables hold. */
+let quiet = false;
+export function replaceWorkspace(db: Db, F: FclRaw | null) {
+  quiet = true;
+  try { set({ db, F }); } finally { quiet = false; }
+}
+
 /** Changes the workspace. `msg` shows a confirmation toast when the change is done. */
 export function update(recipe: (d: Draft<Db>) => void, msg?: string, sub?: string, tone: 'success' | 'info' | 'warn' | 'error' | 'ai' = 'success') {
   set({ db: produce(get().db, recipe) });
@@ -83,7 +91,7 @@ export function notify(d: Draft<Db>, mod: string, title: string, text: string, r
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let queue: Promise<void> = Promise.resolve();
 useStore.subscribe((s, prev) => {
-  if (s.db === prev.db || s.phase !== 'ready' || prev.phase !== 'ready') return;
+  if (quiet || s.db === prev.db || s.phase !== 'ready' || prev.phase !== 'ready') return;
   if (s.mode === 'demo') {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => saveDemoDb(get().db), 400);

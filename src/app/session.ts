@@ -5,7 +5,7 @@ import { loadDemoDb, loadEncrypted, openSnapshot, savedPassword, forgetPassword,
 import { loadSupabase } from '../data/sources/supabase';
 import type { Db } from '../data/types';
 import { supabase } from '../lib/supabase';
-import { loadWorkspace, useStore } from '../store/store';
+import { loadWorkspace, replaceWorkspace, useStore } from '../store/store';
 
 const fail = (e: unknown) => useStore.setState({ phase: 'error', error: e instanceof Error ? e.message : String(e) });
 
@@ -59,6 +59,13 @@ async function openSupabase() {
   }
   const { db, F } = await loadSupabase(sb, me);
   loadWorkspace(db, F);
+}
+
+/** Supabase mode: reads the tables again, e.g. after the WhatsApp group agent recorded breakdowns. */
+export async function refreshWorkspace() {
+  if (!supabase) return;
+  const { db, F } = await loadSupabase(supabase, useStore.getState().db.me);
+  replaceWorkspace(db, F);
 }
 
 export async function signOut() {

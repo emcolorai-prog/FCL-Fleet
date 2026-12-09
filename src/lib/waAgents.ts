@@ -98,7 +98,8 @@ const LITRES = /(\d[\d,]*(?:\.\d+)?)\s*(?:litres?|liters?|ltrs?|lts|l)\b/gi;
 const MONEY = /(?:(tsh|tzs|usd|zmw|\$|\bk)\s?(\d[\d,]*(?:\.\d+)?))|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?\s?k\b|\d+(?:\.\d+)?(?=\s?(?:\$|tsh|tzs|usd|zmw|\/=)))\s*(tsh|tzs|usd|zmw|\/=|\$)?/gi;
 const num = (s: string) => parseFloat(s.replace(/,/g, ''));
 
-function values(text: string, kind: Extract, plates: string[]): Finding['vals'] {
+/** Litres or money amounts in a message, each with the truck it sits next to when that is clear. */
+export function readValues(text: string, kind: Extract, plates: string[]): Finding['vals'] {
   if (kind === 'none') return [];
   const out: Finding['vals'] = [];
   let last: string | null = plates.length === 1 ? plates[0] : null;
@@ -152,7 +153,7 @@ function runAgentsNow(F: FclRaw, agents: Agent[]): Finding[] {
       if (!re.test(m.text) || (skip && skip.test(m.text))) return;
       const plates = m.plates.filter((p) => fleet.size === 0 || fleet.has(p));
       if (a.needTruck && !plates.length) return;
-      out.push({ id: a.id + ':' + m.i, agent: a.id, msg: m, plates, vals: values(m.text, a.extract, plates) });
+      out.push({ id: a.id + ':' + m.i, agent: a.id, msg: m, plates, vals: readValues(m.text, a.extract, plates) });
     });
   });
   return out;

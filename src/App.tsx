@@ -24,6 +24,7 @@ const Compliance = page(() => import('./pages/Compliance'), 'Compliance');
 const Reports = page(() => import('./pages/Reports'), 'Reports');
 const Ai = page(() => import('./pages/Ai'), 'Ai');
 const Agents = page(() => import('./pages/Agents'), 'Agents');
+const WhatsApp = page(() => import('./pages/WhatsApp'), 'WhatsApp');
 const TruckCosts = page(() => import('./pages/TruckCosts'), 'TruckCosts');
 const Automation = page(() => import('./pages/Automation'), 'Automation');
 const Integrations = page(() => import('./pages/Integrations'), 'Integrations');
@@ -47,6 +48,7 @@ const PAGES: Record<string, ComponentType> = {
   reports: Reports,
   ai: Ai,
   agents: Agents,
+  whatsapp: WhatsApp,
   costs: TruckCosts,
   automation: Automation,
   integrations: Integrations,

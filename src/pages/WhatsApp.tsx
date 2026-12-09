@@ -1,0 +1,287 @@
+/* WhatsApp groups: pick which of the Whapi channel's groups the group agent reads, and see what it
+   stored from them (breakdowns, back on road, job cards, accidents; fuel, money and fines kept as
+   notes). Only marked groups are read. Live in Supabase mode; on the demo snapshot the page shows
+   the groups FCL captured in its export and how to switch the agent on. */
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Badge, Btn, Card, Empty, Icon, Kpis, PageHead, SrcNote, Switch } from '../components/ui';
+import { TableCard } from '../components/ui/DataTable';
+import { closeAll, openDrawer } from '../components/overlays/overlayStore';
+import { openForm } from '../components/overlays/Overlays';
+import { toast } from '../components/overlays/toast';
+import { openVehicle } from '../actions/fleet';
+import { openBreakdown, openJob } from '../actions/ops';
+import { go } from '../app/nav';
+import { refreshWorkspace } from '../app/session';
+import { KIND_LABEL, RECORDING, RULES, type Kind, type RecRef, type Status } from '../lib/groupAgentRules';
+import { ago, date, num } from '../lib/format';
+import type { Tone } from '../lib/tone';
+import { decide, loadGroups, loadMessages, pullGroup, setMarked, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
+import { useStore } from '../store/store';
+
+const STATUS: Record<Status, { label: string; tone: Tone }> = {
+  recorded: { label: 'Recorded', tone: 'green' }, updated: { label: 'Updated', tone: 'green' }, linked: { label: 'Added to record', tone: 'blue' },
+  noted: { label: 'Noted', tone: 'gray' }, review: { label: 'Needs a look', tone: 'amber' }, dismissed: { label: 'Dismissed', tone: 'gray' },
+  skipped: { label: 'Nothing to read', tone: 'gray' }, pending: { label: 'Reading…', tone: 'purple' },
+};
+const REC_LABEL: Record<RecRef['type'], string> = { breakdown: 'Breakdown', jobCard: 'Job card', incident: 'Incident' };
+const DONE: Status[] = ['recorded', 'updated', 'linked'];
+const tidy = (t: string) => t.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n).trimEnd() + '…' : t);
+
+function openRecord(r: RecRef) {
+  closeAll();
+  if (r.type === 'breakdown') openBreakdown(r.id);
+  else if (r.type === 'jobCard') openJob(r.id);
+  else go('compliance');
+}
+
+function Records({ list }: { list: RecRef[] }) {
+  if (!list?.length) return null;
+  return <div className="row wrap" style={{ gap: 6 }}>{list.map((r) => <button key={r.type + r.id} className="plate-chip" title={'Open ' + REC_LABEL[r.type].toLowerCase()} onClick={(e) => { e.stopPropagation(); openRecord(r); }}>{r.id}</button>)}</div>;
+}
+
+function Plates({ list }: { list: string[] }) {
+  if (!list?.length) return <span className="faint">—</span>;
+  return <div className="ag-plates">{list.slice(0, 3).map((p) => <button key={p} className="plate-chip" onClick={(e) => { e.stopPropagation(); openVehicle(p); }}>{p}</button>)}{list.length > 3 ? <span className="faint">+{list.length - 3}</span> : null}</div>;
+}
+
+export function WhatsApp() {
+  const mode = useStore((s) => s.mode);
+  return mode === 'supabase' ? <Live /> : <Demo />;
+}
+
+/* ---------------- live (Supabase + Whapi) ---------------- */
+
+function Live() {
+  const db = useStore((s) => s.db);
+  const [groups, setGroups] = useState<WaGroup[] | null>(null);
+  const [msgs, setMsgs] = useState<WaMessage[]>([]);
+  const [lastAt, setLastAt] = useState<Record<string, string | null>>({});
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [dbError, setDbError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      const [g, m] = await Promise.all([loadGroups(), loadMessages()]);
+      setGroups(g); setMsgs(m); setDbError(null);
+    } catch (e) { setDbError((e as Error).message); setGroups([]); }
+  }, []);
+
+  const syncWhapi = useCallback(async (quietOk = true) => {
+    setBusy('whapi');
+    try {
+      const r = await syncGroupsFromWhapi();
+      setLastAt(Object.fromEntries(r.groups.map((g) => [g.id, g.lastAt])));
+      setApiError(null);
+      await reload();
+      if (!quietOk) toast('Groups refreshed from Whapi', num(r.groups.length) + ' groups on the channel');
+    } catch (e) { setApiError((e as Error).message); } finally { setBusy(null); }
+  }, [reload]);
+
+  useEffect(() => { void reload().then(() => syncWhapi()); }, [reload, syncWhapi]);
+
+  // records written by the agent since the workspace was loaded: read the tables again once
+  const missing = useMemo(() => msgs.some((m) => m.records?.some((r) => (r.type === 'breakdown' ? !db.breakdowns.some((b) => b.id === r.id) : r.type === 'jobCard' ? !db.jobCards.some((j) => j.id === r.id) : !db.incidents.some((x) => x.id === r.id)))), [msgs, db]);
+  const [refreshed, setRefreshed] = useState(false);
+  useEffect(() => { if (missing && !refreshed) { setRefreshed(true); void refreshWorkspace().catch(() => undefined); } }, [missing, refreshed]);
+
+  const toggle = async (g: WaGroup, on: boolean) => {
+    setGroups((list) => list?.map((x) => (x.jid === g.jid ? { ...x, marked: on } : x)) || null);
+    try {
+      await setMarked(g.jid, on, db.me.name || db.me.email || 'staff');
+      toast(on ? 'Marked · ' + g.name : 'Unmarked · ' + g.name, on ? 'The group agent now reads new messages from this group' : 'New messages from this group are no longer read', on ? 'success' : 'info');
+    } catch (e) {
+      toast('Not saved', (e as Error).message, 'error');
+      void reload();
+    }
+  };
+
+  const pull = (g: WaGroup) => openForm({
+    title: 'Read recent messages · ' + g.name, icon: 'whatsapp', size: 'sm',
+    intro: <SrcNote>The group agent reads the group's messages from Whapi and records what it finds. Messages it already read are skipped.</SrcNote>,
+    fields: [{ name: 'hours', label: 'Read back', type: 'select', value: '24', options: [{ value: '6', label: 'Last 6 hours' }, { value: '24', label: 'Last 24 hours' }, { value: '72', label: 'Last 3 days' }, { value: '168', label: 'Last 7 days' }] }],
+    submit: 'Read messages',
+    onSubmit: (d) => {
+      setBusy(g.jid);
+      pullGroup(g.jid, Number(d.hours))
+        .then(async (r) => {
+          toast('Read ' + num(r.processed) + ' new messages · ' + g.name, num(r.recorded) + ' recorded · ' + num(r.review) + ' need a look' + (r.received > r.processed ? ' · ' + num(r.received - r.processed) + ' already read' : ''), r.recorded ? 'success' : 'info');
+          await reload();
+          if (r.recorded) await refreshWorkspace();
+        })
+        .catch((e: Error) => toast('Could not read ' + g.name, e.message, 'error'))
+        .finally(() => setBusy(null));
+    },
+  });
+
+  const act = (m: WaMessage, as: Kind | 'dismiss') => {
+    const run = (plate: string) => decide(m.id, as, plate)
+      .then(async (r) => {
+        toast(as === 'dismiss' ? 'Dismissed' : STATUS[r.outcome.status].label, r.outcome.note, as === 'dismiss' ? 'info' : 'success');
+        closeAll();
+        await reload();
+        if (r.outcome.records.length) await refreshWorkspace();
+      })
+      .catch((e: Error) => toast('Not done', e.message, 'error'));
+    if (as === 'dismiss') return void run('');
+    const plates = [...db.vehicles].map((v) => v.plate).sort();
+    openForm({
+      title: 'Record as ' + KIND_LABEL[as].toLowerCase(), icon: 'whatsapp', size: 'sm',
+      intro: <div className="ag-bubble" style={{ maxHeight: 160, overflow: 'auto' }}>{clip(tidy(m.text), 600)}</div>,
+      fields: [{ name: 'plate', label: 'Truck', type: 'select', required: true, value: m.plates[0] || '', options: [{ value: '', label: 'Pick the truck…' }, ...plates.map((p) => ({ value: p, label: p }))] }],
+      submit: 'Record',
+      onSubmit: (d) => { if (!d.plate) { toast('Pick a truck', '', 'error'); return false; } void run(d.plate); },
+    });
+  };
+
+  const openMsg = (m: WaMessage) => openDrawer({
+    kicker: 'WhatsApp · ' + m.group_name, title: date(m.sent_at, true), sub: (m.sender_name || m.sender || 'Unknown sender') + ' · ' + ago(m.sent_at),
+    body: (
+      <div className="ag-drawer">
+        <div className="row wrap" style={{ gap: 6 }}><Badge tone={STATUS[m.status]?.tone || 'gray'}>{STATUS[m.status]?.label || m.status}</Badge><Badge tone="gray" nodot>{KIND_LABEL[m.kind] || m.kind}</Badge></div>
+        <div className="ag-bubble">{m.text}</div>
+        {m.note ? <div className="drawer-section"><h4>What the agent did</h4><div className="small">{m.note}</div></div> : null}
+        {m.records?.length ? <div className="drawer-section"><h4>Records</h4><table className="mini-table"><tbody>{m.records.map((r) => <tr key={r.id}><td>{REC_LABEL[r.type]}</td><td><button className="plate-chip" onClick={() => openRecord(r)}>{r.id}</button></td></tr>)}</tbody></table></div> : null}
+        {m.plates?.length ? <div className="drawer-section"><h4>Trucks</h4><Plates list={m.plates} /></div> : null}
+        {!DONE.includes(m.status) ? (
+          <div className="drawer-section">
+            <h4>Record it by hand</h4>
+            <div className="row wrap" style={{ gap: 8 }}>
+              <Btn icon="wrench" onClick={() => act(m, 'breakdown')}>Breakdown</Btn>
+              <Btn icon="check" onClick={() => act(m, 'fixed')}>Back on road</Btn>
+              <Btn icon="clipboard" onClick={() => act(m, 'job')}>Job card</Btn>
+              <Btn icon="alert" onClick={() => act(m, 'accident')}>Accident</Btn>
+              {m.status !== 'dismissed' ? <Btn icon="x" onClick={() => act(m, 'dismiss')}>Dismiss</Btn> : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    ),
+  });
+
+  if (groups === null) return <><PageHead title="WhatsApp groups" /><div className="page-sub" style={{ padding: 24 }}>Loading…</div></>;
+
+  const marked = groups.filter((g) => g.marked);
+  const byGroup: Record<string, number> = {};
+  msgs.forEach((m) => { byGroup[m.group_jid] = (byGroup[m.group_jid] || 0) + 1; });
+  const week = Date.now() - 7 * 864e5;
+  const recent = msgs.filter((m) => Date.parse(m.sent_at) >= week);
+  const recCount = recent.reduce((a, m) => a + (DONE.includes(m.status) ? m.records.length : 0), 0);
+  const reviewN = msgs.filter((m) => m.status === 'review').length;
+  const hook = location.origin + '/api/whapi-webhook?key=<WHAPI_WEBHOOK_KEY>';
+  const sorted = [...groups].sort((a, b) => Number(b.marked) - Number(a.marked) || a.name.localeCompare(b.name));
+
+  return (
+    <>
+      <PageHead title="WhatsApp groups"
+        sub={<>Mark the groups the group agent reads. Only marked groups are read; it turns breakdowns, back-on-road news, repairs and accidents into records in FCL Fleet.</>}
+        actions={<Btn icon="refresh" onClick={() => syncWhapi(false)} disabled={busy === 'whapi'}>{busy === 'whapi' ? 'Asking Whapi…' : 'Refresh groups'}</Btn>} />
+
+      {dbError ? <div className="wg-warn"><Icon name="alert" size={16} /><span><b>The WhatsApp tables are missing or unreadable.</b> Apply <span className="mono">supabase/migrations/0002_whatsapp_groups.sql</span> in Supabase. ({dbError})</span></div> : null}
+      {apiError ? <div className="wg-warn"><Icon name="alert" size={16} /><span><b>Could not reach Whapi:</b> {apiError}. The groups below are the ones saved earlier; marking still works.</span></div> : null}
+
+      <Kpis items={[
+        { label: 'Marked groups', value: num(marked.length), icon: 'whatsapp', tone: 'green', sub: 'of ' + num(groups.length) + ' on the channel' },
+        { label: 'Messages read', value: num(recent.length), icon: 'message', tone: 'blue', sub: 'last 7 days, from marked groups' },
+        { label: 'Records made', value: num(recCount), icon: 'wrench', tone: 'amber', sub: 'breakdowns, job cards, incidents · 7 days' },
+        { label: 'Need a look', value: num(reviewN), icon: 'alert', tone: reviewN ? 'red' : 'gray', sub: 'several trucks, unknown truck or a question', onClick: () => setFilter('review') },
+      ]} />
+
+      <div className="wg-split">
+        <TableCard<WaGroup & { id: string }> id="wg-groups" title="Groups on the WhatsApp channel" sub={num(marked.length) + ' marked · switch a group on to have the agent read it'}
+          rows={sorted.map((g) => ({ ...g, id: g.jid }))} pageSize={12} exportable={false}
+          search={['name']} searchPlaceholder="Find a group…"
+          filter={{ options: [{ id: 'all', label: 'All groups' }, { id: 'marked', label: 'Marked' }, { id: 'unmarked', label: 'Not marked' }], fn: (g, f) => (f === 'marked' ? g.marked : f === 'unmarked' ? !g.marked : true) }}
+          empty={{ icon: 'whatsapp', title: apiError ? 'No groups yet' : 'The channel is in no groups', text: apiError ? 'Set WHAPI_TOKEN on the server, then press Refresh groups.' : 'Add the Whapi number to the ops groups on WhatsApp, then press Refresh groups.' }}
+          columns={[
+            { key: 'marked', label: 'Read', sortVal: (g) => Number(g.marked), render: (g) => <span onClick={(e) => e.stopPropagation()}><Switch on={g.marked} onChange={(v) => void toggle(g, v)} label={(g.marked ? 'Stop reading ' : 'Read ') + g.name} /></span> },
+            { key: 'name', label: 'Group', render: (g) => <div className="wg-name"><b>{g.name}</b><span className="faint mono">{g.jid}</span></div> },
+            { key: 'participants', label: 'Members', align: 'right', render: (g) => (g.participants != null ? num(g.participants) : '—') },
+            { key: 'last', label: 'Last message', sortVal: (g) => lastAt[g.jid] || g.last_message_at || '', render: (g) => { const t = lastAt[g.jid] || g.last_message_at; return t ? <span title={date(t, true)}>{ago(t)}</span> : <span className="faint">—</span>; } },
+            { key: 'read', label: 'Read by agent', sortVal: (g) => byGroup[g.jid] || 0, render: (g) => (g.marked || byGroup[g.jid] ? <span>{num(byGroup[g.jid] || 0)}{g.last_synced_at ? <em className="faint"> · pulled {ago(g.last_synced_at)}</em> : null}</span> : <span className="faint">—</span>) },
+            { key: 'act', label: '', sort: false, render: (g) => (g.marked ? <Btn cls="sm" icon="download" disabled={busy === g.jid} onClick={() => pull(g)}>{busy === g.jid ? 'Reading…' : 'Read recent'}</Btn> : null) },
+          ]} />
+
+        <Card title="How the group agent works" sub="Rules, not guesses: every record links back to its message">
+          <ol className="wg-steps">
+            <li>Whapi sends each new message to <span className="mono wg-hook">{hook}</span><button className="icon-btn" title="Copy" onClick={() => { void navigator.clipboard?.writeText(hook); toast('Webhook address copied', 'Paste it in Whapi → channel → Settings → Webhooks', 'info'); }}><Icon name="copy" size={14} /></button></li>
+            <li>Messages from groups that are not marked are dropped and not stored.</li>
+            <li>A record is made only when the message names <b>exactly one</b> fleet truck (e.g. T939EQK). Several trucks, an unknown truck or a question go to <b>Needs a look</b>.</li>
+            <li>A repeat about the same truck is added to its open record instead of opening a second one.</li>
+          </ol>
+          <div className="wg-rules">
+            {RULES.map((r) => (
+              <div key={r.kind} className={'wg-rule' + (RECORDING.includes(r.kind) ? ' rec' : '')}>
+                <b>{r.label}</b><span>{r.does}</span>
+                <em title={r.words.join(', ')}>{clip(r.words.join(', '), 90)}</em>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      <Activity msgs={msgs} onOpen={openMsg} />
+    </>
+  );
+}
+
+/* the activity table's filter lives in the table state, so the KPI can set it */
+function setFilter(f: string) {
+  useStore.setState((s) => ({ tables: { ...s.tables, 'wg-activity': { ...(s.tables['wg-activity'] || { q: '', sort: null, dir: 'asc', page: 1, sel: [] }), filter: f, page: 1 } } }));
+  document.getElementById('wg-activity')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function Activity({ msgs, onOpen }: { msgs: WaMessage[]; onOpen: (m: WaMessage) => void }) {
+  return (
+    <div id="wg-activity" style={{ marginTop: 16 }}>
+      <TableCard<WaMessage> id="wg-activity" title="What the agent read" sub={num(msgs.length) + ' newest messages from marked groups · click one to read it or record it by hand'}
+        rows={msgs} pageSize={15} exportable={false}
+        search={['text', 'group_name', 'sender_name', (m) => m.plates.join(' '), (m) => m.records.map((r) => r.id).join(' ')]} searchPlaceholder="Search messages, trucks, record numbers…"
+        filter={{ options: [{ id: 'all', label: 'Everything' }, { id: 'records', label: 'Made a record' }, { id: 'review', label: 'Needs a look' }, { id: 'noted', label: 'Noted' }], fn: (m, f) => (f === 'records' ? DONE.includes(m.status) : f === 'review' ? m.status === 'review' : f === 'noted' ? m.status === 'noted' : true) }}
+        onRow={onOpen}
+        empty={{ icon: 'whatsapp', title: 'Nothing read yet', text: 'Mark a group, then press Read recent on it, or wait for new messages to arrive through the webhook.' }}
+        columns={[
+          { key: 'sent_at', label: 'When', render: (m) => <div className="ag-when"><b>{date(m.sent_at, true)}</b><span>{m.group_name}</span></div> },
+          { key: 'kind', label: 'About', render: (m) => (m.kind === 'other' ? <span className="faint">—</span> : <Badge tone="gray" nodot>{KIND_LABEL[m.kind] || m.kind}</Badge>) },
+          { key: 'plates', label: 'Trucks', sortVal: (m) => m.plates.length, render: (m) => <Plates list={m.plates} /> },
+          { key: 'status', label: 'Outcome', render: (m) => <div className="wg-out"><Badge tone={STATUS[m.status]?.tone || 'gray'}>{STATUS[m.status]?.label || m.status}</Badge><Records list={m.records} />{m.note && !m.records?.length ? <span className="faint small">{clip(m.note, 70)}</span> : null}</div> },
+          { key: 'text', label: 'Message', sort: false, render: (m) => <div className="ag-msg">{m.sender_name ? <b>{m.sender_name}: </b> : null}{clip(tidy(m.text), 180)}</div> },
+        ]} />
+    </div>
+  );
+}
+
+/* ---------------- demo snapshot ---------------- */
+
+function Demo() {
+  const F = useStore((s) => s.F);
+  const groups: { name: string; cat?: string; msgs?: number }[] = F?.whatsapp?.groups || [];
+  return (
+    <>
+      <PageHead title="WhatsApp groups" sub="Mark the groups the group agent reads. Only marked groups are read." />
+      <div className="wg-warn"><Icon name="info" size={16} /><span>This is the demo snapshot, so nothing can be marked or recorded here. The live page needs the Supabase database and a Whapi channel: set <span className="mono">WHAPI_TOKEN</span>, <span className="mono">WHAPI_WEBHOOK_KEY</span> and the Supabase keys, apply <span className="mono">0002_whatsapp_groups.sql</span>, and point the Whapi webhook at <span className="mono">/api/whapi-webhook</span>.</span></div>
+      <div className="wg-split">
+        <Card title="Groups in the FCL export" sub="The groups FCL switched on for capture in its own system">
+          {groups.length ? (
+            <div className="wg-demo-list">
+              {groups.map((g) => (
+                <div key={g.name} className="wg-demo-row">
+                  <Switch on onChange={() => toast('Demo snapshot', 'Groups can be marked once Supabase and Whapi are connected', 'info')} label={g.name} />
+                  <div className="wg-name"><b>{g.name}</b>{g.cat ? <span className="faint">{g.cat}</span> : null}</div>
+                  <span className="faint">{num(g.msgs || 0)} messages</span>
+                </div>
+              ))}
+            </div>
+          ) : <Empty sm icon="whatsapp" title="No WhatsApp groups in this data" />}
+          <div className="small faint" style={{ marginTop: 12 }}>Their messages are already on the <a href="#/agents" className="tx-brand">WhatsApp agents</a> page.</div>
+        </Card>
+        <Card title="What the group agent records" sub="Once live, from marked groups only">
+          <div className="wg-rules">
+            {RULES.map((r) => <div key={r.kind} className={'wg-rule' + (RECORDING.includes(r.kind) ? ' rec' : '')}><b>{r.label}</b><span>{r.does}</span><em title={r.words.join(', ')}>{clip(r.words.join(', '), 90)}</em></div>)}
+          </div>
+        </Card>
+      </div>
+    </>
+  );
+}

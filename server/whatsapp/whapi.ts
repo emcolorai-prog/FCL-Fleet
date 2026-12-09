@@ -1,0 +1,66 @@
+/* Whapi.Cloud (https://whapi.cloud): the WhatsApp channel FCL's ops groups are read through.
+   WHAPI_TOKEN  the channel's API token (Whapi dashboard → channel → Token). Server only.
+   WHAPI_URL    optional, defaults to https://gate.whapi.cloud
+   Only reads: the group list and group messages. Nothing is sent to WhatsApp from here. */
+
+export interface WhapiGroup { id: string; name: string; participants: number | null; lastAt: string | null }
+
+/** A message as Whapi returns it (GET /messages/list and webhooks). Only the fields used here. */
+export interface WhapiMessage {
+  id: string; chat_id?: string; from_me?: boolean; type?: string; timestamp?: number;
+  from?: string; from_name?: string; chat_name?: string;
+  text?: { body?: string };
+  image?: { caption?: string }; video?: { caption?: string }; document?: { caption?: string; filename?: string };
+  link_preview?: { body?: string };
+}
+
+const base = () => (process.env.WHAPI_URL || 'https://gate.whapi.cloud').replace(/\/+$/, '');
+export const whapiConfigured = () => !!process.env.WHAPI_TOKEN;
+
+async function call<T>(path: string): Promise<T> {
+  const token = process.env.WHAPI_TOKEN;
+  if (!token) throw new Error('WHAPI_TOKEN is not set on the server');
+  const r = await fetch(base() + path, { headers: { authorization: 'Bearer ' + token, accept: 'application/json' } });
+  if (!r.ok) throw new Error('Whapi answered ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  return (await r.json()) as T;
+}
+
+const iso = (sec: unknown) => (typeof sec === 'number' && sec > 0 ? new Date(sec * 1000).toISOString() : null);
+
+/** Every group the channel is in (Whapi pages the list; up to 2,500 groups are read). */
+export async function listGroups(): Promise<WhapiGroup[]> {
+  const out: WhapiGroup[] = [];
+  const COUNT = 500;
+  for (let offset = 0; offset < 2500; offset += COUNT) {
+    const r = await call<{ groups?: Record<string, unknown>[]; total?: number }>(`/groups?count=${COUNT}&offset=${offset}`);
+    const page = r.groups || [];
+    for (const g of page) {
+      const lm = g.last_message as { timestamp?: number } | undefined;
+      out.push({
+        id: String(g.id),
+        name: String(g.name || g.subject || '') || 'Unnamed group',
+        participants: typeof g.participants_count === 'number' ? (g.participants_count as number) : Array.isArray(g.participants) ? g.participants.length : null,
+        lastAt: iso(lm?.timestamp ?? g.timestamp),
+      });
+    }
+    if (page.length < COUNT || (r.total != null && out.length >= r.total)) break;
+  }
+  return out;
+}
+
+/** Messages of one group sent after `since` (unix seconds), oldest first. At most `max`. */
+export async function groupMessages(jid: string, since: number, max = 400): Promise<WhapiMessage[]> {
+  const out: WhapiMessage[] = [];
+  const COUNT = 100;
+  for (let offset = 0; offset < max; offset += COUNT) {
+    const r = await call<{ messages?: WhapiMessage[] }>(`/messages/list/${encodeURIComponent(jid)}?count=${COUNT}&offset=${offset}&time_from=${Math.floor(since)}&sort=desc`);
+    const page = r.messages || [];
+    out.push(...page);
+    if (page.length < COUNT) break;
+  }
+  return out.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+}
+
+/** The readable text of a message: text, link preview, or a photo/video/document caption. */
+export const messageText = (m: WhapiMessage) =>
+  String(m.text?.body || m.link_preview?.body || m.image?.caption || m.video?.caption || m.document?.caption || '').trim();
