@@ -9,7 +9,7 @@ import { openTrip } from '../actions/trips';
 import { go } from '../app/nav';
 import { LiveClock } from '../shell/Shell';
 import { ago, date, greet, kd, money, monthLabel, num, share, sum } from '../lib/format';
-import { ACTIVE, DayBadge, STATUS_COLORS, mapStatus } from '../lib/trips';
+import { ACTIVE, DayBadge, MAP_COLORS, STATUS_COLORS, mapStatus } from '../lib/trips';
 import { isFcl, setTable, setUi, useStore } from '../store/store';
 import { useMemo } from 'react';
 import { openDrawer } from '../components/overlays/overlayStore';
@@ -279,7 +279,7 @@ export function BorderCard() {
 
 /* ---------- live map, trip tickets and trip costs (command centre) ---------- */
 /* ---------- trucks on the road by status, open breakdowns, moving now (command centre) ---------- */
-const TS_TONE = (s: string) => (/breakdown|accident|incident/i.test(s) ? 'var(--red)' : /workshop/i.test(s) ? 'var(--amber)' : /moving/i.test(s) ? 'var(--green)' : /queue|clearance|documents/i.test(s) ? 'var(--purple, #7A5AF8)' : 'var(--gray-400, #98A2B3)');
+const TS_TONE = (s: string) => (/accident|incident/i.test(s) ? '#DC2626' : /breakdown/i.test(s) ? MAP_COLORS.Breakdown : /workshop/i.test(s) ? MAP_COLORS.Workshop : /moving/i.test(s) ? MAP_COLORS.Moving : /queue|clearance|border/i.test(s) ? MAP_COLORS['At border'] : /load|documents|offload/i.test(s) ? MAP_COLORS.Loading : /stopped|parked/i.test(s) ? MAP_COLORS.Stopped : MAP_COLORS['GPS silent']);
 
 function tripList(title: string, trips: Trip[]) {
   openDrawer({
