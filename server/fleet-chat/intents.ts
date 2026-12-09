@@ -15,7 +15,7 @@ export interface Params {
   place_of_visit?: string; location?: string; kilometres?: number; work_requested?: string[] | string; notes?: string;
   date?: string; date_from?: string; date_to?: string; incoming_message?: string; [k: string]: unknown;
 }
-export interface Reply { status: 'ok' | 'not_found' | 'unauthorized' | 'error'; type: 'text' | 'file'; message: string; file?: { url: string; filename: string } }
+export interface Reply { status: 'ok' | 'not_found' | 'unauthorized' | 'error'; type: 'text' | 'file'; message: string; file?: { url: string; filename: string; /** what the file is built from (the WhatsApp group agent sends it itself) */ req?: object } }
 export interface Ctx { w: Workspace; role: Role; phone: string; origin: string }
 
 const ACTIVE = ['Loading', 'In transit', 'At border'];

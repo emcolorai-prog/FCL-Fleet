@@ -76,8 +76,9 @@ function setup(c: Ctx, p: Params): { rc: RpCtx; per: Period } | Reply {
 
 function withFile(c: Ctx, book: BookId, s: Partial<RpState>, per: Period, message: string): Reply {
   const b = buildBook(c.w.F!, c.w.db, { book, s, p: per });
-  const token = signToken({ book, s: { scope: s.scope, truck: s.truck }, p: per } satisfies FileReq);
-  return { status: 'ok', type: 'file', message, file: { url: c.origin + '/api/fleet-chat-file?t=' + token, filename: b.file } };
+  const req = { book, s: { scope: s.scope, truck: s.truck }, p: per } satisfies FileReq;
+  const token = signToken(req);
+  return { status: 'ok', type: 'file', message, file: { url: c.origin + '/api/fleet-chat-file?t=' + token, filename: b.file, req } };
 }
 
 const top = <T,>(rows: T[], n: number, line: (r: T) => string) => rows.slice(0, n).map(line).join('\n');

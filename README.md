@@ -105,6 +105,12 @@ a breakdown, and ⚠️ "Not recorded" when the message named several trucks or 
 fuel, money, follow-ups and questions get no answer, nor do messages older than 30 minutes (so reading a
 group's last days does not flood it). Replies start with `*FCL Fleet* ·` and are never read back.
 
+**Reports in the group.** A short message such as `overspeed report`, `breakdown report`, `fleet status`,
+`#overspeed` or `overspeed report T939EQK` (one truck) gets the WhatsApp assistant's report as a reply:
+the summary, then the Excel file. `#reports` lists them all. Any date in the request is ignored: the report
+is always for the assistant's default period (the latest day in the FCL data). In demo mode the server
+opens the snapshot with `FCL_SITE_PASSWORD` to build it.
+
 **Demo mode (no database)** — for trying it out:
 
 1. Set `WHAPI_TOKEN` and `FCL_SITE_PASSWORD` in Vercel (and no Supabase variables), then redeploy.

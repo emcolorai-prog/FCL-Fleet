@@ -7,9 +7,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { TABLES, toRow } from '../../src/data/schema';
 import type { Db } from '../../src/data/types';
 import { REPLY_WINDOW, apply, decide, findTruck, isOwnReply, replyText, type GroupMsg, type Op, type Outcome } from '../../src/lib/groupAgent';
-import { RECORDING, classify, type Kind } from '../../src/lib/groupAgentRules';
+import { RECORDING, REPORT_HELP, classify, reportCommand, type Kind, type ReportCmd } from '../../src/lib/groupAgentRules';
+import { buildXlsx } from '../../src/lib/xlsx';
+import { answer } from '../fleet-chat/intents';
+import { buildBook, type FileReq } from '../fleet-chat/reports';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
-import { groupAllowed, messageText, sendText, type WhapiMessage } from './whapi';
+import { groupAllowed, messageText, sendDocument, sendText, type WhapiMessage } from './whapi';
 
 export type { GroupMsg, Outcome } from '../../src/lib/groupAgent';
 export type { Kind } from '../../src/lib/groupAgentRules';
@@ -54,6 +57,28 @@ export async function replyInGroup(m: GroupMsg, out: Outcome, anyAge = false): P
   if (!body) return '';
   if (!anyAge && Date.now() - m.t > REPLY_WINDOW) return 'not sent: older than 30 min when read';
   try { await sendText(m.jid, body, m.id); return 'sent'; } catch (e) { console.error('group-agent reply', m.id, e); return 'failed: ' + (e as Error).message; }
+}
+
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Answers a report request in the group: the same summary and Excel file as the WhatsApp assistant,
+    always for its default period (the latest day in the FCL data), whatever day was asked for.
+    Says what happened (sent | failed: …). Never throws. */
+export async function sendGroupReport(jid: string, quoted: string, cmd: ReportCmd, originUrl?: string): Promise<string> {
+  try {
+    if (cmd.intent === 'help') { await sendText(jid, REPORT_HELP, quoted); return 'sent'; }
+    const w = await workspace(originUrl);
+    const r = await answer({ w, role: 'ops', phone: 'WhatsApp group', origin: originUrl || '' }, cmd.intent, cmd.plate ? { vehicle_plate: cmd.plate } : {});
+    await sendText(jid, '📊 *FCL Fleet* · ' + r.message, quoted);
+    if (r.type === 'file' && r.file?.req && w.F) {
+      const b = buildBook(w.F, w.db, r.file.req as FileReq);
+      try { await sendDocument(jid, buildXlsx(b.sheets), b.file, XLSX); } catch (e) { return 'summary sent; Excel failed: ' + (e as Error).message; }
+    }
+    return 'sent';
+  } catch (e) {
+    console.error('group-agent report', cmd.intent, e);
+    return 'failed: ' + (e as Error).message;
+  }
 }
 
 /** Decides and writes one message. A failed write drops the cached workspace (it already holds the
@@ -108,8 +133,15 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
   const rows: Record<string, unknown>[] = [];
   const row = (m: GroupMsg, out: Outcome, reply: string) => ({ reply, id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4000), sent_at: iso(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: new Date().toISOString() });
   for (const m of todo) {
-    const out = await handle(c, m);
-    const rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? 'replies off' : '';
+    const cmd = reportCommand(m.text);
+    let out: Outcome, rep: string;
+    if (cmd) {
+      out = { kind: 'report', status: 'noted', plates: cmd.plate ? [cmd.plate] : [], records: [], note: cmd.name + (cmd.intent === 'help' ? '' : ' report') + ' asked' };
+      rep = !replies.has(m.jid) ? 'replies off' : Date.now() - m.t > REPLY_WINDOW ? 'not sent: older than 30 min when read' : await sendGroupReport(m.jid, m.id, cmd, originUrl);
+    } else {
+      out = await handle(c, m);
+      rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? 'replies off' : '';
+    }
     // a message that changed a record is written at once; the rest in one go at the end
     if (out.records.length) {
       const { error: e3 } = await sb.from('wa_messages').upsert(row(m, out, rep));

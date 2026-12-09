@@ -9,6 +9,8 @@
                                back), oldest first. Used in demo mode, where the agent runs in the browser.
    POST { action: 'reply', jid, quoted, body }  demo mode: sends the group agent's reply to a group
                                message. Only to groups, and only text that is one of the agent's replies.
+   POST { action: 'report', jid, quoted, intent, plate }  answers a report request in the group
+                               (summary + Excel, the WhatsApp assistant's reports; always the same period).
    POST { action: 'pull', jid, hours }      Supabase mode: reads the group's last `hours` (max 168)
                                and runs the group agent on the new messages. The group must be marked.
    POST { action: 'decide', id, as, plate } Supabase mode: records a stored message by hand
@@ -17,7 +19,8 @@
 import crypto from 'node:crypto';
 import { supabaseAdmin } from '../fleet-chat/data';
 import { isOwnReply } from '../../src/lib/groupAgent';
-import { decideByHand, fromWhapi, ingest, type GroupMsg, type Kind } from '../whatsapp/agent';
+import { REPORT_INTENTS, REPORTS } from '../../src/lib/groupAgentRules';
+import { decideByHand, fromWhapi, ingest, sendGroupReport, type GroupMsg, type Kind } from '../whatsapp/agent';
 import { staffUser } from '../whatsapp/staff';
 import { allowedGroups, groupAllowed, groupMessages, listGroups, sendText, whapiConfigured } from '../whatsapp/whapi';
 
@@ -66,7 +69,7 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   const g = await guard(req);
   if (g.fail) return g.fail;
-  let body: { action?: string; jid?: string; hours?: number; since?: number; id?: string; as?: string; plate?: string; quoted?: string; body?: string };
+  let body: { action?: string; jid?: string; hours?: number; since?: number; id?: string; as?: string; plate?: string; quoted?: string; body?: string; intent?: string };
   try { body = (await req.json()) as typeof body; } catch { return json({ error: 'Body must be JSON' }, 400); }
   const origin = new URL(req.url).origin;
   try {
@@ -85,6 +88,15 @@ export async function POST(req: Request): Promise<Response> {
       if (!isOwnReply(text) || text.length > 600) return json({ error: 'Only replies of the group agent can be sent' }, 400);
       await sendText(jid, text, body.quoted ? String(body.quoted) : undefined);
       return json({ ok: true });
+    }
+    if (body.action === 'report') {
+      const jid = String(body.jid || ''), intent = String(body.intent || '');
+      if (!jid.endsWith('@g.us')) return json({ error: 'Reports go to groups only' }, 400);
+      if (intent !== 'help' && !REPORT_INTENTS.includes(intent)) return json({ error: 'Unknown report' }, 400);
+      const name = REPORTS.find((r) => r[1] === intent)?.[2] || 'Reports';
+      const plate = /^T \d{3} [A-Z]{3}$/.test(String(body.plate || '')) ? String(body.plate) : '';
+      const reply = await sendGroupReport(jid, String(body.quoted || ''), { intent, name, plate }, origin);
+      return json({ ok: !reply.startsWith('failed'), reply });
     }
     if (!g.sb) return json({ error: 'This needs the Supabase database; in demo mode the browser reads the groups itself' }, 409);
     if (body.action === 'pull') {

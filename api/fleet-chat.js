@@ -23585,8 +23585,9 @@ function setup(c, p) {
 }
 function withFile(c, book, s, per, message) {
   const b = buildBook(c.w.F, c.w.db, { book, s, p: per });
-  const token = signToken({ book, s: { scope: s.scope, truck: s.truck }, p: per });
-  return { status: "ok", type: "file", message, file: { url: c.origin + "/api/fleet-chat-file?t=" + token, filename: b.file } };
+  const req = { book, s: { scope: s.scope, truck: s.truck }, p: per };
+  const token = signToken(req);
+  return { status: "ok", type: "file", message, file: { url: c.origin + "/api/fleet-chat-file?t=" + token, filename: b.file, req } };
 }
 var top = (rows, n, line) => rows.slice(0, n).map(line).join("\n");
 var scopeText = (s) => s.scope === "truck" ? " \xB7 " + s.truck : " \xB7 all trucks";

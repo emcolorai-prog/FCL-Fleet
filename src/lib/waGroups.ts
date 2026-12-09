@@ -11,7 +11,7 @@ import { savedPassword } from '../data/sources/demo';
 import { toast } from '../components/overlays/toast';
 import { update } from '../store/store';
 import { REPLY_WINDOW, apply, decide as decideMsg, findTruck, replyText, type GroupMsg, type Outcome } from './groupAgent';
-import { RECORDING, classify, type Kind, type RecRef, type Status } from './groupAgentRules';
+import { RECORDING, classify, reportCommand, type Kind, type RecRef, type ReportCmd, type Status } from './groupAgentRules';
 import { isSupabase, supabase } from './supabase';
 
 export interface WaGroup {
@@ -85,13 +85,24 @@ async function replyHere(m: GroupMsg, o: Outcome, force = false): Promise<string
   }
 }
 
+/** Asks the server to answer a report request in the group (summary + Excel file). */
+async function reportHere(m: GroupMsg, cmd: ReportCmd, force = false): Promise<string> {
+  if (!force && marks()[m.jid]?.reply === false) return 'replies off';
+  if (!force && Date.now() - m.t > REPLY_WINDOW) return 'not sent: older than 30 min when read';
+  try {
+    const r = await api<{ reply: string }>('POST', { action: 'report', jid: m.jid, quoted: m.id, intent: cmd.intent, plate: cmd.plate });
+    return r.reply || 'sent';
+  } catch (e) { return 'failed: ' + (e as Error).message; }
+}
+
 /** Sends (again) the reply a stored message calls for, whatever its age. */
 export async function sendReplyNow(id: string): Promise<string> {
   const log = isSupabase ? await loadMessages() : demoMsgs();
   const x = log.find((r) => r.id === id);
   if (!x) throw new Error('Message not found');
   const m: GroupMsg = { id: x.id, jid: x.group_jid, group: x.group_name, sender: x.sender, senderName: x.sender_name, text: x.text, t: Date.parse(x.sent_at) };
-  const rep = await replyHere(m, outcomeOf(x), true);
+  const cmd = reportCommand(x.text);
+  const rep = cmd ? await reportHere(m, cmd, true) : await replyHere(m, outcomeOf(x), true);
   if (!isSupabase) { x.reply = rep; ls.set(K.msgs, log); changed(); }
   return rep;
 }
@@ -109,7 +120,9 @@ async function processHere(msgs: GroupMsg[]): Promise<PullResult> {
   update((d) => {
     for (const m of todo) {
       let o: Outcome;
-      try { o = decideMsg(d as unknown as Db, m, []); } catch (e) {
+      const cmd = reportCommand(m.text);
+      if (cmd) o = { kind: 'report', status: 'noted', plates: cmd.plate ? [cmd.plate] : [], records: [], note: cmd.name + (cmd.intent === 'help' ? '' : ' report') + ' asked' };
+      else try { o = decideMsg(d as unknown as Db, m, []); } catch (e) {
         o = { kind: classify(m.text)?.kind || 'other', status: 'review', plates: [], records: [], note: 'Not recorded: ' + (e as Error).message };
       }
       rows.push(row(m, o));
@@ -123,7 +136,7 @@ async function processHere(msgs: GroupMsg[]): Promise<PullResult> {
   changed();
   // answer in the group, then keep what happened to each answer
   const sent: Record<string, string> = {};
-  for (const [m, o] of done) sent[m.id] = await replyHere(m, o);
+  for (const [m, o] of done) { const cmd = reportCommand(m.text); sent[m.id] = cmd ? await reportHere(m, cmd) : await replyHere(m, o); }
   const fails = Object.values(sent).filter((x) => x.startsWith('failed'));
   if (Object.values(sent).some(Boolean)) {
     const now = demoMsgs();
