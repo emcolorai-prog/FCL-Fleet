@@ -11,6 +11,7 @@ import { TripTickets } from './pages/TripTickets';
 import { Fleet } from './pages/Fleet';
 import { Drivers } from './pages/Drivers';
 import { useStore } from './store/store';
+import { isSupabase } from './lib/supabase';
 
 /* The busiest pages load with the app; the rest load on first visit, in their own chunks. */
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -65,6 +66,13 @@ function Page({ id }: { id: string }) {
 function Routed() {
   const navigate = useNavigate();
   useEffect(() => setNavigator(navigate), [navigate]);
+  // demo mode: the WhatsApp group agent checks marked groups every minute while the app is open
+  useEffect(() => {
+    if (isSupabase) return;
+    let stop: (() => void) | undefined, gone = false;
+    void import('./lib/waGroups').then((m) => { if (!gone) stop = m.startPolling(); });
+    return () => { gone = true; stop?.(); };
+  }, []);
   return (
     <Shell>
       <Routes>

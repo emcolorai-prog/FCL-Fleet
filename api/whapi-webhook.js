@@ -12963,7 +12963,7 @@ var require_GoTrueClient = __commonJS({
         }
       }
       async _verify(params) {
-        const run = async () => {
+        const run2 = async () => {
           try {
             return await this._useSession(async (result) => {
               var _a;
@@ -12994,12 +12994,12 @@ var require_GoTrueClient = __commonJS({
           }
         };
         if (this.lock != null) {
-          return this._acquireLock(this.lockAcquireTimeout, run);
+          return this._acquireLock(this.lockAcquireTimeout, run2);
         }
-        return run();
+        return run2();
       }
       async _challenge(params) {
-        const run = async () => {
+        const run2 = async () => {
           try {
             return await this._useSession(async (result) => {
               var _a;
@@ -13040,9 +13040,9 @@ var require_GoTrueClient = __commonJS({
           }
         };
         if (this.lock != null) {
-          return this._acquireLock(this.lockAcquireTimeout, run);
+          return this._acquireLock(this.lockAcquireTimeout, run2);
         }
-        return run();
+        return run2();
       }
       /**
        * {@link GoTrueMFAApi#challengeAndVerify}
@@ -13204,7 +13204,7 @@ var require_GoTrueClient = __commonJS({
        */
       async _verifyRecoveryCode(params) {
         (0, helpers_1.assertRecoveryCodesExperimentalEnabled)(this.experimental);
-        const run = async () => {
+        const run2 = async () => {
           try {
             return await this._useSession(async (result) => {
               var _a;
@@ -13233,9 +13233,9 @@ var require_GoTrueClient = __commonJS({
           }
         };
         if (this.lock != null) {
-          return this._acquireLock(this.lockAcquireTimeout, run);
+          return this._acquireLock(this.lockAcquireTimeout, run2);
         }
-        return run();
+        return run2();
       }
       /**
        * {@link AuthMFARecoveryCodesApi#regenerate}
@@ -14203,6 +14203,122 @@ var KIND_LABEL = { ...Object.fromEntries(RULES.map((r) => [r.kind, r.label])), o
 var COMPILED = RULES.map((r) => ({ ...r, re: wordsRe(r.words), skipRe: wordsRe(r.skip || []) }));
 function classify(text) {
   return COMPILED.find((r) => r.re.test(text) && !(r.skipRe && r.skipRe.test(text))) || null;
+}
+
+// src/lib/groupAgent.ts
+var PLATE2 = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
+var compact = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+var iso = (t) => new Date(t).toISOString();
+var ACTIVE = ["Loading", "In transit", "At border"];
+var findTruck = (db, plate) => db.vehicles.find((v) => compact(v.plate) === compact(plate));
+function trucksIn(db, text) {
+  const named = [...new Set([...text.matchAll(PLATE2)].map((x) => normPlate("T" + x[1] + x[2])))];
+  const fleet = named.map((p) => findTruck(db, p)).filter((v) => !!v);
+  return { named, fleet };
+}
+var summary = (text, max = 180) => {
+  const s = text.replace(/\s+/g, " ").trim();
+  return s.length > max ? s.slice(0, max - 1).trimEnd() + "\u2026" : s;
+};
+function placeIn(text) {
+  const m = text.match(/\b(?:at|near|around|pale|karibu na)\s+([A-Z][A-Za-z'-]{2,}(?:\s[A-Z][A-Za-z'-]{2,})?)/);
+  return m ? m[1] : null;
+}
+var nextId = (ids, prefix, floor, pad = 0) => prefix + String(Math.max(floor, ...ids.filter((i) => String(i).startsWith(prefix)).map((i) => +String(i).slice(prefix.length) || 0)) + 1).padStart(pad, "0");
+function add(db, ops, key, prefix, floor, pad, rec) {
+  const list = db[key] ??= [];
+  const id = nextId(list.map((x) => String(x.id)), prefix, floor, pad);
+  const full = { ...rec, id };
+  list.unshift(full);
+  ops.push({ op: "insert", key, rec: full });
+  return id;
+}
+function change(ops, key, rec, patch) {
+  Object.assign(rec, patch);
+  ops.push({ op: "upsert", key, rec: { ...rec } });
+}
+function setStatus(ops, v, status) {
+  if (v.status === status) return;
+  v.status = status;
+  ops.push({ op: "vehicle", id: v.id, status });
+}
+function trail(db, ops, m, action, record, notif) {
+  const time = (/* @__PURE__ */ new Date()).toISOString();
+  const a = { id: uid("A"), time, user: "WhatsApp group \xB7 " + m.group + (m.senderName ? " \xB7 " + m.senderName : ""), action, record, device: "WhatsApp group agent" };
+  db.audit.unshift(a);
+  ops.push({ op: "upsert", key: "audit", rec: a });
+  if (notif) {
+    const n = { id: uid("N"), ...notif, time, read: false };
+    db.notifications.unshift(n);
+    ops.push({ op: "upsert", key: "notifications", rec: n });
+  }
+}
+var origin = (m) => ({ group: m.group, jid: m.jid, msg: m.id, sender: m.senderName || m.sender, at: iso(m.t) });
+var updates = (rec, m) => [...rec.waUpdates || [], { at: iso(m.t), group: m.group, sender: m.senderName || m.sender, text: summary(m.text, 600) }].slice(-30);
+var openBreakdown = (db, plate) => (db.breakdowns || []).filter((b) => b.plate === plate && b.status !== "Back on road").sort((a, b) => a.reported < b.reported ? 1 : -1)[0];
+function apply(db, m, kind, v, ops) {
+  const base = { kind, plates: [v.plate] };
+  if (kind === "breakdown") {
+    const open = openBreakdown(db, v.plate);
+    if (open) {
+      change(ops, "breakdowns", open, { waUpdates: updates(open, m) });
+      return { ...base, status: "linked", records: [{ type: "breakdown", id: open.id }], note: "Added to the open breakdown " + open.id };
+    }
+    const t = db.trips.find((x) => x.plate === v.plate && ACTIVE.includes(x.status));
+    const reason = summary(m.text);
+    const location2 = placeIn(m.text) || (v.near ? "near " + v.near.name : "\u2014");
+    const jid = add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v.plate, issue: reason + " \xB7 " + location2, who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "High", type: "Breakdown", opened: iso(m.t), source: "WhatsApp group", wa: origin(m) });
+    const bid = add(db, ops, "breakdowns", "BD-", 640, 0, { plate: v.plate, trip: t?.id || null, reason, location: location2, reported: iso(m.t), etd: null, mechanic: "Unassigned", load: t ? t.direction === "Return" ? "Empty" : "Loaded" : "\u2014", status: "Reported", resolved: null, downH: 0, supervisor: v.supervisor || "", jobCard: jid, via: "WhatsApp group", source: "WhatsApp group", wa: origin(m) });
+    setStatus(ops, v, "Breakdown");
+    trail(db, ops, m, "Breakdown read from WhatsApp group", bid, { mod: "workshop", title: "Breakdown from WhatsApp", text: bid + " \xB7 " + v.plate + " \xB7 " + location2 + " \xB7 " + summary(m.text, 90), route: "workshop" });
+    return { ...base, status: "recorded", records: [{ type: "breakdown", id: bid }, { type: "jobCard", id: jid }], note: "Breakdown " + bid + " and job card " + jid + " opened; truck marked Breakdown" };
+  }
+  if (kind === "fixed") {
+    const open = openBreakdown(db, v.plate);
+    if (!open) return { ...base, status: "noted", records: [], note: v.plate + " has no open breakdown to close" };
+    const downH = Math.max(0, Math.round((m.t - Date.parse(open.reported)) / 36e5));
+    change(ops, "breakdowns", open, { status: "Back on road", resolved: iso(m.t), downH, waUpdates: updates(open, m) });
+    if (v.status === "Breakdown") setStatus(ops, v, open.trip ? "On trip" : "Idle");
+    trail(db, ops, m, "Back on road (WhatsApp group)", open.id);
+    return { ...base, status: "updated", records: [{ type: "breakdown", id: open.id }], note: open.id + " closed: back on road after " + downH + " h" };
+  }
+  if (kind === "job") {
+    const recent = db.jobCards.find((j) => j.plate === v.plate && j.type === "Repair" && j.stage !== "Closed" && j.source === "WhatsApp group" && j.opened && Math.abs(m.t - Date.parse(j.opened)) < 48 * 36e5);
+    if (recent) {
+      change(ops, "jobCards", recent, { waUpdates: updates(recent, m) });
+      return { ...base, status: "linked", records: [{ type: "jobCard", id: recent.id }], note: "Added to job card " + recent.id + " (opened from WhatsApp in the last 48 h)" };
+    }
+    const id = add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v.plate, issue: summary(m.text), who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "Normal", type: "Repair", opened: iso(m.t), loc: placeIn(m.text) || "", source: "WhatsApp group", wa: origin(m) });
+    trail(db, ops, m, "Job card read from WhatsApp group", id);
+    return { ...base, status: "recorded", records: [{ type: "jobCard", id }], note: "Job card " + id + " opened" };
+  }
+  if (kind === "accident") {
+    const recent = db.incidents.find((x) => x.plate === v.plate && x.type === "Collision" && x.date && Math.abs(m.t - Date.parse(x.date)) < 48 * 36e5);
+    if (recent) {
+      change(ops, "incidents", recent, { waUpdates: updates(recent, m) });
+      return { ...base, status: "linked", records: [{ type: "incident", id: recent.id }], note: "Added to incident " + recent.id };
+    }
+    const place = placeIn(m.text);
+    const id = add(db, ops, "incidents", "INC-", 418, 4, { title: "Accident \xB7 " + v.plate + (place ? ", " + place : ""), detail: v.plate + " \xB7 " + summary(m.text, 500), amount: 0, status: "Investigating", type: "Collision", date: iso(m.t), plate: v.plate, downDays: 0, source: "WhatsApp group", wa: origin(m) });
+    trail(db, ops, m, "Accident read from WhatsApp group", id, { mod: "compliance", title: "Accident reported on WhatsApp", text: id + " \xB7 " + v.plate + " \xB7 " + summary(m.text, 90), route: "compliance" });
+    return { ...base, status: "recorded", records: [{ type: "incident", id }], note: "Incident " + id + " opened" };
+  }
+  return { ...base, status: "noted", records: [], note: "" };
+}
+function decide(db, m, ops) {
+  const rule = classify(m.text);
+  const { named, fleet } = trucksIn(db, m.text);
+  const plates = fleet.map((v) => v.plate);
+  if (!rule) return { kind: "other", status: "skipped", plates, records: [], note: "" };
+  if (!RECORDING.includes(rule.kind)) {
+    const vals = rule.extract ? readValues(m.text, rule.extract, plates) : [];
+    return { kind: rule.kind, status: "noted", plates, records: [], note: vals.map((x) => fmtVal(x) + (x.plate ? " \xB7 " + x.plate : "")).join("; ") };
+  }
+  const review = (note) => ({ kind: rule.kind, status: "review", plates, records: [], note });
+  if (!fleet.length) return review(named.length ? named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet" : "No truck number in the message");
+  if (fleet.length > 1) return review("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record");
+  if (m.text.includes("?") && m.text.length < 220) return review("Reads as a question");
+  return apply(db, m, rule.kind, fleet[0], ops);
 }
 
 // server/fleet-chat/data.ts
@@ -22615,7 +22731,7 @@ var nearest = (lat, lng) => {
   return { name: best, km: Math.round(bd * 111) };
 };
 var health = (day) => day == null ? null : day <= 44 ? "On track" : day <= 60 ? "Watch" : day <= 100 ? "Overdue" : "Urgent";
-var compact = (reg) => reg.replace(/\s+/g, "");
+var compact2 = (reg) => reg.replace(/\s+/g, "");
 var titleCase = (s) => (s || "").toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
 var FUEL_RULES = ["Consumption above route norm + 8%", "Fill larger than tank capacity", "Fill with no GPS stop at station", "Odometer on LPO differs from GPS by > 2%", "Fuel-level sensor drop while parked", "Two fills within 150 km"];
 function buildEmpty() {
@@ -22782,7 +22898,7 @@ function buildFcl(F) {
       else if (/loading/i.test(remark) && !moving) ts = "Loading";
       else if (g && g.border) ts = "Waiting for clearance";
       else if (!moving && g && SNAP - Date.parse(g.lastMove || g.t) > 12 * 36e5) ts = "Stopped \u2013 parked";
-      const id = compact(a.reg) + "-" + String(tr.tripNo || 0).padStart(3, "0");
+      const id = compact2(a.reg) + "-" + String(tr.tripNo || 0).padStart(3, "0");
       trips.push({
         id,
         plate: a.reg,
@@ -22955,7 +23071,7 @@ function buildFcl(F) {
     const tr = a.tracker;
     const since = tr && tr.dates.wsIn ? tr.dates.wsIn : null;
     const opened = since ? (/* @__PURE__ */ new Date(since + "T08:00:00+03:00")).toISOString() : tr ? tr.at : F.meta.snapshot;
-    jobCards.unshift({ id: "WS-" + compact(v.plate), plate: v.plate, issue: a.oosReason || tr && tr.remarks || "In workshop", who: "\u2014", cost: null, ageH: Math.round((SNAP - Date.parse(opened)) / 36e5), stage: "In repair", prio: tr && tr.daysAtLoc > 30 || a.oosReason ? "High" : "Medium", type: a.oosReason ? "Out of service" : "Workshop", opened, loc: tr && tr.loc || "FIDCO yard", source: a.oosReason ? "Fleet register (out of service)" : "Tracking report" });
+    jobCards.unshift({ id: "WS-" + compact2(v.plate), plate: v.plate, issue: a.oosReason || tr && tr.remarks || "In workshop", who: "\u2014", cost: null, ageH: Math.round((SNAP - Date.parse(opened)) / 36e5), stage: "In repair", prio: tr && tr.daysAtLoc > 30 || a.oosReason ? "High" : "Medium", type: a.oosReason ? "Out of service" : "Workshop", opened, loc: tr && tr.loc || "FIDCO yard", source: a.oosReason ? "Fleet register (out of service)" : "Tracking report" });
   });
   const documents = F.assets.filter((a) => a.ins && a.ins.end).map((a) => ({
     id: "INS-" + a.id,
@@ -23172,128 +23288,18 @@ var invalidate = () => {
 var messageText = (m) => String(m.text?.body || m.link_preview?.body || m.image?.caption || m.video?.caption || m.document?.caption || "").trim();
 
 // server/whatsapp/agent.ts
-var PLATE2 = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
-var compact2 = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-var iso = (t) => new Date(t).toISOString();
-var ACTIVE = ["Loading", "In transit", "At border"];
-var BY = (m) => "WhatsApp group \xB7 " + m.group;
-function trucksIn(db, text) {
-  const named = [...new Set([...text.matchAll(PLATE2)].map((x) => normPlate("T" + x[1] + x[2])))];
-  const fleet = named.map((p) => db.vehicles.find((v) => compact2(v.plate) === compact2(p))).filter((v) => !!v);
-  return { named, fleet };
-}
-var summary = (text, max = 180) => {
-  const s = text.replace(/\s+/g, " ").trim();
-  return s.length > max ? s.slice(0, max - 1).trimEnd() + "\u2026" : s;
-};
-function placeIn(text) {
-  const m = text.match(/\b(?:at|near|around|pale|karibu na)\s+([A-Z][A-Za-z'-]{2,}(?:\s[A-Z][A-Za-z'-]{2,})?)/);
-  return m ? m[1] : null;
-}
-var nextId = (ids, prefix, floor, pad = 0) => prefix + String(Math.max(floor, ...ids.filter((i) => String(i).startsWith(prefix)).map((i) => +String(i).slice(prefix.length) || 0)) + 1).padStart(pad, "0");
-async function insertNumbered(c, key, prefix, floor, pad, rec) {
-  const list = c.db[key] || [];
-  const taken = list.map((x) => x.id);
-  for (let i = 0; i < 6; i++) {
-    const id = nextId(taken, prefix, floor, pad);
-    const full = { ...rec, id };
-    const { error } = await c.sb.from(TABLES[key].table).insert(toRow(key, full));
-    if (!error) {
-      list.push(full);
-      return id;
+var iso2 = (t) => new Date(t).toISOString();
+async function run(sb, ops) {
+  for (const o of ops) {
+    if (o.op === "vehicle") {
+      const { error: error2 } = await sb.from(TABLES.vehicles.table).update({ status: o.status }).eq("id", o.id);
+      if (error2) throw new Error("vehicles: " + error2.message);
+      continue;
     }
-    if (error.code !== "23505") throw new Error(TABLES[key].table + ": " + error.message);
-    taken.push(id);
+    const q = sb.from(TABLES[o.key].table);
+    const { error } = await (o.op === "insert" ? q.insert(toRow(o.key, o.rec)) : q.upsert(toRow(o.key, o.rec)));
+    if (error) throw new Error(TABLES[o.key].table + ": " + error.message);
   }
-  throw new Error(TABLES[key].table + ": no free number after 6 tries");
-}
-async function save(c, key, rec) {
-  const { error } = await c.sb.from(TABLES[key].table).upsert(toRow(key, rec));
-  if (error) throw new Error(TABLES[key].table + ": " + error.message);
-}
-async function trail(c, m, action, record, notif) {
-  const time = (/* @__PURE__ */ new Date()).toISOString();
-  await save(c, "audit", { id: uid("A"), time, user: BY(m) + (m.senderName ? " \xB7 " + m.senderName : ""), action, record, device: "WhatsApp group agent" });
-  if (notif) await save(c, "notifications", { id: uid("N"), ...notif, time, read: false });
-}
-var origin = (m) => ({ group: m.group, jid: m.jid, msg: m.id, sender: m.senderName || m.sender, at: iso(m.t) });
-var withUpdate = (rec, m) => ({ ...rec, waUpdates: [...rec.waUpdates || [], { at: iso(m.t), group: m.group, sender: m.senderName || m.sender, text: summary(m.text, 600) }].slice(-30) });
-var openBreakdown = (db, plate) => (db.breakdowns || []).filter((b) => b.plate === plate && b.status !== "Back on road").sort((a, b) => a.reported < b.reported ? 1 : -1)[0];
-async function apply(c, m, kind, v) {
-  const db = c.db;
-  const base = { kind, plates: [v.plate] };
-  if (kind === "breakdown") {
-    const open = openBreakdown(db, v.plate);
-    if (open) {
-      await save(c, "breakdowns", withUpdate(open, m));
-      return { ...base, status: "linked", records: [{ type: "breakdown", id: open.id }], note: "Added to the open breakdown " + open.id };
-    }
-    const t = db.trips.find((x) => x.plate === v.plate && ACTIVE.includes(x.status));
-    const reason = summary(m.text);
-    const location2 = placeIn(m.text) || (v.near ? "near " + v.near.name : "\u2014");
-    const jid = await insertNumbered(c, "jobCards", "JC-", 2301, 0, { plate: v.plate, issue: reason + " \xB7 " + location2, who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "High", type: "Breakdown", opened: iso(m.t), source: "WhatsApp group", wa: origin(m) });
-    const bid = await insertNumbered(c, "breakdowns", "BD-", 640, 0, { plate: v.plate, trip: t?.id || null, reason, location: location2, reported: iso(m.t), etd: null, mechanic: "Unassigned", load: t ? t.direction === "Return" ? "Empty" : "Loaded" : "\u2014", status: "Reported", resolved: null, downH: 0, supervisor: v.supervisor || "", jobCard: jid, via: "WhatsApp group", source: "WhatsApp group", wa: origin(m) });
-    if (v.status !== "Breakdown") {
-      const { error } = await c.sb.from(TABLES.vehicles.table).update({ status: "Breakdown" }).eq("id", v.id);
-      if (error) throw new Error("vehicles: " + error.message);
-      v.status = "Breakdown";
-    }
-    await trail(c, m, "Breakdown read from WhatsApp group", bid, { mod: "workshop", title: "Breakdown from WhatsApp", text: bid + " \xB7 " + v.plate + " \xB7 " + location2 + " \xB7 " + summary(m.text, 90), route: "workshop" });
-    return { ...base, status: "recorded", records: [{ type: "breakdown", id: bid }, { type: "jobCard", id: jid }], note: "Breakdown " + bid + " and job card " + jid + " opened; truck marked Breakdown" };
-  }
-  if (kind === "fixed") {
-    const open = openBreakdown(db, v.plate);
-    if (!open) return { ...base, status: "noted", records: [], note: v.plate + " has no open breakdown to close" };
-    const downH = Math.max(0, Math.round((m.t - Date.parse(open.reported)) / 36e5));
-    const closed = withUpdate({ ...open, status: "Back on road", resolved: iso(m.t), downH }, m);
-    await save(c, "breakdowns", closed);
-    Object.assign(open, closed);
-    if (v.status === "Breakdown") {
-      const next = open.trip ? "On trip" : "Idle";
-      const { error } = await c.sb.from(TABLES.vehicles.table).update({ status: next }).eq("id", v.id);
-      if (error) throw new Error("vehicles: " + error.message);
-      v.status = next;
-    }
-    await trail(c, m, "Back on road (WhatsApp group)", open.id);
-    return { ...base, status: "updated", records: [{ type: "breakdown", id: open.id }], note: open.id + " closed: back on road after " + downH + " h" };
-  }
-  if (kind === "job") {
-    const recent = db.jobCards.find((j) => j.plate === v.plate && j.type === "Repair" && j.stage !== "Closed" && j.source === "WhatsApp group" && j.opened && Math.abs(m.t - Date.parse(j.opened)) < 48 * 36e5);
-    if (recent) {
-      await save(c, "jobCards", withUpdate(recent, m));
-      return { ...base, status: "linked", records: [{ type: "jobCard", id: recent.id }], note: "Added to job card " + recent.id + " (opened from WhatsApp in the last 48 h)" };
-    }
-    const id = await insertNumbered(c, "jobCards", "JC-", 2301, 0, { plate: v.plate, issue: summary(m.text), who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "Normal", type: "Repair", opened: iso(m.t), loc: placeIn(m.text) || "", source: "WhatsApp group", wa: origin(m) });
-    await trail(c, m, "Job card read from WhatsApp group", id);
-    return { ...base, status: "recorded", records: [{ type: "jobCard", id }], note: "Job card " + id + " opened" };
-  }
-  if (kind === "accident") {
-    const recent = db.incidents.find((x) => x.plate === v.plate && x.type === "Collision" && x.date && Math.abs(m.t - Date.parse(x.date)) < 48 * 36e5);
-    if (recent) {
-      await save(c, "incidents", withUpdate(recent, m));
-      return { ...base, status: "linked", records: [{ type: "incident", id: recent.id }], note: "Added to incident " + recent.id };
-    }
-    const place = placeIn(m.text);
-    const id = await insertNumbered(c, "incidents", "INC-", 418, 4, { title: "Accident \xB7 " + v.plate + (place ? ", " + place : ""), detail: v.plate + " \xB7 " + summary(m.text, 500), amount: 0, status: "Investigating", type: "Collision", date: iso(m.t), plate: v.plate, downDays: 0, source: "WhatsApp group", wa: origin(m) });
-    await trail(c, m, "Accident read from WhatsApp group", id, { mod: "compliance", title: "Accident reported on WhatsApp", text: id + " \xB7 " + v.plate + " \xB7 " + summary(m.text, 90), route: "compliance" });
-    return { ...base, status: "recorded", records: [{ type: "incident", id }], note: "Incident " + id + " opened" };
-  }
-  return { ...base, status: "noted", records: [], note: "" };
-}
-async function decide(c, m) {
-  const rule = classify(m.text);
-  const { named, fleet } = trucksIn(c.db, m.text);
-  const plates = fleet.map((v) => v.plate);
-  if (!rule) return { kind: "other", status: "skipped", plates, records: [], note: "" };
-  if (!RECORDING.includes(rule.kind)) {
-    const vals = rule.extract ? readValues(m.text, rule.extract, plates) : [];
-    return { kind: rule.kind, status: "noted", plates, records: [], note: vals.map((x) => fmtVal(x) + (x.plate ? " \xB7 " + x.plate : "")).join("; ") };
-  }
-  const review = (note) => ({ kind: rule.kind, status: "review", plates, records: [], note });
-  if (!fleet.length) return review(named.length ? named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet" : "No truck number in the message");
-  if (fleet.length > 1) return review("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record");
-  if (m.text.includes("?") && m.text.length < 220) return review("Reads as a question");
-  return apply(c, m, rule.kind, fleet[0]);
 }
 var fromWhapi = (m) => {
   const jid = String(m.chat_id || "");
@@ -23306,6 +23312,24 @@ async function context(origin2) {
   const w = await workspace(origin2);
   return w.mode === "supabase" && w.sb ? { sb: w.sb, db: w.db } : null;
 }
+async function handle(c, m, by) {
+  const ops = [];
+  try {
+    let out;
+    if (by) {
+      const v = findTruck(c.db, by.plate);
+      if (!v) throw new Error("Truck " + by.plate + " is not in the fleet");
+      out = apply(c.db, m, by.kind, v, ops);
+    } else out = decide(c.db, m, ops);
+    await run(c.sb, ops);
+    return out;
+  } catch (e) {
+    console.error("group-agent", m.id, e);
+    if (ops.length) invalidate();
+    if (by) throw e;
+    return { kind: classify(m.text)?.kind || "other", status: "review", plates: [], records: [], note: "Not recorded: " + e.message };
+  }
+}
 async function ingest(msgs, originUrl) {
   const res = { mode: "supabase", received: msgs.length, marked: 0, processed: 0, recorded: 0, review: 0 };
   if (!msgs.length) return res;
@@ -23317,27 +23341,21 @@ async function ingest(msgs, originUrl) {
   const mine = msgs.filter((m) => marked.has(m.jid)).map((m) => ({ ...m, group: marked.get(m.jid) || m.group }));
   res.marked = mine.length;
   if (!mine.length) return res;
-  const { data: claimed, error: e2 } = await sb.from("wa_messages").upsert(mine.map((m) => ({ id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4e3), sent_at: iso(m.t), status: "pending" })), { onConflict: "id", ignoreDuplicates: true }).select("id");
+  const { data: claimed, error: e2 } = await sb.from("wa_messages").upsert(mine.map((m) => ({ id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4e3), sent_at: iso2(m.t), status: "pending" })), { onConflict: "id", ignoreDuplicates: true }).select("id");
   if (e2) throw new Error("wa_messages: " + e2.message);
   const mineIds = new Set((claimed || []).map((r) => r.id));
-  const { data: stuck } = await sb.from("wa_messages").select("id").in("id", mine.map((m) => m.id).filter((id) => !mineIds.has(id))).eq("status", "pending").lt("created_at", iso(Date.now() - 5 * 6e4));
+  const { data: stuck } = await sb.from("wa_messages").select("id").in("id", mine.map((m) => m.id).filter((id) => !mineIds.has(id))).eq("status", "pending").lt("created_at", iso2(Date.now() - 5 * 6e4));
   (stuck || []).forEach((r) => mineIds.add(r.id));
   const todo = mine.filter((m) => mineIds.has(m.id)).sort((a, b) => a.t - b.t);
   if (!todo.length) return res;
   const c = await context(originUrl);
   if (!c) return { ...res, mode: "demo" };
   const rows = [];
-  const row = (m, out) => ({ id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4e3), sent_at: iso(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: (/* @__PURE__ */ new Date()).toISOString() });
+  const row = (m, out) => ({ id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4e3), sent_at: iso2(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: (/* @__PURE__ */ new Date()).toISOString() });
   for (const m of todo) {
-    let out;
-    try {
-      out = await decide(c, m);
-    } catch (e) {
-      console.error("group-agent", m.id, e);
-      out = { kind: classify(m.text)?.kind || "other", status: "review", plates: [], records: [], note: "Not recorded: " + e.message };
-    }
+    const out = await handle(c, m);
     if (out.records.length) {
-      const { error: e3 } = await c.sb.from("wa_messages").upsert(row(m, out));
+      const { error: e3 } = await sb.from("wa_messages").upsert(row(m, out));
       if (e3) console.error("wa_messages", m.id, e3.message);
     } else rows.push(row(m, out));
     res.processed++;
@@ -23345,7 +23363,7 @@ async function ingest(msgs, originUrl) {
     if (out.status === "review") res.review++;
   }
   for (let i = 0; i < rows.length; i += 500) {
-    const { error: e4 } = await c.sb.from("wa_messages").upsert(rows.slice(i, i + 500));
+    const { error: e4 } = await sb.from("wa_messages").upsert(rows.slice(i, i + 500));
     if (e4) throw new Error("wa_messages: " + e4.message);
   }
   const last = {};
@@ -23353,8 +23371,8 @@ async function ingest(msgs, originUrl) {
     last[m.jid] = Math.max(last[m.jid] || 0, m.t);
   });
   for (const [jid, t] of Object.entries(last)) {
-    await c.sb.from("wa_groups").update({ last_message_at: iso(t) }).eq("jid", jid).lt("last_message_at", iso(t));
-    await c.sb.from("wa_groups").update({ last_message_at: iso(t) }).eq("jid", jid).is("last_message_at", null);
+    await sb.from("wa_groups").update({ last_message_at: iso2(t) }).eq("jid", jid).lt("last_message_at", iso2(t));
+    await sb.from("wa_groups").update({ last_message_at: iso2(t) }).eq("jid", jid).is("last_message_at", null);
   }
   if (res.recorded) invalidate();
   return res;

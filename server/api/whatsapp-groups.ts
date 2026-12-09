@@ -1,12 +1,17 @@
-/* /api/whatsapp-groups — the app's WhatsApp groups page. Signed-in staff only
-   (header Authorization: Bearer <Supabase access token>); needs Supabase and WHAPI_TOKEN.
-   GET                      the groups the Whapi channel is in, with which are marked. Also keeps
-                            wa_groups in step with Whapi (new groups added, names updated).
-   POST { action: 'pull', jid, hours }   reads the group's messages of the last `hours` (max 168)
-                            from Whapi and runs the group agent on the new ones. The group must be marked.
-   POST { action: 'decide', id, as, plate }  records a stored message by hand (as = breakdown |
-                            fixed | job | accident, for truck `plate`) or dismisses it (as = dismiss).
-   Marking a group is a plain write to wa_groups from the app (row-level security: staff). */
+/* /api/whatsapp-groups — the app's WhatsApp groups page. Needs WHAPI_TOKEN.
+   Who may call it:
+     Supabase mode  signed-in staff (header Authorization: Bearer <Supabase access token>)
+     demo mode      anyone who has the site password (header x-site-password = FCL_SITE_PASSWORD)
+   GET                         the groups the Whapi channel is in. In Supabase mode it also keeps
+                               wa_groups in step (new groups added, names updated).
+   POST { action: 'messages', jid, since }  a group's messages after `since` (ms, at most 7 days
+                               back), oldest first. Used in demo mode, where the agent runs in the browser.
+   POST { action: 'pull', jid, hours }      Supabase mode: reads the group's last `hours` (max 168)
+                               and runs the group agent on the new messages. The group must be marked.
+   POST { action: 'decide', id, as, plate } Supabase mode: records a stored message by hand
+                               (as = breakdown | fixed | job | accident) or dismisses it (as = dismiss).
+   Marking a group is done in the app (Supabase: a write to wa_groups; demo: saved in the browser). */
+import crypto from 'node:crypto';
 import { supabaseAdmin } from '../fleet-chat/data';
 import { decideByHand, fromWhapi, ingest, type GroupMsg, type Kind } from '../whatsapp/agent';
 import { staffUser } from '../whatsapp/staff';
@@ -14,11 +19,25 @@ import { groupMessages, listGroups, whapiConfigured } from '../whatsapp/whapi';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
+function same(a: string, b: string) {
+  const x = crypto.createHash('sha256').update(a).digest();
+  const y = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(x, y);
+}
+
 async function guard(req: Request) {
   const sb = supabaseAdmin();
-  if (!sb) return { fail: json({ error: 'Supabase is not connected on the server (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)' }, 503) };
-  const user = await staffUser(req, sb);
-  if (!user) return { fail: json({ error: 'Sign in to FCL Fleet first' }, 401) };
+  let user: { id: string; email: string } | null = null;
+  if (sb) {
+    user = await staffUser(req, sb);
+    if (!user) return { fail: json({ error: 'Sign in to FCL Fleet first' }, 401) };
+  } else {
+    const pw = process.env.FCL_SITE_PASSWORD || '';
+    if (!pw) return { fail: json({ error: 'FCL_SITE_PASSWORD is not set on the server' }, 503) };
+    const given = req.headers.get('x-site-password') || '';
+    if (!given || !same(given, pw)) return { fail: json({ error: 'Open FCL Fleet with the site password first' }, 401) };
+    user = { id: 'demo', email: 'demo' };
+  }
   if (!whapiConfigured()) return { fail: json({ error: 'WHAPI_TOKEN is not set on the server', whapi: false }, 503) };
   return { sb, user };
 }
@@ -28,11 +47,11 @@ export async function GET(req: Request): Promise<Response> {
   if (g.fail) return g.fail;
   try {
     const groups = await listGroups();
-    if (groups.length) {
+    if (g.sb && groups.length) {
       const { error } = await g.sb.from('wa_groups').upsert(groups.map((x) => ({ jid: x.id, name: x.name, participants: x.participants })), { onConflict: 'jid' });
       if (error) throw new Error('wa_groups: ' + error.message);
     }
-    return json({ whapi: true, groups });
+    return json({ whapi: true, mode: g.sb ? 'supabase' : 'demo', groups });
   } catch (e) {
     console.error('whatsapp-groups GET', e);
     return json({ error: (e as Error).message }, 502);
@@ -42,10 +61,19 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   const g = await guard(req);
   if (g.fail) return g.fail;
-  let body: { action?: string; jid?: string; hours?: number; id?: string; as?: string; plate?: string };
+  let body: { action?: string; jid?: string; hours?: number; since?: number; id?: string; as?: string; plate?: string };
   try { body = (await req.json()) as typeof body; } catch { return json({ error: 'Body must be JSON' }, 400); }
   const origin = new URL(req.url).origin;
   try {
+    if (body.action === 'messages') {
+      const jid = String(body.jid || '');
+      if (!jid.endsWith('@g.us')) return json({ error: 'Not a group id' }, 400);
+      const since = Math.max(Number(body.since) || 0, Date.now() - 7 * 864e5);
+      const raw = await groupMessages(jid, since / 1000);
+      const messages = raw.map(fromWhapi).filter((m): m is GroupMsg => !!m && m.t > since).map((m) => ({ ...m, jid }));
+      return json({ ok: true, messages });
+    }
+    if (!g.sb) return json({ error: 'This needs the Supabase database; in demo mode the browser reads the groups itself' }, 409);
     if (body.action === 'pull') {
       const jid = String(body.jid || '');
       const { data: grp } = await g.sb.from('wa_groups').select('jid,name,marked').eq('jid', jid).maybeSingle();
@@ -59,8 +87,7 @@ export async function POST(req: Request): Promise<Response> {
       return json({ ok: true, hours, ...res });
     }
     if (body.action === 'decide') {
-      const who = g.user.email || 'staff';
-      const out = await decideByHand(String(body.id || ''), String(body.as || '') as Kind | 'dismiss', String(body.plate || ''), who, origin);
+      const out = await decideByHand(String(body.id || ''), String(body.as || '') as Kind | 'dismiss', String(body.plate || ''), g.user.email || 'staff', origin);
       return json({ ok: true, outcome: out });
     }
     return json({ error: 'Unknown action' }, 400);

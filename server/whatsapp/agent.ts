@@ -1,171 +1,33 @@
-/* The group agent: reads each new message from the WhatsApp groups marked on the app's WhatsApp
-   groups page (table wa_groups, marked = true) and stores what it finds in FCL Fleet:
-     breakdown   → a breakdown + a job card, and the truck is marked Breakdown
-     back on road→ the truck's open breakdown is closed (downtime worked out from the message times)
-     repair work → a job card
-     accident    → an incident (Collision)
-     fuel, money, fines, documents, border → kept with what was read (litres, amounts), no record
-   Messages from groups that are not marked are ignored and not stored.
-
-   It works by rules (the same word lists as the WhatsApp agents page), not guesses: a record is
-   only created when the message names exactly one truck of the fleet. A message that names several
-   trucks, an unknown truck or none, or that reads as a question, is kept as "review" for a person
-   to record or dismiss on the WhatsApp groups page. Each record keeps the group, sender and message
-   it came from, and repeats are added to the truck's open record instead of opening a second one.
-   Writes need Supabase; on the demo snapshot nothing is stored. */
+/* The group agent on the server (Supabase mode): stores each new message from a marked group
+   (wa_groups.marked) in wa_messages, decides what it is with the shared rules (src/lib/groupAgent.ts)
+   and writes the resulting breakdowns, job cards and incidents to Supabase. Messages from groups
+   that are not marked are dropped without being stored. In demo mode (no Supabase) the same rules
+   run in the browser instead (src/lib/groupsDemo.ts) and the server only relays Whapi. */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { TABLES, toRow } from '../../src/data/schema';
-import type { CollectionKey, Db, Vehicle } from '../../src/data/types';
-import { uid } from '../../src/lib/format';
-import { RECORDING, classify, type Kind, type RecRef, type Status as RuleStatus } from '../../src/lib/groupAgentRules';
-import { fmtVal, normPlate, readValues } from '../../src/lib/waAgents';
+import type { Db } from '../../src/data/types';
+import { apply, decide, findTruck, type GroupMsg, type Op, type Outcome } from '../../src/lib/groupAgent';
+import { RECORDING, classify, type Kind } from '../../src/lib/groupAgentRules';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
 import { messageText, type WhapiMessage } from './whapi';
 
-export type { Kind, RecRef } from '../../src/lib/groupAgentRules';
-export type Status = Exclude<RuleStatus, 'pending'>;
-export interface Outcome { kind: Kind; status: Status; plates: string[]; records: RecRef[]; note: string }
-/** A group message, whatever brought it in (webhook or a pull). t: milliseconds. */
-export interface GroupMsg { id: string; jid: string; group: string; sender: string; senderName: string; text: string; t: number }
+export type { GroupMsg, Outcome } from '../../src/lib/groupAgent';
+export type { Kind } from '../../src/lib/groupAgentRules';
 
-const PLATE = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
-const compact = (s: string) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const iso = (t: number) => new Date(t).toISOString();
-const ACTIVE = ['Loading', 'In transit', 'At border'];
-const BY = (m: GroupMsg) => 'WhatsApp group · ' + m.group;
 
-/** Plates written in the text (normalised) and the fleet trucks among them. */
-function trucksIn(db: Db, text: string): { named: string[]; fleet: Vehicle[] } {
-  const named = [...new Set([...text.matchAll(PLATE)].map((x) => normPlate('T' + x[1] + x[2])))];
-  const fleet = named.map((p) => db.vehicles.find((v) => compact(v.plate) === compact(p))).filter((v): v is Vehicle => !!v);
-  return { named, fleet };
-}
-
-/** The message on one line, short enough for a reason / issue field. */
-const summary = (text: string, max = 180) => { const s = text.replace(/\s+/g, ' ').trim(); return s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s; };
-/** "at Makambako", "near Mbeya", "pale Tunduma": the capitalised place after the word, if any. */
-function placeIn(text: string): string | null {
-  const m = text.match(/\b(?:at|near|around|pale|karibu na)\s+([A-Z][A-Za-z'-]{2,}(?:\s[A-Z][A-Za-z'-]{2,})?)/);
-  return m ? m[1] : null;
-}
-
-const nextId = (ids: string[], prefix: string, floor: number, pad = 0) =>
-  prefix + String(Math.max(floor, ...ids.filter((i) => String(i).startsWith(prefix)).map((i) => +String(i).slice(prefix.length) || 0)) + 1).padStart(pad, '0');
-
-interface Ctx { sb: SupabaseClient; db: Db }
-
-/** Inserts a record with the next free number (BD-641, JC-2302…); retries if another write took it. */
-async function insertNumbered(c: Ctx, key: CollectionKey, prefix: string, floor: number, pad: number, rec: Record<string, unknown>): Promise<string> {
-  const list = (c.db[key] || []) as { id: string }[];
-  const taken = list.map((x) => x.id);
-  for (let i = 0; i < 6; i++) {
-    const id = nextId(taken, prefix, floor, pad);
-    const full = { ...rec, id };
-    const { error } = await c.sb.from(TABLES[key].table).insert(toRow(key, full));
-    if (!error) { list.push(full as never); return id; }
-    if (error.code !== '23505') throw new Error(TABLES[key].table + ': ' + error.message);
-    taken.push(id);
-  }
-  throw new Error(TABLES[key].table + ': no free number after 6 tries');
-}
-
-async function save(c: Ctx, key: CollectionKey, rec: Record<string, unknown>) {
-  const { error } = await c.sb.from(TABLES[key].table).upsert(toRow(key, rec));
-  if (error) throw new Error(TABLES[key].table + ': ' + error.message);
-}
-
-async function trail(c: Ctx, m: GroupMsg, action: string, record: string, notif?: { mod: string; title: string; text: string; route: string }) {
-  const time = new Date().toISOString();
-  await save(c, 'audit', { id: uid('A'), time, user: BY(m) + (m.senderName ? ' · ' + m.senderName : ''), action, record, device: 'WhatsApp group agent' });
-  if (notif) await save(c, 'notifications', { id: uid('N'), ...notif, time, read: false });
-}
-
-/** Where a record came from, kept in its extra data and shown in the app. */
-const origin = (m: GroupMsg) => ({ group: m.group, jid: m.jid, msg: m.id, sender: m.senderName || m.sender, at: iso(m.t) });
-/** Adds a later message to an open record (at most 30 kept). */
-const withUpdate = <T extends Record<string, unknown>>(rec: T, m: GroupMsg): T =>
-  ({ ...rec, waUpdates: [...((rec.waUpdates as unknown[]) || []), { at: iso(m.t), group: m.group, sender: m.senderName || m.sender, text: summary(m.text, 600) }].slice(-30) });
-
-const openBreakdown = (db: Db, plate: string) => (db.breakdowns || []).filter((b) => b.plate === plate && b.status !== 'Back on road').sort((a, b) => (a.reported < b.reported ? 1 : -1))[0];
-
-/** Records the message as `kind` for truck `v`. Used by the agent and by "Record as" on the page. */
-export async function apply(c: Ctx, m: GroupMsg, kind: Kind, v: Vehicle): Promise<Outcome> {
-  const db = c.db;
-  const base = { kind, plates: [v.plate] };
-  if (kind === 'breakdown') {
-    const open = openBreakdown(db, v.plate);
-    if (open) {
-      await save(c, 'breakdowns', withUpdate(open as Record<string, unknown>, m));
-      return { ...base, status: 'linked', records: [{ type: 'breakdown', id: open.id }], note: 'Added to the open breakdown ' + open.id };
-    }
-    const t = db.trips.find((x) => x.plate === v.plate && ACTIVE.includes(x.status));
-    const reason = summary(m.text);
-    const location = placeIn(m.text) || (v.near ? 'near ' + v.near.name : '—');
-    const jid = await insertNumbered(c, 'jobCards', 'JC-', 2301, 0, { plate: v.plate, issue: reason + ' · ' + location, who: 'Unassigned', cost: null, ageH: 0, stage: 'Reported', prio: 'High', type: 'Breakdown', opened: iso(m.t), source: 'WhatsApp group', wa: origin(m) });
-    const bid = await insertNumbered(c, 'breakdowns', 'BD-', 640, 0, { plate: v.plate, trip: t?.id || null, reason, location, reported: iso(m.t), etd: null, mechanic: 'Unassigned', load: t ? (t.direction === 'Return' ? 'Empty' : 'Loaded') : '—', status: 'Reported', resolved: null, downH: 0, supervisor: v.supervisor || '', jobCard: jid, via: 'WhatsApp group', source: 'WhatsApp group', wa: origin(m) });
-    if (v.status !== 'Breakdown') {
-      const { error } = await c.sb.from(TABLES.vehicles.table).update({ status: 'Breakdown' }).eq('id', v.id);
+/** Makes the writes the agent listed, in order. */
+async function run(sb: SupabaseClient, ops: Op[]) {
+  for (const o of ops) {
+    if (o.op === 'vehicle') {
+      const { error } = await sb.from(TABLES.vehicles.table).update({ status: o.status }).eq('id', o.id);
       if (error) throw new Error('vehicles: ' + error.message);
-      v.status = 'Breakdown';
+      continue;
     }
-    await trail(c, m, 'Breakdown read from WhatsApp group', bid, { mod: 'workshop', title: 'Breakdown from WhatsApp', text: bid + ' · ' + v.plate + ' · ' + location + ' · ' + summary(m.text, 90), route: 'workshop' });
-    return { ...base, status: 'recorded', records: [{ type: 'breakdown', id: bid }, { type: 'jobCard', id: jid }], note: 'Breakdown ' + bid + ' and job card ' + jid + ' opened; truck marked Breakdown' };
+    const q = sb.from(TABLES[o.key].table);
+    const { error } = await (o.op === 'insert' ? q.insert(toRow(o.key, o.rec)) : q.upsert(toRow(o.key, o.rec)));
+    if (error) throw new Error(TABLES[o.key].table + ': ' + error.message);
   }
-  if (kind === 'fixed') {
-    const open = openBreakdown(db, v.plate);
-    if (!open) return { ...base, status: 'noted', records: [], note: v.plate + ' has no open breakdown to close' };
-    const downH = Math.max(0, Math.round((m.t - Date.parse(open.reported)) / 36e5));
-    const closed = withUpdate({ ...(open as Record<string, unknown>), status: 'Back on road', resolved: iso(m.t), downH }, m);
-    await save(c, 'breakdowns', closed);
-    Object.assign(open, closed);
-    if (v.status === 'Breakdown') {
-      const next = open.trip ? 'On trip' : 'Idle';
-      const { error } = await c.sb.from(TABLES.vehicles.table).update({ status: next }).eq('id', v.id);
-      if (error) throw new Error('vehicles: ' + error.message);
-      v.status = next;
-    }
-    await trail(c, m, 'Back on road (WhatsApp group)', open.id);
-    return { ...base, status: 'updated', records: [{ type: 'breakdown', id: open.id }], note: open.id + ' closed: back on road after ' + downH + ' h' };
-  }
-  if (kind === 'job') {
-    const recent = db.jobCards.find((j) => j.plate === v.plate && j.type === 'Repair' && j.stage !== 'Closed' && j.source === 'WhatsApp group' && j.opened && Math.abs(m.t - Date.parse(j.opened)) < 48 * 36e5);
-    if (recent) {
-      await save(c, 'jobCards', withUpdate(recent as Record<string, unknown>, m));
-      return { ...base, status: 'linked', records: [{ type: 'jobCard', id: recent.id }], note: 'Added to job card ' + recent.id + ' (opened from WhatsApp in the last 48 h)' };
-    }
-    const id = await insertNumbered(c, 'jobCards', 'JC-', 2301, 0, { plate: v.plate, issue: summary(m.text), who: 'Unassigned', cost: null, ageH: 0, stage: 'Reported', prio: 'Normal', type: 'Repair', opened: iso(m.t), loc: placeIn(m.text) || '', source: 'WhatsApp group', wa: origin(m) });
-    await trail(c, m, 'Job card read from WhatsApp group', id);
-    return { ...base, status: 'recorded', records: [{ type: 'jobCard', id }], note: 'Job card ' + id + ' opened' };
-  }
-  if (kind === 'accident') {
-    const recent = db.incidents.find((x) => x.plate === v.plate && x.type === 'Collision' && x.date && Math.abs(m.t - Date.parse(x.date)) < 48 * 36e5);
-    if (recent) {
-      await save(c, 'incidents', withUpdate(recent as Record<string, unknown>, m));
-      return { ...base, status: 'linked', records: [{ type: 'incident', id: recent.id }], note: 'Added to incident ' + recent.id };
-    }
-    const place = placeIn(m.text);
-    const id = await insertNumbered(c, 'incidents', 'INC-', 418, 4, { title: 'Accident · ' + v.plate + (place ? ', ' + place : ''), detail: v.plate + ' · ' + summary(m.text, 500), amount: 0, status: 'Investigating', type: 'Collision', date: iso(m.t), plate: v.plate, downDays: 0, source: 'WhatsApp group', wa: origin(m) });
-    await trail(c, m, 'Accident read from WhatsApp group', id, { mod: 'compliance', title: 'Accident reported on WhatsApp', text: id + ' · ' + v.plate + ' · ' + summary(m.text, 90), route: 'compliance' });
-    return { ...base, status: 'recorded', records: [{ type: 'incident', id }], note: 'Incident ' + id + ' opened' };
-  }
-  return { ...base, status: 'noted', records: [], note: '' };
-}
-
-/** What the agent does with one message. */
-export async function decide(c: Ctx, m: GroupMsg): Promise<Outcome> {
-  const rule = classify(m.text);
-  const { named, fleet } = trucksIn(c.db, m.text);
-  const plates = fleet.map((v) => v.plate);
-  if (!rule) return { kind: 'other', status: 'skipped', plates, records: [], note: '' };
-  if (!RECORDING.includes(rule.kind)) {
-    const vals = rule.extract ? readValues(m.text, rule.extract, plates) : [];
-    return { kind: rule.kind, status: 'noted', plates, records: [], note: vals.map((x) => fmtVal(x) + (x.plate ? ' · ' + x.plate : '')).join('; ') };
-  }
-  const review = (note: string): Outcome => ({ kind: rule.kind, status: 'review', plates, records: [], note });
-  if (!fleet.length) return review(named.length ? named.join(', ') + (named.length > 1 ? ' are' : ' is') + ' not in the FCL fleet' : 'No truck number in the message');
-  if (fleet.length > 1) return review('Names ' + fleet.length + ' trucks (' + plates.join(', ') + '): pick the one to record');
-  if (m.text.includes('?') && m.text.length < 220) return review('Reads as a question');
-  return apply(c, m, rule.kind, fleet[0]);
 }
 
 export const fromWhapi = (m: WhapiMessage): GroupMsg | null => {
@@ -176,12 +38,34 @@ export const fromWhapi = (m: WhapiMessage): GroupMsg | null => {
 };
 
 export interface IngestResult { mode: 'demo' | 'supabase'; received: number; marked: number; processed: number; recorded: number; review: number }
+interface Ctx { sb: SupabaseClient; db: Db }
 
-/** The workspace the agent writes to (Supabase only; null on the demo snapshot). */
+/** The workspace the agent writes to (Supabase only). */
 async function context(origin?: string): Promise<Ctx | null> {
   if (!supabaseAdmin()) return null;
   const w = await workspace(origin);
   return w.mode === 'supabase' && w.sb ? { sb: w.sb, db: w.db } : null;
+}
+
+/** Decides and writes one message. A failed write drops the cached workspace (it already holds the
+    change) and, for the agent, leaves the message for review. */
+async function handle(c: Ctx, m: GroupMsg, by?: { kind: Kind; plate: string }): Promise<Outcome> {
+  const ops: Op[] = [];
+  try {
+    let out: Outcome;
+    if (by) {
+      const v = findTruck(c.db, by.plate);
+      if (!v) throw new Error('Truck ' + by.plate + ' is not in the fleet');
+      out = apply(c.db, m, by.kind, v, ops);
+    } else out = decide(c.db, m, ops);
+    await run(c.sb, ops);
+    return out;
+  } catch (e) {
+    console.error('group-agent', m.id, e);
+    if (ops.length) invalidate();
+    if (by) throw e;
+    return { kind: classify(m.text)?.kind || 'other', status: 'review', plates: [], records: [], note: 'Not recorded: ' + (e as Error).message };
+  }
 }
 
 /** Stores and processes the messages that come from marked groups. Each message is handled once:
@@ -211,17 +95,13 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
   const c = await context(originUrl);
   if (!c) return { ...res, mode: 'demo' };
 
-  // outcomes are written in one go at the end; a message that changed a record is written at once
   const rows: Record<string, unknown>[] = [];
   const row = (m: GroupMsg, out: Outcome) => ({ id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4000), sent_at: iso(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: new Date().toISOString() });
   for (const m of todo) {
-    let out: Outcome;
-    try { out = await decide(c, m); } catch (e) {
-      console.error('group-agent', m.id, e);
-      out = { kind: classify(m.text)?.kind || 'other', status: 'review', plates: [], records: [], note: 'Not recorded: ' + (e as Error).message };
-    }
+    const out = await handle(c, m);
+    // a message that changed a record is written at once; the rest in one go at the end
     if (out.records.length) {
-      const { error: e3 } = await c.sb.from('wa_messages').upsert(row(m, out));
+      const { error: e3 } = await sb.from('wa_messages').upsert(row(m, out));
       if (e3) console.error('wa_messages', m.id, e3.message);
     } else rows.push(row(m, out));
     res.processed++;
@@ -229,15 +109,14 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
     if (out.status === 'review') res.review++;
   }
   for (let i = 0; i < rows.length; i += 500) {
-    const { error: e4 } = await c.sb.from('wa_messages').upsert(rows.slice(i, i + 500));
+    const { error: e4 } = await sb.from('wa_messages').upsert(rows.slice(i, i + 500));
     if (e4) throw new Error('wa_messages: ' + e4.message);
   }
-  // newest message per group
   const last: Record<string, number> = {};
   todo.forEach((m) => { last[m.jid] = Math.max(last[m.jid] || 0, m.t); });
   for (const [jid, t] of Object.entries(last)) {
-    await c.sb.from('wa_groups').update({ last_message_at: iso(t) }).eq('jid', jid).lt('last_message_at', iso(t));
-    await c.sb.from('wa_groups').update({ last_message_at: iso(t) }).eq('jid', jid).is('last_message_at', null);
+    await sb.from('wa_groups').update({ last_message_at: iso(t) }).eq('jid', jid).lt('last_message_at', iso(t));
+    await sb.from('wa_groups').update({ last_message_at: iso(t) }).eq('jid', jid).is('last_message_at', null);
   }
   if (res.recorded) invalidate();
   return res;
@@ -256,9 +135,7 @@ export async function decideByHand(msgId: string, action: Kind | 'dismiss', plat
     out = { kind: row.kind, status: 'dismissed', plates: row.plates || [], records: row.records || [], note: 'Dismissed by ' + who };
   } else {
     if (!RECORDING.includes(action)) throw new Error('Cannot record a message as "' + action + '"');
-    const v = c.db.vehicles.find((x) => compact(x.plate) === compact(plate));
-    if (!v) throw new Error('Truck ' + plate + ' is not in the fleet');
-    out = await apply(c, m, action, v);
+    out = await handle(c, m, { kind: action, plate });
     out.note = (out.note ? out.note + ' · ' : '') + 'by ' + who;
     invalidate();
   }

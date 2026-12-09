@@ -1,9 +1,18 @@
-/* WhatsApp groups page data (Supabase mode): the groups (wa_groups) and what the group agent did
-   with each message (wa_messages) are read straight from the tables; the Whapi group list, reading
-   a group's recent messages and by-hand decisions go through the server (/api/whatsapp-groups),
-   which holds the Whapi token. */
-import type { Kind, RecRef, Status } from './groupAgentRules';
-import { supabase } from './supabase';
+/* WhatsApp groups page data, in both modes.
+   Supabase mode: groups (wa_groups) and what the agent did with each message (wa_messages) are read
+     from the tables; the server's webhook runs the group agent, and "Read recent" / by-hand decisions
+     go through /api/whatsapp-groups.
+   Demo mode (no database): marks and the agent's message log are saved in this browser. The server
+     only relays Whapi (it holds the token; the site password lets the browser in). The group agent
+     runs here, on the demo workspace, and while the app is open it checks marked groups every minute.
+     Each browser therefore keeps its own marks and records. */
+import type { Db } from '../data/types';
+import { savedPassword } from '../data/sources/demo';
+import { toast } from '../components/overlays/toast';
+import { update } from '../store/store';
+import { apply, decide as decideMsg, findTruck, type GroupMsg, type Outcome } from './groupAgent';
+import { RECORDING, classify, type Kind, type RecRef, type Status } from './groupAgentRules';
+import { isSupabase, supabase } from './supabase';
 
 export interface WaGroup {
   jid: string; name: string; marked: boolean; marked_by: string | null; marked_at: string | null;
@@ -13,45 +22,185 @@ export interface WaMessage {
   id: string; group_jid: string; group_name: string; sender: string; sender_name: string; text: string; sent_at: string;
   kind: Kind; status: Status; plates: string[]; records: RecRef[]; note: string; processed_at: string | null;
 }
-export interface PullResult { received: number; marked: number; processed: number; recorded: number; review: number; hours: number }
+export interface PullResult { received: number; processed: number; recorded: number; review: number }
+interface WhapiGroup { id: string; name: string; participants: number | null; lastAt: string | null }
 
-const sb = () => {
-  if (!supabase) throw new Error('Supabase is not connected');
-  return supabase;
-};
+/** Fired when the demo log changes (a poll or a decision), so the page can reload. */
+export const WA_EVENT = 'fcl-wa-groups';
+const changed = () => window.dispatchEvent(new Event(WA_EVENT));
+
+/* ---------------- server ---------------- */
 
 async function api<T>(method: 'GET' | 'POST', body?: object): Promise<T> {
-  const { data } = await sb().auth.getSession();
-  const r = await fetch('./api/whatsapp-groups', {
-    method,
-    headers: { authorization: 'Bearer ' + (data.session?.access_token || ''), ...(body ? { 'content-type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const headers: Record<string, string> = body ? { 'content-type': 'application/json' } : {};
+  if (supabase) headers.authorization = 'Bearer ' + ((await supabase.auth.getSession()).data.session?.access_token || '');
+  else headers['x-site-password'] = savedPassword() || '';
+  const r = await fetch('./api/whatsapp-groups', { method, headers, body: body ? JSON.stringify(body) : undefined });
   let j: { error?: string } & Record<string, unknown> = {};
   try { j = await r.json(); } catch { /* not JSON: the API is not deployed here (e.g. vite dev) */ }
   if (!r.ok || j.error) throw new Error(j.error || (r.status === 404 ? 'The server API is not available here (run on Vercel or with `vercel dev`)' : 'Server error ' + r.status));
   return j as T;
 }
 
-/** Asks Whapi for the channel's groups; the server adds new ones to wa_groups. */
-export const syncGroupsFromWhapi = () => api<{ groups: { id: string; lastAt: string | null }[] }>('GET');
-export const pullGroup = (jid: string, hours: number) => api<PullResult>('POST', { action: 'pull', jid, hours });
-export const decide = (id: string, as: Kind | 'dismiss', plate = '') => api<{ outcome: { status: Status; note: string; records: RecRef[] } }>('POST', { action: 'decide', id, as, plate });
+/* ---------------- demo storage ---------------- */
 
-export async function loadGroups(): Promise<WaGroup[]> {
-  const { data, error } = await sb().from('wa_groups').select('*').order('name');
-  if (error) throw new Error('wa_groups: ' + error.message);
-  return (data || []) as WaGroup[];
+const K = { list: 'fcl.waGroups.list.v1', marks: 'fcl.waGroups.marks.v1', msgs: 'fcl.waGroups.msgs.v1', read: 'fcl.waGroups.read.v1' };
+const MAX_MSGS = 1500;
+const ls = {
+  get<T>(k: string, d: T): T { try { return (JSON.parse(localStorage.getItem(k) || 'null') as T) ?? d; } catch { return d; } },
+  set(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full */ } },
+};
+type Mark = { name: string; at: string; by: string };
+const marks = () => ls.get<Record<string, Mark>>(K.marks, {});
+/** Per group: time of the newest message read (ms) and when it was last read. */
+const reads = () => ls.get<Record<string, { t: number; at: string }>>(K.read, {});
+const demoMsgs = () => ls.get<WaMessage[]>(K.msgs, []);
+
+const row = (m: GroupMsg, o: Outcome): WaMessage => ({
+  id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 2000), sent_at: new Date(m.t).toISOString(),
+  kind: o.kind, status: o.status, plates: o.plates, records: o.records, note: o.note, processed_at: new Date().toISOString(),
+});
+
+/** Runs the group agent here on messages not read before; records go into the demo workspace. */
+function processHere(msgs: GroupMsg[]): PullResult {
+  const res: PullResult = { received: msgs.length, processed: 0, recorded: 0, review: 0 };
+  const log = demoMsgs();
+  const seen = new Set(log.map((x) => x.id));
+  const todo = msgs.filter((m) => !seen.has(m.id)).sort((a, b) => a.t - b.t);
+  if (!todo.length) return res;
+  const rows: WaMessage[] = [];
+  update((d) => {
+    for (const m of todo) {
+      let o: Outcome;
+      try { o = decideMsg(d as unknown as Db, m, []); } catch (e) {
+        o = { kind: classify(m.text)?.kind || 'other', status: 'review', plates: [], records: [], note: 'Not recorded: ' + (e as Error).message };
+      }
+      rows.push(row(m, o));
+      res.processed++;
+      if (o.records.length) res.recorded++;
+      if (o.status === 'review') res.review++;
+    }
+  });
+  ls.set(K.msgs, [...rows, ...log].sort((a, b) => (a.sent_at < b.sent_at ? 1 : -1)).slice(0, MAX_MSGS));
+  changed();
+  return res;
 }
 
-export async function setMarked(jid: string, marked: boolean, by: string) {
-  const { error } = await sb().from('wa_groups').update({ marked, marked_by: by, marked_at: new Date().toISOString() }).eq('jid', jid);
-  if (error) throw new Error('wa_groups: ' + error.message);
+async function readHere(jid: string, since: number): Promise<PullResult> {
+  const mk = marks()[jid];
+  if (!mk) throw new Error('Mark the group first: only marked groups are read');
+  const { messages } = await api<{ messages: GroupMsg[] }>('POST', { action: 'messages', jid, since });
+  const res = processHere(messages.map((m) => ({ ...m, group: mk.name })));
+  const r = reads();
+  const newest = Math.max(r[jid]?.t || 0, ...messages.map((m) => m.t));
+  r[jid] = { t: newest || since, at: new Date().toISOString() };
+  ls.set(K.read, r);
+  return res;
+}
+
+/* ---------------- what the page uses ---------------- */
+
+/** Asks Whapi for the channel's groups (Supabase mode: the server also adds them to wa_groups). */
+export async function syncGroupsFromWhapi(): Promise<{ groups: WhapiGroup[] }> {
+  const r = await api<{ groups: WhapiGroup[] }>('GET');
+  if (!isSupabase) ls.set(K.list, r.groups);
+  return r;
+}
+
+export async function loadGroups(): Promise<WaGroup[]> {
+  if (supabase) {
+    const { data, error } = await supabase.from('wa_groups').select('*').order('name');
+    if (error) throw new Error('wa_groups: ' + error.message);
+    return (data || []) as WaGroup[];
+  }
+  const list = ls.get<WhapiGroup[]>(K.list, []);
+  const mk = marks(), rd = reads();
+  const out: WaGroup[] = list.map((g) => ({ jid: g.id, name: g.name, marked: !!mk[g.id], marked_by: mk[g.id]?.by || null, marked_at: mk[g.id]?.at || null, participants: g.participants, last_message_at: g.lastAt, last_synced_at: rd[g.id]?.at || null }));
+  // marked groups Whapi did not list this time stay visible
+  Object.entries(mk).forEach(([jid, m]) => { if (!out.some((g) => g.jid === jid)) out.push({ jid, name: m.name, marked: true, marked_by: m.by, marked_at: m.at, participants: null, last_message_at: null, last_synced_at: rd[jid]?.at || null }); });
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function setMarked(g: { jid: string; name: string }, marked: boolean, by: string) {
+  if (supabase) {
+    const { error } = await supabase.from('wa_groups').update({ marked, marked_by: by, marked_at: new Date().toISOString() }).eq('jid', g.jid);
+    if (error) throw new Error('wa_groups: ' + error.message);
+    return;
+  }
+  const mk = marks();
+  if (marked) {
+    mk[g.jid] = { name: g.name, at: new Date().toISOString(), by };
+    // from now on: new messages only ("Read recent" reads further back)
+    const r = reads();
+    if (!r[g.jid]) { r[g.jid] = { t: Date.now(), at: new Date().toISOString() }; ls.set(K.read, r); }
+  } else delete mk[g.jid];
+  ls.set(K.marks, mk);
 }
 
 /** The newest messages the agent read (all statuses), newest first. */
 export async function loadMessages(limit = 500): Promise<WaMessage[]> {
-  const { data, error } = await sb().from('wa_messages').select('*').order('sent_at', { ascending: false }).limit(limit);
-  if (error) throw new Error('wa_messages: ' + error.message);
-  return (data || []) as WaMessage[];
+  if (supabase) {
+    const { data, error } = await supabase.from('wa_messages').select('*').order('sent_at', { ascending: false }).limit(limit);
+    if (error) throw new Error('wa_messages: ' + error.message);
+    return (data || []) as WaMessage[];
+  }
+  return demoMsgs().slice(0, limit);
+}
+
+/** Reads a marked group's last `hours` and runs the agent on what it has not read yet. */
+export async function pullGroup(jid: string, hours: number): Promise<PullResult> {
+  if (isSupabase) return api<PullResult>('POST', { action: 'pull', jid, hours });
+  return readHere(jid, Date.now() - hours * 36e5);
+}
+
+/** Records a message by hand as a kind for one truck, or dismisses it. */
+export async function decide(id: string, as: Kind | 'dismiss', plate = '', who = 'staff'): Promise<{ outcome: Pick<Outcome, 'status' | 'note' | 'records'> }> {
+  if (isSupabase) return api('POST', { action: 'decide', id, as, plate });
+  const log = demoMsgs();
+  const x = log.find((r) => r.id === id);
+  if (!x) throw new Error('Message not found');
+  let o: Outcome;
+  if (as === 'dismiss') o = { kind: x.kind, status: 'dismissed', plates: x.plates, records: x.records, note: 'Dismissed by ' + who };
+  else {
+    if (!RECORDING.includes(as)) throw new Error('Cannot record a message as "' + as + '"');
+    const m: GroupMsg = { id: x.id, jid: x.group_jid, group: x.group_name, sender: x.sender, senderName: x.sender_name, text: x.text, t: Date.parse(x.sent_at) };
+    let got: Outcome | null = null;
+    let err: Error | null = null;
+    update((d) => {
+      const v = findTruck(d as unknown as Db, plate);
+      if (!v) { err = new Error('Truck ' + plate + ' is not in the fleet'); return; }
+      got = apply(d as unknown as Db, m, as, v, []);
+    });
+    if (err) throw err;
+    o = got!;
+    o.note = (o.note ? o.note + ' · ' : '') + 'by ' + who;
+  }
+  Object.assign(x, { kind: o.kind, status: o.status, plates: o.plates, records: o.records, note: o.note, processed_at: new Date().toISOString() });
+  ls.set(K.msgs, log);
+  changed();
+  return { outcome: o };
+}
+
+/** Demo mode: checks every marked group for new messages once a minute while the app is open.
+    Returns a function that stops it. */
+export function startPolling(): () => void {
+  if (isSupabase) return () => undefined;
+  let busy = false;
+  const tick = async () => {
+    const mk = marks();
+    if (busy || !Object.keys(mk).length || !savedPassword()) return;
+    busy = true;
+    try {
+      for (const [jid, m] of Object.entries(mk)) {
+        const since = reads()[jid]?.t || Date.parse(m.at) || Date.now();
+        try {
+          const r = await readHere(jid, since);
+          if (r.recorded) toast('WhatsApp · ' + m.name, r.recorded + (r.recorded === 1 ? ' message' : ' messages') + ' recorded by the group agent' + (r.review ? ' · ' + r.review + ' need a look' : ''), 'success');
+        } catch (e) { console.warn('WhatsApp groups poll', m.name, e); }
+      }
+    } finally { busy = false; }
+  };
+  const first = setTimeout(() => void tick(), 5000);
+  const every = setInterval(() => void tick(), 60e3);
+  return () => { clearTimeout(first); clearInterval(every); };
 }
