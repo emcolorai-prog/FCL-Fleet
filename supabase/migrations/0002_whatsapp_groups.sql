@@ -7,6 +7,7 @@ create table if not exists public.wa_groups (
   jid text primary key,                      -- Whapi chat id, e.g. 120363012345678901@g.us
   name text not null default '',
   marked boolean not null default false,
+  reply boolean not null default true,       -- the agent answers in the group ("✅ Breakdown BD-641 recorded…")
   marked_by text,
   marked_at timestamptz,
   participants integer,

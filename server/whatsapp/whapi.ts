@@ -1,7 +1,8 @@
 /* Whapi.Cloud (https://whapi.cloud): the WhatsApp channel FCL's ops groups are read through.
    WHAPI_TOKEN  the channel's API token (Whapi dashboard → channel → Token). Server only.
    WHAPI_URL    optional, defaults to https://gate.whapi.cloud
-   Only reads: the group list and group messages. Nothing is sent to WhatsApp from here. */
+   Reads the group list and group messages, and sends the group agent's short replies
+   (sendText; only to group chats, see server/api/). */
 
 export interface WhapiGroup { id: string; name: string; participants: number | null; lastAt: string | null }
 
@@ -17,10 +18,14 @@ export interface WhapiMessage {
 const base = () => (process.env.WHAPI_URL || 'https://gate.whapi.cloud').replace(/\/+$/, '');
 export const whapiConfigured = () => !!process.env.WHAPI_TOKEN;
 
-async function call<T>(path: string): Promise<T> {
+async function call<T>(path: string, body?: object): Promise<T> {
   const token = process.env.WHAPI_TOKEN;
   if (!token) throw new Error('WHAPI_TOKEN is not set on the server');
-  const r = await fetch(base() + path, { headers: { authorization: 'Bearer ' + token, accept: 'application/json' } });
+  const r = await fetch(base() + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { authorization: 'Bearer ' + token, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
   if (!r.ok) throw new Error('Whapi answered ' + r.status + ': ' + (await r.text()).slice(0, 200));
   return (await r.json()) as T;
 }
@@ -64,3 +69,9 @@ export async function groupMessages(jid: string, since: number, max = 400): Prom
 /** The readable text of a message: text, link preview, or a photo/video/document caption. */
 export const messageText = (m: WhapiMessage) =>
   String(m.text?.body || m.link_preview?.body || m.image?.caption || m.video?.caption || m.document?.caption || '').trim();
+
+/** Sends a text message to a group, as a reply to message `quoted` when given (POST /messages/text). */
+export async function sendText(to: string, body: string, quoted?: string): Promise<void> {
+  if (!to.endsWith('@g.us')) throw new Error('Replies go to groups only');
+  await call('/messages/text', { to, body, ...(quoted ? { quoted } : {}) });
+}

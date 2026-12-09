@@ -17,7 +17,7 @@ import { KIND_LABEL, RECORDING, RULES, type Kind, type RecRef, type Status } fro
 import { date, num } from '../lib/format';
 import type { Tone } from '../lib/tone';
 import { isSupabase } from '../lib/supabase';
-import { WA_EVENT, decide, loadGroups, loadMessages, pullGroup, setMarked, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
+import { WA_EVENT, decide, loadGroups, loadMessages, pullGroup, setMarked, setReply, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
 import { useStore } from '../store/store';
 
 const STATUS: Record<Status, { label: string; tone: Tone }> = {
@@ -100,6 +100,14 @@ export function WhatsApp() {
       toast('Not saved', (e as Error).message, 'error');
       void reload();
     }
+  };
+
+  const toggleReply = async (g: WaGroup, on: boolean) => {
+    setGroups((list) => list?.map((x) => (x.jid === g.jid ? { ...x, reply: on } : x)) || null);
+    try {
+      await setReply(g, on);
+      toast(on ? 'Replies on · ' + g.name : 'Replies off · ' + g.name, on ? 'The agent answers in the group when it records something' : 'The agent still reads the group but stays quiet', 'info');
+    } catch (e) { toast('Not saved', (e as Error).message, 'error'); void reload(); }
   };
 
   const pull = (g: WaGroup) => openForm({
@@ -202,6 +210,7 @@ export function WhatsApp() {
           empty={{ icon: 'whatsapp', title: apiError ? 'No groups yet' : 'The channel is in no groups', text: apiError ? 'Set WHAPI_TOKEN on the server, then press Refresh groups.' : 'Add the Whapi number to the ops groups on WhatsApp, then press Refresh groups.' }}
           columns={[
             { key: 'marked', label: 'Read', sortVal: (g) => Number(g.marked), render: (g) => <span onClick={(e) => e.stopPropagation()}><Switch on={g.marked} onChange={(v) => void toggle(g, v)} label={(g.marked ? 'Stop reading ' : 'Read ') + g.name} /></span> },
+            { key: 'reply', label: 'Reply', sortVal: (g) => Number(g.marked && g.reply), render: (g) => (g.marked ? <span onClick={(e) => e.stopPropagation()}><Switch on={g.reply !== false} onChange={(v) => void toggleReply(g, v)} label={(g.reply !== false ? 'Stop replying in ' : 'Reply in ') + g.name} /></span> : <span className="faint">—</span>) },
             { key: 'name', label: 'Group', render: (g) => <div className="wg-name"><b>{g.name}</b><span className="faint mono">{g.jid}</span></div> },
             { key: 'participants', label: 'Members', align: 'right', render: (g) => (g.participants != null ? num(g.participants) : '—') },
             { key: 'last', label: 'Last message', sortVal: (g) => lastAt[g.jid] || g.last_message_at || '', render: (g) => { const t = lastAt[g.jid] || g.last_message_at; return t ? <span title={date(t, true)}>{ago(t)}</span> : <span className="faint">—</span>; } },
@@ -217,6 +226,7 @@ export function WhatsApp() {
             <li>Messages from groups that are not marked are dropped and not stored.</li>
             <li>A record is made only when the message names <b>exactly one</b> fleet truck (e.g. T939EQK). Several trucks, an unknown truck or a question go to <b>Needs a look</b>.</li>
             <li>A repeat about the same truck is added to its open record instead of opening a second one.</li>
+            <li>Where <b>Reply</b> is on, the agent answers the message in the group: ✅ with the record number, or ⚠️ when it could not record it (several trucks, unknown truck). Only messages from the last 30 minutes get an answer; chat, fuel and follow-ups get none.</li>
           </ol>
           <div className="wg-rules">
             {RULES.map((r) => (

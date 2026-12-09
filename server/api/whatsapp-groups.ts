@@ -6,6 +6,8 @@
                                wa_groups in step (new groups added, names updated).
    POST { action: 'messages', jid, since }  a group's messages after `since` (ms, at most 7 days
                                back), oldest first. Used in demo mode, where the agent runs in the browser.
+   POST { action: 'reply', jid, quoted, body }  demo mode: sends the group agent's reply to a group
+                               message. Only to groups, and only text that is one of the agent's replies.
    POST { action: 'pull', jid, hours }      Supabase mode: reads the group's last `hours` (max 168)
                                and runs the group agent on the new messages. The group must be marked.
    POST { action: 'decide', id, as, plate } Supabase mode: records a stored message by hand
@@ -13,9 +15,10 @@
    Marking a group is done in the app (Supabase: a write to wa_groups; demo: saved in the browser). */
 import crypto from 'node:crypto';
 import { supabaseAdmin } from '../fleet-chat/data';
+import { isOwnReply } from '../../src/lib/groupAgent';
 import { decideByHand, fromWhapi, ingest, type GroupMsg, type Kind } from '../whatsapp/agent';
 import { staffUser } from '../whatsapp/staff';
-import { groupMessages, listGroups, whapiConfigured } from '../whatsapp/whapi';
+import { groupMessages, listGroups, sendText, whapiConfigured } from '../whatsapp/whapi';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
@@ -61,7 +64,7 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   const g = await guard(req);
   if (g.fail) return g.fail;
-  let body: { action?: string; jid?: string; hours?: number; since?: number; id?: string; as?: string; plate?: string };
+  let body: { action?: string; jid?: string; hours?: number; since?: number; id?: string; as?: string; plate?: string; quoted?: string; body?: string };
   try { body = (await req.json()) as typeof body; } catch { return json({ error: 'Body must be JSON' }, 400); }
   const origin = new URL(req.url).origin;
   try {
@@ -72,6 +75,13 @@ export async function POST(req: Request): Promise<Response> {
       const raw = await groupMessages(jid, since / 1000);
       const messages = raw.map(fromWhapi).filter((m): m is GroupMsg => !!m && m.t > since).map((m) => ({ ...m, jid }));
       return json({ ok: true, messages });
+    }
+    if (body.action === 'reply') {
+      const jid = String(body.jid || ''), text = String(body.body || '');
+      if (!jid.endsWith('@g.us')) return json({ error: 'Replies go to groups only' }, 400);
+      if (!isOwnReply(text) || text.length > 600) return json({ error: 'Only replies of the group agent can be sent' }, 400);
+      await sendText(jid, text, body.quoted ? String(body.quoted) : undefined);
+      return json({ ok: true });
     }
     if (!g.sb) return json({ error: 'This needs the Supabase database; in demo mode the browser reads the groups itself' }, 409);
     if (body.action === 'pull') {

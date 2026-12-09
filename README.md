@@ -99,6 +99,12 @@ several trucks, an unknown truck or none, or reading as a question, is kept unde
 where staff record it by hand or dismiss it. A repeat about a truck is added to its open record.
 Every record keeps the group, sender and message it came from (`extra.wa`, later ones in `extra.waUpdates`).
 
+Where a group's **Reply** switch is on (default), the agent answers the message in the group (a quoted
+reply through Whapi): ✅ with the record number when it opened a breakdown, job card or incident or closed
+a breakdown, and ⚠️ "Not recorded" when the message named several trucks or one not in the fleet. Chat,
+fuel, money, follow-ups and questions get no answer, nor do messages older than 30 minutes (so reading a
+group's last days does not flood it). Replies start with `*FCL Fleet* ·` and are never read back.
+
 **Demo mode (no database)** — for trying it out:
 
 1. Set `WHAPI_TOKEN` and `FCL_SITE_PASSWORD` in Vercel (and no Supabase variables), then redeploy.
@@ -121,7 +127,7 @@ open. No webhook is used.
 
 Endpoints: `api/whatsapp-groups` (the page; Supabase token, or the site password in demo mode) and
 `api/whapi-webhook` (Supabase mode only).
-Nothing is sent to WhatsApp from either.
+Nothing is sent to WhatsApp except those replies.
 
 ## Data model
 

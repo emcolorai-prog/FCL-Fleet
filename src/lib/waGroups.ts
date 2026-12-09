@@ -10,12 +10,12 @@ import type { Db } from '../data/types';
 import { savedPassword } from '../data/sources/demo';
 import { toast } from '../components/overlays/toast';
 import { update } from '../store/store';
-import { apply, decide as decideMsg, findTruck, type GroupMsg, type Outcome } from './groupAgent';
+import { REPLY_WINDOW, apply, decide as decideMsg, findTruck, replyText, type GroupMsg, type Outcome } from './groupAgent';
 import { RECORDING, classify, type Kind, type RecRef, type Status } from './groupAgentRules';
 import { isSupabase, supabase } from './supabase';
 
 export interface WaGroup {
-  jid: string; name: string; marked: boolean; marked_by: string | null; marked_at: string | null;
+  jid: string; name: string; marked: boolean; reply: boolean; marked_by: string | null; marked_at: string | null;
   participants: number | null; last_message_at: string | null; last_synced_at: string | null;
 }
 export interface WaMessage {
@@ -50,7 +50,7 @@ const ls = {
   get<T>(k: string, d: T): T { try { return (JSON.parse(localStorage.getItem(k) || 'null') as T) ?? d; } catch { return d; } },
   set(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full */ } },
 };
-type Mark = { name: string; at: string; by: string };
+type Mark = { name: string; at: string; by: string; reply?: boolean };
 const marks = () => ls.get<Record<string, Mark>>(K.marks, {});
 /** Per group: time of the newest message read (ms) and when it was last read. */
 const reads = () => ls.get<Record<string, { t: number; at: string }>>(K.read, {});
@@ -61,14 +61,23 @@ const row = (m: GroupMsg, o: Outcome): WaMessage => ({
   kind: o.kind, status: o.status, plates: o.plates, records: o.records, note: o.note, processed_at: new Date().toISOString(),
 });
 
-/** Runs the group agent here on messages not read before; records go into the demo workspace. */
-function processHere(msgs: GroupMsg[]): PullResult {
+/** Sends the agent's reply to a message through the server (which holds the Whapi token). */
+async function replyHere(m: GroupMsg, o: Outcome, anyAge = false) {
+  const body = replyText(o);
+  if (!body || (!anyAge && Date.now() - m.t > REPLY_WINDOW) || marks()[m.jid]?.reply === false) return;
+  try { await api('POST', { action: 'reply', jid: m.jid, quoted: m.id, body }); } catch (e) { console.warn('WhatsApp reply', e); }
+}
+
+/** Runs the group agent here on messages not read before; records go into the demo workspace,
+    and the group gets a reply where one is due. */
+async function processHere(msgs: GroupMsg[]): Promise<PullResult> {
   const res: PullResult = { received: msgs.length, processed: 0, recorded: 0, review: 0 };
   const log = demoMsgs();
   const seen = new Set(log.map((x) => x.id));
   const todo = msgs.filter((m) => !seen.has(m.id)).sort((a, b) => a.t - b.t);
   if (!todo.length) return res;
   const rows: WaMessage[] = [];
+  const done: [GroupMsg, Outcome][] = [];
   update((d) => {
     for (const m of todo) {
       let o: Outcome;
@@ -76,6 +85,7 @@ function processHere(msgs: GroupMsg[]): PullResult {
         o = { kind: classify(m.text)?.kind || 'other', status: 'review', plates: [], records: [], note: 'Not recorded: ' + (e as Error).message };
       }
       rows.push(row(m, o));
+      done.push([m, o]);
       res.processed++;
       if (o.records.length) res.recorded++;
       if (o.status === 'review') res.review++;
@@ -83,6 +93,7 @@ function processHere(msgs: GroupMsg[]): PullResult {
   });
   ls.set(K.msgs, [...rows, ...log].sort((a, b) => (a.sent_at < b.sent_at ? 1 : -1)).slice(0, MAX_MSGS));
   changed();
+  for (const [m, o] of done) await replyHere(m, o);
   return res;
 }
 
@@ -90,7 +101,7 @@ async function readHere(jid: string, since: number): Promise<PullResult> {
   const mk = marks()[jid];
   if (!mk) throw new Error('Mark the group first: only marked groups are read');
   const { messages } = await api<{ messages: GroupMsg[] }>('POST', { action: 'messages', jid, since });
-  const res = processHere(messages.map((m) => ({ ...m, group: mk.name })));
+  const res = await processHere(messages.map((m) => ({ ...m, group: mk.name })));
   const r = reads();
   const newest = Math.max(r[jid]?.t || 0, ...messages.map((m) => m.t));
   r[jid] = { t: newest || since, at: new Date().toISOString() };
@@ -115,9 +126,9 @@ export async function loadGroups(): Promise<WaGroup[]> {
   }
   const list = ls.get<WhapiGroup[]>(K.list, []);
   const mk = marks(), rd = reads();
-  const out: WaGroup[] = list.map((g) => ({ jid: g.id, name: g.name, marked: !!mk[g.id], marked_by: mk[g.id]?.by || null, marked_at: mk[g.id]?.at || null, participants: g.participants, last_message_at: g.lastAt, last_synced_at: rd[g.id]?.at || null }));
+  const out: WaGroup[] = list.map((g) => ({ jid: g.id, name: g.name, marked: !!mk[g.id], reply: mk[g.id]?.reply !== false, marked_by: mk[g.id]?.by || null, marked_at: mk[g.id]?.at || null, participants: g.participants, last_message_at: g.lastAt, last_synced_at: rd[g.id]?.at || null }));
   // marked groups Whapi did not list this time stay visible
-  Object.entries(mk).forEach(([jid, m]) => { if (!out.some((g) => g.jid === jid)) out.push({ jid, name: m.name, marked: true, marked_by: m.by, marked_at: m.at, participants: null, last_message_at: null, last_synced_at: rd[jid]?.at || null }); });
+  Object.entries(mk).forEach(([jid, m]) => { if (!out.some((g) => g.jid === jid)) out.push({ jid, name: m.name, marked: true, reply: m.reply !== false, marked_by: m.by, marked_at: m.at, participants: null, last_message_at: null, last_synced_at: rd[jid]?.at || null }); });
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -135,6 +146,17 @@ export async function setMarked(g: { jid: string; name: string }, marked: boolea
     if (!r[g.jid]) { r[g.jid] = { t: Date.now(), at: new Date().toISOString() }; ls.set(K.read, r); }
   } else delete mk[g.jid];
   ls.set(K.marks, mk);
+}
+
+/** Whether the agent answers in this group. */
+export async function setReply(g: { jid: string }, reply: boolean) {
+  if (supabase) {
+    const { error } = await supabase.from('wa_groups').update({ reply }).eq('jid', g.jid);
+    if (error) throw new Error('wa_groups: ' + error.message);
+    return;
+  }
+  const mk = marks();
+  if (mk[g.jid]) { mk[g.jid].reply = reply; ls.set(K.marks, mk); }
 }
 
 /** The newest messages the agent read (all statuses), newest first. */
@@ -173,6 +195,7 @@ export async function decide(id: string, as: Kind | 'dismiss', plate = '', who =
     });
     if (err) throw err;
     o = got!;
+    await replyHere(m, o, true);
     o.note = (o.note ? o.note + ' · ' : '') + 'by ' + who;
   }
   Object.assign(x, { kind: o.kind, status: o.status, plates: o.plates, records: o.records, note: o.note, processed_at: new Date().toISOString() });

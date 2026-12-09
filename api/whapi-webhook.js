@@ -1178,7 +1178,7 @@ var require_serializer = __commonJS({
         var _a, _b;
         const encoder = new TextEncoder();
         const topic = encoder.encode(message.topic);
-        const ref = encoder.encode((_a = message.ref) !== null && _a !== void 0 ? _a : "");
+        const ref2 = encoder.encode((_a = message.ref) !== null && _a !== void 0 ? _a : "");
         const joinRef = encoder.encode((_b = message.join_ref) !== null && _b !== void 0 ? _b : "");
         const userEvent = encoder.encode(message.payload.event);
         const rest = this.allowedMetadataKeys ? this._pick(message.payload, this.allowedMetadataKeys) : {};
@@ -1186,8 +1186,8 @@ var require_serializer = __commonJS({
         if (joinRef.length > 255) {
           throw new Error(`joinRef length ${joinRef.length} exceeds maximum of 255`);
         }
-        if (ref.length > 255) {
-          throw new Error(`ref length ${ref.length} exceeds maximum of 255`);
+        if (ref2.length > 255) {
+          throw new Error(`ref length ${ref2.length} exceeds maximum of 255`);
         }
         if (topic.length > 255) {
           throw new Error(`topic length ${topic.length} exceeds maximum of 255`);
@@ -1198,22 +1198,22 @@ var require_serializer = __commonJS({
         if (metadata.length > 255) {
           throw new Error(`metadata length ${metadata.length} exceeds maximum of 255`);
         }
-        const metaLength = this.USER_BROADCAST_PUSH_META_LENGTH + joinRef.length + ref.length + topic.length + userEvent.length + metadata.length;
+        const metaLength = this.USER_BROADCAST_PUSH_META_LENGTH + joinRef.length + ref2.length + topic.length + userEvent.length + metadata.length;
         const header = new ArrayBuffer(this.HEADER_LENGTH + metaLength);
         const view = new DataView(header);
         const bytes = new Uint8Array(header);
         let offset = 0;
         view.setUint8(offset++, this.KINDS.userBroadcastPush);
         view.setUint8(offset++, joinRef.length);
-        view.setUint8(offset++, ref.length);
+        view.setUint8(offset++, ref2.length);
         view.setUint8(offset++, topic.length);
         view.setUint8(offset++, userEvent.length);
         view.setUint8(offset++, metadata.length);
         view.setUint8(offset++, encodingType);
         bytes.set(joinRef, offset);
         offset += joinRef.length;
-        bytes.set(ref, offset);
-        offset += ref.length;
+        bytes.set(ref2, offset);
+        offset += ref2.length;
         bytes.set(topic, offset);
         offset += topic.length;
         bytes.set(userEvent, offset);
@@ -1232,8 +1232,8 @@ var require_serializer = __commonJS({
         }
         if (typeof rawPayload === "string") {
           const jsonPayload = JSON.parse(rawPayload);
-          const [join_ref, ref, topic, event, payload] = jsonPayload;
-          return callback({ join_ref, ref, topic, event, payload });
+          const [join_ref, ref2, topic, event, payload] = jsonPayload;
+          return callback({ join_ref, ref: ref2, topic, event, payload });
         }
         return callback({});
       }
@@ -1767,8 +1767,8 @@ var require_phoenix_cjs = __commonJS({
             this.rejoinTimer.scheduleTimeout();
           }
         });
-        this.on(CHANNEL_EVENTS.reply, (payload, ref) => {
-          this.trigger(this.replyEventName(ref), payload);
+        this.on(CHANNEL_EVENTS.reply, (payload, ref2) => {
+          this.trigger(this.replyEventName(ref2), payload);
         });
       }
       /**
@@ -1832,9 +1832,9 @@ var require_phoenix_cjs = __commonJS({
        * @returns {number} ref
        */
       on(event, callback) {
-        let ref = this.bindingRef++;
-        this.bindings.push({ event, ref, callback });
-        return ref;
+        let ref2 = this.bindingRef++;
+        this.bindings.push({ event, ref: ref2, callback });
+        return ref2;
       }
       /**
        * Unsubscribes off of channel events
@@ -1854,9 +1854,9 @@ var require_phoenix_cjs = __commonJS({
        * @param {string} event
        * @param {number} [ref]
        */
-      off(event, ref) {
+      off(event, ref2) {
         this.bindings = this.bindings.filter((bind) => {
-          return !(bind.event === event && (typeof ref === "undefined" || ref === bind.ref));
+          return !(bind.event === event && (typeof ref2 === "undefined" || ref2 === bind.ref));
         });
       }
       /**
@@ -1982,22 +1982,22 @@ var require_phoenix_cjs = __commonJS({
        * @param {?string} [ref]
        * @param {?string} [joinRef]
        */
-      trigger(event, payload, ref, joinRef) {
-        let handledPayload = this.onMessage(event, payload, ref, joinRef);
+      trigger(event, payload, ref2, joinRef) {
+        let handledPayload = this.onMessage(event, payload, ref2, joinRef);
         if (payload && !handledPayload) {
           throw new Error("channel onMessage callbacks must return the payload, modified or unmodified");
         }
-        let eventBindings = this.bindings.filter((bind) => bind.event === event && this.filterBindings(bind, payload, ref));
+        let eventBindings = this.bindings.filter((bind) => bind.event === event && this.filterBindings(bind, payload, ref2));
         for (let i = 0; i < eventBindings.length; i++) {
           let bind = eventBindings[i];
-          bind.callback(handledPayload, ref, joinRef || this.joinRef());
+          bind.callback(handledPayload, ref2, joinRef || this.joinRef());
         }
       }
       /**
       * @param {string} ref
       */
-      replyEventName(ref) {
-        return `chan_reply_${ref}`;
+      replyEventName(ref2) {
+        return `chan_reply_${ref2}`;
       }
       isClosed() {
         return this.state === CHANNEL_STATES.closed;
@@ -2534,16 +2534,16 @@ var require_phoenix_cjs = __commonJS({
         if (rawPayload.constructor === ArrayBuffer) {
           return callback(this.binaryDecode(rawPayload));
         } else {
-          let [join_ref, ref, topic, event, payload] = JSON.parse(rawPayload);
-          return callback({ join_ref, ref, topic, event, payload });
+          let [join_ref, ref2, topic, event, payload] = JSON.parse(rawPayload);
+          return callback({ join_ref, ref: ref2, topic, event, payload });
         }
       },
       /** @private */
       binaryEncode(message) {
-        let { join_ref, ref, event, topic, payload } = message;
+        let { join_ref, ref: ref2, event, topic, payload } = message;
         let encoder = new TextEncoder();
         let joinRefBytes = encoder.encode(join_ref);
-        let refBytes = encoder.encode(ref);
+        let refBytes = encoder.encode(ref2);
         let topicBytes = encoder.encode(topic);
         let eventBytes = encoder.encode(event);
         this.assertFieldSize(joinRefBytes.byteLength, "join_ref");
@@ -2618,7 +2618,7 @@ var require_phoenix_cjs = __commonJS({
         let offset = this.HEADER_LENGTH + this.META_LENGTH;
         let joinRef = decoder.decode(buffer.slice(offset, offset + joinRefSize));
         offset = offset + joinRefSize;
-        let ref = decoder.decode(buffer.slice(offset, offset + refSize));
+        let ref2 = decoder.decode(buffer.slice(offset, offset + refSize));
         offset = offset + refSize;
         let topic = decoder.decode(buffer.slice(offset, offset + topicSize));
         offset = offset + topicSize;
@@ -2626,7 +2626,7 @@ var require_phoenix_cjs = __commonJS({
         offset = offset + eventSize;
         let data = buffer.slice(offset, buffer.byteLength);
         let payload = { status: event, response: data };
-        return { join_ref: joinRef, ref, topic, event: CHANNEL_EVENTS.reply, payload };
+        return { join_ref: joinRef, ref: ref2, topic, event: CHANNEL_EVENTS.reply, payload };
       },
       /** @private */
       decodeBroadcast(buffer, view, decoder) {
@@ -2869,9 +2869,9 @@ var require_phoenix_cjs = __commonJS({
        * @param {SocketOnOpen} callback
        */
       onOpen(callback) {
-        let ref = this.makeRef();
-        this.stateChangeCallbacks.open.push([ref, callback]);
-        return ref;
+        let ref2 = this.makeRef();
+        this.stateChangeCallbacks.open.push([ref2, callback]);
+        return ref2;
       }
       /**
        * Registers callbacks for connection close events
@@ -2879,9 +2879,9 @@ var require_phoenix_cjs = __commonJS({
        * @returns {string}
        */
       onClose(callback) {
-        let ref = this.makeRef();
-        this.stateChangeCallbacks.close.push([ref, callback]);
-        return ref;
+        let ref2 = this.makeRef();
+        this.stateChangeCallbacks.close.push([ref2, callback]);
+        return ref2;
       }
       /**
        * Registers callbacks for connection error events
@@ -2892,9 +2892,9 @@ var require_phoenix_cjs = __commonJS({
        * @returns {string}
        */
       onError(callback) {
-        let ref = this.makeRef();
-        this.stateChangeCallbacks.error.push([ref, callback]);
-        return ref;
+        let ref2 = this.makeRef();
+        this.stateChangeCallbacks.error.push([ref2, callback]);
+        return ref2;
       }
       /**
        * Registers callbacks for connection message events
@@ -2902,9 +2902,9 @@ var require_phoenix_cjs = __commonJS({
        * @returns {string}
        */
       onMessage(callback) {
-        let ref = this.makeRef();
-        this.stateChangeCallbacks.message.push([ref, callback]);
-        return ref;
+        let ref2 = this.makeRef();
+        this.stateChangeCallbacks.message.push([ref2, callback]);
+        return ref2;
       }
       /**
        * Sets a callback that receives lifecycle events for internal heartbeat messages.
@@ -2924,11 +2924,11 @@ var require_phoenix_cjs = __commonJS({
         if (!this.isConnected()) {
           return false;
         }
-        let ref = this.makeRef();
+        let ref2 = this.makeRef();
         let startTime = Date.now();
-        this.push({ topic: "phoenix", event: "heartbeat", payload: {}, ref });
+        this.push({ topic: "phoenix", event: "heartbeat", payload: {}, ref: ref2 });
         let onMsgRef = this.onMessage((msg) => {
-          if (msg.ref === ref) {
+          if (msg.ref === ref2) {
             this.off([onMsgRef]);
             callback(Date.now() - startTime);
           }
@@ -3182,8 +3182,8 @@ var require_phoenix_cjs = __commonJS({
        */
       off(refs) {
         for (let key in this.stateChangeCallbacks) {
-          this.stateChangeCallbacks[key] = this.stateChangeCallbacks[key].filter(([ref]) => {
-            return refs.indexOf(ref) === -1;
+          this.stateChangeCallbacks[key] = this.stateChangeCallbacks[key].filter(([ref2]) => {
+            return refs.indexOf(ref2) === -1;
           });
         }
       }
@@ -3204,8 +3204,8 @@ var require_phoenix_cjs = __commonJS({
        */
       push(data) {
         if (this.hasLogger()) {
-          let { topic, event, payload, ref, join_ref } = data;
-          this.log("push", `${topic} ${event} (${join_ref}, ${ref})`, payload);
+          let { topic, event, payload, ref: ref2, join_ref } = data;
+          this.log("push", `${topic} ${event} (${join_ref}, ${ref2})`, payload);
         }
         if (this.isConnected()) {
           this.encode(data, (result) => this.conn.send(result));
@@ -3260,8 +3260,8 @@ var require_phoenix_cjs = __commonJS({
       */
       onConnMessage(rawMessage) {
         this.decode(rawMessage.data, (msg) => {
-          let { topic, event, payload, ref, join_ref } = msg;
-          if (ref && ref === this.pendingHeartbeatRef) {
+          let { topic, event, payload, ref: ref2, join_ref } = msg;
+          if (ref2 && ref2 === this.pendingHeartbeatRef) {
             const latency = this.heartbeatSentAt ? Date.now() - this.heartbeatSentAt : void 0;
             this.clearHeartbeats();
             try {
@@ -3275,13 +3275,13 @@ var require_phoenix_cjs = __commonJS({
               this.heartbeatTimer = setTimeout(() => this.sendHeartbeat(), this.heartbeatIntervalMs);
             }
           }
-          if (this.hasLogger()) this.log("receive", `${payload.status || ""} ${topic} ${event} ${ref && "(" + ref + ")" || ""}`.trim(), payload);
+          if (this.hasLogger()) this.log("receive", `${payload.status || ""} ${topic} ${event} ${ref2 && "(" + ref2 + ")" || ""}`.trim(), payload);
           for (let i = 0; i < this.channels.length; i++) {
             const channel = this.channels[i];
             if (!channel.isMember(topic, event, payload, join_ref)) {
               continue;
             }
-            channel.trigger(event, payload, ref, join_ref);
+            channel.trigger(event, payload, ref2, join_ref);
           }
           this.triggerStateCallbacks("message", msg);
         });
@@ -4370,12 +4370,12 @@ var require_RealtimeChannel = __commonJS({
             return this;
           }
         }
-        const ref = this.channelAdapter.on(type, callback);
+        const ref2 = this.channelAdapter.on(type, callback);
         const binding = {
           type: typeLower,
           filter,
           callback,
-          ref
+          ref: ref2
         };
         if (this.bindings[typeLower]) {
           this.bindings[typeLower].push(binding);
@@ -4403,10 +4403,10 @@ var require_RealtimeChannel = __commonJS({
       }
       /** @internal */
       _updateFilterMessage() {
-        this.channelAdapter.updateFilterBindings((binding, payload, ref) => {
+        this.channelAdapter.updateFilterBindings((binding, payload, ref2) => {
           var _a, _b, _c, _d, _e, _f, _g;
           const typeLower = binding.event.toLocaleLowerCase();
-          if (this._notThisChannelEvent(typeLower, ref)) {
+          if (this._notThisChannelEvent(typeLower, ref2)) {
             return false;
           }
           const bind = (_a = this.bindings[typeLower]) === null || _a === void 0 ? void 0 : _a.find((bind2) => bind2.ref === binding.ref);
@@ -4428,14 +4428,14 @@ var require_RealtimeChannel = __commonJS({
         });
       }
       /** @internal */
-      _notThisChannelEvent(event, ref) {
+      _notThisChannelEvent(event, ref2) {
         const { close, error, leave, join } = constants_1.CHANNEL_EVENTS;
         const events = [close, error, leave, join];
-        return ref && events.includes(event) && ref !== this.joinPush.ref;
+        return ref2 && events.includes(event) && ref2 !== this.joinPush.ref;
       }
       /** @internal */
       _updateFilterTransform() {
-        this.channelAdapter.updatePayloadTransform((event, payload, ref) => {
+        this.channelAdapter.updatePayloadTransform((event, payload, ref2) => {
           if (typeof payload === "object" && "ids" in payload) {
             const postgresChanges = payload.data;
             const { schema, table, commit_timestamp, type, errors } = postgresChanges;
@@ -6026,16 +6026,16 @@ var require_helpers = __commonJS({
     }
     function appendFlowIdToRedirectTo(redirectTo, flowId) {
       const hashIndex = redirectTo.indexOf("#");
-      let base = hashIndex === -1 ? redirectTo : redirectTo.slice(0, hashIndex);
+      let base2 = hashIndex === -1 ? redirectTo : redirectTo.slice(0, hashIndex);
       const fragment = hashIndex === -1 ? "" : redirectTo.slice(hashIndex);
-      const queryIndex = base.indexOf("?");
+      const queryIndex = base2.indexOf("?");
       if (queryIndex !== -1) {
-        const path2 = base.slice(0, queryIndex);
-        const remaining = base.slice(queryIndex + 1).split("&").filter((pair) => pair !== "" && pair !== constants_1.PKCE_FLOW_ID_PARAM && !pair.startsWith(`${constants_1.PKCE_FLOW_ID_PARAM}=`));
-        base = remaining.length > 0 ? `${path2}?${remaining.join("&")}` : path2;
+        const path2 = base2.slice(0, queryIndex);
+        const remaining = base2.slice(queryIndex + 1).split("&").filter((pair) => pair !== "" && pair !== constants_1.PKCE_FLOW_ID_PARAM && !pair.startsWith(`${constants_1.PKCE_FLOW_ID_PARAM}=`));
+        base2 = remaining.length > 0 ? `${path2}?${remaining.join("&")}` : path2;
       }
-      const separator = base.includes("?") ? "&" : "?";
-      return `${base}${separator}${constants_1.PKCE_FLOW_ID_PARAM}=${encodeURIComponent(flowId)}${fragment}`;
+      const separator = base2.includes("?") ? "&" : "?";
+      return `${base2}${separator}${constants_1.PKCE_FLOW_ID_PARAM}=${encodeURIComponent(flowId)}${fragment}`;
     }
     async function getCodeChallengeAndMethod(storage, storageKey, isPasswordRecovery = false, onEvictFlow) {
       const codeVerifier = generatePKCEVerifier();
@@ -14257,12 +14257,12 @@ var origin = (m) => ({ group: m.group, jid: m.jid, msg: m.id, sender: m.senderNa
 var updates = (rec, m) => [...rec.waUpdates || [], { at: iso(m.t), group: m.group, sender: m.senderName || m.sender, text: summary(m.text, 600) }].slice(-30);
 var openBreakdown = (db, plate) => (db.breakdowns || []).filter((b) => b.plate === plate && b.status !== "Back on road").sort((a, b) => a.reported < b.reported ? 1 : -1)[0];
 function apply(db, m, kind, v, ops) {
-  const base = { kind, plates: [v.plate] };
+  const base2 = { kind, plates: [v.plate] };
   if (kind === "breakdown") {
     const open = openBreakdown(db, v.plate);
     if (open) {
       change(ops, "breakdowns", open, { waUpdates: updates(open, m) });
-      return { ...base, status: "linked", records: [{ type: "breakdown", id: open.id }], note: "Added to the open breakdown " + open.id };
+      return { ...base2, status: "linked", records: [{ type: "breakdown", id: open.id }], note: "Added to the open breakdown " + open.id };
     }
     const t = db.trips.find((x) => x.plate === v.plate && ACTIVE.includes(x.status));
     const reason = summary(m.text);
@@ -14271,39 +14271,39 @@ function apply(db, m, kind, v, ops) {
     const bid = add(db, ops, "breakdowns", "BD-", 640, 0, { plate: v.plate, trip: t?.id || null, reason, location: location2, reported: iso(m.t), etd: null, mechanic: "Unassigned", load: t ? t.direction === "Return" ? "Empty" : "Loaded" : "\u2014", status: "Reported", resolved: null, downH: 0, supervisor: v.supervisor || "", jobCard: jid, via: "WhatsApp group", source: "WhatsApp group", wa: origin(m) });
     setStatus(ops, v, "Breakdown");
     trail(db, ops, m, "Breakdown read from WhatsApp group", bid, { mod: "workshop", title: "Breakdown from WhatsApp", text: bid + " \xB7 " + v.plate + " \xB7 " + location2 + " \xB7 " + summary(m.text, 90), route: "workshop" });
-    return { ...base, status: "recorded", records: [{ type: "breakdown", id: bid }, { type: "jobCard", id: jid }], note: "Breakdown " + bid + " and job card " + jid + " opened; truck marked Breakdown" };
+    return { ...base2, status: "recorded", records: [{ type: "breakdown", id: bid }, { type: "jobCard", id: jid }], note: "Breakdown " + bid + " and job card " + jid + " opened; truck marked Breakdown" };
   }
   if (kind === "fixed") {
     const open = openBreakdown(db, v.plate);
-    if (!open) return { ...base, status: "noted", records: [], note: v.plate + " has no open breakdown to close" };
+    if (!open) return { ...base2, status: "noted", records: [], note: v.plate + " has no open breakdown to close" };
     const downH = Math.max(0, Math.round((m.t - Date.parse(open.reported)) / 36e5));
     change(ops, "breakdowns", open, { status: "Back on road", resolved: iso(m.t), downH, waUpdates: updates(open, m) });
     if (v.status === "Breakdown") setStatus(ops, v, open.trip ? "On trip" : "Idle");
     trail(db, ops, m, "Back on road (WhatsApp group)", open.id);
-    return { ...base, status: "updated", records: [{ type: "breakdown", id: open.id }], note: open.id + " closed: back on road after " + downH + " h" };
+    return { ...base2, status: "updated", records: [{ type: "breakdown", id: open.id }], note: open.id + " closed: back on road after " + downH + " h" };
   }
   if (kind === "job") {
     const recent = db.jobCards.find((j) => j.plate === v.plate && j.type === "Repair" && j.stage !== "Closed" && j.source === "WhatsApp group" && j.opened && Math.abs(m.t - Date.parse(j.opened)) < 48 * 36e5);
     if (recent) {
       change(ops, "jobCards", recent, { waUpdates: updates(recent, m) });
-      return { ...base, status: "linked", records: [{ type: "jobCard", id: recent.id }], note: "Added to job card " + recent.id + " (opened from WhatsApp in the last 48 h)" };
+      return { ...base2, status: "linked", records: [{ type: "jobCard", id: recent.id }], note: "Added to job card " + recent.id + " (opened from WhatsApp in the last 48 h)" };
     }
     const id = add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v.plate, issue: summary(m.text), who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "Normal", type: "Repair", opened: iso(m.t), loc: placeIn(m.text) || "", source: "WhatsApp group", wa: origin(m) });
     trail(db, ops, m, "Job card read from WhatsApp group", id);
-    return { ...base, status: "recorded", records: [{ type: "jobCard", id }], note: "Job card " + id + " opened" };
+    return { ...base2, status: "recorded", records: [{ type: "jobCard", id }], note: "Job card " + id + " opened" };
   }
   if (kind === "accident") {
     const recent = db.incidents.find((x) => x.plate === v.plate && x.type === "Collision" && x.date && Math.abs(m.t - Date.parse(x.date)) < 48 * 36e5);
     if (recent) {
       change(ops, "incidents", recent, { waUpdates: updates(recent, m) });
-      return { ...base, status: "linked", records: [{ type: "incident", id: recent.id }], note: "Added to incident " + recent.id };
+      return { ...base2, status: "linked", records: [{ type: "incident", id: recent.id }], note: "Added to incident " + recent.id };
     }
     const place = placeIn(m.text);
     const id = add(db, ops, "incidents", "INC-", 418, 4, { title: "Accident \xB7 " + v.plate + (place ? ", " + place : ""), detail: v.plate + " \xB7 " + summary(m.text, 500), amount: 0, status: "Investigating", type: "Collision", date: iso(m.t), plate: v.plate, downDays: 0, source: "WhatsApp group", wa: origin(m) });
     trail(db, ops, m, "Accident read from WhatsApp group", id, { mod: "compliance", title: "Accident reported on WhatsApp", text: id + " \xB7 " + v.plate + " \xB7 " + summary(m.text, 90), route: "compliance" });
-    return { ...base, status: "recorded", records: [{ type: "incident", id }], note: "Incident " + id + " opened" };
+    return { ...base2, status: "recorded", records: [{ type: "incident", id }], note: "Incident " + id + " opened" };
   }
-  return { ...base, status: "noted", records: [], note: "" };
+  return { ...base2, status: "noted", records: [], note: "" };
 }
 function decide(db, m, ops) {
   const rule = classify(m.text);
@@ -14314,11 +14314,30 @@ function decide(db, m, ops) {
     const vals = rule.extract ? readValues(m.text, rule.extract, plates) : [];
     return { kind: rule.kind, status: "noted", plates, records: [], note: vals.map((x) => fmtVal(x) + (x.plate ? " \xB7 " + x.plate : "")).join("; ") };
   }
-  const review = (note) => ({ kind: rule.kind, status: "review", plates, records: [], note });
-  if (!fleet.length) return review(named.length ? named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet" : "No truck number in the message");
-  if (fleet.length > 1) return review("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record");
-  if (m.text.includes("?") && m.text.length < 220) return review("Reads as a question");
+  const review = (note, why) => ({ kind: rule.kind, status: "review", plates, records: [], note, why });
+  if (!fleet.length) return named.length ? review(named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet", "unknown") : review("No truck number in the message", "none");
+  if (fleet.length > 1) return review("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record", "multi");
+  if (m.text.includes("?") && m.text.length < 220) return review("Reads as a question", "question");
   return apply(db, m, rule.kind, fleet[0], ops);
+}
+var MARK = "*FCL Fleet*";
+var isOwnReply = (text) => /^\W{0,4}\*?FCL Fleet\*?\s·/.test(text.trim());
+var REPLY_WINDOW = 30 * 6e4;
+var ref = (out, type) => out.records.find((r) => r.type === type)?.id;
+function replyText(out) {
+  const plate = out.plates[0] ? "*" + out.plates[0] + "*" : "the truck";
+  if (out.status === "recorded") {
+    if (out.kind === "breakdown") return `\u2705 ${MARK} \xB7 Breakdown *${ref(out, "breakdown")}* recorded for ${plate}` + (ref(out, "jobCard") ? ` (job card ${ref(out, "jobCard")})` : "") + ". Truck marked Breakdown.";
+    if (out.kind === "job") return `\u2705 ${MARK} \xB7 Job card *${ref(out, "jobCard")}* opened for ${plate}.`;
+    if (out.kind === "accident") return `\u{1F6A8} ${MARK} \xB7 Accident recorded for ${plate}: incident *${ref(out, "incident")}*.`;
+  }
+  if (out.status === "updated" && out.kind === "fixed") {
+    const h = out.note.match(/after (\d+) h/);
+    return `\u2705 ${MARK} \xB7 ${plate} back on road. Breakdown ${ref(out, "breakdown")} closed` + (h ? ` after ${h[1]} h down.` : ".");
+  }
+  if (out.status === "review" && out.why === "multi") return `\u26A0\uFE0F ${MARK} \xB7 Not recorded: this message names ${out.plates.length} trucks (${out.plates.join(", ")}). Send one truck per message.`;
+  if (out.status === "review" && out.why === "unknown") return `\u26A0\uFE0F ${MARK} \xB7 Not recorded: ${out.note}. Check the truck number.`;
+  return null;
 }
 
 // server/fleet-chat/data.ts
@@ -23192,8 +23211,8 @@ function buildFcl(F) {
 var b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function decryptSnapshot(enc, password) {
   const subtle = globalThis.crypto.subtle;
-  const base = await subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-  const key = await subtle.deriveKey({ name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const base2 = await subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  const key = await subtle.deriveKey({ name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" }, base2, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
   const plain = await subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key, b64(enc.data));
   const bytes = enc.z === "gzip" ? await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : plain;
   return JSON.parse(new TextDecoder().decode(bytes));
@@ -23285,7 +23304,23 @@ var invalidate = () => {
 };
 
 // server/whatsapp/whapi.ts
+var base = () => (process.env.WHAPI_URL || "https://gate.whapi.cloud").replace(/\/+$/, "");
+async function call(path2, body) {
+  const token = process.env.WHAPI_TOKEN;
+  if (!token) throw new Error("WHAPI_TOKEN is not set on the server");
+  const r = await fetch(base() + path2, {
+    method: body ? "POST" : "GET",
+    headers: { authorization: "Bearer " + token, accept: "application/json", ...body ? { "content-type": "application/json" } : {} },
+    body: body ? JSON.stringify(body) : void 0
+  });
+  if (!r.ok) throw new Error("Whapi answered " + r.status + ": " + (await r.text()).slice(0, 200));
+  return await r.json();
+}
 var messageText = (m) => String(m.text?.body || m.link_preview?.body || m.image?.caption || m.video?.caption || m.document?.caption || "").trim();
+async function sendText(to, body, quoted) {
+  if (!to.endsWith("@g.us")) throw new Error("Replies go to groups only");
+  await call("/messages/text", { to, body, ...quoted ? { quoted } : {} });
+}
 
 // server/whatsapp/agent.ts
 var iso2 = (t) => new Date(t).toISOString();
@@ -23304,13 +23339,22 @@ async function run(sb, ops) {
 var fromWhapi = (m) => {
   const jid = String(m.chat_id || "");
   const text = messageText(m);
-  if (!jid.endsWith("@g.us") || !text || !m.id) return null;
+  if (!jid.endsWith("@g.us") || !text || !m.id || isOwnReply(text)) return null;
   return { id: String(m.id), jid, group: String(m.chat_name || ""), sender: String(m.from || ""), senderName: String(m.from_name || ""), text, t: (m.timestamp || Date.now() / 1e3) * 1e3 };
 };
 async function context(origin2) {
   if (!supabaseAdmin()) return null;
   const w = await workspace(origin2);
   return w.mode === "supabase" && w.sb ? { sb: w.sb, db: w.db } : null;
+}
+async function replyInGroup(m, out, anyAge = false) {
+  const body = replyText(out);
+  if (!body || !anyAge && Date.now() - m.t > REPLY_WINDOW) return;
+  try {
+    await sendText(m.jid, body, m.id);
+  } catch (e) {
+    console.error("group-agent reply", m.id, e);
+  }
 }
 async function handle(c, m, by) {
   const ops = [];
@@ -23335,9 +23379,10 @@ async function ingest(msgs, originUrl) {
   if (!msgs.length) return res;
   const sb = supabaseAdmin();
   if (!sb) return { ...res, mode: "demo" };
-  const { data: groups, error } = await sb.from("wa_groups").select("jid,name").eq("marked", true);
+  const { data: groups, error } = await sb.from("wa_groups").select("jid,name,reply").eq("marked", true);
   if (error) throw new Error("wa_groups: " + error.message);
   const marked = new Map((groups || []).map((g) => [g.jid, g.name]));
+  const replies = new Set((groups || []).filter((g) => g.reply !== false).map((g) => g.jid));
   const mine = msgs.filter((m) => marked.has(m.jid)).map((m) => ({ ...m, group: marked.get(m.jid) || m.group }));
   res.marked = mine.length;
   if (!mine.length) return res;
@@ -23354,6 +23399,7 @@ async function ingest(msgs, originUrl) {
   const row = (m, out) => ({ id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4e3), sent_at: iso2(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: (/* @__PURE__ */ new Date()).toISOString() });
   for (const m of todo) {
     const out = await handle(c, m);
+    if (replies.has(m.jid)) await replyInGroup(m, out);
     if (out.records.length) {
       const { error: e3 } = await sb.from("wa_messages").upsert(row(m, out));
       if (e3) console.error("wa_messages", m.id, e3.message);

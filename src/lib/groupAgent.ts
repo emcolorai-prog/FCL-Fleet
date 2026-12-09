@@ -18,7 +18,11 @@ import { fmtVal, normPlate, readValues } from './waAgents';
 
 /** A group message, whatever brought it in. t: milliseconds. */
 export interface GroupMsg { id: string; jid: string; group: string; sender: string; senderName: string; text: string; t: number }
-export interface Outcome { kind: Kind; status: Exclude<Status, 'pending'>; plates: string[]; records: RecRef[]; note: string }
+export interface Outcome {
+  kind: Kind; status: Exclude<Status, 'pending'>; plates: string[]; records: RecRef[]; note: string;
+  /** Why a message went to review: several trucks, a truck not in the fleet, no truck, a question. */
+  why?: 'multi' | 'unknown' | 'none' | 'question';
+}
 export type Op =
   | { op: 'insert' | 'upsert'; key: CollectionKey; rec: Record<string, unknown> }
   | { op: 'vehicle'; id: string; status: string };
@@ -152,9 +156,35 @@ export function decide(db: Db, m: GroupMsg, ops: Op[]): Outcome {
     const vals = rule.extract ? readValues(m.text, rule.extract, plates) : [];
     return { kind: rule.kind, status: 'noted', plates, records: [], note: vals.map((x) => fmtVal(x) + (x.plate ? ' · ' + x.plate : '')).join('; ') };
   }
-  const review = (note: string): Outcome => ({ kind: rule.kind, status: 'review', plates, records: [], note });
-  if (!fleet.length) return review(named.length ? named.join(', ') + (named.length > 1 ? ' are' : ' is') + ' not in the FCL fleet' : 'No truck number in the message');
-  if (fleet.length > 1) return review('Names ' + fleet.length + ' trucks (' + plates.join(', ') + '): pick the one to record');
-  if (m.text.includes('?') && m.text.length < 220) return review('Reads as a question');
+  const review = (note: string, why: Outcome['why']): Outcome => ({ kind: rule.kind, status: 'review', plates, records: [], note, why });
+  if (!fleet.length) return named.length ? review(named.join(', ') + (named.length > 1 ? ' are' : ' is') + ' not in the FCL fleet', 'unknown') : review('No truck number in the message', 'none');
+  if (fleet.length > 1) return review('Names ' + fleet.length + ' trucks (' + plates.join(', ') + '): pick the one to record', 'multi');
+  if (m.text.includes('?') && m.text.length < 220) return review('Reads as a question', 'question');
   return apply(db, m, rule.kind, fleet[0], ops);
+}
+
+/* ---------------- replies in the group ---------------- */
+
+/** Every reply starts with this, so the agent never reads its own replies back. */
+const MARK = '*FCL Fleet*';
+export const isOwnReply = (text: string) => /^\W{0,4}\*?FCL Fleet\*?\s·/.test(text.trim());
+/** Only messages this recent get a reply: reading a group's last days must not flood it. */
+export const REPLY_WINDOW = 30 * 60e3;
+const ref = (out: Outcome, type: RecRef['type']) => out.records.find((r) => r.type === type)?.id;
+
+/** The reply for an outcome, or null when the message gets none (chat, fuel, follow-ups, questions…). */
+export function replyText(out: Outcome): string | null {
+  const plate = out.plates[0] ? '*' + out.plates[0] + '*' : 'the truck';
+  if (out.status === 'recorded') {
+    if (out.kind === 'breakdown') return `✅ ${MARK} · Breakdown *${ref(out, 'breakdown')}* recorded for ${plate}` + (ref(out, 'jobCard') ? ` (job card ${ref(out, 'jobCard')})` : '') + '. Truck marked Breakdown.';
+    if (out.kind === 'job') return `✅ ${MARK} · Job card *${ref(out, 'jobCard')}* opened for ${plate}.`;
+    if (out.kind === 'accident') return `🚨 ${MARK} · Accident recorded for ${plate}: incident *${ref(out, 'incident')}*.`;
+  }
+  if (out.status === 'updated' && out.kind === 'fixed') {
+    const h = out.note.match(/after (\d+) h/);
+    return `✅ ${MARK} · ${plate} back on road. Breakdown ${ref(out, 'breakdown')} closed` + (h ? ` after ${h[1]} h down.` : '.');
+  }
+  if (out.status === 'review' && out.why === 'multi') return `⚠️ ${MARK} · Not recorded: this message names ${out.plates.length} trucks (${out.plates.join(', ')}). Send one truck per message.`;
+  if (out.status === 'review' && out.why === 'unknown') return `⚠️ ${MARK} · Not recorded: ${out.note}. Check the truck number.`;
+  return null;
 }

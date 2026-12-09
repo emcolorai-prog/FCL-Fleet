@@ -6,10 +6,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { TABLES, toRow } from '../../src/data/schema';
 import type { Db } from '../../src/data/types';
-import { apply, decide, findTruck, type GroupMsg, type Op, type Outcome } from '../../src/lib/groupAgent';
+import { REPLY_WINDOW, apply, decide, findTruck, isOwnReply, replyText, type GroupMsg, type Op, type Outcome } from '../../src/lib/groupAgent';
 import { RECORDING, classify, type Kind } from '../../src/lib/groupAgentRules';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
-import { messageText, type WhapiMessage } from './whapi';
+import { messageText, sendText, type WhapiMessage } from './whapi';
 
 export type { GroupMsg, Outcome } from '../../src/lib/groupAgent';
 export type { Kind } from '../../src/lib/groupAgentRules';
@@ -33,7 +33,7 @@ async function run(sb: SupabaseClient, ops: Op[]) {
 export const fromWhapi = (m: WhapiMessage): GroupMsg | null => {
   const jid = String(m.chat_id || '');
   const text = messageText(m);
-  if (!jid.endsWith('@g.us') || !text || !m.id) return null;
+  if (!jid.endsWith('@g.us') || !text || !m.id || isOwnReply(text)) return null;
   return { id: String(m.id), jid, group: String(m.chat_name || ''), sender: String(m.from || ''), senderName: String(m.from_name || ''), text, t: (m.timestamp || Date.now() / 1000) * 1000 };
 };
 
@@ -45,6 +45,13 @@ async function context(origin?: string): Promise<Ctx | null> {
   if (!supabaseAdmin()) return null;
   const w = await workspace(origin);
   return w.mode === 'supabase' && w.sb ? { sb: w.sb, db: w.db } : null;
+}
+
+/** Answers in the group (as a reply to the message) when the outcome calls for it. Never throws. */
+export async function replyInGroup(m: GroupMsg, out: Outcome, anyAge = false) {
+  const body = replyText(out);
+  if (!body || (!anyAge && Date.now() - m.t > REPLY_WINDOW)) return;
+  try { await sendText(m.jid, body, m.id); } catch (e) { console.error('group-agent reply', m.id, e); }
 }
 
 /** Decides and writes one message. A failed write drops the cached workspace (it already holds the
@@ -75,9 +82,10 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
   if (!msgs.length) return res;
   const sb = supabaseAdmin();
   if (!sb) return { ...res, mode: 'demo' };
-  const { data: groups, error } = await sb.from('wa_groups').select('jid,name').eq('marked', true);
+  const { data: groups, error } = await sb.from('wa_groups').select('jid,name,reply').eq('marked', true);
   if (error) throw new Error('wa_groups: ' + error.message);
   const marked = new Map((groups || []).map((g) => [g.jid as string, g.name as string]));
+  const replies = new Set((groups || []).filter((g) => g.reply !== false).map((g) => g.jid as string));
   const mine = msgs.filter((m) => marked.has(m.jid)).map((m) => ({ ...m, group: marked.get(m.jid) || m.group }));
   res.marked = mine.length;
   if (!mine.length) return res;
@@ -99,6 +107,7 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
   const row = (m: GroupMsg, out: Outcome) => ({ id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4000), sent_at: iso(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: new Date().toISOString() });
   for (const m of todo) {
     const out = await handle(c, m);
+    if (replies.has(m.jid)) await replyInGroup(m, out);
     // a message that changed a record is written at once; the rest in one go at the end
     if (out.records.length) {
       const { error: e3 } = await sb.from('wa_messages').upsert(row(m, out));
@@ -136,6 +145,8 @@ export async function decideByHand(msgId: string, action: Kind | 'dismiss', plat
   } else {
     if (!RECORDING.includes(action)) throw new Error('Cannot record a message as "' + action + '"');
     out = await handle(c, m, { kind: action, plate });
+    const { data: grp } = await c.sb.from('wa_groups').select('reply').eq('jid', m.jid).maybeSingle();
+    if (grp?.reply !== false) await replyInGroup(m, out, true);
     out.note = (out.note ? out.note + ' · ' : '') + 'by ' + who;
     invalidate();
   }
