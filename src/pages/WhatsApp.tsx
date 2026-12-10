@@ -64,6 +64,9 @@ function Plates({ list }: { list: string[] }) {
 
 /* Last list seen, shown at once on the next visit while it is read again. */
 let seen: { groups: WaGroup[]; msgs: WaMessage[] } | null = null;
+/* The groups the server allows (WHAPI_GROUPS), remembered so the list is filtered before Whapi answers. */
+const ONLY_KEY = 'fcl.wa.allowedGroups';
+const savedOnly = (): string[] | null => { try { return JSON.parse(localStorage.getItem(ONLY_KEY) || 'null'); } catch { return null; } };
 
 export function WhatsApp() {
   const db = useStore((s) => s.db);
@@ -73,7 +76,7 @@ export function WhatsApp() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [dbError, setDbError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [only, setOnly] = useState<string[] | null>(null);
+  const [only, setOnly] = useState<string[] | null>(savedOnly);
 
   const reload = useCallback(async () => {
     try {
@@ -87,7 +90,9 @@ export function WhatsApp() {
     try {
       const r = await syncGroupsFromWhapi();
       setLastAt(Object.fromEntries(r.groups.map((g) => [g.id, g.lastAt])));
-      setOnly((r as { only?: string[] | null }).only || null);
+      const allowed = (r as { only?: string[] | null }).only || null;
+      setOnly(allowed);
+      try { if (allowed) localStorage.setItem(ONLY_KEY, JSON.stringify(allowed)); else localStorage.removeItem(ONLY_KEY); } catch { /* private mode */ }
       setApiError(null);
       await reload();
       if (!quietOk) toast('Groups refreshed from Whapi', num(r.groups.length) + ' groups on the channel');
