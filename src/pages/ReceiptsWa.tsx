@@ -60,7 +60,7 @@ export function WaInbox({ open }: { open: (id: string) => void }) {
   const live = base.filter((x) => stateOf(x) !== 'hidden');
   const flat = live.flatMap((x) => x.lines.flatMap((l) => {
     const ps = l.plates.length ? l.plates : [''];
-    const share = l.each ? l.amount : l.amount / ps.length;
+    const share = l.amount; // per truck
     return ps.map((p) => ({ plate: p, type: l.type, cur: l.currency || '?', n: share }));
   }));
   const tot = totalsByCur(flat.map((f) => ({ id: '', type: f.type, plate: f.plate, amount: f.n, currency: f.cur === '?' ? '' : f.cur, litres: 0, description: '', payee: '' })));
@@ -213,7 +213,7 @@ export function useTruckWa(plate: string) {
     const have = new Set(all.filter((r) => r.wa).map((r) => r.wa!.id));
     const mine = waExpenses(F).filter((x) => x.plates.includes(plate) && !have.has(x.id) && !dismissed.has(x.id));
     const t: Record<string, number> = {};
-    mine.forEach((x) => x.lines.filter((l) => l.plates.includes(plate)).forEach((l) => { const k = l.currency || '?'; t[k] = (t[k] || 0) + (l.each ? l.amount : l.amount / l.plates.length); }));
+    mine.forEach((x) => x.lines.filter((l) => l.plates.includes(plate)).forEach((l) => { const k = l.currency || '?'; t[k] = (t[k] || 0) + l.amount; }));
     return { n: mine.length, text: curText(Object.entries(t).sort((a, b) => b[1] - a[1])) };
   }, [F, all, dismissed, plate]);
 }

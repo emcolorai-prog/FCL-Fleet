@@ -43,11 +43,6 @@ const TYPE_WORDS: [RType, RegExp][] = [
 ];
 export const guessType = (s: string): RType => TYPE_WORDS.find(([, re]) => re.test(s))?.[0] || 'Other';
 
-/** The currency each group pays in when a message does not say. */
-function groupCurrency(g: string): string {
-  if (/zambia|drc|trueline|imperial|khl/i.test(g)) return '';
-  return 'TZS';
-}
 function curOf(s: string | undefined): string {
   const c = (s || '').toLowerCase().trim();
   if (!c) return '';
@@ -92,8 +87,6 @@ function request(m: WaMsg, fleet: Set<string>): WxLine[] {
   const text = clean(m.text);
   const rows = text.split(/\n/);
   const msgPlates = m.plates.filter(ok);
-  const each = /\b(each|per truck|kila gari|kila moja)\b/i.test(text);
-  const fallbackCur = groupCurrency(m.g);
   const out: WxLine[] = [];
   let cur: string[] = [];
   let prevText = '';
@@ -130,7 +123,7 @@ function request(m: WaMsg, fleet: Set<string>): WxLine[] {
     found.forEach((f, fi) => {
       out.push({
         key: m.i + ':' + ri + ':' + fi, type: guessType(label) === 'Other' ? guessType(prevText) : guessType(label), plates: cur.length ? cur : msgPlates, label,
-        amount: f.n, currency: f.c || fallbackCur, guessCur: !f.c, each,
+        amount: f.n, currency: f.c || 'TZS', guessCur: false, each: true, // FCL rules: no currency written = TZS; each truck named gets the full amount
       });
     });
   });
@@ -187,22 +180,14 @@ export const dayOf = (t: number) => new Date(t).toLocaleDateString('en-CA', { ti
 
 export function toReceipt(x: WxItem, checked: boolean): Receipt {
   const lines: RLine[] = [];
-  const notes: string[] = [];
-  x.lines.forEach((l) => {
-    const ps = l.plates.length ? l.plates : [''];
-    const split = ps.length > 1 && !l.each;
-    if (split) notes.push(`“${l.label}” named ${ps.length} trucks, so ${l.amount.toLocaleString('en-US')} was split equally. Change it if each truck got the full amount.`);
-    ps.forEach((p) => lines.push(newLine({
-      type: l.type, plate: p, currency: l.currency, amount: split ? Math.round(l.amount / ps.length) : l.amount,
-      description: l.label + (split ? ` (share of ${l.amount.toLocaleString('en-US')})` : ''), payee: x.paid?.to || '',
-    })));
-  });
-  if (x.lines.some((l) => l.guessCur && l.currency)) notes.push('The message did not say the currency; TZS was assumed for this group.');
-  if (x.lines.some((l) => !l.currency)) notes.push('The message did not say the currency. Pick it for each line.');
+  // FCL rule: when a message names several trucks, each truck gets the full amount
+  x.lines.forEach((l) => (l.plates.length ? l.plates : ['']).forEach((p) => lines.push(newLine({
+    type: l.type, plate: p, currency: l.currency, amount: l.amount, description: l.label, payee: x.paid?.to || '',
+  }))));
   return blankReceipt({
     source: 'text', text: x.msg.text, kind: 'whatsapp', vendor: shortGroup(x.msg.g), driver: '', date: dayOf(x.msg.t), docNo: x.paid?.ref || '',
     country: /zambia|tunduma|nakonde/i.test(x.msg.g) && x.currency === 'ZMW' ? 'Zambia' : /drc/i.test(x.msg.g) && x.currency === 'USD' ? 'DRC' : x.currency === 'TZS' ? 'Tanzania' : '',
-    lines, notes: [...new Set(notes)].join(' '), ai: 'read', confidence: '', checked,
+    lines, notes: '', ai: 'read', confidence: '', checked,
     wa: { id: x.id, g: x.msg.g, who: x.msg.who, t: x.msg.t, paid: x.paid ? x.paid.ref + ' · ' + x.paid.to : '' },
   });
 }
