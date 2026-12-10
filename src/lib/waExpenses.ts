@@ -87,6 +87,8 @@ function request(m: WaMsg, fleet: Set<string>): WxLine[] {
   const text = clean(m.text);
   const rows = text.split(/\n/);
   const msgPlates = m.plates.filter(ok);
+  // FCL rule: one amount for several trucks is shared between them, unless the message says "each"
+  const each = /\b(each|per truck|kila gari|kila moja)\b/i.test(text);
   const out: WxLine[] = [];
   let cur: string[] = [];
   let prevText = '';
@@ -123,7 +125,7 @@ function request(m: WaMsg, fleet: Set<string>): WxLine[] {
     found.forEach((f, fi) => {
       out.push({
         key: m.i + ':' + ri + ':' + fi, type: guessType(label) === 'Other' ? guessType(prevText) : guessType(label), plates: cur.length ? cur : msgPlates, label,
-        amount: f.n, currency: f.c || 'TZS', guessCur: false, each: true, // FCL rules: no currency written = TZS; each truck named gets the full amount
+        amount: f.n, currency: f.c || 'TZS', guessCur: false, each, // FCL rule: no currency written = TZS
       });
     });
   });
@@ -180,10 +182,14 @@ export const dayOf = (t: number) => new Date(t).toLocaleDateString('en-CA', { ti
 
 export function toReceipt(x: WxItem, checked: boolean): Receipt {
   const lines: RLine[] = [];
-  // FCL rule: when a message names several trucks, each truck gets the full amount
-  x.lines.forEach((l) => (l.plates.length ? l.plates : ['']).forEach((p) => lines.push(newLine({
-    type: l.type, plate: p, currency: l.currency, amount: l.amount, description: l.label, payee: x.paid?.to || '',
-  }))));
+  x.lines.forEach((l) => {
+    const ps = l.plates.length ? l.plates : [''];
+    const split = ps.length > 1 && !l.each; // FCL rule: one amount for several trucks is shared equally
+    ps.forEach((p) => lines.push(newLine({
+      type: l.type, plate: p, currency: l.currency, amount: split ? Math.round(l.amount / ps.length) : l.amount,
+      description: l.label + (split ? ` (share of ${l.amount.toLocaleString('en-US')} for ${ps.length} trucks)` : ''), payee: x.paid?.to || '',
+    })));
+  });
   return blankReceipt({
     source: 'text', text: x.msg.text, kind: 'whatsapp', vendor: shortGroup(x.msg.g), driver: '', date: dayOf(x.msg.t), docNo: x.paid?.ref || '',
     country: /zambia|tunduma|nakonde/i.test(x.msg.g) && x.currency === 'ZMW' ? 'Zambia' : /drc/i.test(x.msg.g) && x.currency === 'USD' ? 'DRC' : x.currency === 'TZS' ? 'Tanzania' : '',

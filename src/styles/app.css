@@ -1023,7 +1023,7 @@ body.side-collapsed .brand-plate .brand-small{display:block}
 .wx-pl{display:flex;gap:4px;align-items:center}
 .wx-amt{white-space:nowrap;text-align:right;min-width:92px}
 .wx-amt sup{color:var(--amber-tx);font-size:11px}
-.wx-amt em{font-style:normal;font-weight:500;color:var(--muted);font-size:11.5px}
+.wx-amt em{display:block;font-style:normal;font-weight:500;color:var(--muted);font-size:11px;line-height:1.1}
 .wx-msg{white-space:pre-wrap;font-size:12.5px;max-height:260px;overflow:auto}
 .wx-act{display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:118px}
 .wx-total{font-weight:800;font-size:15px;white-space:nowrap}

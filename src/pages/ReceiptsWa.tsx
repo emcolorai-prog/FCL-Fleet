@@ -60,7 +60,7 @@ export function WaInbox({ open }: { open: (id: string) => void }) {
   const live = base.filter((x) => stateOf(x) !== 'hidden');
   const flat = live.flatMap((x) => x.lines.flatMap((l) => {
     const ps = l.plates.length ? l.plates : [''];
-    const share = l.amount; // per truck
+    const share = l.each ? l.amount : l.amount / ps.length;
     return ps.map((p) => ({ plate: p, type: l.type, cur: l.currency || '?', n: share }));
   }));
   const tot = totalsByCur(flat.map((f) => ({ id: '', type: f.type, plate: f.plate, amount: f.n, currency: f.cur === '?' ? '' : f.cur, litres: 0, description: '', payee: '' })));
@@ -153,7 +153,7 @@ export function WaInbox({ open }: { open: (id: string) => void }) {
                             <span className="rc-tag" style={{ ['--tc' as string]: TYPE_META[l.type].color }}><Icon name={TYPE_META[l.type].icon as IconName} size={11} />{l.type}</span>
                             <span className="wx-lbl lm-ell">{l.label}</span>
                             <span className="wx-pl">{l.plates.slice(0, 3).map((p) => <button key={p} className="plate-chip" onClick={() => openVehicle(p)}>{p}</button>)}{l.plates.length > 3 ? <span className="xs muted">+{l.plates.length - 3}</span> : null}</span>
-                            <b className="wx-amt" title={l.guessCur ? 'Currency not written: ' + (l.currency || 'pick one') + ' assumed for this group' : ''}>{l.currency || '?'} {fmt(l.amount)}{l.guessCur ? <sup>*</sup> : null}{l.each && l.plates.length > 1 ? <em> each</em> : null}</b>
+                            <b className="wx-amt" title={l.guessCur ? 'Currency not written: ' + (l.currency || 'pick one') + ' assumed for this group' : ''}>{l.currency || '?'} {fmt(l.amount)}{l.guessCur ? <sup>*</sup> : null}{l.plates.length > 1 ? <em title={l.each ? "Each truck got this amount" : "Shared equally between " + l.plates.length + " trucks"}>{l.each ? "each truck" : "shared by " + l.plates.length}</em> : null}</b>
                           </div>
                         ))}
                       </div>
@@ -213,7 +213,7 @@ export function useTruckWa(plate: string) {
     const have = new Set(all.filter((r) => r.wa).map((r) => r.wa!.id));
     const mine = waExpenses(F).filter((x) => x.plates.includes(plate) && !have.has(x.id) && !dismissed.has(x.id));
     const t: Record<string, number> = {};
-    mine.forEach((x) => x.lines.filter((l) => l.plates.includes(plate)).forEach((l) => { const k = l.currency || '?'; t[k] = (t[k] || 0) + l.amount; }));
+    mine.forEach((x) => x.lines.filter((l) => l.plates.includes(plate)).forEach((l) => { const k = l.currency || '?'; t[k] = (t[k] || 0) + (l.each ? l.amount : l.amount / l.plates.length); }));
     return { n: mine.length, text: curText(Object.entries(t).sort((a, b) => b[1] - a[1])) };
   }, [F, all, dismissed, plate]);
 }
