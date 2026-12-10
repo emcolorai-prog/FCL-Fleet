@@ -9,6 +9,50 @@ import type { Integration } from '../data/types';
 import { ago, date, initials, uid } from '../lib/format';
 import { log, update, useStore } from '../store/store';
 import { form } from './admin/shared';
+import { supabase } from '../lib/supabase';
+
+/* ---------- Trakzee GPS: the real connection (FCL's login is set on the server, in Vercel) ---------- */
+interface GpsTest {
+  ok?: boolean; error?: string; method?: string; tried?: { method: string; ok: boolean; message: string }[];
+  trucks?: number; withPosition?: number; matched?: number; fleet?: number; unmatched?: string[]; newest?: string | null; fields?: string[];
+  sample?: { plate: string; time: string; at: string | null; speed: number; ign: boolean | null; location: string; driver: string; odometer: number | null }[];
+}
+const METHOD_NAME: Record<string, string> = { live: 'Live data (username + password)', token: 'Token live data', user: 'User live data (max 50 trucks)' };
+
+function TrakzeeCard() {
+  const [busy, setBusy] = useState(false);
+  const [r, setR] = useState<GpsTest | null>(null);
+  const test = async () => {
+    setBusy(true); setR(null);
+    try {
+      const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token || '' : '';
+      const res = await fetch('./api/gps?action=test', { headers: { authorization: 'Bearer ' + token } });
+      let j: GpsTest = {};
+      try { j = await res.json(); } catch { j = { error: res.status === 404 ? 'The server API is not available here' : 'Server error ' + res.status }; }
+      setR(j);
+    } catch (e) { setR({ error: (e as Error).message }); }
+    setBusy(false);
+  };
+  return (
+    <Card title="Trakzee GPS" sub="Live truck positions with FCL's Trakzee login (set on the server)" actions={<button className="btn sm primary" disabled={busy} onClick={test}><Icon name="refresh" size={14} />{busy ? 'Testing…' : 'Test connection'}</button>}>
+      {!r ? <div className="small muted">Checks that the login works and what Trakzee sends. Nothing is stored yet.</div> : r.ok ? (
+        <div className="small">
+          <div style={{ marginBottom: 6 }}><Badge>Connected</Badge> via <b>{METHOD_NAME[r.method || ''] || r.method}</b></div>
+          <div><b>{r.trucks}</b> vehicles in Trakzee · <b>{r.withPosition}</b> with a position · <b>{r.matched}</b> of FCL's {r.fleet} trucks matched</div>
+          <div>Newest GPS fix: {r.newest ? date(r.newest, true) + ' (' + ago(r.newest) + ')' : '—'}</div>
+          {r.unmatched && r.unmatched.length ? <div className="muted">Not matched to an FCL truck: {r.unmatched.join(', ')}</div> : null}
+          {(r.sample || []).map((x) => <div key={x.plate} className="mono xs" style={{ marginTop: 4 }}>{x.plate} · {x.time} · {x.speed} km/h · ignition {x.ign == null ? '?' : x.ign ? 'on' : 'off'} · {x.location || 'no place name'} · driver {x.driver}</div>)}
+          <div className="xs muted" style={{ marginTop: 6 }}>Fields: {(r.fields || []).join(', ')}</div>
+        </div>
+      ) : (
+        <div className="small">
+          <div className="tx-red strong" style={{ marginBottom: 4 }}>{r.error || 'Trakzee did not give live data with this login'}</div>
+          {(r.tried || []).map((t) => <div key={t.method}>{METHOD_NAME[t.method] || t.method}: {t.message}</div>)}
+        </div>
+      )}
+    </Card>
+  );
+}
 
 const patch = (id: string, p: Partial<Integration>, msg?: string, sub?: string, tone: 'success' | 'info' | 'warn' = 'success', audit?: string) =>
   update((d) => { const i = d.integrations.find((x) => x.id === id); if (i) Object.assign(i, p); if (audit && i) log(d, audit, i.name); }, msg, sub, tone);
@@ -189,6 +233,7 @@ export function Integrations() {
       <div style={{ marginBottom: 14 }}>
         <SrcNote>FCL data in this version is a copy from the fcl-ops export (marked <b>Snapshot</b>). No live link exists yet: connecting a system saves a request for go-live, and nothing is synced or sent from here.</SrcNote>
       </div>
+      <div style={{ marginBottom: 18 }}><TrakzeeCard /></div>
       {ints.length ? (
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', marginBottom: 18 }}>
           {ints.map((i) => <IntCard key={i.id} i={i} />)}
