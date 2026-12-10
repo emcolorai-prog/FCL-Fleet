@@ -6,7 +6,6 @@ import { TableCard } from '../components/ui/DataTable';
 import { openForm } from '../components/overlays/Overlays';
 import { toast } from '../components/overlays/toast';
 import { addPart, newPO } from '../actions/ops';
-import { importData } from '../actions/admin';
 import type { GenericRec } from '../data/types';
 import { date, money, num } from '../lib/format';
 import { log, setTable, setUi, update, useStore } from '../store/store';
@@ -24,7 +23,7 @@ export function Inventory() {
   const head = (stores: boolean) => (
     <PageHead section="Operations" title="Parts & tyres" sub={stores ? 'Spare parts, tyres by serial number and purchase orders' : 'Spare parts, tyres and purchase orders'}
       actions={<>
-        {stores ? <Btn icon="clipboard" onClick={cycleCount}>Cycle count</Btn> : <Btn icon="upload" onClick={() => importData()}>Import stock list</Btn>}
+        {stores ? <Btn icon="clipboard" onClick={cycleCount}>Cycle count</Btn> : null}
         {stores ? <Btn icon="cart" onClick={() => newPO()}>New purchase order</Btn> : null}
         <Btn icon="plus" cls="primary" onClick={() => addPart()}>Add stock item</Btn>
       </>} />
@@ -35,11 +34,10 @@ export function Inventory() {
       <>
         {head(false)}
         <Card>
-          <Empty icon="box" title="No stock or tyre records in fcl-ops"
-            text="fcl-ops never held spare parts, tyres or purchase orders. Import the stores list or add items to start tracking stock, tyre life per truck and purchase approvals."
+          <Empty icon="box" title="No stock or tyres yet"
+            text="Add items to start tracking stock, tyre life per truck and purchase approvals."
             actions={<>
               <button className="btn primary" onClick={() => addPart()}><Icon name="plus" size={15} />Add stock item</button>
-              <button className="btn" onClick={() => importData()}><Icon name="upload" size={15} />Import from Excel</button>
               <button className="btn" onClick={() => newPO()}><Icon name="cart" size={15} />New purchase order</button>
             </>} />
         </Card>

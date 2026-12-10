@@ -17,7 +17,7 @@ export const KvRow = ({ k, v, act }: { k: ReactNode; v: ReactNode; act?: ReactNo
 export const WaPreview = ({ text }: { text: string }) => (
   <div className="wa">
     <div className="wa-msg">{text}</div>
-    <div className="xs" style={{ color: '#667085', marginTop: 6, textAlign: 'right' }}>Preview only · not sent</div>
+    <div className="xs" style={{ color: '#667085', marginTop: 6, textAlign: 'right' }}>Example</div>
   </div>
 );
 

@@ -162,7 +162,7 @@ const TREND_KEYS: [string, string][] = [['ON TRACK', 'var(--c4)'], ['WATCH', 'va
 
 function StatusHistory() {
   const tr = (useStore((s) => s.F?.trackerTrend) || []) as [string, Record<string, number>][];
-  const note = <div style={{ marginTop: 14 }}><SrcNote>The tracking report import stopped on 24 Nov 2026 when the SharePoint folder was reorganised. GPS positions continue to 3 Dec.</SrcNote></div>;
+  const note = <div style={{ marginTop: 14 }}><SrcNote>Tracking report up to 24 Nov 2026 · GPS positions to 3 Dec 2026.</SrcNote></div>;
   if (!tr.length) return <><div className="card"><Empty icon="chart" title="No tracking report history" text="The export has no daily tracking report snapshots." /></div>{note}</>;
   const total = (c: Record<string, number>) => Object.values(c).reduce((a, b) => a + b, 0);
   const mx = Math.max(...tr.map(([, c]) => total(c)));

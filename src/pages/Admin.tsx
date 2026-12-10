@@ -45,7 +45,7 @@ function userMenu(u: AppUser, sb: boolean): MenuItem[] {
     '-',
     { label: 'Remove login', icon: 'xCircle', danger: true, on: () => removeLogin(u) },
   ];
-  const later = (what: string) => () => toast(what + ' is not available yet', sb ? 'Do this in the Supabase dashboard under Authentication → Users' : 'Account management comes with hosted sign-in at go-live', 'info');
+  const later = (what: string) => () => toast(what + ' is not available yet', 'Ask your FCL head to do this from Users & access', 'info');
   return [
     { label: 'Change role', icon: 'edit', on: () => changeRole(u) },
     u.status === 'Invited'
@@ -59,7 +59,7 @@ function userMenu(u: AppUser, sb: boolean): MenuItem[] {
       on: () => {
         const st = u.status === 'Suspended' ? 'Active' : 'Suspended';
         update((d) => { const y = d.users.find((k) => k.id === u.id); if (y) y.status = st; log(d, (st === 'Active' ? 'Reactivated' : 'Suspended') + ' user', u.email); },
-          u.name + ' ' + st.toLowerCase(), sb && st === 'Suspended' ? 'Their Supabase sign-in still works: disable it under Authentication → Users' : '', 'warn');
+          u.name + ' ' + st.toLowerCase(), sb && st === 'Suspended' ? 'To block their sign-in too, remove their login' : '', 'warn');
       },
     },
   ];

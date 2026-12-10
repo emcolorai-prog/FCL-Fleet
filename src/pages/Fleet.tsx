@@ -10,7 +10,7 @@ import { ago, date, num, share, sum } from '../lib/format';
 import { STATUS_COLORS } from '../lib/trips';
 import { isFcl, log, setUi, update, useStore } from '../store/store';
 import type { Vehicle } from '../data/types';
-import { gateEntry, importData, newVehicle } from '../actions/admin';
+import { gateEntry, newVehicle } from '../actions/admin';
 import { newBreakdown } from '../actions/ops';
 import { uploadDoc } from '../actions/biz';
 
@@ -35,7 +35,7 @@ export function Fleet() {
       sub={isFcl(db)
         ? vs.length + ' trucks · ' + trailers.filter((a) => a.type === 'trailer').length + ' trailers · ' + trailers.filter((a) => a.type === 'dangler').length + ' danglers · ' + cv.length + ' company vehicles'
         : vs.length + ' vehicles'}
-      actions={<><Btn icon="upload" onClick={() => importData()}>Import master data</Btn><Btn icon="plus" cls="primary" onClick={() => newVehicle()}>Add vehicle</Btn></>} />
+      actions={<Btn icon="plus" cls="primary" onClick={() => newVehicle()}>Add vehicle</Btn>} />
   );
   if (!vs.length && !assets.length)
     return <>{head}<div className="card"><Empty icon="truck" title="No vehicles yet" text="Add vehicles or import the fleet register from Excel." /></div></>;
@@ -75,10 +75,10 @@ export function Fleet() {
       <>
         {head}{kpis}{tabs}
         <div style={{ marginBottom: 12 }}>
-          <SrcNote>{tab === 'trailers' ? 'Truck–trailer pairing is not recorded in fcl-ops. Pair trailers here once the transport team completes the master-data template.' : 'Company vehicles are kept for insurance, fine and parking checks.'}</SrcNote>
+          <SrcNote>{tab === 'trailers' ? 'Pair each trailer with its truck here.' : 'Company vehicles are kept for insurance, fine and parking checks.'}</SrcNote>
         </div>
         <TableCard id={'fcl-' + tab} rows={tab === 'trailers' ? trailers : cv} pageSize={15} search={['reg', 'owner', 'type']} searchPlaceholder="Search registration, owner…"
-          empty={{ icon: tab === 'trailers' ? 'package' : 'truck', title: tab === 'trailers' ? 'No trailers or danglers on file' : 'No company vehicles on file', text: 'They come from the fcl-ops asset register. None are in the current snapshot.' }}
+          empty={{ icon: tab === 'trailers' ? 'package' : 'truck', title: tab === 'trailers' ? 'No trailers or danglers on file' : 'No company vehicles on file', text: 'Add them with Add vehicle.' }}
           columns={[
             { key: 'reg', label: 'Registration', render: (a) => <span className="mono strong">{a.reg}</span> },
             { key: 'type', label: 'Type', render: (a) => <Badge tone="gray" nodot>{a.type === 'company_vehicle' ? 'Company vehicle' : a.type.charAt(0).toUpperCase() + a.type.slice(1)}</Badge> },

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Badge, Btn, Card, Empty, Icon, PageHead, SrcNote } from '../components/ui';
 import { CloseButton, confirm } from '../components/overlays/Overlays';
 import { openMenu, openModal, type Field } from '../components/overlays/overlayStore';
-import { toast } from '../components/overlays/toast';
 import type { Integration } from '../data/types';
 import { ago, date, initials, uid } from '../lib/format';
 import { log, update, useStore } from '../store/store';
@@ -67,10 +66,10 @@ function connect(i: Integration) {
         ? [{ name: 'num', label: 'WhatsApp Business number', value: '+255 ', required: true }, { name: 'waba', label: 'WABA ID', required: true }]
         : [{ name: 'key', label: 'API key / credentials', required: true, type: pw }, { name: 'url', label: 'Endpoint (optional)' }];
   form({
-    title: 'Connect ' + i.name, icon: 'plug', sub: i.desc,
-    intro: <SrcNote>Credentials typed here are not stored. This saves a connection request for go-live.</SrcNote>,
+    title: 'Connect ' + i.name, icon: 'plug', sub: descOf(i),
+    intro: <SrcNote>Sends a connection request to the FCL Fleet team. Credentials typed here are not stored.</SrcNote>,
     fields: f, submit: 'Save request',
-    onSubmit: () => patch(i.id, { status: 'Requested', stat: 'Requested ' + date(new Date().toISOString()) }, 'Connection request saved · ' + i.name, "Set up at go-live with FCL's credentials; nothing is connected from this version", 'info', 'Requested integration'),
+    onSubmit: () => patch(i.id, { status: 'Requested', stat: 'Requested ' + date(new Date().toISOString()) }, 'Connection request saved · ' + i.name, 'The FCL Fleet team will set it up with you', 'info', 'Requested integration'),
   });
 }
 
@@ -94,9 +93,9 @@ function syncLog(i: Integration) {
       title: i.name, size: 'sm', sub: i.cat,
       body: (
         <>
-          <div className="small" style={{ lineHeight: 1.6 }}>{i.desc}</div>
+          <div className="small" style={{ lineHeight: 1.6 }}>{descOf(i)}</div>
           <div className="kv" style={{ marginTop: 14 }}>
-            <div><div className="k">Status</div><div className="v"><Badge>{i.status}</Badge></div></div>
+            <div><div className="k">Status</div><div className="v"><Badge>{statusOf(i)}</Badge></div></div>
             <div><div className="k">Data up to</div><div className="v">{i.last ? date(i.last, true) : '—'}</div></div>
             <div><div className="k">Contents</div><div className="v">{i.stat || '—'}</div></div>
             <div><div className="k">Live link</div><div className="v">Not set up yet</div></div>
@@ -136,43 +135,20 @@ function requestIntegration() {
     onSubmit: (x) => update((d) => {
       d.integrations.push({ id: uid('I-'), name: x.sys, cat: 'Requested', desc: x.what || 'Requested integration', freq: '—', color: '#475467', logo: initials(x.sys).slice(0, 3) || 'NEW', status: 'Requested', last: null, stat: 'Requested ' + date(new Date().toISOString()) });
       log(d, 'Requested integration', x.sys);
-    }, 'Integration request saved', 'Listed on this page for the go-live team; nothing is sent from this version', 'info'),
+    }, 'Integration request saved', 'The FCL Fleet team will set it up with you', 'info'),
   });
 }
 
-function createKey() {
-  form({
-    title: 'Create API key', icon: 'key',
-    fields: [{ name: 'name', label: 'Key name', required: true, placeholder: 'e.g. Customer ERP' }, { name: 'scope', label: 'Access', type: 'select', options: ['Read only', 'Read & write', 'Trips only', 'Invoices only'] }],
-    submit: 'Create key',
-    onSubmit: (x) => {
-      openModal({
-        title: 'API key created', size: 'sm', sub: 'Preview only: API access is switched on at go-live, so this key does not work yet.',
-        body: (
-          <>
-            <div className="input mono" style={{ display: 'flex', alignItems: 'center', height: 'auto', padding: '10px 12px', wordBreak: 'break-all' }}>
-              fcl_live_{Math.random().toString(36).slice(2, 14)}{Math.random().toString(36).slice(2, 14)}
-            </div>
-            <div className="small muted" style={{ marginTop: 8 }}>{x.name} · {x.scope}</div>
-          </>
-        ),
-        foot: <CloseButton className="btn primary">Done</CloseButton>,
-      });
-    },
-  });
-}
-
-function addWebhook() {
-  form({
-    title: 'Add webhook', icon: 'link',
-    fields: [
-      { name: 'url', label: 'Endpoint URL', required: true, placeholder: 'https://', full: true },
-      { name: 'ev', label: 'Events', type: 'select', options: ['trip.status_changed', 'trip.delivered', 'invoice.created', 'lpo.flagged', 'document.expiring', 'All events'] },
-    ],
-    submit: 'Add webhook',
-    onSubmit: () => toast('Webhook not saved', 'Events are sent once the system is live; webhooks are set up then', 'info'),
-  });
-}
+/* Plain descriptions for the cards (the stored ones were written for the project team). */
+const DESC: Record<string, string> = {
+  'Trakzee GPS': 'Live positions, speed, ignition and driver name for every tracked truck.',
+  'SharePoint tracking report': "Ops team's daily Excel tracker: trip stages, checkpoints and remarks.",
+  'Finance trip register': "Finance's Fleet_Operations workbook: revenue, costs and profit per trip.",
+  'WhatsApp ops groups': 'Operations groups read automatically: breakdowns, loading, border and delivery news.',
+  'Fuel & LPO': 'Fuel requests, LPOs and supplier invoice checks.',
+};
+const descOf = (i: Integration) => DESC[i.name] ?? i.desc;
+const statusOf = (i: Integration) => (i.status === 'Snapshot' ? 'Imported' : i.status);
 
 function IntCard({ i }: { i: Integration }) {
   const [busy, setBusy] = useState(false);
@@ -191,12 +167,12 @@ function IntCard({ i }: { i: Integration }) {
           <span className="int-logo" style={{ background: i.color }}>{i.logo}</span>
           <div><div className="strong">{i.name}</div><div className="small muted">{i.cat}</div></div>
         </div>
-        <Badge>{i.status}</Badge>
+        <Badge>{statusOf(i)}</Badge>
       </div>
-      <div className="small" style={{ color: 'var(--text-2)', lineHeight: 1.5, flex: 1 }}>{i.desc}</div>
+      <div className="small" style={{ color: 'var(--text-2)', lineHeight: 1.5, flex: 1 }}>{descOf(i)}</div>
       <div className="row-between small muted">
-        <span><Icon name="refresh" size={12} /> {i.freq}</span>
-        <span>{i.status === 'Snapshot' ? 'Data to ' + date(i.last) : i.last ? 'Last sync ' + ago(i.last) : i.stat}</span>
+        <span>{i.status === 'Snapshot' ? null : <><Icon name="refresh" size={12} /> {i.freq}</>}</span>
+        <span>{i.status === 'Snapshot' ? 'Updated ' + date(i.last) : i.last ? 'Last sync ' + ago(i.last) : i.status === 'Not connected' ? '' : i.stat}</span>
       </div>
       <div className="row" style={{ gap: 6 }}>
         {i.status === 'Not connected' ? (
@@ -228,27 +204,16 @@ export function Integrations() {
   const ints = useStore((s) => s.db.integrations);
   return (
     <>
-      <PageHead section="Intelligence" title="Integrations" sub="REST API · webhooks · scheduled SFTP / file drops · Excel import"
+      <PageHead section="Intelligence" title="Integrations" sub="Systems connected to FCL Fleet"
         actions={<Btn icon="plus" cls="primary" onClick={requestIntegration}>Request integration</Btn>} />
-      <div style={{ marginBottom: 14 }}>
-        <SrcNote>FCL data in this version is a copy from the fcl-ops export (marked <b>Snapshot</b>). No live link exists yet: connecting a system saves a request for go-live, and nothing is synced or sent from here.</SrcNote>
-      </div>
       <div style={{ marginBottom: 18 }}><TrakzeeCard /></div>
       {ints.length ? (
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', marginBottom: 18 }}>
           {ints.map((i) => <IntCard key={i.id} i={i} />)}
         </div>
       ) : (
-        <div className="card" style={{ marginBottom: 18 }}><Empty icon="plug" title="No integrations yet" text="Request one to list it here for the go-live team." /></div>
+        <div className="card" style={{ marginBottom: 18 }}><Empty icon="plug" title="No integrations yet" text="Request one to have it set up." /></div>
       )}
-      <div className="grid g-2">
-        <Card title="API keys" sub="For your developers and partners" actions={<button className="btn sm" onClick={createKey}><Icon name="plus" size={14} />Create key</button>}>
-          <Empty icon="key" title="No API keys yet" sm />
-        </Card>
-        <Card title="Webhooks" sub="Push events to your systems in real time" actions={<button className="btn sm" onClick={addWebhook}><Icon name="plus" size={14} />Add webhook</button>}>
-          <Empty icon="link" title="No webhooks" sm />
-        </Card>
-      </div>
     </>
   );
 }

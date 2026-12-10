@@ -130,7 +130,7 @@ function FclCustomerBody({ id }: { id: string }) {
       ) : null}
       <CustomerDocs name={c.name} />
       <div style={{ marginTop: 12 }}>
-        <SrcNote>Legal entity, TIN, contacts, billing currency and payment terms are not in fcl-ops. Add them with Edit customer.</SrcNote>
+        <SrcNote>Add legal entity, TIN, contacts, billing currency and payment terms with Edit customer.</SrcNote>
       </div>
     </>
   );

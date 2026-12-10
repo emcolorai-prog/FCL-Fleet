@@ -254,7 +254,7 @@ function Toasts() {
             <div className="grow">
               <div className="strong">{t.title}</div>
               {t.sub ? <div className="t-sub">{t.sub}</div> : null}
-              {t.offline ? <div className="t-sub" style={{ color: '#FDB022', fontWeight: 600, marginTop: 3 }}>Not actually sent: messaging, email and Tally are not connected yet</div> : null}
+              {t.offline ? <div className="t-sub" style={{ color: '#FDB022', fontWeight: 600, marginTop: 3 }}>Saved · not sent: messaging and email are not switched on yet</div> : null}
             </div>
             <button className="icon-btn" style={{ width: 24, height: 24, color: '#98A2B3' }} aria-label="Dismiss" onClick={() => dismissToast(t.id)}><Icon name="x" size={14} /></button>
           </div>

@@ -153,7 +153,7 @@ const MODT: Record<string, [string, string]> = { trips: ['TRIPS', 'tone-blue'], 
 function ExceptionsCard() {
   const list = useStore((s) => s.db.notifications).filter((n) => !n.resolved).slice(0, 6);
   return (
-    <Card title="Exceptions" sub="fcl-ops alerts and computed checks" actions={<button className="btn sm ghost" onClick={(e) => openNotifs(e.currentTarget)}>View all</button>}>
+    <Card title="Exceptions" sub="Alerts and automatic checks" actions={<button className="btn sm ghost" onClick={(e) => openNotifs(e.currentTarget)}>View all</button>}>
       {list.map((n) => {
         const t = MODT[n.mod] || ['INFO', 'tone-gray'];
         return (

@@ -16,7 +16,7 @@ import { date, longDate, money, time } from '../lib/format';
 import { isFcl, setPrefs, setUi, toggleTheme, update, useStore } from '../store/store';
 import type { Db } from '../data/types';
 import type { IconName } from '../components/ui/Icon';
-import { importData, newDriver, newTrip, newVehicle } from '../actions/admin';
+import { newDriver, newTrip, newVehicle } from '../actions/admin';
 import { issueLPO, newJob } from '../actions/ops';
 import { fuelRecs } from '../lib/fuel';
 import { newCustomer, newInvoice, newOrder } from '../actions/biz';
@@ -104,7 +104,6 @@ export function quickCreate(el: HTMLElement) {
     { label: 'New quotation / order', icon: 'file', on: () => newOrder() },
     { label: 'Raise invoice', icon: 'receipt', on: () => newInvoice() },
     '-',
-    { label: 'Import from Excel / CSV', icon: 'upload', on: () => importData() },
   ]);
 }
 
@@ -157,8 +156,8 @@ function Topbar() {
           <Icon name="search" size={17} /><span className="st-text">Search trucks, trips, drivers, invoices…</span><kbd>Ctrl K</kbd>
         </button>
         <span className="tb-spacer" />
-        <button className="demo-toggle" title="Data sources and snapshot dates" onClick={openDataSources}>
-          <span className="lbl">{fcl ? 'FCL data' : 'Live workspace'}<small>{fcl ? 'Snapshot · ' + date(db.snap) : 'No data loaded'}</small></span>
+        <button className="demo-toggle" title="Where the fleet data comes from" onClick={openDataSources}>
+          <span className="lbl">{fcl ? 'Fleet data' : 'Live workspace'}<small>{fcl ? 'Updated ' + date(db.snap) : 'No data loaded'}</small></span>
           <Icon name="database" size={16} />
         </button>
         {BRANCHES.length > 1 ? (
@@ -188,10 +187,10 @@ function Topbar() {
           <Icon name="chevronDown" size={14} />
         </button>
       </header>
-      {fcl ? (
+      {mode === 'supabase' ? null : fcl ? (
         <div className="env-strip fcl">
           <Icon name="database" size={15} />
-          <span><b>FCL data</b> — trucks, GPS and finance are from the fcl-ops export of {date(db.snap, true)} (GPS to 3 Dec · tracking report to 24 Nov · Finance to 22 Nov), not live yet{mode === 'supabase' ? ' · live: WhatsApp groups and everything entered in the app' : ''}</span>
+          <span><b>FCL data</b> — trucks, GPS and finance are from the fcl-ops export of {date(db.snap, true)} (GPS to 3 Dec · tracking report to 24 Nov · Finance to 22 Nov), not live yet</span>
           <button onClick={openDataSources}>Data sources &amp; gaps</button>
         </div>
       ) : (
@@ -212,7 +211,7 @@ function buildPalette(db: Db, q: string): PItem[] {
   const out: PItem[] = [];
   const add = (group: string, label: string, sub: string, icon: IconName, fn: () => void) => out.push({ group, label, sub, icon, fn });
   NAV_ITEMS.forEach((n) => { if (!q || n.label.toLowerCase().includes(q)) add('Pages', n.label, 'Go to page', n.icon, () => go(n.id)); });
-  ([['Toggle dark mode', 'moon', toggleTheme], ['Keyboard shortcuts', 'grid', openShortcuts], ['Data sources & gaps', 'database', openDataSources]] as const).forEach(([l, i, f]) => {
+  ([['Toggle dark mode', 'moon', toggleTheme], ['Keyboard shortcuts', 'grid', openShortcuts], ['Data sources', 'database', openDataSources]] as const).forEach(([l, i, f]) => {
     if (!q || l.toLowerCase().includes(q)) add('Actions', l, 'Command', i, f);
   });
   if (q) {

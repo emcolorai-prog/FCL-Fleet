@@ -1,15 +1,14 @@
 /* Compliance: TIRA insurance register, Tanzania Police traffic fines, TERMIS parking and the master
    data / data-quality notes. Port of the FCL compliance view (pages-fcl.js). */
-import { Badge, Btn, Card, Empty, Icon, Kpis, PageHead, SrcNote, Tabs } from '../components/ui';
+import { Badge, Btn, Card, Empty, Kpis, PageHead, SrcNote, Tabs } from '../components/ui';
 import { TableCard } from '../components/ui/DataTable';
 import { csvDownload } from '../actions/common';
 import { renewDoc, uploadDoc } from '../actions/biz';
-import { importData } from '../actions/admin';
 import type { DocumentRec } from '../data/types';
 import { ago, date, num, sum } from '../lib/format';
 import { isFcl, setUi, useStore } from '../store/store';
 
-const TABS = ['ins', 'police', 'quality'];
+const TABS = ['ins', 'police'];
 
 export function Compliance() {
   const d = useStore((s) => s.db);
@@ -20,7 +19,7 @@ export function Compliance() {
   const dl = (x: DocumentRec) => Math.floor((Date.parse(x.expiry) - snap) / 864e5);
 
   const head = (
-    <PageHead section="Governance" title="Insurance & fines" sub="TIRA insurance register, Tanzania Police fines and TERMIS parking — checked automatically by fcl-ops"
+    <PageHead section="Governance" title="Insurance & fines" sub="TIRA insurance register, Tanzania Police fines and TERMIS parking — checked automatically"
       actions={<>
         <Btn icon="download" onClick={() => csvDownload('fcl-insurance.csv', docs.map((x) => ({ ...x, days: dl(x) })), [
           { key: 'owner', label: 'Asset' }, { key: 'assetType', label: 'Type' }, { key: 'name', label: 'Cover' }, { key: 'note', label: 'Cover note' }, { key: 'expiry', label: 'Expiry' }, { key: 'days', label: 'Days left' },
@@ -29,7 +28,7 @@ export function Compliance() {
       </>} />
   );
   if (!isFcl(d) || !F)
-    return <>{head}<Card><Empty icon="shield" title="No compliance data loaded" text="Insurance, police fines and parking checks come from FCL's fcl-ops export. Load the FCL data, or upload a document." /></Card></>;
+    return <>{head}<Card><Empty icon="shield" title="No compliance data loaded" text="Upload a document to start the register." /></Card></>;
 
   const assets = F.assets || [];
   const fined = assets.filter((a) => a.fine && a.fine.has);
@@ -47,7 +46,6 @@ export function Compliance() {
     <Tabs active={tab} onPick={(x) => setUi({ compTab: x })} items={[
       { id: 'ins', label: 'Insurance', count: docs.length, icon: 'shield' },
       { id: 'police', label: 'Police fines', count: fined.length },
-      { id: 'quality', label: 'Master data & quality', icon: 'database' },
     ]} />
   );
 
@@ -55,7 +53,7 @@ export function Compliance() {
   if (tab === 'ins')
     body = (
       <>
-        <div style={{ marginBottom: 12 }}><SrcNote>Only insurance expiry is known (TIRA). Road licence, transit and other permit expiry dates are not held in fcl-ops — upload them here or through the master-data template.</SrcNote></div>
+        <div style={{ marginBottom: 12 }}><SrcNote>Insurance expiry is checked with TIRA. Upload road licence, transit and permit documents here to track their expiry too.</SrcNote></div>
         <TableCard id="fcl-ins" rows={docs} pageSize={15} search={['owner', 'name', 'note', 'assetType']} defaultSort="expiry" defaultDir="asc"
           empty={{ icon: 'shield', title: 'No documents yet' }}
           filter={{ options: [{ id: 'all', label: 'All' }, { id: 'lapsed', label: 'Lapsed' }, { id: 'soon', label: '≤ 30 days' }, { id: 'truck', label: 'Trucks' }, { id: 'trailer', label: 'Trailers' }],
@@ -74,7 +72,7 @@ export function Compliance() {
           ]} />
       </>
     );
-  else if (tab === 'police') {
+  else {
     const rows = assets.filter((a) => a.fine).map((a) => ({ ...a, id: a.id, amt: a.fine.amount || 0, has: a.fine.has ? 'Unpaid' : 'None' }));
     body = (
       <TableCard id="fcl-police" rows={rows} pageSize={15} search={['reg']} defaultSort="amt" defaultDir="desc"
@@ -89,25 +87,6 @@ export function Compliance() {
           { key: 'cnt', label: 'Fines', align: 'right', sortVal: (a) => a.fine.count || 0, csv: (a) => a.fine.count || 0, render: (a) => a.fine.count || 0 },
           { key: 'chk', label: 'Checked', sortVal: (a) => a.fine.checked || '', csv: (a) => a.fine.checked || '', render: (a) => <span className="muted small">{a.fine.checked ? ago(a.fine.checked) : '—'}</span> },
         ]} />
-    );
-  } else {
-    const m = F.meta;
-    const unmatched: string[] = [...new Set<string>(m.unmatched || [])];
-    body = (
-      <div className="grid g-2">
-        <Card title="Master data still needed" sub="From master-data-gaps.md · transport team fills the template"
-          foot={<button className="btn sm primary" onClick={() => importData()}><Icon name="upload" size={14} />Import completed template</button>}>
-          <div className="gap-list">
-            {(m.gaps || []).map((g, i) => (
-              <div key={g} className="list-row"><span className="step-n" style={{ width: 24, height: 24, fontSize: 11 }}>{i + 1}</span><span className="grow">{g}</span><Badge tone="amber">Missing</Badge></div>
-            ))}
-          </div>
-        </Card>
-        <Card title="Data-quality notes">
-          {(m.quality || []).map((q) => <div key={q} className="list-row" style={{ alignItems: 'flex-start' }}><Icon name="info" size={15} /><span className="small">{q}</span></div>)}
-          {unmatched.length ? <div className="small muted" style={{ marginTop: 10 }}>Registrations in the tracking report that match no asset: <span className="mono">{unmatched.slice(0, 12).join(', ')}</span></div> : null}
-        </Card>
-      </div>
     );
   }
 

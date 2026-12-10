@@ -170,7 +170,7 @@ function VehicleBody({ plate }: { plate: string }) {
   if (v.aid) {
     if (tab === 'docs')
       return vdocs.length ? (
-        <>{vdocs.map((x) => docRow(x, true))}<div className="small muted" style={{ marginTop: 10 }}>Road licence and permit expiry dates are not held in fcl-ops yet.</div></>
+        <>{vdocs.map((x) => docRow(x, true))}<div className="small muted" style={{ marginTop: 10 }}>Upload road licence and permit documents to track their expiry.</div></>
       ) : <Empty icon="file" title="No documents" sm />;
     if (tab === 'service')
       return jobs.length || bds.length ? (
@@ -264,8 +264,8 @@ function VehicleBody({ plate }: { plate: string }) {
           </div>
         </div>
         <div className="drawer-section">
-          <h4>Master data still needed</h4>
-          <div className="small muted">Make &amp; model · chassis / VIN · trailer pairing · fuel norm (km/L) · road licence &amp; permits. Fill these in the master-data template from the transport team.</div>
+          <h4>Details to add</h4>
+          <div className="small muted">Make &amp; model · chassis / VIN · trailer pairing · fuel norm (km/L) · road licence &amp; permits.</div>
         </div>
       </>
     );

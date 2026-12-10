@@ -6,7 +6,7 @@ import { openDriver } from '../actions/fleet';
 import { go } from '../app/nav';
 import { ago } from '../lib/format';
 import { setUi, useStore } from '../store/store';
-import { importData, newDriver } from '../actions/admin';
+import { newDriver } from '../actions/admin';
 
 export function Drivers() {
   const ds = useStore((s) => s.db.drivers);
@@ -14,7 +14,7 @@ export function Drivers() {
   return (
     <>
       <PageHead section="Operations" title="Drivers" sub={ds.length + ' driver names seen on Trakzee GPS in the last 90 days'}
-        actions={<><Btn icon="upload" onClick={() => importData()}>Import driver register</Btn><Btn icon="plus" cls="primary" onClick={() => newDriver()}>Add driver</Btn></>} />
+        actions={<Btn icon="plus" cls="primary" onClick={() => newDriver()}>Add driver</Btn>} />
       <Kpis items={[
         { label: 'Drivers seen (90 days)', value: ds.length, icon: 'users', tone: 'brand', sub: 'names as typed in Trakzee' },
         { label: 'Driving in last 48 h', value: ds.filter((x) => /Active/.test(x.status)).length, icon: 'navigation', tone: 'green' },
@@ -22,10 +22,10 @@ export function Drivers() {
         { label: 'Register complete', value: complete + ' / ' + ds.length, icon: 'file', tone: complete === ds.length ? 'green' : 'amber', sub: 'phone, licence, passport' },
       ]} />
       <div style={{ marginBottom: 14 }}>
-        <SrcNote>fcl-ops has no driver register: names come from the Trakzee GPS driver field and may have spelling variants. Phone, licence and passport details come from HR — use <b>Complete record</b> on a driver, or import the driver sheet of the master-data template.</SrcNote>
+        <SrcNote>Driver names come from the GPS driver field. Add phone, licence and passport details with <b>Complete record</b> on a driver.</SrcNote>
       </div>
       <TableCard id="fcl-drivers" rows={ds} pageSize={15} search={['name', 'plate', 'lastTruck']} searchPlaceholder="Search driver or truck…" onRow={(x) => openDriver(x.id)} defaultSort="lastSeen" defaultDir="desc"
-        empty={{ icon: 'users', title: 'No drivers yet', text: 'Drivers appear here once GPS reports them or the driver register is imported.' }}
+        empty={{ icon: 'users', title: 'No drivers yet', text: 'Drivers appear here once GPS reports them or they are added.' }}
         filter={{ options: [{ id: 'all', label: 'All' }, { id: 'active', label: 'Driving (48 h)' }, { id: 'idle', label: 'Not seen 48 h' }], fn: (x, f) => (f === 'active' ? /Active/.test(x.status) : !/Active/.test(x.status)) }}
         columns={[
           { key: 'name', label: 'Driver', render: (x) => <Person name={x.name} sub={x.id} /> },

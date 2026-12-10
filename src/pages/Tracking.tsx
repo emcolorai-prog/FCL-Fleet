@@ -234,7 +234,7 @@ function TruckPanel({ v, driver, fa, showTrail, only, onRoute }: { v: Vehicle; d
           <a className="btn xs" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${v.lat},${v.lng}`}>Open in Google Maps</a>
         </div>
       </div>
-      {n < 2 ? <div className="xs muted" style={{ marginTop: 10 }}>No GPS route in the last 24 h of the snapshot.</div> : null}
+      {n < 2 ? <div className="xs muted" style={{ marginTop: 10 }}>No GPS route in the last 24 h.</div> : null}
     </div>
   );
 }
@@ -243,7 +243,7 @@ function AlertsCard() {
   const alerts: { type: string; sev?: string; msg?: string; created: string; resolved?: string | null }[] = useStore((s) => s.F?.alerts) || [];
   const open = alerts.filter((a) => !a.resolved).sort((a, b) => (a.created < b.created ? 1 : -1));
   return (
-    <Card title="Open alerts" sub={'Raised by fcl-ops checks · ' + alerts.length + ' in total'}>
+    <Card title="Open alerts" sub={'Raised by automatic checks · ' + alerts.length + ' in total'}>
       {open.length ? open.slice(0, 7).map((a, i) => (
         <div key={a.created + i} className="list-row" style={{ alignItems: 'flex-start' }}>
           <span className={'kpi-ic ' + (a.sev === 'red' ? 'tone-red' : 'tone-amber')} style={{ width: 28, height: 28 }}><Icon name="alert" size={13} /></span>

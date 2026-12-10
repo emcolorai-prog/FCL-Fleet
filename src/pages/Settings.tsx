@@ -7,10 +7,9 @@ import { toast } from '../components/overlays/toast';
 import { BRANCHES } from '../data/reference';
 import { buildEmpty } from '../data/buildFcl';
 import { download } from '../lib/download';
-import { date, num, uid } from '../lib/format';
+import { date, num } from '../lib/format';
 import { reloadSnapshot, signOut } from '../app/session';
 import { openDataSources } from '../actions/common';
-import { importData } from '../actions/admin';
 import { loadWorkspace, log, setPrefs, setUi, toggleTheme, update, useStore } from '../store/store';
 import { KvRow, Sw, form } from './admin/shared';
 
@@ -24,7 +23,7 @@ function ModeNote() {
   return (
     <div style={{ marginBottom: 14 }}>
       {mode === 'supabase'
-        ? <SrcNote><b>Supabase mode.</b> Signed in as {me.name}{me.email ? ' (' + me.email + ')' : ''} · {me.role}. Changes are saved to the Supabase database for everyone with access.</SrcNote>
+        ? <SrcNote>Signed in as <b>{me.name}</b> · {me.role}. Changes are saved for everyone at FCL with access.</SrcNote>
         : <SrcNote><b>Demo mode.</b> Data comes from the encrypted FCL snapshot. Changes are saved in this browser only and nobody else sees them.</SrcNote>}
     </div>
   );
@@ -53,12 +52,10 @@ function CompanyTab() {
         <KvRow k="Time zone" v={co.tz} />
         <KvRow k="Tally company" v={co.tally} />
       </Card>
-      <Card title="Security" sub="Configured when the system is hosted for FCL">
-        <KvRow k="Two-step sign-in" v="To be agreed at go-live" />
-        <KvRow k="Single sign-on" v="Microsoft Entra ID · not set up" />
-        <KvRow k="Session timeout" v="To be agreed at go-live" />
-        <KvRow k="Backups" v="To be agreed at go-live" />
-        <KvRow k="Data retention" v="To be agreed at go-live" />
+      <Card title="Security">
+        <KvRow k="Sign-in" v="Username and password, given by your FCL head" />
+        <KvRow k="Logins" v="Created and reset in Users & access" />
+        <KvRow k="Data" v="FCL's secure database, behind sign-in" />
       </Card>
     </div>
   );
@@ -67,18 +64,8 @@ function CompanyTab() {
 function BranchesTab() {
   const bs = useBranches();
   const d = useStore((s) => s.db);
-  const add = () => form({
-    title: 'Add branch', icon: 'building',
-    fields: [{ name: 'name', label: 'Branch name', required: true }, { name: 'desc', label: 'Description' }, { name: 'currency', label: 'Local currency', type: 'select', options: ['TZS', 'ZMW', 'USD', 'RWF', 'KES'] }],
-    submit: 'Add branch',
-    onSubmit: (x) => {
-      const extra = (useStore.getState().ui.extraBranches as Branch[] | undefined) || [];
-      setUi({ extraBranches: [...extra, { id: uid('b'), name: x.name, desc: x.desc, currency: x.currency }] });
-      toast('Branch added for this visit', x.name + ' · branches are not saved yet in this version', 'info');
-    },
-  });
   return (
-    <Card title="Branches" actions={<button className="btn sm" onClick={add}><Icon name="plus" size={14} />Add branch</button>}>
+    <Card title="Branches">
       {bs.map((b) => (
         <div key={b.id} className="list-row">
           <span className="kpi-ic tone-blue"><Icon name="building" size={16} /></span>
@@ -147,21 +134,18 @@ function DataTab() {
     onYes: () => { loadWorkspace(buildEmpty(), F); useStore.setState({ tables: {} }); toast('Live workspace cleared', 'Reload FCL data from Settings at any time', 'warn'); },
   });
   const askSignOut = () => confirm({ title: 'Sign out?', text: 'You will need to sign in again to access FCL Fleet.', yes: 'Sign out', icon: 'logout', onYes: () => { closeAll(); void signOut(); } });
-  const sbOnly = <span className="xs faint">Not in Supabase mode</span>;
   return (
     <div className="grid g-2">
       <Card title="Your data">
         <KvRow k="Export everything" v="All records as JSON" act={<button className="btn xs" onClick={exportAll}><Icon name="download" size={13} />Export</button>} />
-        <KvRow k="Import from Excel" v="Vehicles, drivers, customers, stock" act={<button className="btn xs" onClick={() => importData()}><Icon name="upload" size={13} />Import</button>} />
-        <KvRow k="Mode" v={demo ? <Badge tone="amber">Demo</Badge> : <Badge tone="green">Supabase</Badge>} />
-        <KvRow k="Where data is kept now" v={demo ? 'In this browser only (demo)' : 'Supabase database, behind sign-in and row-level security'} />
-        <KvRow k="Hosting" v={demo ? 'To be agreed at go-live' : 'Supabase project'} />
+        {demo ? <KvRow k="Mode" v={<Badge tone="amber">Demo</Badge>} /> : null}
+        <KvRow k="Where data is kept" v={demo ? 'In this browser only (demo)' : "FCL's secure database, behind sign-in"} />
         {!demo ? <KvRow k="Session" v="Signed in" act={<button className="btn xs" onClick={askSignOut}><Icon name="logout" size={13} />Sign out</button>} /> : null}
       </Card>
-      <Card title="Workspace data" sub={demo ? undefined : 'Shared by everyone signed in: resetting is done in the database, not from here'}>
-        {F ? <KvRow k="FCL live data" v={'fcl-ops snapshot ' + date(F.meta.snapshot, true)} act={<button className="btn xs" onClick={openDataSources}><Icon name="database" size={13} />Sources</button>} /> : null}
-        {F ? <KvRow k="Reload FCL data" v="Discard this browser's changes" act={demo ? <button className="btn xs" onClick={reload}><Icon name="refresh" size={13} />Reload</button> : sbOnly} /> : null}
-        <KvRow k="Clear live workspace" v={fcl ? 'Empty workspace, no FCL data' : 'Delete what was added here'} act={demo ? <button className="btn xs danger" onClick={clear}><Icon name="trash" size={13} />Clear</button> : sbOnly} />
+      <Card title="Workspace data" sub={demo ? undefined : 'Shared by everyone signed in'}>
+        {F ? <KvRow k="Trucks, GPS & finance" v={'Updated ' + date(F.meta.snapshot, true)} act={<button className="btn xs" onClick={openDataSources}><Icon name="database" size={13} />Sources</button>} /> : null}
+        {F && demo ? <KvRow k="Reload FCL data" v="Discard this browser's changes" act={<button className="btn xs" onClick={reload}><Icon name="refresh" size={13} />Reload</button>} /> : null}
+        {demo ? <KvRow k="Clear live workspace" v={fcl ? 'Empty workspace, no FCL data' : 'Delete what was added here'} act={<button className="btn xs danger" onClick={clear}><Icon name="trash" size={13} />Clear</button>} /> : null}
       </Card>
     </div>
   );

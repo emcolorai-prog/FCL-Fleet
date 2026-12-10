@@ -4,7 +4,7 @@
    the server's webhook runs the agent; in demo mode it runs in this browser, every minute while the
    app is open, and marks and records stay in this browser. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Btn, Card, Icon, Kpis, PageHead, SrcNote, Switch } from '../components/ui';
+import { Badge, Btn, Icon, Kpis, PageHead, SrcNote, Switch } from '../components/ui';
 import { TableCard } from '../components/ui/DataTable';
 import { closeAll, openDrawer } from '../components/overlays/overlayStore';
 import { openForm } from '../components/overlays/Overlays';
@@ -13,7 +13,7 @@ import { openVehicle } from '../actions/fleet';
 import { openBreakdown, openJob } from '../actions/ops';
 import { go } from '../app/nav';
 import { refreshWorkspace } from '../app/session';
-import { KIND_LABEL, RECORDING, RULES, type Kind, type RecRef, type Status } from '../lib/groupAgentRules';
+import { KIND_LABEL, type Kind, type RecRef, type Status } from '../lib/groupAgentRules';
 import { date, num } from '../lib/format';
 import type { Tone } from '../lib/tone';
 import { isSupabase } from '../lib/supabase';
@@ -62,10 +62,13 @@ function Plates({ list }: { list: string[] }) {
   return <div className="ag-plates">{list.slice(0, 3).map((p) => <button key={p} className="plate-chip" onClick={(e) => { e.stopPropagation(); openVehicle(p); }}>{p}</button>)}{list.length > 3 ? <span className="faint">+{list.length - 3}</span> : null}</div>;
 }
 
+/* Last list seen, shown at once on the next visit while it is read again. */
+let seen: { groups: WaGroup[]; msgs: WaMessage[] } | null = null;
+
 export function WhatsApp() {
   const db = useStore((s) => s.db);
-  const [groups, setGroups] = useState<WaGroup[] | null>(null);
-  const [msgs, setMsgs] = useState<WaMessage[]>([]);
+  const [groups, setGroups] = useState<WaGroup[] | null>(seen?.groups ?? null);
+  const [msgs, setMsgs] = useState<WaMessage[]>(seen?.msgs ?? []);
   const [lastAt, setLastAt] = useState<Record<string, string | null>>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -75,7 +78,7 @@ export function WhatsApp() {
   const reload = useCallback(async () => {
     try {
       const [g, m] = await Promise.all([loadGroups(), loadMessages()]);
-      setGroups(g); setMsgs(m); setDbError(null);
+      setGroups(g); setMsgs(m); setDbError(null); seen = { groups: g, msgs: m };
     } catch (e) { setDbError((e as Error).message); setGroups([]); }
   }, []);
 
@@ -175,7 +178,7 @@ export function WhatsApp() {
     ),
   });
 
-  if (groups === null) return <><PageHead title="WhatsApp groups" /><div className="page-sub" style={{ padding: 24 }}>Loading…</div></>;
+  if (groups === null) return <><PageHead title="WhatsApp groups" /><div className="page-loading" aria-label="Loading" /></>;
 
   const shown = only ? groups.filter((g) => only.includes(g.jid)) : groups;
   const marked = shown.filter((g) => g.marked);
@@ -185,7 +188,6 @@ export function WhatsApp() {
   const recent = msgs.filter((m) => Date.parse(m.sent_at) >= week);
   const recCount = recent.reduce((a, m) => a + (DONE.includes(m.status) ? m.records.length : 0), 0);
   const reviewN = msgs.filter((m) => m.status === 'review').length;
-  const hook = location.origin + '/api/whapi-webhook?key=<WHAPI_WEBHOOK_KEY>';
   const sorted = [...shown].sort((a, b) => Number(b.marked) - Number(a.marked) || a.name.localeCompare(b.name));
 
   return (
@@ -195,7 +197,7 @@ export function WhatsApp() {
         actions={<Btn icon="refresh" onClick={() => syncWhapi(false)} disabled={busy === 'whapi'}>{busy === 'whapi' ? 'Asking Whapi…' : 'Refresh groups'}</Btn>} />
 
       {!isSupabase ? <div className="wg-warn"><Icon name="info" size={16} /><span><b>Demo mode (no database).</b> Marks and the records the agent makes are saved in this browser only. While FCL Fleet is open, it checks the marked groups for new messages every minute.</span></div> : null}
-      {dbError ? <div className="wg-warn"><Icon name="alert" size={16} /><span><b>The WhatsApp tables are missing or unreadable.</b> Apply <span className="mono">supabase/migrations/0002_whatsapp_groups.sql</span> in Supabase. ({dbError})</span></div> : null}
+      {dbError ? <div className="wg-warn"><Icon name="alert" size={16} /><span><b>WhatsApp groups could not be loaded.</b> Please try again later. ({dbError})</span></div> : null}
       {apiError ? <div className="wg-warn"><Icon name="alert" size={16} /><span><b>Could not reach Whapi:</b> {apiError}. The groups below are the ones saved earlier; marking still works.</span></div> : null}
 
       <Kpis items={[
@@ -205,7 +207,7 @@ export function WhatsApp() {
         { label: 'Need a look', value: num(reviewN), icon: 'alert', tone: reviewN ? 'red' : 'gray', sub: 'several trucks, unknown truck or a question', onClick: () => setFilter('review') },
       ]} />
 
-      <div className="wg-split">
+      <div style={{ marginTop: 16 }}>
         <TableCard<WaGroup & { id: string }> id="wg-groups" title="Groups on the WhatsApp channel" sub={num(marked.length) + ' marked · switch a group on to have the agent read it'}
           rows={sorted.map((g) => ({ ...g, id: g.jid }))} pageSize={12} exportable={false}
           search={['name']} searchPlaceholder="Find a group…"
@@ -219,26 +221,6 @@ export function WhatsApp() {
             { key: 'read', label: 'Read by agent', sortVal: (g) => byGroup[g.jid] || 0, render: (g) => (g.marked || byGroup[g.jid] ? <span>{num(byGroup[g.jid] || 0)}{g.last_synced_at ? <em className="faint"> · pulled {ago(g.last_synced_at)}</em> : null}</span> : <span className="faint">—</span>) },
             { key: 'act', label: '', sort: false, render: (g) => (g.marked ? <Btn cls="sm" icon="download" disabled={busy === g.jid} onClick={() => pull(g)}>{busy === g.jid ? 'Reading…' : 'Read recent'}</Btn> : null) },
           ]} />
-
-        <Card title="How the group agent works" sub="Rules, not guesses: every record links back to its message">
-          <ol className="wg-steps">
-            {isSupabase
-              ? <li>Whapi sends each new message to <span className="mono wg-hook">{hook}</span><button className="icon-btn" title="Copy" onClick={() => { void navigator.clipboard?.writeText(hook); toast('Webhook address copied', 'Paste it in Whapi → channel → Settings → Webhooks', 'info'); }}><Icon name="copy" size={14} /></button></li>
-              : <li>While FCL Fleet is open, marked groups are checked for new messages every minute. <b>Read recent</b> reads further back.</li>}
-            <li>Messages from groups that are not marked are dropped and not stored.</li>
-            <li>A record is made only when the message names <b>exactly one</b> fleet truck (e.g. T939EQK). Several trucks, an unknown truck or a question go to <b>Needs a look</b>.</li>
-            <li>A repeat about the same truck is added to its open record instead of opening a second one.</li>
-            <li><b>Read only:</b> the app never posts in the groups. It only reads them and files what it finds on each truck.</li>
-          </ol>
-          <div className="wg-rules">
-            {RULES.map((r) => (
-              <div key={r.kind} className={'wg-rule' + (RECORDING.includes(r.kind) ? ' rec' : '')}>
-                <b>{r.label}</b><span>{r.does}</span>
-                <em title={r.words.join(', ')}>{clip(r.words.join(', '), 90)}</em>
-              </div>
-            ))}
-          </div>
-        </Card>
       </div>
 
       <Activity msgs={msgs} onOpen={openMsg} />

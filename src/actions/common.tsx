@@ -22,49 +22,27 @@ function DataSourcesBody() {
   const F = useStore((s) => s.F);
   const integrations = useStore((s) => s.db.integrations);
   if (!F) return null;
-  const m = F.meta;
   return (
-    <>
-      <div className="grid g-2" style={{ gap: 14 }}>
-        <div>
-          <Card title="Sources">
-            {integrations.filter((i) => i.status !== 'Not connected' && i.status !== 'Ready').map((i) => (
-              <div key={i.id} className="list-row">
-                <span className="int-logo" style={{ width: 28, height: 28, fontSize: 9, borderRadius: 7, background: i.color }}>{i.logo}</span>
-                <div className="grow"><div className="strong small">{i.name}</div><div className="xs muted">{i.stat}</div></div>
-                <Badge>{i.status}</Badge>
-              </div>
-            ))}
-          </Card>
+    <Card title="Sources">
+      {integrations.filter((i) => i.status !== 'Not connected' && i.status !== 'Ready').map((i) => (
+        <div key={i.id} className="list-row">
+          <span className="int-logo" style={{ width: 28, height: 28, fontSize: 9, borderRadius: 7, background: i.color }}>{i.logo}</span>
+          <div className="grow"><div className="strong small">{i.name}</div></div>
+          <Badge>{i.status === 'Snapshot' && i.last ? 'Updated ' + date(i.last) : i.status}</Badge>
         </div>
-        <div>
-          <Card title="Master data still needed" sub="Transport team fills master-data-template.xlsx">
-            <div className="gap-list">
-              {m.gaps.map((g) => (
-                <div key={g} className="list-row"><Icon name="alert" size={15} style={{ color: 'var(--amber)' }} /><span className="grow small">{g}</span></div>
-              ))}
-            </div>
-          </Card>
-        </div>
-      </div>
-      <div style={{ marginTop: 14 }}>
-        <Card title="Known data-quality points">
-          {m.quality.map((q) => <div key={q} className="list-row"><Icon name="info" size={15} /><span className="small">{q}</span></div>)}
-          <div className="small muted" style={{ marginTop: 8 }}>{m.currencyNote}</div>
-        </Card>
-      </div>
-    </>
+      ))}
+    </Card>
   );
 }
 
 export function openDataSources() {
   const F = useStore.getState().F;
   if (!F) {
-    toast('No FCL data loaded', 'This workspace has no fcl-ops snapshot', 'info');
+    toast('No fleet data loaded', '', 'info');
     return;
   }
   openModal({
-    title: 'FCL data sources & gaps', size: 'lg', sub: F.meta.company + ' · fcl-ops export of ' + date(F.meta.snapshot, true),
+    title: 'Fleet data sources', sub: F.meta.company,
     body: <DataSourcesBody />,
     foot: (
       <>

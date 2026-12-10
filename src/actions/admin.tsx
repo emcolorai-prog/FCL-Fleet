@@ -185,7 +185,7 @@ export function importData() {
     submit: 'Upload & preview',
     onSubmit: (f) => {
       const id = openModal({
-        title: 'Import preview · ' + f.what, sub: 'Example of how columns are matched. Reading your file is set up at go-live.',
+        title: 'Import preview · ' + f.what, sub: 'How your columns are matched',
         body: (
           <>
             <table className="tbl compact">
@@ -219,7 +219,7 @@ export function inviteUser() {
   const sb = useStore.getState().mode === 'supabase';
   form({
     title: 'Invite user', icon: 'users',
-    sub: sb ? 'Adds the person to the user list. Their sign-in has to be created in the Supabase dashboard (Authentication → Users): this browser cannot create accounts.' : undefined,
+    sub: sb ? 'Adds the person to the user list. Give them a login with Create login.' : undefined,
     fields: [
       { name: 'name', label: 'Full name', required: true },
       { name: 'email', label: 'Work email', type: 'email', required: true },
@@ -235,7 +235,7 @@ export function inviteUser() {
         d.users.push({ id: uid('U-'), name: f.name, email: f.email, role: f.role, branch: f.branch, status: 'Invited', last: null, twofa: f.twofa });
         log(d, 'Invited user ' + f.email, f.role);
       });
-      if (sb) toast('User added: ' + f.email, 'Create their sign-in in Supabase → Authentication → Users, then set their name and role in the profiles table', 'info');
+      if (sb) toast('User added: ' + f.email, 'Give them a login with Create login', 'info');
       else toast('Invite sent to ' + f.email, 'Link valid for 7 days');
     },
   });

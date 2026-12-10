@@ -13,8 +13,20 @@ import { Drivers } from './pages/Drivers';
 import { useStore } from './store/store';
 import { isSupabase } from './lib/supabase';
 
-/* The busiest pages load with the app; the rest load on first visit, in their own chunks. */
-const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => lazy(() => load().then((m) => ({ default: m[name] })));
+/* The busiest pages load with the app; the rest are in their own chunks, fetched in the background
+   once the app is open (preloadPages), so a click on the sidebar does not wait for the network. */
+const loaders: (() => Promise<unknown>)[] = [];
+const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => {
+  let p: Promise<Record<K, ComponentType>> | undefined;
+  const once = () => (p ??= load().catch((e) => { p = undefined; throw e; }));
+  loaders.push(once);
+  return lazy(() => once().then((m) => ({ default: m[name] })));
+};
+function preloadPages() {
+  const idle = (f: () => void) => ('requestIdleCallback' in window ? window.requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
+  const next = (i: number) => { if (i < loaders.length) idle(() => void loaders[i]().catch(() => undefined).finally(() => next(i + 1))); };
+  next(0);
+}
 const Tracking = page(() => import('./pages/Tracking'), 'Tracking');
 const Fuel = page(() => import('./pages/Fuel'), 'Fuel');
 const Workshop = page(() => import('./pages/Workshop'), 'Workshop');
@@ -62,12 +74,13 @@ const PAGES: Record<string, ComponentType> = {
 function Page({ id }: { id: string }) {
   useEffect(() => { document.title = navLabel(id) + ' · FCL Fleet'; }, [id]);
   const P = PAGES[id];
-  return P ? <Suspense fallback={<div className="page-sub" style={{ padding: 24 }}>Loading…</div>}><P /></Suspense> : <Navigate to="/dashboard" replace />;
+  return P ? <Suspense fallback={<div className="page-loading" aria-label="Loading" />}><P /></Suspense> : <Navigate to="/dashboard" replace />;
 }
 
 function Routed() {
   const navigate = useNavigate();
   useEffect(() => setNavigator(navigate), [navigate]);
+  useEffect(preloadPages, []);
   // demo mode: the WhatsApp group agent checks marked groups every minute while the app is open
   useEffect(() => {
     if (isSupabase) return;

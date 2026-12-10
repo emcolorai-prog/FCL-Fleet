@@ -133,7 +133,6 @@ function FclTripBody({ t }: { t: Trip }) {
 
 /** Trip entered in this app (not from FCL's export). */
 function AppTripBody({ t }: { t: Trip }) {
-  const c = useStore((s) => s.db.customers.find((x) => x.name === t.customer || x.id === t.customer));
   return (
     <>
       <div className="drawer-section">
@@ -186,15 +185,6 @@ function AppTripBody({ t }: { t: Trip }) {
           </div>
         ))}
       </div>
-      {c ? (
-        <div className="drawer-section">
-          <h4>Customer visibility</h4>
-          <div className="list-row">
-            <Icon name="globe" size={16} /><span className="grow">Live tracking link shared with {c.contact} ({c.name})</span>
-            <button className="btn xs" onClick={() => toast('Customer tracking links come with the customer portal', 'The portal address is set up at go-live', 'info')}><Icon name="copy" size={13} />Copy</button>
-          </div>
-        </div>
-      ) : null}
     </>
   );
 }
@@ -224,7 +214,7 @@ function uploadPod(id: string) {
   openForm({
     title: 'Upload proof of delivery', icon: 'upload', submit: 'Upload POD',
     fields: [{ name: 'file', label: 'Signed POD', type: 'file', full: true }, { name: 'by', label: 'Received by', required: true }, { name: 'when', label: 'Delivered at', type: 'datetime-local' }, { name: 'short', label: 'Shortage / damage (kg)', type: 'number', value: 0 }],
-    onSubmit: () => update((d) => { const t = d.trips.find((y) => y.id === id)!; t.pod = true; if (t.stage < 4) setTripStage(d, t, 4); log(d, 'Uploaded POD', id); }, 'POD uploaded', 'Customer can download it from the portal once it is set up'),
+    onSubmit: () => update((d) => { const t = d.trips.find((y) => y.id === id)!; t.pod = true; if (t.stage < 4) setTripStage(d, t, 4); log(d, 'Uploaded POD', id); }, 'POD uploaded', id),
   });
 }
 
@@ -284,7 +274,6 @@ export function openTrip(id: string) {
       <button className="icon-btn" title="More" onClick={(e) => openMenu(e.currentTarget, [
         { label: 'Edit trip', icon: 'edit', on: () => editTrip(id) },
         { label: 'Print trip ticket', icon: 'printer', on: () => window.print() },
-        { label: 'Share tracking link', icon: 'share', on: () => toast('Customer tracking links come with the customer portal', 'The portal address is set up at go-live', 'info') },
         { label: 'Reassign truck / driver', icon: 'refresh', on: () => editTrip(id) },
         '-',
         { label: 'Cancel trip', icon: 'xCircle', danger: true, on: () => { const x = findTrip(id); if (x) cancelTrip(x); } },
