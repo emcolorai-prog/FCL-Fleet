@@ -7,10 +7,10 @@ import type { CollectionKey, Db, FclRaw } from '../types';
 
 const PAGE = 1000;
 
-async function selectAll(sb: SupabaseClient, table: string, cols = '*') {
+async function selectAll(sb: SupabaseClient, table: string, cols = '*', orderBy = 'id') {
   const rows: Record<string, unknown>[] = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await sb.from(table).select(cols).order('id').range(from, from + PAGE - 1);
+    const { data, error } = await sb.from(table).select(cols).order(orderBy).range(from, from + PAGE - 1);
     if (error) throw new Error(table + ': ' + error.message);
     rows.push(...((data as unknown as Record<string, unknown>[]) || []));
     if (!data || data.length < PAGE) return rows;
@@ -27,7 +27,7 @@ export async function loadSupabase(sb: SupabaseClient, me: Db['me']): Promise<{ 
       (db as Record<string, unknown>)[key] = rows.map((r) => fromRow(key, r));
     }),
   );
-  const [settings, snap] = await Promise.all([selectAll(sb, 'workspace_settings', 'key,value'), sb.from('fcl_snapshot').select('key,data')]);
+  const [settings, snap] = await Promise.all([selectAll(sb, 'workspace_settings', 'key,value', 'key'), sb.from('fcl_snapshot').select('key,data')]);
   for (const s of settings) if ((SETTINGS_KEYS as readonly string[]).includes(s.key as string)) db[s.key as string] = s.value;
   if (snap.error) throw new Error('fcl_snapshot: ' + snap.error.message);
   let F: FclRaw | null = null;
