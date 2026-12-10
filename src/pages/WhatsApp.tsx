@@ -210,7 +210,7 @@ export function WhatsApp() {
           rows={sorted.map((g) => ({ ...g, id: g.jid }))} pageSize={12} exportable={false}
           search={['name']} searchPlaceholder="Find a group…"
           filter={{ options: [{ id: 'all', label: 'All groups' }, { id: 'marked', label: 'Marked' }, { id: 'unmarked', label: 'Not marked' }], fn: (g, f) => (f === 'marked' ? g.marked : f === 'unmarked' ? !g.marked : true) }}
-          empty={{ icon: 'whatsapp', title: apiError ? 'No groups yet' : 'The channel is in no groups', text: apiError ? 'Set WHAPI_TOKEN on the server, then press Refresh groups.' : 'Add the Whapi number to the ops groups on WhatsApp, then press Refresh groups.' }}
+          empty={{ icon: 'whatsapp', title: apiError ? 'No groups yet' : 'The channel is in no groups', text: apiError ? 'Set WHAPI_TOKEN on the server, then press Refresh groups.' : 'Add the Fleet Ai number (+44 7752 229541) to the ops groups on WhatsApp, then press Refresh groups.' }}
           columns={[
             { key: 'marked', label: 'Read', sortVal: (g) => Number(g.marked), render: (g) => <span onClick={(e) => e.stopPropagation()}><Switch on={g.marked} onChange={(v) => void toggle(g, v)} label={(g.marked ? 'Stop reading ' : 'Read ') + g.name} /></span> },
             { key: 'name', label: 'Group', render: (g) => <div className="wg-name"><b>{g.name}</b><span className="faint mono">{g.jid}</span></div> },
