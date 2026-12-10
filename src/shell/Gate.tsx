@@ -53,8 +53,8 @@ export function Login() {
       <form className="gate-card" onSubmit={submit}>
         <img src="./assets/img/fcl-logo-white.svg" alt="FCL — Fidahussein & Company Ltd" className="gate-logo" />
         <div className="gate-title">Fleet operations</div>
-        <div className="gate-sub">Sign in with your FCL staff account.</div>
-        <input type="email" className="gate-input" placeholder="Work email" aria-label="Work email" autoFocus required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <div className="gate-sub">Sign in with the username and password from your FCL head.</div>
+        <input type="text" autoCapitalize="none" autoComplete="username" className="gate-input" placeholder="Username or email" aria-label="Username or email" autoFocus required value={email} onChange={(e) => setEmail(e.target.value)} />
         <input type="password" className="gate-input" placeholder="Password" aria-label="Password" required value={pw} onChange={(e) => setPw(e.target.value)} style={{ marginTop: 10 }} />
         <button type="submit" className="gate-btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <div className="gate-err" role="alert">{err}</div>

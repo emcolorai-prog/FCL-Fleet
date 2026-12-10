@@ -12,6 +12,7 @@ import { ago, avColor, date, num, sum, uid } from '../lib/format';
 import { download, toCsv } from '../lib/download';
 import { log, setUi, update, useStore } from '../store/store';
 import { inviteUser } from '../actions/admin';
+import { createLogin, isHead, loginName, removeLogin, resetLoginPassword } from '../actions/logins';
 import { Sw, form } from './admin/shared';
 
 /** Permission levels, strongest first; clicking a cell cycles through them. */
@@ -38,6 +39,12 @@ function changeRole(u: AppUser) {
 }
 
 function userMenu(u: AppUser, sb: boolean): MenuItem[] {
+  if (sb && isHead()) return [
+    { label: 'Change role', icon: 'edit', on: () => changeRole(u) },
+    { label: 'Reset password', icon: 'key', on: () => resetLoginPassword(u) },
+    '-',
+    { label: 'Remove login', icon: 'xCircle', danger: true, on: () => removeLogin(u) },
+  ];
   const later = (what: string) => () => toast(what + ' is not available yet', sb ? 'Do this in the Supabase dashboard under Authentication → Users' : 'Account management comes with hosted sign-in at go-live', 'info');
   return [
     { label: 'Change role', icon: 'edit', on: () => changeRole(u) },
@@ -63,10 +70,10 @@ function UsersTab() {
   const sb = useStore((s) => s.mode === 'supabase');
   return (
     <>
-      {sb ? <div style={{ marginBottom: 12 }}><SrcNote>Sign-ins are managed in Supabase (Authentication → Users). This list holds names, roles and branches for the app; a person's name and role at sign-in come from the <b>profiles</b> table.</SrcNote></div> : null}
+      {sb ? <div style={{ marginBottom: 12 }}><SrcNote>{isHead() ? <>Create a login with <b>Create login</b>: the person signs in at once with the username and password you set. Use a row's menu to reset a password or remove a login.</> : <>Only an Administrator can create logins. Ask the head to add you.</>}</SrcNote></div> : null}
       <TableCard id="users" rows={users} pageSize={12} search={['name', 'email', 'role', 'branch']}
         columns={[
-          { key: 'name', label: 'User', render: (u) => <Person name={u.name} sub={u.email} /> },
+          { key: 'name', label: 'User', render: (u) => <Person name={u.name} sub={loginName(u.email)} /> },
           { key: 'role', label: 'Role', render: (u) => <Badge tone="gray" nodot>{u.role}</Badge> },
           { key: 'branch', label: 'Branch' },
           { key: 'twofa', label: '2-step', render: (u) => (u.twofa ? <span className="tx-green"><Icon name="checkCircle" size={16} /></span> : <span className="tx-amber" data-tip="Not enabled"><Icon name="alert" size={16} /></span>) },
@@ -292,6 +299,7 @@ function AuditTab() {
 
 export function Admin() {
   const d = useStore((s) => s.db);
+  const sbMode = useStore((s) => s.mode === 'supabase');
   const rs = useRoles();
   const tab = useStore((s) => s.ui.admTab) || 'users';
   const exportAudit = () => {
@@ -301,7 +309,7 @@ export function Admin() {
   return (
     <>
       <PageHead section="System" title="Users & access" sub={d.users.length + ' users · ' + rs.length + ' roles · every change recorded in the audit trail'}
-        actions={<><Btn icon="download" onClick={exportAudit}>Export audit log</Btn><Btn icon="plus" cls="primary" onClick={() => inviteUser()}>Invite user</Btn></>} />
+        actions={<><Btn icon="download" onClick={exportAudit}>Export audit log</Btn>{sbMode && isHead() ? <Btn icon="plus" cls="primary" onClick={() => createLogin()}>Create login</Btn> : <Btn icon="plus" cls="primary" onClick={() => inviteUser()}>Invite user</Btn>}</>} />
       <Tabs active={tab} onPick={(x) => setUi({ admTab: x })} items={[
         { id: 'users', label: 'Users', count: d.users.length },
         { id: 'activity', label: 'User activity', count: d.users.filter((u) => u.online).length || undefined },

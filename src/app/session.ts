@@ -40,9 +40,11 @@ export async function unlock(password: string) {
   loadWorkspace(loadDemoDb(F), F);
 }
 
-/** Supabase mode: sign in with email and password. Throws with Supabase's message on failure. */
-export async function signIn(email: string, password: string) {
+/** Supabase mode: sign in with a username (made by the head in the app) or an email, and a password.
+    Throws with Supabase's message on failure. */
+export async function signIn(login: string, password: string) {
   if (!supabase) throw new Error('Supabase is not configured');
+  const email = login.includes('@') ? login.trim() : login.trim().toLowerCase() + '@fcl-staff.local';
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
   await openSupabase();
