@@ -54,7 +54,8 @@ const ROADS_LIGHT: Layer = { ...ROADS, cls: 'lm-roads', upto: 10 };
 const TILES: Record<'dark' | 'light' | 'satellite', { base: Layer; labels: Layer[]; attr: string }> = {
   dark: { base: { url: ESRI('Canvas/World_Dark_Gray_Base'), max: 16 }, labels: [ROADS, { url: ESRI('Canvas/World_Dark_Gray_Reference'), max: 16 }], attr: ATTR },
   light: { base: OSM, labels: [ROADS_LIGHT], attr: OSM_ATTR + ' · roads: Esri' },
-  satellite: { base: { url: ESRI('World_Imagery'), max: 18 }, labels: [ROADS, { url: ESRI('Reference/World_Boundaries_and_Places'), max: 18 }], attr: 'Imagery &copy; Esri, Maxar, Earthstar Geographics · ' + ATTR },
+  /* imagery: native tiles to z17 only; much of the corridor has none at 18, and waiting for them was the zoom lag */
+  satellite: { base: { url: ESRI('World_Imagery'), max: 17 }, labels: [ROADS, { url: ESRI('Reference/World_Boundaries_and_Places'), max: 18 }], attr: 'Imagery &copy; Esri, Maxar, Earthstar Geographics · ' + ATTR },
 };
 /* Labels off on the light map: plain grey base with just the roads on top. */
 const LIGHT_PLAIN: Layer = { url: ESRI('Canvas/World_Light_Gray_Base'), max: 16 };
@@ -130,7 +131,13 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
     const g = L_.current; if (!g) return;
     g.tiles.clearLayers();
     const t = TILES[base === 'satellite' ? 'satellite' : theme];
-    const add = (l: Layer, attribution?: string) => L.tileLayer(l.url, { maxZoom: l.upto ?? 18, maxNativeZoom: l.max, attribution, className: l.cls }).addTo(g.tiles);
+    /* Zoom lag (Hassan, 10 Dec): no tiles are fetched mid-zoom (only for the level the map lands on),
+       a wider ring of tiles is kept for panning back, and the base map loads before the label layers. */
+    let first = true;
+    const add = (l: Layer, attribution?: string) => {
+      L.tileLayer(l.url, { maxZoom: l.upto ?? 18, maxNativeZoom: l.max, attribution, className: l.cls, updateWhenZooming: false, keepBuffer: 4, updateWhenIdle: !first }).addTo(g.tiles);
+      first = false;
+    };
     const plain = base !== 'satellite' && theme === 'light' && !labels;
     add(plain ? LIGHT_PLAIN : t.base, plain ? ATTR : t.attr);
     if (plain) add(ROADS_LIGHT);
@@ -171,6 +178,8 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
     });
   }, [F, vehicles]);
 
+  /* trucks: from zoom 9 up nothing is grouped, so zooming further does not redraw them */
+  const cz = Math.min(zoom, 9);
   /* trucks */
   useEffect(() => {
     const g = L_.current; if (!g) return;
@@ -193,11 +202,11 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
         .addTo(g.trucks);
     };
     /* zoomed out: trucks close together on screen become one count bubble, like a fleet overview */
-    if (!m || !cluster || zoom >= 9 || (only && focus)) { shown.forEach(marker); return; }
+    if (!m || !cluster || cz >= 9 || (only && focus)) { shown.forEach(marker); return; }
     const cells: Record<string, Vehicle[]> = {};
     shown.forEach((v) => {
       if (v.plate === focus) { marker(v); return; }
-      const p = m.project([v.lat!, v.lng!], zoom);
+      const p = m.project([v.lat!, v.lng!], cz);
       (cells[Math.floor(p.x / 48) + ':' + Math.floor(p.y / 48)] ??= []).push(v);
     });
     Object.values(cells).forEach((vs) => {
@@ -216,7 +225,7 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
         .on('click', (e) => { L.DomEvent.stopPropagation(e); m.flyToBounds(L.latLngBounds(vs.map((v) => [v.lat!, v.lng!] as [number, number])), { padding: [80, 80], maxZoom: 12, duration: 0.7 }); })
         .addTo(g.trucks);
     });
-  }, [vehicles, filter, focus, only, cluster, zoom, F]);
+  }, [vehicles, filter, focus, only, cluster, cz, F]);
 
   /* focused truck: last-24 h trail + fly to it */
   useEffect(() => {
