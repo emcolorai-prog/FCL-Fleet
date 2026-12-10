@@ -6125,8 +6125,8 @@ var require_helpers = __commonJS({
         }
       });
     }
-    function insecureUserWarningProxy(user, suppressWarningRef) {
-      return new Proxy(user, {
+    function insecureUserWarningProxy(user2, suppressWarningRef) {
+      return new Proxy(user2, {
         get: (target, prop, receiver) => {
           if (prop === "__isInsecureUserWarningProxy") {
             return true;
@@ -6293,8 +6293,8 @@ var require_fetch = __commonJS({
           session.expires_at = (0, helpers_1.expiresAt)(data.expires_in);
         }
       }
-      const user = (_a = data.user) !== null && _a !== void 0 ? _a : typeof (data === null || data === void 0 ? void 0 : data.id) === "string" ? data : null;
-      return { data: { session, user }, error: null };
+      const user2 = (_a = data.user) !== null && _a !== void 0 ? _a : typeof (data === null || data === void 0 ? void 0 : data.id) === "string" ? data : null;
+      return { data: { session, user: user2 }, error: null };
     }
     function _sessionResponsePassword(data) {
       const response = _sessionResponse(data);
@@ -6305,8 +6305,8 @@ var require_fetch = __commonJS({
     }
     function _userResponse(data) {
       var _a;
-      const user = (_a = data.user) !== null && _a !== void 0 ? _a : data;
-      return { data: { user }, error: null };
+      const user2 = (_a = data.user) !== null && _a !== void 0 ? _a : data;
+      return { data: { user: user2 }, error: null };
     }
     function _ssoResponse(data) {
       return { data, error: null };
@@ -6320,11 +6320,11 @@ var require_fetch = __commonJS({
         redirect_to,
         verification_type
       };
-      const user = Object.assign({}, rest);
+      const user2 = Object.assign({}, rest);
       return {
         data: {
           properties,
-          user
+          user: user2
         },
         error: null
       };
@@ -8019,10 +8019,10 @@ var require_webauthn = __commonJS({
         ["challenge", "user", "excludeCredentials"]
       );
       const challenge = (0, base64url_1.base64UrlToUint8Array)(challengeStr).buffer;
-      const user = Object.assign(Object.assign({}, userOpts), { id: (0, base64url_1.base64UrlToUint8Array)(userOpts.id).buffer });
+      const user2 = Object.assign(Object.assign({}, userOpts), { id: (0, base64url_1.base64UrlToUint8Array)(userOpts.id).buffer });
       const result = Object.assign(Object.assign({}, restOptions), {
         challenge,
-        user
+        user: user2
       });
       if (excludeCredentials && excludeCredentials.length > 0) {
         result.excludeCredentials = new Array(excludeCredentials.length);
@@ -8275,20 +8275,20 @@ var require_webauthn = __commonJS({
           }
           const abortSignal = signal !== null && signal !== void 0 ? signal : exports.webAuthnAbortService.createNewAbortSignal();
           if (challengeResponse.webauthn.type === "create") {
-            const { user } = challengeResponse.webauthn.credential_options.publicKey;
-            if (!user.name) {
+            const { user: user2 } = challengeResponse.webauthn.credential_options.publicKey;
+            if (!user2.name) {
               const nameToUse = friendlyName;
               if (!nameToUse) {
                 const currentUser = await this.client.getUser();
                 const userData = currentUser.data.user;
                 const fallbackName = ((_a = userData === null || userData === void 0 ? void 0 : userData.user_metadata) === null || _a === void 0 ? void 0 : _a.name) || (userData === null || userData === void 0 ? void 0 : userData.email) || (userData === null || userData === void 0 ? void 0 : userData.id) || "User";
-                user.name = `${user.id}:${fallbackName}`;
+                user2.name = `${user2.id}:${fallbackName}`;
               } else {
-                user.name = `${user.id}:${nameToUse}`;
+                user2.name = `${user2.id}:${nameToUse}`;
               }
             }
-            if (!user.displayName) {
-              user.displayName = user.name;
+            if (!user2.displayName) {
+              user2.displayName = user2.name;
             }
           }
           switch (challengeResponse.webauthn.type) {
@@ -8923,12 +8923,12 @@ var require_GoTrueClient = __commonJS({
             return this._returnResult({ data: { user: null, session: null }, error });
           }
           const session = data.session;
-          const user = data.user;
+          const user2 = data.user;
           if (data.session) {
             await this._saveSession(data.session);
             await this._notifyAllSubscribers("SIGNED_IN", session);
           }
-          return this._returnResult({ data: { user, session }, error: null });
+          return this._returnResult({ data: { user: user2, session }, error: null });
         } catch (error) {
           if ((0, errors_1.isAuthError)(error)) {
             return this._returnResult({ data: { user: null, session: null }, error });
@@ -9161,12 +9161,12 @@ var require_GoTrueClient = __commonJS({
             return this._returnResult({ data: { user: null, session: null }, error });
           }
           const session = data.session;
-          const user = data.user;
+          const user2 = data.user;
           if (data.session) {
             await this._saveSession(data.session);
             await this._notifyAllSubscribers("SIGNED_IN", session);
           }
-          return this._returnResult({ data: { user, session }, error: null });
+          return this._returnResult({ data: { user: user2, session }, error: null });
         } catch (error) {
           await (0, helpers_1.removePKCEVerifier)(this.storage, this.storageKey, flowId);
           if ((0, errors_1.isAuthError)(error)) {
@@ -10376,12 +10376,12 @@ var require_GoTrueClient = __commonJS({
             throw tokenVerificationError;
           }
           const session = data.session;
-          const user = data.user;
+          const user2 = data.user;
           if (session === null || session === void 0 ? void 0 : session.access_token) {
             await this._saveSession(session);
             await this._notifyAllSubscribers(params.type == "recovery" ? "PASSWORD_RECOVERY" : "SIGNED_IN", session);
           }
-          return this._returnResult({ data: { user, session }, error: null });
+          return this._returnResult({ data: { user: user2, session }, error: null });
         } catch (error) {
           if ((0, errors_1.isAuthError)(error)) {
             return this._returnResult({ data: { user: null, session: null }, error });
@@ -13065,7 +13065,7 @@ var require_GoTrueClient = __commonJS({
        */
       async _listFactors() {
         var _a;
-        const { data: { user }, error: userError } = await this.getUser();
+        const { data: { user: user2 }, error: userError } = await this.getUser();
         if (userError) {
           return { data: null, error: userError };
         }
@@ -13076,7 +13076,7 @@ var require_GoTrueClient = __commonJS({
           webauthn: [],
           recovery_code: []
         };
-        for (const factor of (_a = user === null || user === void 0 ? void 0 : user.factors) !== null && _a !== void 0 ? _a : []) {
+        for (const factor of (_a = user2 === null || user2 === void 0 ? void 0 : user2.factors) !== null && _a !== void 0 ? _a : []) {
           data.all.push(factor);
           if (factor.status === "verified" && factor.factor_type in data && Array.isArray(data[factor.factor_type])) {
             ;
@@ -13101,11 +13101,11 @@ var require_GoTrueClient = __commonJS({
               currentLevel2 = payload2.aal;
             }
             let nextLevel2 = currentLevel2;
-            const { data: { user }, error: userError } = await this.getUser(jwt);
+            const { data: { user: user2 }, error: userError } = await this.getUser(jwt);
             if (userError) {
               return this._returnResult({ data: null, error: userError });
             }
-            const verifiedFactors2 = (_b = (_a = user === null || user === void 0 ? void 0 : user.factors) === null || _a === void 0 ? void 0 : _a.filter((factor) => factor.status === "verified")) !== null && _b !== void 0 ? _b : [];
+            const verifiedFactors2 = (_b = (_a = user2 === null || user2 === void 0 ? void 0 : user2.factors) === null || _a === void 0 ? void 0 : _a.filter((factor) => factor.status === "verified")) !== null && _b !== void 0 ? _b : [];
             if (verifiedFactors2.length > 0) {
               nextLevel2 = "aal2";
             }
@@ -22486,87 +22486,109 @@ async function staffUser(req, sb) {
 
 // server/trakzee/client.ts
 var trakzeeConfigured = () => !!(process.env.TRAKZEE_URL && process.env.TRAKZEE_USER && process.env.TRAKZEE_PASS);
+var user = () => String(process.env.TRAKZEE_USER || "").trim();
+var pass = () => String(process.env.TRAKZEE_PASS || "").replace(/[\r\n]+$/, "");
 function origin() {
   const u = String(process.env.TRAKZEE_URL || "").trim();
   return new URL(/^https?:\/\//i.test(u) ? u : "https://" + u).origin;
 }
 var enc = encodeURIComponent;
-async function call(method, query, init = {}) {
+async function call(query, init = {}) {
   let r;
   try {
-    r = await fetch(origin() + "/webservice?" + query, { method, headers: init.headers, body: init.body, signal: AbortSignal.timeout(12e3) });
+    r = await fetch(origin() + "/webservice?" + query, { method: "POST", headers: init.headers, body: init.body, signal: AbortSignal.timeout(12e3) });
   } catch (e) {
     throw new Error("could not reach the Trakzee server (" + (e.name === "TimeoutError" ? "no answer in 12 s" : "network error") + ")");
   }
   const text = await r.text();
-  let j;
   try {
-    j = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
-    throw new Error("HTTP " + r.status + ", not JSON: " + text.replace(/\s+/g, " ").slice(0, 120));
+    throw new Error("HTTP " + r.status + ", not JSON: " + text.replace(/\s+/g, " ").slice(0, 140));
   }
-  return j;
 }
 function errorOf(j) {
   const root = j.root;
   if (root && typeof root.error === "string") return root.error;
-  if (j.result === 0 || j.result === "0") return String(j.message ?? j.Message ?? "failed");
+  if (j.result === 0 || j.result === "0") return String(j.message || j.Message || "failed (result 0, no message)");
   if (j.RESULT === "FAIL") return String(j.ERROR_MSG || "failed");
   return "";
+}
+var isBadLogin = (msg) => /incorrect|invalid user|wrong pass|password/i.test(msg) && !/invalid parameter/i.test(msg);
+var cached = null;
+async function login(fresh = false) {
+  if (!fresh && cached && Date.now() - cached.at < 6 * 36e5) return { token: cached.token, how: "cached" };
+  const a = await call("token=generateAccessTokenDayWise", { headers: { "content-type": "application/json" }, body: JSON.stringify({ username: user(), password: pass(), token_validity: "1" }) });
+  const ta = a.data?.token ?? a.token;
+  if (typeof ta === "string" && ta) {
+    cached = { token: ta, at: Date.now() };
+    return { token: ta, how: "day-wise login" };
+  }
+  const ea = errorOf(a) || "no token returned";
+  if (!/invalid parameter|not json/i.test(ea)) throw new Error("login: " + ea);
+  const b = await call(`token=generateAccessToken&username=${enc(user())}&password=${enc(pass())}&validity_key=1`);
+  const tb = b.token ?? b.data?.token;
+  if (typeof tb === "string" && tb) {
+    cached = { token: tb, at: Date.now() };
+    return { token: tb, how: "standard login" };
+  }
+  throw new Error('login: day-wise said "' + ea + '"; standard said "' + (errorOf(b) || "no token returned") + '"');
 }
 var num = (v) => {
   const n = parseFloat(String(v ?? "").replace(/,/g, ""));
   return Number.isFinite(n) ? n : null;
 };
 function isoOf(s) {
-  const m = /^(\d{1,2})-(\d{1,2})-(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(s.trim());
+  const t = s.trim();
+  let m = /^(\d{1,2})-(\d{1,2})-(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
   if (m) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4] - 3, +m[5], +(m[6] || 0))).toISOString();
-  const t = Date.parse(s);
-  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+  m = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
+  if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 3, +m[5], +(m[6] || 0))).toISOString();
+  const p = Date.parse(t);
+  return Number.isFinite(p) ? new Date(p).toISOString() : null;
 }
 function toFix(v) {
-  const lat = num(v.Latitude ?? v.latitude), lng = num(v.Longitude ?? v.longitude);
+  const g = v.gps && typeof v.gps === "object" ? v.gps : v;
+  const lat = num(g.latitude ?? g.Latitude), lng = num(g.longitude ?? g.Longitude);
   if (lat == null || lng == null || lat === 0 && lng === 0) return null;
-  const ign = String(v.IGN ?? v.ignition ?? "").toUpperCase();
-  const rawTime = String(v.GPSActualTime ?? v.Datetime ?? v.gps_date_time ?? "");
+  const ign = String(g.ignition ?? g.IGN ?? "").toUpperCase();
+  const rawTime = String(g.gps_actual_date_time ?? g.GPSActualTime ?? g.Datetime ?? g.gps_received_date_time ?? "");
+  const obd = Array.isArray(v.can_or_obd_parameters) ? Object.assign({}, ...v.can_or_obd_parameters) : {};
+  const dist = num(obd["Total Vehicle Distance"]);
   return {
-    plate: String(v.Vehicle_No ?? v.plate_no ?? v.Vehicle_Name ?? "").trim(),
-    name: String(v.Vehicle_Name ?? "").trim(),
-    imei: String(v.Imeino ?? "").trim(),
+    plate: String(v.plate_no ?? v.Vehicle_No ?? v.Vehicle_Name ?? "").trim(),
+    name: String(v.Vehicle_Name ?? v.plate_no ?? "").trim(),
+    imei: String(v.imei_no ?? v.Imeino ?? "").trim(),
     lat,
     lng,
-    speed: num(v.Speed ?? v.speed) ?? 0,
-    ign: ign === "ON" || ign === "1" || ign === "TRUE" ? true : ign === "OFF" || ign === "0" || ign === "FALSE" ? false : null,
+    speed: num(g.speed ?? g.Speed) ?? 0,
+    ign: /^(ON|1|TRUE)$/.test(ign) ? true : /^(OFF|0|FALSE)$/.test(ign) ? false : null,
     rawTime,
     at: rawTime ? isoOf(rawTime) : null,
-    odometer: num(v.Odometer),
+    odometer: num(v.Odometer) ?? (dist != null ? Math.round(dist / 1e3) : null),
     driver: [v.Driver_First_Name, v.Driver_Middle_Name, v.Driver_Last_Name].map((x) => String(x ?? "").trim()).filter((x) => x && x !== "--" && x.toLowerCase() !== "null").join(" "),
-    location: String(v.Location ?? v.location ?? "").trim(),
+    location: String(g.location ?? g.Location ?? "").trim(),
     status: String(v.Status ?? "").trim()
   };
 }
 function vehiclesOf(j) {
-  if (Array.isArray(j)) return j;
-  const root = j?.root;
-  const list = root?.VehicleData;
+  if (Array.isArray(j.data)) return j.data;
+  const list = j.root?.VehicleData;
   return Array.isArray(list) ? list : list && typeof list === "object" ? [list] : [];
 }
-async function readLive(method) {
-  const user = process.env.TRAKZEE_USER || "", pass = process.env.TRAKZEE_PASS || "";
-  let j;
-  if (method === "live") j = await call("GET", `token=getLiveData&user=${enc(user)}&pass=${enc(pass)}&format=json`);
-  else if (method === "user") j = await call("GET", `token=getUserWiseLiveData&user=${enc(user)}&pass=${enc(pass)}`);
-  else {
-    const t = await call("POST", `token=generateAccessToken&username=${enc(user)}&password=${enc(pass)}`);
-    const err2 = errorOf(t);
-    if (err2 || typeof t.token !== "string") throw new Error("login: " + (err2 || "no token returned"));
-    j = await call("POST", "token=getTokenBaseLiveData", { headers: { "auth-code": t.token, "content-type": "application/json" }, body: JSON.stringify({ format: "json" }) });
-  }
+var DATA = {
+  "user-vehicle": "token=getUserVehicleLiveData&ProjectId=37",
+  "token-base": "token=getTokenBaseLiveData",
+  "token-base-37": "token=getTokenBaseLiveData&ProjectId=37"
+};
+async function readLive(method, token) {
+  const j = await call(DATA[method], { headers: { "auth-code": token, "content-type": "application/json" }, body: JSON.stringify(method === "user-vehicle" ? {} : { format: "json" }) });
   const err = errorOf(j);
   if (err) throw new Error(err);
   const list = vehiclesOf(j);
-  return { method, raw: list.length, fixes: list.map(toFix).filter((x) => !!x), fields: list[0] ? Object.keys(list[0]) : [] };
+  return { method, raw: list.length, fixes: list.map(toFix).filter((x) => !!x), fields: list[0] ? Object.keys(list[0]).concat(list[0].gps && typeof list[0].gps === "object" ? Object.keys(list[0].gps).map((k) => "gps." + k) : []) : [] };
 }
+var METHODS = ["user-vehicle", "token-base", "token-base-37"];
 
 // server/api/gps.ts
 var json = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -22574,17 +22596,33 @@ var key = (s) => {
   const m = String(s || "").toUpperCase().match(/T\s*(\d{3})\s*([A-Z]{3})/);
   return m ? "T" + m[1] + m[2] : String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 };
+var LOCK = "trakzee_login_failed_at";
+var LOCK_MIN = 30;
 async function GET(req) {
   const sb = supabaseAdmin();
   if (!sb) return json({ error: "Supabase is not set up on the server" }, 503);
   if (!await staffUser(req, sb)) return json({ error: "Sign in to FCL Fleet first" }, 401);
   if (!trakzeeConfigured()) return json({ error: "Set TRAKZEE_URL, TRAKZEE_USER and TRAKZEE_PASS in Vercel, then redeploy" }, 503);
-  const action = new URL(req.url).searchParams.get("action");
-  if (action !== "test") return json({ error: "Unknown action" }, 400);
-  const tried = [];
-  for (const method of ["live", "token", "user"]) {
+  if (new URL(req.url).searchParams.get("action") !== "test") return json({ error: "Unknown action" }, 400);
+  const { data: lock } = await sb.from("workspace_settings").select("value").eq("key", LOCK).maybeSingle();
+  const failedAt = lock?.value ? Date.parse(String(lock.value)) : 0;
+  if (failedAt && Date.now() - failedAt < LOCK_MIN * 6e4) {
+    const wait = Math.ceil((LOCK_MIN * 6e4 - (Date.now() - failedAt)) / 6e4);
+    return json({ ok: false, locked: true, error: `Trakzee said the username or password is wrong. Testing is paused for ${wait} more min so the account is not blocked: check the login on the Trakzee website and in Vercel first.` });
+  }
+  let token, how;
+  try {
+    ({ token, how } = await login(true));
+  } catch (e) {
+    const msg = e.message.slice(0, 240);
+    if (isBadLogin(msg)) await sb.from("workspace_settings").upsert({ key: LOCK, value: (/* @__PURE__ */ new Date()).toISOString() });
+    return json({ ok: false, error: "Trakzee login failed", tried: [{ method: "login", ok: false, message: msg }] });
+  }
+  if (failedAt) await sb.from("workspace_settings").delete().eq("key", LOCK);
+  const tried = [{ method: "login", ok: true, message: how }];
+  for (const method of METHODS) {
     try {
-      const r = await readLive(method);
+      const r = await readLive(method, token);
       if (!r.raw) {
         tried.push({ method, ok: false, message: "answered, but with no trucks" });
         continue;
@@ -22611,7 +22649,7 @@ async function GET(req) {
       tried.push({ method, ok: false, message: e.message.slice(0, 200) });
     }
   }
-  return json({ ok: false, tried });
+  return json({ ok: false, error: "Logged in to Trakzee, but no live-data service gave trucks", tried });
 }
 export {
   GET

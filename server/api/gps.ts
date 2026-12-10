@@ -1,27 +1,46 @@
 /* /api/gps — FCL's live GPS from Trakzee (see server/trakzee/client.ts).
    Who may call it: signed-in staff (header Authorization: Bearer <Supabase access token>).
-   GET ?action=test   tries each way Uffizio offers to read live data with FCL's login, stops at the
-                      first that works, and says what came back: how many trucks, how many match FCL's
-                      fleet, the fields Trakzee sends and three sample positions. Stores nothing. */
+   GET ?action=test   logs in once with FCL's Trakzee login, then tries each live-data service and
+                      says what came back: how many trucks, how many match FCL's fleet, the fields
+                      Trakzee sends and three sample positions. Stores nothing but the lock below.
+   Trakzee blocks the account for 24 h after a few wrong logins, so after a wrong-password answer
+   the test refuses to run for 30 minutes (workspace_settings key trakzee_login_failed_at). */
 import { supabaseAdmin } from '../fleet-chat/data';
 import { staffUser } from '../whatsapp/staff';
-import { readLive, trakzeeConfigured, type Method } from '../trakzee/client';
+import { METHODS, isBadLogin, login, readLive, trakzeeConfigured, type Method } from '../trakzee/client';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const key = (s: string) => { const m = String(s || '').toUpperCase().match(/T\s*(\d{3})\s*([A-Z]{3})/); return m ? 'T' + m[1] + m[2] : String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+const LOCK = 'trakzee_login_failed_at', LOCK_MIN = 30;
 
 export async function GET(req: Request): Promise<Response> {
   const sb = supabaseAdmin();
   if (!sb) return json({ error: 'Supabase is not set up on the server' }, 503);
   if (!(await staffUser(req, sb))) return json({ error: 'Sign in to FCL Fleet first' }, 401);
   if (!trakzeeConfigured()) return json({ error: 'Set TRAKZEE_URL, TRAKZEE_USER and TRAKZEE_PASS in Vercel, then redeploy' }, 503);
-  const action = new URL(req.url).searchParams.get('action');
-  if (action !== 'test') return json({ error: 'Unknown action' }, 400);
+  if (new URL(req.url).searchParams.get('action') !== 'test') return json({ error: 'Unknown action' }, 400);
 
-  const tried: { method: Method; ok: boolean; message: string }[] = [];
-  for (const method of ['live', 'token', 'user'] as Method[]) {
+  const { data: lock } = await sb.from('workspace_settings').select('value').eq('key', LOCK).maybeSingle();
+  const failedAt = lock?.value ? Date.parse(String(lock.value)) : 0;
+  if (failedAt && Date.now() - failedAt < LOCK_MIN * 60e3) {
+    const wait = Math.ceil((LOCK_MIN * 60e3 - (Date.now() - failedAt)) / 60e3);
+    return json({ ok: false, locked: true, error: `Trakzee said the username or password is wrong. Testing is paused for ${wait} more min so the account is not blocked: check the login on the Trakzee website and in Vercel first.` });
+  }
+
+  let token: string, how: string;
+  try {
+    ({ token, how } = await login(true));
+  } catch (e) {
+    const msg = (e as Error).message.slice(0, 240);
+    if (isBadLogin(msg)) await sb.from('workspace_settings').upsert({ key: LOCK, value: new Date().toISOString() });
+    return json({ ok: false, error: 'Trakzee login failed', tried: [{ method: 'login', ok: false, message: msg }] });
+  }
+  if (failedAt) await sb.from('workspace_settings').delete().eq('key', LOCK);
+
+  const tried: { method: string; ok: boolean; message: string }[] = [{ method: 'login', ok: true, message: how }];
+  for (const method of METHODS as Method[]) {
     try {
-      const r = await readLive(method);
+      const r = await readLive(method, token);
       if (!r.raw) { tried.push({ method, ok: false, message: 'answered, but with no trucks' }); continue; }
       tried.push({ method, ok: true, message: r.raw + ' trucks' });
       const { data } = await sb.from('vehicles').select('plate');
@@ -38,5 +57,5 @@ export async function GET(req: Request): Promise<Response> {
       tried.push({ method, ok: false, message: (e as Error).message.slice(0, 200) });
     }
   }
-  return json({ ok: false, tried });
+  return json({ ok: false, error: 'Logged in to Trakzee, but no live-data service gave trucks', tried });
 }

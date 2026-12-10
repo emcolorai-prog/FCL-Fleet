@@ -17,7 +17,7 @@ interface GpsTest {
   trucks?: number; withPosition?: number; matched?: number; fleet?: number; unmatched?: string[]; newest?: string | null; fields?: string[];
   sample?: { plate: string; time: string; at: string | null; speed: number; ign: boolean | null; location: string; driver: string; odometer: number | null }[];
 }
-const METHOD_NAME: Record<string, string> = { live: 'Live data (username + password)', token: 'Token live data', user: 'User live data (max 50 trucks)' };
+const METHOD_NAME: Record<string, string> = { login: 'Login', 'user-vehicle': 'All-vehicle live data', 'token-base': 'Token live data', 'token-base-37': 'Token live data (project 37)' };
 
 function TrakzeeCard() {
   const [busy, setBusy] = useState(false);
