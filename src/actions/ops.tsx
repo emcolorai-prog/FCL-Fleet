@@ -12,6 +12,8 @@ import { log, notify, update, useStore } from '../store/store';
 import { openTrip } from './trips';
 import { openVehicle } from './fleet';
 import { newVehicle } from './admin';
+import { newFuelRequest, openFuel } from './fuel';
+import { isFuel } from '../lib/fuel';
 
 export interface LpoPre { plate?: string; trip?: string; load?: string; km?: number }
 export interface JobPre { plate?: string; breakdown?: boolean; type?: string }
@@ -40,7 +42,7 @@ export const MECHANICS = ['Unassigned', 'In-house mechanic', 'Tyre bay', 'Recove
    openForm has no change hook, so calculators watch the form's DOM events and write values back
    through React's own input path. */
 let writing = false;
-function setField(form: HTMLFormElement, name: string, value: string) {
+export function setField(form: HTMLFormElement, name: string, value: string) {
   const el = form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
   if (!el) return;
   const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
@@ -48,9 +50,9 @@ function setField(form: HTMLFormElement, name: string, value: string) {
   writing = true;
   try { el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })); } finally { writing = false; }
 }
-const fieldVal = (form: HTMLFormElement | null | undefined, name: string) => (form?.elements.namedItem(name) as HTMLInputElement | null)?.value ?? '';
+export const fieldVal = (form: HTMLFormElement | null | undefined, name: string) => (form?.elements.namedItem(name) as HTMLInputElement | null)?.value ?? '';
 
-function FormWatch({ render, onField, icon }: { render: (get: (n: string) => string) => ReactNode; onField?: (name: string, form: HTMLFormElement) => void; icon: IconName }) {
+export function FormWatch({ render, onField, icon }: { render: (get: (n: string) => string) => ReactNode; onField?: (name: string, form: HTMLFormElement) => void; icon: IconName }) {
   const ref = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState<HTMLFormElement | null>(null);
   const [, bump] = useState(0);
@@ -108,53 +110,13 @@ export function fuelPlanner() {
   });
 }
 
+/** Every "Issue LPO" button opens FCL's fuel flow (request → LPO → invoice check, src/actions/fuel.tsx).
+    From the fuel planner the litres are km × the load's litres per km. */
 export function issueLPO(pre: LpoPre = {}) {
   const d = db();
   if (!d.vehicles.length) return noData('vehicles', newVehicle);
-  let touched = false;
-  const sugOf = (f: HTMLFormElement) => Math.round((+fieldVal(f, 'km') || 0) * (+fieldVal(f, 'load') || 0.5));
-  openForm({
-    title: 'Issue digital LPO', icon: 'fuel', sub: 'The LPO QR code is sent to the station and the driver. Pumped litres are reconciled against GPS kilometres.',
-    fields: [
-      { name: 'plate', label: 'Truck', type: 'select', required: true, placeholder: 'Select truck', options: d.vehicles.slice(0, 300).map((v) => v.plate), value: pre.plate },
-      { name: 'trip', label: 'Trip', type: 'select', placeholder: '— none —', options: d.trips.filter((t) => !['Delivered', 'Invoiced'].includes(t.status)).slice(0, 300).map((t) => t.id), value: pre.trip },
-      { name: 'station', label: 'Station', type: 'select', required: true, options: d.stations.length ? d.stations.map((s) => s.name + ' · $' + s.price) : ['Puma Energy, Ubungo · $1.36', 'Lake Energy, Uyole · $1.38'], value: d.stations.length ? d.stations[0].name + ' · $' + d.stations[0].price : 'Puma Energy, Ubungo · $1.36' },
-      { name: 'load', label: 'Load for this leg', type: 'select', options: [{ value: '0.5', label: 'Loaded · 0.5 L/km' }, { value: '0.3', label: 'Empty trailer · 0.3 L/km' }, { value: '0.2', label: 'Horse only · 0.2 L/km' }], value: pre.load || '0.5' },
-      { name: 'km', label: 'Distance to next fill (km)', type: 'number', min: 1, value: pre.km || 600, hint: 'Suggested litres = km × rate for the load' },
-      { name: 'litres', label: 'Litres', type: 'number', required: true, value: 300, min: 1, hint: 'Above 400 L needs fleet manager approval' },
-      { name: 'odo', label: 'Odometer at fill (km)', type: 'number' },
-      { name: 'valid', label: 'Valid until', type: 'date', value: plus(2) },
-    ],
-    intro: (
-      <FormWatch icon="fuel"
-        onField={(name, f) => {
-          if (name === 'litres') { touched = true; return; }
-          if (name && name !== 'load' && name !== 'km') return;
-          const sug = sugOf(f);
-          if (!touched && sug > 0 && String(sug) !== fieldVal(f, 'litres')) setField(f, 'litres', String(sug));
-        }}
-        render={(g) => {
-          const rate = +g('load') || 0.5, km = +g('km') || 0, sug = Math.round(km * rate);
-          return <><b>Fuel calculator:</b> {num(km)} km × {rate} L/km = <b>{num(sug)} L</b> suggested{sug > 400 ? <> · <span className="tx-amber strong">needs fleet manager approval</span></> : null}</>;
-        }} />
-    ),
-    submit: 'Issue LPO',
-    onSubmit: (x) => {
-      const st = String(x.station).split(' · $');
-      const id = '#' + (maxNum(2236, db().lpos.map((l) => l.id), 1) + 1);
-      const status = x.litres > 400 ? 'Pending approval' : 'Sent';
-      update((dd) => {
-        const t = dd.trips.find((y) => y.id === x.trip);
-        dd.lpos.unshift({
-          id, plate: x.plate, trip: x.trip || '—', station: st[0], approved: x.litres, pumped: null, price: +st[1] || 1.38,
-          load: x.load === '0.5' ? 'Loaded' : x.load === '0.3' ? 'Empty' : 'Horse only', km: x.km || null, odo: x.odo || null,
-          valid: x.valid || null, status, issued: new Date().toISOString(), by: dd.me.name, driver: t ? t.driver : '',
-        });
-        if (t) { t.lpoCount = (t.lpoCount || 0) + 1; t.lpoLitres = (t.lpoLitres || 0) + x.litres; }
-        log(dd, 'Issued LPO ' + id + ' · ' + x.litres + ' L', x.plate);
-      }, 'LPO ' + id + (status === 'Sent' ? ' sent' : ' awaiting approval'), status === 'Sent' ? 'QR sent to ' + st[0] + ' and driver on WhatsApp' : 'Fleet manager notified for approval');
-    },
-  });
+  const litres = pre.km ? Math.round((+pre.km || 0) * (+(pre.load || 0.5))) : undefined;
+  newFuelRequest({ plate: pre.plate, trip: pre.trip, litres });
 }
 
 /* Decorative QR placeholder (same pattern as the legacy app). */
@@ -261,6 +223,7 @@ function LpoFoot({ id }: { id: string }) {
 const LpoSub = ({ id }: { id: string }) => { const st = useStore((s) => s.db.lpos.find((x) => x.id === id)?.status); return st ? <Badge>{st}</Badge> : null; };
 
 export function openLPO(id: string) {
+  if (isFuel(findLpo(id))) return openFuel(id);
   if (!findLpo(id)) return;
   openDrawer({ kicker: 'Digital LPO', title: 'LPO ' + id, lead: kicon('fuel', 'brand'), sub: <LpoSub id={id} />, body: <LpoBody id={id} />, foot: <LpoFoot id={id} /> });
 }

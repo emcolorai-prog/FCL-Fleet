@@ -18,11 +18,12 @@ import type { Db } from '../data/types';
 import type { IconName } from '../components/ui/Icon';
 import { importData, newDriver, newTrip, newVehicle } from '../actions/admin';
 import { issueLPO, newJob } from '../actions/ops';
+import { fuelRecs } from '../lib/fuel';
 import { newCustomer, newInvoice, newOrder } from '../actions/biz';
 
 const navCount = (d: Db, id: string): [number, boolean?] | null => {
   if (id === 'trips') { const n = d.trips.filter((t) => t.late > 0 && !['Delivered', 'Invoiced'].includes(t.status)).length; return n ? [n, true] : null; }
-  if (id === 'fuel') { const n = d.fuelChecks.filter((f) => f.status === 'Flagged').length + d.lpos.filter((l) => l.status === 'Pending approval').length; return n ? [n, true] : null; }
+  if (id === 'fuel') { const n = fuelRecs(d.lpos).filter((r) => r.status === 'Requested' || r.status === 'Invoice differs').length; return n ? [n, true] : null; }
   if (id === 'workshop') { const n = d.jobCards.filter((j) => j.stage !== 'Closed').length; return n ? [n] : null; }
   if (id === 'compliance') { const n = d.documents.filter((x) => Math.ceil((Date.parse(x.expiry) - Date.now()) / 864e5) <= 7).length; return n ? [n, true] : null; }
   if (id === 'ai') { const n = d.inbox.filter((m) => !m.read).length; return n ? [n] : null; }
@@ -93,7 +94,7 @@ export function quickCreate(el: HTMLElement) {
     { head: 'Operations' },
     { label: 'New trip ticket', icon: 'route', on: () => newTrip() },
     { label: 'Add receipt (photo or WhatsApp)', icon: 'camera', on: () => go('receipts') },
-    { label: 'Issue fuel LPO', icon: 'fuel', on: () => issueLPO() },
+    { label: 'Fuel request / LPO', icon: 'fuel', on: () => issueLPO() },
     { label: 'New job card', icon: 'wrench', on: () => newJob() },
     { head: 'Records' },
     { label: 'Add vehicle', icon: 'truck', on: () => newVehicle() },

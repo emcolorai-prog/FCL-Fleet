@@ -9,6 +9,7 @@ import type { Driver, DocumentRec, GateEvent, Trip, Vehicle } from '../data/type
 import { num, uid } from '../lib/format';
 import { log, notify, update, useStore } from '../store/store';
 import { openTrip } from './trips';
+import { blankFuel, nextFuelId } from '../lib/fuel';
 import { form } from '../pages/admin/shared';
 
 export interface TripPre { customer?: string; routeId?: string; cargo?: string; plate?: string }
@@ -41,9 +42,9 @@ export function newTrip(pre: TripPre = {}) {
       { name: 'deadline', label: 'Delivery deadline', type: 'date', required: true, value: plus(5) },
       { name: 'rate', label: 'Agreed rate (USD)', type: 'number', placeholder: 'Auto from rate card', min: 0 },
       { name: 'advance', label: 'Driver advance (USD)', type: 'number', value: 400, min: 0 },
-      { name: 'litres', label: 'Initial fuel LPO (litres)', type: 'number', value: 300, min: 0, hint: 'Above 400 L requires fleet manager approval' },
+      { name: 'litres', label: 'Initial fuel (litres)', type: 'number', value: 300, min: 0, hint: 'Saved as a fuel request for this truck; issue its LPO from Fuel' },
       { name: 'notes', label: 'Instructions for driver', type: 'textarea', full: true, placeholder: 'Loading point, contact person, approved stops…' },
-      { name: 'wa', label: 'WhatsApp', type: 'checkbox', text: 'Send trip instructions and LPO QR to the driver on WhatsApp', value: true, full: true },
+      { name: 'wa', label: 'WhatsApp', type: 'checkbox', text: 'Send trip instructions to the driver on WhatsApp', value: true, full: true },
     ],
     submit: 'Create trip ticket',
     onSubmit: (f) => {
@@ -66,13 +67,10 @@ export function newTrip(pre: TripPre = {}) {
         if (vv) { vv.status = 'Loading'; vv.driverId = f.driver; }
         const dd = d.drivers.find((x) => x.id === f.driver);
         if (dd) { dd.status = 'On trip'; dd.plate = f.plate; dd.advance = (dd.advance || 0) + (f.advance || 0); }
-        if (f.litres) {
-          const no = Math.max(2236, ...d.lpos.map((l) => +String(l.id).slice(1) || 0)) + 1;
-          d.lpos.unshift({ id: '#' + no, plate: f.plate, trip: t.id, station: (d.stations[1] || { name: 'Puma Energy, Ubungo' }).name, approved: f.litres, pumped: null, price: 1.36, status: f.litres > 400 ? 'Pending approval' : 'Approved', issued: iso(), by: d.me.name, driver: t.driver });
-        }
+        if (f.litres) d.lpos.unshift(blankFuel({ id: nextFuelId(d.lpos), plate: f.plate, trip: t.id, driver: t.driver, litres: f.litres, source: 'trip', requestedBy: d.me.name, note: 'Initial fuel for trip ' + t.id }) as never);
         log(d, 'Created trip ticket', t.id);
         notify(d, 'trips', 'Trip created', t.id + ' · ' + t.route + ' assigned to ' + f.plate, 'trips');
-      }, 'Trip ' + t.id + ' created', f.wa ? 'Instructions and LPO QR sent to ' + (t.driver || 'driver') + ' on WhatsApp' : 'Truck ' + f.plate + ' set to Loading');
+      }, 'Trip ' + t.id + ' created', f.wa ? 'Truck ' + f.plate + ' set to Loading' + (f.litres ? ' · fuel request saved' : '') : 'Truck ' + f.plate + ' set to Loading');
       setTimeout(() => openTrip(t.id), 250);
     },
   });

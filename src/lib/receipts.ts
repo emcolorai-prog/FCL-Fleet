@@ -129,6 +129,8 @@ export function useReceipts(): Receipt[] {
   return useSyncExternalStore((f) => { subs.add(f); if (!loaded) void reload(); return () => subs.delete(f); }, () => cache);
 }
 export const receiptsLoaded = () => loaded;
+/** The receipts list as it is now, for code outside React (loads it the first time). */
+export function receiptsNow(): Receipt[] { if (!loaded) void reload(); return cache; }
 /** Where receipts are kept, for the page's footnote. */
 export const receiptsShared = isSupabase;
 

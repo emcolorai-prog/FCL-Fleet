@@ -14,6 +14,8 @@ import { LiveMap, type LiveMapApi, type MapBase, type MapTheme } from '../compon
 import { log, setUi, update, useStore } from '../store/store';
 import { messageDriver, openTrip, showOnMap } from './trips';
 import { issueLPO, newJob, openBreakdown } from './ops';
+import { TruckFuel } from './fuel';
+import { fuelRecs } from '../lib/fuel';
 import { issueAdvance, renewDoc, uploadDoc } from './biz';
 import { newTrip } from './admin';
 import { go } from '../app/nav';
@@ -118,6 +120,7 @@ function VehicleTabs({ plate }: { plate: string }) {
   const tab = useStore((s) => s.ui.vehTab) || 'overview';
   const db = useStore((s) => s.db);
   const waCount = useTruckNotes(plate).length;
+  const fuelCount = useStore((s) => fuelRecs(s.db.lpos).filter((r) => r.plate === plate && r.status !== 'Cancelled').length);
   if (!v) return null;
   const vdocs = db.documents.filter((x) => x.owner === plate || (v.trailer && x.owner === v.trailer));
   const jobs = db.jobCards.filter((j) => j.plate === plate);
@@ -127,6 +130,7 @@ function VehicleTabs({ plate }: { plate: string }) {
       { id: 'overview', label: 'Overview' },
       { id: 'docs', label: v.aid ? 'Insurance' : 'Documents', count: vdocs.length },
       { id: 'service', label: v.aid ? 'Breakdowns & repairs' : 'Service history', count: v.aid ? jobs.length + bds.length : jobs.length },
+      { id: 'fuel', label: 'Fuel', count: fuelCount },
       { id: 'pl', label: v.aid ? 'Costs & P&L' : 'P&L' },
       ...(v.aid ? [{ id: 'wa', label: 'WhatsApp', count: waCount }] : []),
     ]} />
@@ -138,6 +142,7 @@ function VehicleBody({ plate }: { plate: string }) {
   const db = useStore((s) => s.db);
   const tab = useStore((s) => s.ui.vehTab) || 'overview';
   if (!v) return <Empty icon="truck" title="Vehicle retired" sm />;
+  if (tab === 'fuel') return <TruckFuel plate={plate} />;
   const d = db.drivers.find((x) => x.id === v.driverId);
   const trip = db.trips.find((t) => t.plate === plate && !['Delivered', 'Invoiced', 'Cancelled'].includes(t.status));
   const vdocs = db.documents.filter((x) => x.owner === plate || (v.trailer && x.owner === v.trailer));
