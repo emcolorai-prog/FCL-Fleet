@@ -8,7 +8,7 @@ import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buildFcl } from '../../src/data/buildFcl';
 import { decryptSnapshot, type EncPayload } from '../../src/data/crypto';
-import { loadSupabase } from '../../src/data/sources/supabase';
+import { loadSupabase, loadWaHistory } from '../../src/data/sources/supabase';
 import type { Db, FclRaw } from '../../src/data/types';
 
 export interface Workspace { mode: 'demo' | 'supabase'; db: Db; F: FclRaw | null; sb: SupabaseClient | null; loadedAt: number }
@@ -38,7 +38,9 @@ async function load(origin?: string): Promise<Workspace> {
   const sb = supabaseAdmin();
   if (sb) {
     const me = { name: 'WhatsApp assistant', role: 'Assistant', email: '' } as Db['me'];
-    const { db, F } = await loadSupabase(sb, me);
+    // The assistant answers from the WhatsApp history too, so it reads it with everything else.
+    const [{ db, F }, wa] = await Promise.all([loadSupabase(sb, me), loadWaHistory(sb)]);
+    if (F && wa) (F as Record<string, unknown>).whatsapp = wa;
     return { mode: 'supabase', db, F, sb, loadedAt: Date.now() };
   }
   const pw = process.env.FCL_SITE_PASSWORD;

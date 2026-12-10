@@ -2,8 +2,8 @@
    - demo: the encrypted snapshot is opened with the site password (asked once per browser tab);
    - supabase: staff sign in with Supabase Auth, then the workspace is read from the tables. */
 import { loadDemoDb, loadEncrypted, openSnapshot, savedPassword, forgetPassword, resetDemoDb } from '../data/sources/demo';
-import { loadSupabase } from '../data/sources/supabase';
-import type { Db } from '../data/types';
+import { loadSupabase, loadWaHistory } from '../data/sources/supabase';
+import type { Db, FclRaw } from '../data/types';
 import { supabase } from '../lib/supabase';
 import { loadWorkspace, replaceWorkspace, useStore } from '../store/store';
 
@@ -52,22 +52,37 @@ export async function signIn(login: string, password: string) {
 
 async function openSupabase() {
   const sb = supabase!;
-  const { data: u } = await sb.auth.getUser();
-  const user = u.user;
+  // The user comes from the stored session (no extra round trip); the database still checks every read.
+  const { data: s } = await sb.auth.getSession();
+  const user = s.session?.user;
   let me: Db['me'] = { name: user?.email?.split('@')[0] || 'Staff', role: 'Operations', email: user?.email || '' };
-  if (user) {
-    const { data: p } = await sb.from('profiles').select('name,role').eq('id', user.id).maybeSingle();
-    if (p) me = { ...me, name: p.name || me.name, role: p.role || me.role };
-  }
-  const { db, F } = await loadSupabase(sb, me);
+  const [profile, { db, F }] = await Promise.all([
+    user ? sb.from('profiles').select('name,role').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null }),
+    loadSupabase(sb, me),
+  ]);
+  const p = profile.data as { name?: string; role?: string } | null;
+  if (p) me = { ...me, name: p.name || me.name, role: p.role || me.role };
+  db.me = me;
   loadWorkspace(db, F);
+  if (F) void addWaHistory();
+}
+
+/** Fetches the WhatsApp history after the app is open and adds it to the FCL data. */
+async function addWaHistory() {
+  try {
+    const wa = await loadWaHistory(supabase!);
+    const F = useStore.getState().F;
+    if (wa && F && !F.whatsapp) useStore.setState({ F: { ...F, whatsapp: wa } as FclRaw });
+  } catch (e) { console.warn(e); }
 }
 
 /** Supabase mode: reads the tables again, e.g. after the WhatsApp group agent recorded breakdowns. */
 export async function refreshWorkspace() {
   if (!supabase) return;
+  const had = useStore.getState().F?.whatsapp;
   const { db, F } = await loadSupabase(supabase, useStore.getState().db.me);
-  replaceWorkspace(db, F);
+  replaceWorkspace(db, F && had ? ({ ...F, whatsapp: had } as FclRaw) : F);
+  if (F && !had) void addWaHistory();
 }
 
 export async function signOut() {

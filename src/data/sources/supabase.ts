@@ -17,17 +17,31 @@ async function selectAll(sb: SupabaseClient, table: string, cols = '*', orderBy 
   }
 }
 
+/* The WhatsApp history is the largest part of the snapshot (about 2 MB) and only the AI inbox and
+   message search use it, so sign-in reads everything else and loadWaHistory fetches it afterwards. */
+export const LATER_KEY = 'whatsapp';
+
+export async function loadWaHistory(sb: SupabaseClient): Promise<unknown> {
+  const { data, error } = await sb.from('fcl_snapshot').select('data').eq('key', LATER_KEY).maybeSingle();
+  if (error) throw new Error('fcl_snapshot: ' + error.message);
+  return data?.data ?? null;
+}
+
 export async function loadSupabase(sb: SupabaseClient, me: Db['me']): Promise<{ db: Db; F: FclRaw | null }> {
   const db = buildEmpty() as Db & Record<string, unknown>;
   db.source = 'supabase';
-  await Promise.all(
-    COLLECTIONS.map(async (key) => {
-      // chat_users came after the first migration: a database without it still opens (empty list).
-      const rows = await selectAll(sb, TABLES[key].table).catch((e) => { if (key === 'chatUsers') { console.warn(e); return []; } throw e; });
-      (db as Record<string, unknown>)[key] = rows.map((r) => fromRow(key, r));
-    }),
-  );
-  const [settings, snap] = await Promise.all([selectAll(sb, 'workspace_settings', 'key,value', 'key'), sb.from('fcl_snapshot').select('key,data')]);
+  // Every read at once: the tables, the settings and the snapshot.
+  const [, settings, snap] = await Promise.all([
+    Promise.all(
+      COLLECTIONS.map(async (key) => {
+        // chat_users came after the first migration: a database without it still opens (empty list).
+        const rows = await selectAll(sb, TABLES[key].table).catch((e) => { if (key === 'chatUsers') { console.warn(e); return []; } throw e; });
+        (db as Record<string, unknown>)[key] = rows.map((r) => fromRow(key, r));
+      }),
+    ),
+    selectAll(sb, 'workspace_settings', 'key,value', 'key'),
+    sb.from('fcl_snapshot').select('key,data').neq('key', LATER_KEY),
+  ]);
   for (const s of settings) if ((SETTINGS_KEYS as readonly string[]).includes(s.key as string)) db[s.key as string] = s.value;
   if (snap.error) throw new Error('fcl_snapshot: ' + snap.error.message);
   let F: FclRaw | null = null;

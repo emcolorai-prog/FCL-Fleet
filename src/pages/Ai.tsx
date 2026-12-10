@@ -44,7 +44,7 @@ function Inbox() {
   const F = useStore((s) => s.F);
   const fcl = useStore((s) => s.db.source === 'fcl') && !!F;
   return (
-    <Card title="Unified inbox" sub={fcl ? 'FCL WhatsApp ops groups · latest 30 of ' + num(F!.whatsapp.total) + ' messages' : 'Email + WhatsApp, auto-linked to the right record'}
+    <Card title="Unified inbox" sub={fcl ? 'FCL WhatsApp ops groups · latest 30' + (F?.whatsapp?.total ? ' of ' + num(F.whatsapp.total) : '') + ' messages' : 'Email + WhatsApp, auto-linked to the right record'}
       actions={inbox.length ? <button className="btn sm ghost" onClick={() => update((d) => d.inbox.forEach((m) => (m.read = true)), 'Inbox marked as read')}>Mark all read</button> : null}>
       {inbox.length ? <div className="inbox-scroll">{inbox.slice(0, 30).map((m) => (
         <div key={m.id} className="list-row" style={{ alignItems: 'flex-start', ...(m.read ? {} : { background: 'var(--brand-50)', margin: '0 -18px', padding: '11px 18px' }) }}>

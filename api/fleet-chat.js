@@ -23065,22 +23065,31 @@ async function selectAll(sb, table, cols = "*", orderBy = "id") {
     if (!data || data.length < PAGE) return rows;
   }
 }
+var LATER_KEY = "whatsapp";
+async function loadWaHistory(sb) {
+  const { data, error } = await sb.from("fcl_snapshot").select("data").eq("key", LATER_KEY).maybeSingle();
+  if (error) throw new Error("fcl_snapshot: " + error.message);
+  return data?.data ?? null;
+}
 async function loadSupabase(sb, me) {
   const db = buildEmpty();
   db.source = "supabase";
-  await Promise.all(
-    COLLECTIONS.map(async (key) => {
-      const rows = await selectAll(sb, TABLES[key].table).catch((e) => {
-        if (key === "chatUsers") {
-          console.warn(e);
-          return [];
-        }
-        throw e;
-      });
-      db[key] = rows.map((r) => fromRow(key, r));
-    })
-  );
-  const [settings, snap] = await Promise.all([selectAll(sb, "workspace_settings", "key,value", "key"), sb.from("fcl_snapshot").select("key,data")]);
+  const [, settings, snap] = await Promise.all([
+    Promise.all(
+      COLLECTIONS.map(async (key) => {
+        const rows = await selectAll(sb, TABLES[key].table).catch((e) => {
+          if (key === "chatUsers") {
+            console.warn(e);
+            return [];
+          }
+          throw e;
+        });
+        db[key] = rows.map((r) => fromRow(key, r));
+      })
+    ),
+    selectAll(sb, "workspace_settings", "key,value", "key"),
+    sb.from("fcl_snapshot").select("key,data").neq("key", LATER_KEY)
+  ]);
   for (const s of settings) if (SETTINGS_KEYS.includes(s.key)) db[s.key] = s.value;
   if (snap.error) throw new Error("fcl_snapshot: " + snap.error.message);
   let F = null;
@@ -23120,7 +23129,8 @@ async function load(origin) {
   const sb = supabaseAdmin();
   if (sb) {
     const me = { name: "WhatsApp assistant", role: "Assistant", email: "" };
-    const { db, F: F2 } = await loadSupabase(sb, me);
+    const [{ db, F: F2 }, wa] = await Promise.all([loadSupabase(sb, me), loadWaHistory(sb)]);
+    if (F2 && wa) F2.whatsapp = wa;
     return { mode: "supabase", db, F: F2, sb, loadedAt: Date.now() };
   }
   const pw = process.env.FCL_SITE_PASSWORD;
