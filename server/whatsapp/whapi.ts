@@ -79,8 +79,14 @@ export async function groupMessages(jid: string, since: number, max = 400): Prom
 export const messageText = (m: WhapiMessage) =>
   String(m.text?.body || m.link_preview?.body || m.image?.caption || m.video?.caption || m.document?.caption || '').trim();
 
+/** FCL rule (Hassan, 10 Dec 2026): the app only reads the WhatsApp groups and never posts in them.
+    Every send below refuses while this is true. */
+export const GROUPS_READ_ONLY = true;
+const READ_ONLY_MSG = 'read only: FCL Fleet never posts in the WhatsApp groups';
+
 /** Sends a file to a group (POST /messages/document; the file goes inline as base64). */
 export async function sendDocument(to: string, data: Uint8Array, filename: string, mime: string, quoted?: string): Promise<void> {
+  if (GROUPS_READ_ONLY) throw new Error(READ_ONLY_MSG);
   if (!to.endsWith('@g.us') || !groupAllowed(to)) throw new Error('Files go to the allowed groups only');
   const media = 'data:' + mime + ';name=' + encodeURIComponent(filename) + ';base64,' + Buffer.from(data).toString('base64');
   await call('/messages/document', { to, media, filename, ...(quoted ? { quoted } : {}) });
@@ -88,6 +94,7 @@ export async function sendDocument(to: string, data: Uint8Array, filename: strin
 
 /** Sends a text message to a group, as a reply to message `quoted` when given (POST /messages/text). */
 export async function sendText(to: string, body: string, quoted?: string): Promise<void> {
+  if (GROUPS_READ_ONLY) throw new Error(READ_ONLY_MSG);
   if (!to.endsWith('@g.us')) throw new Error('Replies go to groups only');
   if (!groupAllowed(to)) throw new Error('This group is not one the app may use (WHAPI_GROUPS)');
   await call('/messages/text', { to, body, ...(quoted ? { quoted } : {}) });

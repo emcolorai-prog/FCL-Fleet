@@ -17,8 +17,7 @@ import { KIND_LABEL, RECORDING, RULES, type Kind, type RecRef, type Status } fro
 import { date, num } from '../lib/format';
 import type { Tone } from '../lib/tone';
 import { isSupabase } from '../lib/supabase';
-import { replyText } from '../lib/groupAgent';
-import { WA_EVENT, decide, loadGroups, loadMessages, outcomeOf, pullGroup, sendReplyNow, setMarked, setReply, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
+import { WA_EVENT, decide, loadGroups, loadMessages, pullGroup, setMarked, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
 import { useStore } from '../store/store';
 
 const STATUS: Record<Status, { label: string; tone: Tone }> = {
@@ -112,14 +111,6 @@ export function WhatsApp() {
     }
   };
 
-  const toggleReply = async (g: WaGroup, on: boolean) => {
-    setGroups((list) => list?.map((x) => (x.jid === g.jid ? { ...x, reply: on } : x)) || null);
-    try {
-      await setReply(g, on);
-      toast(on ? 'Replies on · ' + g.name : 'Replies off · ' + g.name, on ? 'The agent answers in the group when it records something' : 'The agent still reads the group but stays quiet', 'info');
-    } catch (e) { toast('Not saved', (e as Error).message, 'error'); void reload(); }
-  };
-
   const pull = (g: WaGroup) => openForm({
     title: 'Read recent messages · ' + g.name, icon: 'whatsapp', size: 'sm',
     intro: <SrcNote>The group agent reads the group's messages from Whapi and records what it finds. Messages it already read are skipped.</SrcNote>,
@@ -165,20 +156,7 @@ export function WhatsApp() {
         <div className="row wrap" style={{ gap: 6 }}><Badge tone={STATUS[m.status]?.tone || 'gray'}>{STATUS[m.status]?.label || m.status}</Badge><Badge tone="gray" nodot>{KIND_LABEL[m.kind] || m.kind}</Badge></div>
         <div className="ag-bubble">{m.text}</div>
         {m.note ? <div className="drawer-section"><h4>What the agent did</h4><div className="small">{m.note}</div></div> : null}
-        {replyText(outcomeOf(m)) || m.kind === 'report' ? (
-          <div className="drawer-section">
-            <h4>Reply in the group</h4>
-            <div className="ag-bubble" style={{ marginBottom: 8 }}>{m.kind === 'report' ? 'The report (summary and Excel file) is sent as a reply to this message.' : replyText(outcomeOf(m))}</div>
-            <div className="row wrap" style={{ gap: 8, alignItems: 'center' }}>
-              <span className={'small ' + (m.reply === 'sent' ? 'tx-green' : m.reply?.startsWith('failed') ? 'tx-red' : 'faint')}>{m.reply === 'sent' ? 'Sent' : m.reply ? m.reply : 'Not sent'}</span>
-              {m.reply !== 'sent' ? <Btn icon="send" cls="sm" onClick={() => {
-                sendReplyNow(m.id)
-                  .then((rep) => { if (rep === 'sent') toast('Reply sent', 'Check the WhatsApp group', 'success'); else toast('Reply not sent', rep.replace(/^failed: /, ''), 'error'); closeAll(); void reload(); })
-                  .catch((e: Error) => toast('Reply not sent', e.message, 'error'));
-              }}>Send reply now</Btn> : null}
-            </div>
-          </div>
-        ) : null}
+        <div className="drawer-section small faint">Read only: FCL Fleet never answers in the WhatsApp groups.</div>
         {m.records?.length ? <div className="drawer-section"><h4>Records</h4><table className="mini-table"><tbody>{m.records.map((r) => <tr key={r.id}><td>{REC_LABEL[r.type]}</td><td><button className="plate-chip" onClick={() => openRecord(r)}>{r.id}</button></td></tr>)}</tbody></table></div> : null}
         {m.plates?.length ? <div className="drawer-section"><h4>Trucks</h4><Plates list={m.plates} /></div> : null}
         {!DONE.includes(m.status) ? (
@@ -235,7 +213,6 @@ export function WhatsApp() {
           empty={{ icon: 'whatsapp', title: apiError ? 'No groups yet' : 'The channel is in no groups', text: apiError ? 'Set WHAPI_TOKEN on the server, then press Refresh groups.' : 'Add the Whapi number to the ops groups on WhatsApp, then press Refresh groups.' }}
           columns={[
             { key: 'marked', label: 'Read', sortVal: (g) => Number(g.marked), render: (g) => <span onClick={(e) => e.stopPropagation()}><Switch on={g.marked} onChange={(v) => void toggle(g, v)} label={(g.marked ? 'Stop reading ' : 'Read ') + g.name} /></span> },
-            { key: 'reply', label: 'Reply', sortVal: (g) => Number(g.marked && g.reply), render: (g) => (g.marked ? <span onClick={(e) => e.stopPropagation()}><Switch on={g.reply !== false} onChange={(v) => void toggleReply(g, v)} label={(g.reply !== false ? 'Stop replying in ' : 'Reply in ') + g.name} /></span> : <span className="faint">—</span>) },
             { key: 'name', label: 'Group', render: (g) => <div className="wg-name"><b>{g.name}</b><span className="faint mono">{g.jid}</span></div> },
             { key: 'participants', label: 'Members', align: 'right', render: (g) => (g.participants != null ? num(g.participants) : '—') },
             { key: 'last', label: 'Last message', sortVal: (g) => lastAt[g.jid] || g.last_message_at || '', render: (g) => { const t = lastAt[g.jid] || g.last_message_at; return t ? <span title={date(t, true)}>{ago(t)}</span> : <span className="faint">—</span>; } },
@@ -251,8 +228,7 @@ export function WhatsApp() {
             <li>Messages from groups that are not marked are dropped and not stored.</li>
             <li>A record is made only when the message names <b>exactly one</b> fleet truck (e.g. T939EQK). Several trucks, an unknown truck or a question go to <b>Needs a look</b>.</li>
             <li>A repeat about the same truck is added to its open record instead of opening a second one.</li>
-            <li>Ask for a report in the group, e.g. <b>overspeed report</b>, <b>breakdown report</b>, <b>fleet status</b> or <b>overspeed report T939EQK</b> for one truck; <b>#reports</b> lists them all. The summary comes back with the Excel file, always for the latest day in the FCL data, whatever day is asked for.</li>
-            <li>Where <b>Reply</b> is on, the agent answers the message in the group: ✅ with the record number, or ⚠️ when it could not record it (several trucks, unknown truck). Only messages from the last 30 minutes get an answer; chat, fuel and follow-ups get none.</li>
+            <li><b>Read only:</b> the app never posts in the groups. It only reads them and files what it finds on each truck.</li>
           </ol>
           <div className="wg-rules">
             {RULES.map((r) => (

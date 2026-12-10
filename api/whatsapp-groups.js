@@ -23016,10 +23016,10 @@ function fromRow(key, row) {
 
 // src/data/sources/supabase.ts
 var PAGE = 1e3;
-async function selectAll(sb, table, cols = "*") {
+async function selectAll(sb, table, cols = "*", orderBy = "id") {
   const rows = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await sb.from(table).select(cols).order("id").range(from, from + PAGE - 1);
+    const { data, error } = await sb.from(table).select(cols).order(orderBy).range(from, from + PAGE - 1);
     if (error) throw new Error(table + ": " + error.message);
     rows.push(...data || []);
     if (!data || data.length < PAGE) return rows;
@@ -23040,7 +23040,7 @@ async function loadSupabase(sb, me) {
       db[key] = rows.map((r) => fromRow(key, r));
     })
   );
-  const [settings, snap] = await Promise.all([selectAll(sb, "workspace_settings", "key,value"), sb.from("fcl_snapshot").select("key,data")]);
+  const [settings, snap] = await Promise.all([selectAll(sb, "workspace_settings", "key,value", "key"), sb.from("fcl_snapshot").select("key,data")]);
   for (const s of settings) if (SETTINGS_KEYS.includes(s.key)) db[s.key] = s.value;
   if (snap.error) throw new Error("fcl_snapshot: " + snap.error.message);
   let F = null;
@@ -24420,12 +24420,16 @@ async function groupMessages(jid, since, max = 400) {
   return out.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 }
 var messageText = (m) => String(m.text?.body || m.link_preview?.body || m.image?.caption || m.video?.caption || m.document?.caption || "").trim();
+var GROUPS_READ_ONLY = true;
+var READ_ONLY_MSG = "read only: FCL Fleet never posts in the WhatsApp groups";
 async function sendDocument(to, data, filename, mime, quoted) {
+  if (GROUPS_READ_ONLY) throw new Error(READ_ONLY_MSG);
   if (!to.endsWith("@g.us") || !groupAllowed(to)) throw new Error("Files go to the allowed groups only");
   const media = "data:" + mime + ";name=" + encodeURIComponent(filename) + ";base64," + Buffer.from(data).toString("base64");
   await call("/messages/document", { to, media, filename, ...quoted ? { quoted } : {} });
 }
 async function sendText(to, body, quoted) {
+  if (GROUPS_READ_ONLY) throw new Error(READ_ONLY_MSG);
   if (!to.endsWith("@g.us")) throw new Error("Replies go to groups only");
   if (!groupAllowed(to)) throw new Error("This group is not one the app may use (WHAPI_GROUPS)");
   await call("/messages/text", { to, body, ...quoted ? { quoted } : {} });
@@ -24459,6 +24463,7 @@ async function context(origin2) {
 async function replyInGroup(m, out, anyAge = false) {
   const body = replyText(out);
   if (!body) return "";
+  if (GROUPS_READ_ONLY) return "not sent: read only";
   if (!anyAge && Date.now() - m.t > REPLY_WINDOW) return "not sent: older than 30 min when read";
   try {
     await sendText(m.jid, body, m.id);
@@ -24470,6 +24475,7 @@ async function replyInGroup(m, out, anyAge = false) {
 }
 var XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 async function sendGroupReport(jid, quoted, cmd, originUrl) {
+  if (GROUPS_READ_ONLY) return "not sent: read only";
   try {
     if (cmd.intent === "help") {
       await sendText(jid, REPORT_HELP, quoted);

@@ -17,9 +17,9 @@ import { issueLPO, newJob, openBreakdown } from './ops';
 import { issueAdvance, renewDoc, uploadDoc } from './biz';
 import { newTrip } from './admin';
 import { go } from '../app/nav';
-import { loadAgents, runAgents, truckMessages, type WaMsg } from '../lib/waAgents';
 import { openTruckCost, truckCosts } from '../pages/TruckCosts';
 import { TruckReceipts } from '../pages/Receipts';
+import { TruckNotes, TruckWaSummary, useTruckNotes } from '../pages/TruckWa';
 
 export { assignSupervisor } from './trips';
 
@@ -117,12 +117,11 @@ function VehicleTabs({ plate }: { plate: string }) {
   const v = useVehicle(plate);
   const tab = useStore((s) => s.ui.vehTab) || 'overview';
   const db = useStore((s) => s.db);
+  const waCount = useTruckNotes(plate).length;
   if (!v) return null;
   const vdocs = db.documents.filter((x) => x.owner === plate || (v.trailer && x.owner === v.trailer));
   const jobs = db.jobCards.filter((j) => j.plate === plate);
   const bds = (db.breakdowns || []).filter((b) => b.plate === plate);
-  const F = useStore((s) => s.F);
-  const waCount = F ? truckMessages(F, plate).length : 0;
   return (
     <Tabs active={tab} onPick={(x) => setUi({ vehTab: x })} items={[
       { id: 'overview', label: 'Overview' },
@@ -187,7 +186,7 @@ function VehicleBody({ plate }: { plate: string }) {
           ))}
         </>
       ) : <Empty icon="wrench" title="No breakdowns or job cards" sm />;
-    if (tab === 'wa') return <TruckWhatsApp plate={plate} />;
+    if (tab === 'wa') return <TruckNotes plate={plate} />;
     if (tab === 'pl') {
       const fin = db.trips.filter((x) => x.plate === plate && x.fin).sort((a, b) => ((a.created || '') < (b.created || '') ? 1 : -1));
       const months: Record<string, { rev: number; profit: number }> = {};
@@ -230,6 +229,7 @@ function VehicleBody({ plate }: { plate: string }) {
     }
     return (
       <>
+        <TruckWaSummary plate={plate} />
         <div className="kv three" style={{ marginBottom: 20 }}>
           <Tile k="Last GPS fix" v={v.lastPing ? ago(v.lastPing) : 'No GPS unit'} />
           <Tile k="Speed now" v={v.speed != null ? v.speed + ' km/h' : '—'} />
@@ -544,29 +544,3 @@ function TruckSpend({ plate }: { plate: string }) {
   );
 }
 
-function TruckWhatsApp({ plate }: { plate: string }) {
-  const F = useStore((s) => s.F);
-  if (!F) return null;
-  const msgs = truckMessages(F, plate);
-  if (!msgs.length) return <Empty icon="whatsapp" title="Not mentioned on WhatsApp" text="No message in FCL's WhatsApp groups names this truck." sm />;
-  const agents = loadAgents();
-  const tags: Record<number, string[]> = {};
-  runAgents(F, agents).forEach((f) => { if (f.plates.includes(plate)) (tags[f.msg.i] ??= []).push(f.agent); });
-  const row = (m: WaMsg) => (
-    <div key={m.i} className="list-row" style={{ alignItems: 'flex-start' }}>
-      <Icon name="whatsapp" size={16} />
-      <div className="grow">
-        <div className="small muted">{date(new Date(m.t).toISOString(), true)} · {m.g}</div>
-        <div style={{ whiteSpace: 'pre-line', fontSize: 13, lineHeight: 1.45, marginTop: 2 }}>{m.text.length > 320 ? m.text.slice(0, 320) + '…' : m.text}</div>
-        {tags[m.i] ? <div className="row wrap" style={{ gap: 4, marginTop: 6 }}>{tags[m.i].map((id) => { const a = agents.find((x) => x.id === id); return <span key={id} className="ag-tag" style={{ ['--ag' as string]: a?.color }}>{a?.name}</span>; })}</div> : null}
-      </div>
-    </div>
-  );
-  return (
-    <>
-      <div className="small muted" style={{ marginBottom: 8 }}>{msgs.length} messages name {plate} · newest first · tags show which WhatsApp agent picked each one up</div>
-      {msgs.slice(0, 40).map(row)}
-      <div style={{ marginTop: 10 }}><button className="btn sm" onClick={() => { closeAll(); go('agents'); }}><Icon name="whatsapp" size={14} />Open WhatsApp agents</button></div>
-    </>
-  );
-}

@@ -164,6 +164,18 @@ export function waExpenses(F: FclRaw): WxItem[] {
     cands.sort((a, b) => (+(a.m.g !== r.msg.g) - +(b.m.g !== r.msg.g)) || (a.p.t - b.p.t));
     if (cands[0]) { cands[0].used = true; r.paid = cands[0].p; }
   });
+  // FCL's way (Hassan): the M-Pesa confirmation is posted right after the request it pays, in the same
+  // group, without naming the truck, often for another amount (K450 paid as Tsh61,000). So a payment
+  // still unmatched pays the group's latest unpaid request from the 3 hours before it.
+  const byGroup = new Map<string, WxItem[]>();
+  reqs.forEach((r) => (byGroup.get(r.msg.g) || byGroup.set(r.msg.g, []).get(r.msg.g)!).push(r));
+  byGroup.forEach((list) => list.sort((a, b) => a.msg.t - b.msg.t));
+  pays.filter((x) => !x.used).sort((a, b) => a.p.t - b.p.t).forEach((x) => {
+    const list = byGroup.get(x.m.g) || [];
+    let prev: WxItem | undefined;
+    for (const r of list) { if (r.msg.t > x.p.t) break; prev = r; }
+    if (prev && !prev.paid && x.p.t - prev.msg.t <= 3 * 36e5) { prev.paid = x.p; x.used = true; }
+  });
   // payments nobody asked for in the groups are still money spent
   const lone = pays.filter((x) => !x.used).map((x) => item(x.m, 'payment', [{ key: x.m.i + ':pay', type: guessType(x.p.to), plates: [], label: 'M-Pesa payment to ' + x.p.to, amount: x.p.amount, currency: 'TZS', guessCur: false, each: false }], x.p));
   const items = [...reqs, ...lone].sort((a, b) => b.msg.t - a.msg.t);

@@ -12,7 +12,7 @@ import { buildXlsx } from '../../src/lib/xlsx';
 import { answer } from '../fleet-chat/intents';
 import { buildBook, type FileReq } from '../fleet-chat/reports';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
-import { groupAllowed, messageText, sendDocument, sendText, type WhapiMessage } from './whapi';
+import { GROUPS_READ_ONLY, groupAllowed, messageText, sendDocument, sendText, type WhapiMessage } from './whapi';
 
 export type { GroupMsg, Outcome } from '../../src/lib/groupAgent';
 export type { Kind } from '../../src/lib/groupAgentRules';
@@ -55,6 +55,7 @@ async function context(origin?: string): Promise<Ctx | null> {
 export async function replyInGroup(m: GroupMsg, out: Outcome, anyAge = false): Promise<string> {
   const body = replyText(out);
   if (!body) return '';
+  if (GROUPS_READ_ONLY) return 'not sent: read only';
   if (!anyAge && Date.now() - m.t > REPLY_WINDOW) return 'not sent: older than 30 min when read';
   try { await sendText(m.jid, body, m.id); return 'sent'; } catch (e) { console.error('group-agent reply', m.id, e); return 'failed: ' + (e as Error).message; }
 }
@@ -65,6 +66,7 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     always for its default period (the latest day in the FCL data), whatever day was asked for.
     Says what happened (sent | failed: …). Never throws. */
 export async function sendGroupReport(jid: string, quoted: string, cmd: ReportCmd, originUrl?: string): Promise<string> {
+  if (GROUPS_READ_ONLY) return 'not sent: read only';
   try {
     if (cmd.intent === 'help') { await sendText(jid, REPORT_HELP, quoted); return 'sent'; }
     const w = await workspace(originUrl);

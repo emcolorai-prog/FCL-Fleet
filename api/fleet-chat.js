@@ -23056,10 +23056,10 @@ function fromRow(key, row) {
 
 // src/data/sources/supabase.ts
 var PAGE = 1e3;
-async function selectAll(sb, table, cols = "*") {
+async function selectAll(sb, table, cols = "*", orderBy = "id") {
   const rows = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await sb.from(table).select(cols).order("id").range(from, from + PAGE - 1);
+    const { data, error } = await sb.from(table).select(cols).order(orderBy).range(from, from + PAGE - 1);
     if (error) throw new Error(table + ": " + error.message);
     rows.push(...data || []);
     if (!data || data.length < PAGE) return rows;
@@ -23080,7 +23080,7 @@ async function loadSupabase(sb, me) {
       db[key] = rows.map((r) => fromRow(key, r));
     })
   );
-  const [settings, snap] = await Promise.all([selectAll(sb, "workspace_settings", "key,value"), sb.from("fcl_snapshot").select("key,data")]);
+  const [settings, snap] = await Promise.all([selectAll(sb, "workspace_settings", "key,value", "key"), sb.from("fcl_snapshot").select("key,data")]);
   for (const s of settings) if (SETTINGS_KEYS.includes(s.key)) db[s.key] = s.value;
   if (snap.error) throw new Error("fcl_snapshot: " + snap.error.message);
   let F = null;

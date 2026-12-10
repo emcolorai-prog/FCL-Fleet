@@ -1033,3 +1033,33 @@ body.side-collapsed .brand-plate .brand-small{display:block}
 @media (max-width:1100px){.wx-body{grid-template-columns:1fr}.wx-side{border-left:0;border-top:1px solid var(--border)}.wx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.wx-stats>div:nth-child(3){border-left:0}.wx-stats>div:nth-child(n+3){border-top:1px solid var(--border)}}
 @media (max-width:700px){.wx-row{grid-template-columns:1fr}.wx-act{align-items:flex-start;flex-direction:row;flex-wrap:wrap}.wx-line{grid-template-columns:1fr auto}.wx-line .rc-tag,.wx-pl{grid-column:1/-1}}
 .wx-stats b small{font-size:13px;font-weight:600;color:var(--muted);margin-left:3px}
+
+/* ---- Truck file: from the WhatsApp groups (pages/TruckWa.tsx) ---- */
+.linklike{display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:0;color:var(--brand-700,var(--brand));font:inherit;font-weight:600;cursor:pointer}
+.linklike:hover{text-decoration:underline}
+.tw-sum{margin-bottom:18px}
+.tw-sumh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tw-sumh b{display:inline-flex;align-items:center;gap:6px;font-size:13.5px}
+.tw-boxes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.tw-boxes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tw-box{border:1px solid var(--border);border-top:3px solid var(--tc,#98A2B3);border-radius:10px;padding:9px 11px;background:var(--surface);min-width:0}
+.tw-box.tone-blue{--tc:#2E90FA}.tw-box.tone-red{--tc:#F04438}.tw-box.tone-green{--tc:#12B76A}.tw-box.tone-amber{--tc:#F79009}.tw-box.tone-purple{--tc:#7A5AF8}.tw-box.tone-gray{--tc:#98A2B3}
+.tw-boxh{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.tw-boxv{font-size:18px;font-weight:800;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tw-boxs{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tw-boxl{margin:6px 0 0;padding-left:15px;font-size:12px;line-height:1.4;color:var(--text-2)}
+.tw-boxl li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tw-open{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--red-tx,#B42318);background:var(--red-bg,#FEF3F2);border-radius:8px;padding:6px 10px}
+.tw-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.tw-c{font-size:11px;opacity:.7;margin-left:2px}
+.tw-day{margin-bottom:10px}
+.tw-dayh{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 0;border-bottom:1px solid var(--border);margin-bottom:2px}
+.tw-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border)}
+.tw-row:last-child{border-bottom:0}
+.tw-ic{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--tc) 14%,transparent);color:var(--tc)}
+.tw-ic.tone-blue{--tc:#2E90FA}.tw-ic.tone-red{--tc:#F04438}.tw-ic.tone-green{--tc:#12B76A}.tw-ic.tone-amber{--tc:#F79009}.tw-ic.tone-purple{--tc:#7A5AF8}.tw-ic.tone-gray{--tc:#98A2B3}
+.tw-top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:12.5px}
+.tw-text{font-size:13.5px;line-height:1.45;margin:2px 0 3px;overflow-wrap:anywhere}
+.tw-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:3px}
+.tw-bit{font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:6px;background:var(--surface-2);color:var(--text-2)}
+.tw-msg{margin-top:6px;white-space:pre-line;font-size:12.5px}

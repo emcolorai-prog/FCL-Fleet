@@ -74,6 +74,7 @@ export function outcomeOf(x: WaMessage): Outcome {
 async function replyHere(m: GroupMsg, o: Outcome, force = false): Promise<string> {
   const body = replyText(o);
   if (!body) return '';
+  return 'not sent: read only'; // FCL rule: the app never posts in the WhatsApp groups
   if (!force && marks()[m.jid]?.reply === false) return 'replies off';
   if (!force && Date.now() - m.t > REPLY_WINDOW) return 'not sent: older than 30 min when read';
   try {
