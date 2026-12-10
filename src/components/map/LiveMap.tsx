@@ -9,6 +9,7 @@ import type { Vehicle } from '../../data/types';
 import { ago } from '../../lib/format';
 import { MAP_COLORS, mapStatus } from '../../lib/trips';
 import { useStore } from '../../store/store';
+import { liveTrail } from '../../lib/gpsLive';
 
 export type MapTheme = 'dark' | 'light';
 export type MapBase = 'street' | 'satellite';
@@ -227,6 +228,17 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
     });
   }, [vehicles, filter, focus, only, cluster, cz, F]);
 
+  /* live route of the focused truck (gps_track), fetched again when a new position comes in */
+  const [live, setLive] = useState<{ plate: string; pts: TrailPt[] } | null>(null);
+  const focusPing = focus ? vehicles.find((x) => x.plate === focus)?.lastPing : null;
+  const liveOn = !!useStore((s) => s.ui.gpsLive);
+  useEffect(() => {
+    if (!focus || !liveOn) { setLive(null); return; }
+    let gone = false;
+    void liveTrail(focus).then((pts) => { if (!gone) setLive({ plate: focus, pts }); }).catch(() => undefined);
+    return () => { gone = true; };
+  }, [focus, focusPing, liveOn]);
+
   /* focused truck: last-24 h trail + fly to it */
   useEffect(() => {
     const g = L_.current, m = map.current; if (!g || !m) return;
@@ -235,7 +247,7 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
     let trail: TrailPt[] = [];
     if (v && F) {
       const a = F.assets.find((x: { id: unknown }) => x.id === v.aid);
-      trail = a?.gps?.trail || [];
+      trail = liveOn ? (live && live.plate === v.plate ? live.pts : []) : a?.gps?.trail || [];
       if (v.lat != null && v.lng != null && trail.length && (trail[trail.length - 1][0] !== v.lat || trail[trail.length - 1][1] !== v.lng)) trail = [...trail, [v.lat, v.lng, v.speed ?? undefined, undefined]];
     }
     trailRef.current = trail;
@@ -282,7 +294,7 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
         else if (first) m.setView([v.lat, v.lng], focusZoom, { animate: false }); else m.flyTo([v.lat, v.lng], Math.max(m.getZoom(), 11), { duration: 0.8 });
       }
     }
-  }, [focus, vehicles, F, showTrail]);
+  }, [focus, vehicles, F, showTrail, live, liveOn]);
 
   return <div ref={el} className="lmap" style={height ? { height } : undefined} role="application" aria-label="Map with live truck positions" />;
 });

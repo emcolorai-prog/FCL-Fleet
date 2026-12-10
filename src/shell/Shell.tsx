@@ -12,7 +12,7 @@ import { openTrip } from '../actions/trips';
 import { go, NAV, NAV_FOLDED, NAV_ITEMS } from '../app/nav';
 import { signOut } from '../app/session';
 import { BRANCHES, ROLES } from '../data/reference';
-import { date, longDate, money, time } from '../lib/format';
+import { ago, date, longDate, money, time } from '../lib/format';
 import { isFcl, setPrefs, setUi, toggleTheme, update, useStore } from '../store/store';
 import type { Db } from '../data/types';
 import type { IconName } from '../components/ui/Icon';
@@ -142,6 +142,7 @@ function Topbar() {
   const unread = db.notifications.filter((n) => !n.read).length;
   const me = db.me;
   const fcl = isFcl(db);
+  const gpsLive = useStore((s) => s.ui.gpsLive) as { at: string; ok: boolean } | undefined;
   const theme = prefs.theme === 'dark' ? 'dark' : 'light';
   const branchMenu = (el: HTMLElement) =>
     openMenu(el, [{ head: 'Branch' } as MenuItem].concat(['All branches', ...BRANCHES.map((b) => b.name)].map((b) => ({
@@ -157,7 +158,9 @@ function Topbar() {
         </button>
         <span className="tb-spacer" />
         <button className="demo-toggle" title="Where the fleet data comes from" onClick={openDataSources}>
-          <span className="lbl">{fcl ? 'Fleet data' : 'Live workspace'}<small>{fcl ? 'Updated ' + date(db.snap) : 'No data loaded'}</small></span>
+          {gpsLive
+            ? <span className="lbl"><span className={'gps-dot' + (gpsLive.ok ? '' : ' off')} />GPS live<small>updated {ago(gpsLive.at)}</small></span>
+            : <span className="lbl">{fcl ? 'Fleet data' : 'Live workspace'}<small>{fcl ? 'Updated ' + date(db.snap) : 'No data loaded'}</small></span>}
           <Icon name="database" size={16} />
         </button>
         {BRANCHES.length > 1 ? (

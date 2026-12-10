@@ -4,21 +4,32 @@
                       says what came back: how many trucks, how many match FCL's fleet, the fields
                       Trakzee sends and three sample positions. Stores nothing but the lock below.
    Trakzee blocks the account for 24 h after a few wrong logins, so after a wrong-password answer
-   the test refuses to run for 30 minutes (workspace_settings key trakzee_login_failed_at). */
+   the test refuses to run for 30 minutes (workspace_settings key trakzee_login_failed_at).
+   GET ?action=poll   one live-GPS poll (server/trakzee/poll.ts). Also allowed with header
+                      x-gps-key = gps_private.poll_key: that is how Supabase's 2-minute job calls it. */
 import { supabaseAdmin } from '../fleet-chat/data';
 import { staffUser } from '../whatsapp/staff';
 import { METHODS, isBadLogin, login, readLive, trakzeeConfigured, type Method } from '../trakzee/client';
+import { LOCK, LOCK_MIN, plateKey as key, poll } from '../trakzee/poll';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
-const key = (s: string) => { const m = String(s || '').toUpperCase().match(/T\s*(\d{3})\s*([A-Z]{3})/); return m ? 'T' + m[1] + m[2] : String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); };
-const LOCK = 'trakzee_login_failed_at', LOCK_MIN = 30;
 
 export async function GET(req: Request): Promise<Response> {
   const sb = supabaseAdmin();
   if (!sb) return json({ error: 'Supabase is not set up on the server' }, 503);
-  if (!(await staffUser(req, sb))) return json({ error: 'Sign in to FCL Fleet first' }, 401);
+  const action = new URL(req.url).searchParams.get('action');
+  let allowed = false;
+  const given = req.headers.get('x-gps-key');
+  if (action === 'poll' && given) {
+    const { data } = await sb.from('gps_private').select('value').eq('key', 'poll_key').maybeSingle();
+    allowed = !!data?.value && data.value === given;
+  }
+  if (!allowed && !(await staffUser(req, sb))) return json({ error: 'Sign in to FCL Fleet first' }, 401);
   if (!trakzeeConfigured()) return json({ error: 'Set TRAKZEE_URL, TRAKZEE_USER and TRAKZEE_PASS in Vercel, then redeploy' }, 503);
-  if (new URL(req.url).searchParams.get('action') !== 'test') return json({ error: 'Unknown action' }, 400);
+  if (action === 'poll') {
+    try { return json(await poll(sb)); } catch (e) { return json({ ok: false, error: (e as Error).message.slice(0, 200) }, 500); }
+  }
+  if (action !== 'test') return json({ error: 'Unknown action' }, 400);
 
   const { data: lock } = await sb.from('workspace_settings').select('value').eq('key', LOCK).maybeSingle();
   const failedAt = lock?.value ? Date.parse(String(lock.value)) : 0;

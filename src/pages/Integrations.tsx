@@ -1,5 +1,7 @@
 /* Integrations: where FCL's data comes from and what can be linked at go-live. Connecting only saves
    a request; nothing is linked, synced or sent from this version. Port of App.pages.integrations. */
+import { pollNow } from '../lib/gpsLive';
+import { toast } from '../components/overlays/toast';
 import { useState } from 'react';
 import { Badge, Btn, Card, Empty, Icon, PageHead, SrcNote } from '../components/ui';
 import { CloseButton, confirm } from '../components/overlays/Overlays';
@@ -150,9 +152,13 @@ const DESC: Record<string, string> = {
 const descOf = (i: Integration) => DESC[i.name] ?? i.desc;
 const statusOf = (i: Integration) => (i.status === 'Snapshot' ? 'Imported' : i.status);
 
-function IntCard({ i }: { i: Integration }) {
+function IntCard({ i: stored }: { i: Integration }) {
   const [busy, setBusy] = useState(false);
-  const linked = !['Not connected', 'Snapshot', 'Requested'].includes(i.status);
+  const gps = useStore((s) => s.ui.gpsLive) as { at: string } | undefined;
+  // Trakzee: live once the 2-minute GPS poll is running
+  const i = gps && stored.logo === 'GPS' ? { ...stored, status: 'Live', freq: 'Every 2 min', last: gps.at } : stored;
+  const linked = !['Not connected', 'Snapshot', 'Requested', 'Live'].includes(i.status);
+  const updateNow = () => { setBusy(true); void pollNow().then((ok) => toast(ok ? 'Truck positions updated' : 'No new positions', '', ok ? 'success' : 'info')).finally(() => setBusy(false)); };
   const sync = () => {
     setBusy(true);
     setTimeout(() => {
@@ -172,10 +178,12 @@ function IntCard({ i }: { i: Integration }) {
       <div className="small" style={{ color: 'var(--text-2)', lineHeight: 1.5, flex: 1 }}>{descOf(i)}</div>
       <div className="row-between small muted">
         <span>{i.status === 'Snapshot' ? null : <><Icon name="refresh" size={12} /> {i.freq}</>}</span>
-        <span>{i.status === 'Snapshot' ? 'Updated ' + date(i.last) : i.last ? 'Last sync ' + ago(i.last) : i.status === 'Not connected' ? '' : i.stat}</span>
+        <span>{i.status === 'Snapshot' ? 'Updated ' + date(i.last) : i.status === 'Live' ? 'Updated ' + ago(i.last) : i.last ? 'Last sync ' + ago(i.last) : i.status === 'Not connected' ? '' : i.stat}</span>
       </div>
       <div className="row" style={{ gap: 6 }}>
-        {i.status === 'Not connected' ? (
+        {i.status === 'Live' ? (
+          <button className="btn sm" disabled={busy} onClick={updateNow}><Icon name="refresh" size={14} />{busy ? 'Updating…' : 'Update now'}</button>
+        ) : i.status === 'Not connected' ? (
           <button className="btn sm primary" onClick={() => connect(i)}><Icon name="plug" size={14} />Connect</button>
         ) : i.status === 'Snapshot' || i.status === 'Requested' ? (
           <button className="btn sm" onClick={() => syncLog(i)}><Icon name="info" size={14} />About this data</button>

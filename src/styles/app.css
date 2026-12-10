@@ -1125,3 +1125,9 @@ body.side-collapsed .brand-plate .brand-small{display:block}
 @keyframes pl-in{to{opacity:1}}
 @keyframes pl-run{from{background-position:-40% 0}to{background-position:140% 0}}
 @media (prefers-reduced-motion:reduce){.page-loading{animation:pl-in .01s .2s forwards}}
+
+/* Top bar: live GPS indicator */
+.gps-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#12B76A;margin-right:6px;vertical-align:1px;box-shadow:0 0 0 0 rgba(18,183,106,.6);animation:gps-pulse 2s infinite}
+.gps-dot.off{background:#F79009;animation:none}
+@keyframes gps-pulse{70%{box-shadow:0 0 0 6px rgba(18,183,106,0)}100%{box-shadow:0 0 0 0 rgba(18,183,106,0)}}
+@media (prefers-reduced-motion:reduce){.gps-dot{animation:none}}

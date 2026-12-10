@@ -65,6 +65,7 @@ async function openSupabase() {
   db.me = me;
   loadWorkspace(db, F);
   if (F) void addWaHistory();
+  void import('../lib/gpsLive').then((m) => m.startGpsLive());
 }
 
 /** Fetches the WhatsApp history after the app is open and adds it to the FCL data. */
@@ -83,6 +84,7 @@ export async function refreshWorkspace() {
   const { db, F } = await loadSupabase(supabase, useStore.getState().db.me);
   replaceWorkspace(db, F && had ? ({ ...F, whatsapp: had } as FclRaw) : F);
   if (F && !had) void addWaHistory();
+  void import('../lib/gpsLive').then((m) => m.refreshLive()).catch(() => undefined);
 }
 
 export async function signOut() {

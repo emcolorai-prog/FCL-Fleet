@@ -24,6 +24,7 @@ const monthKey = (t: Trip) => (t.delivered || t.created || '').slice(0, 7);
 export function Dashboard() {
   const db = useStore((s) => s.db);
   const F = useStore((s) => s.F);
+  const gpsOn = useStore((s) => !!s.ui.gpsLive);
   if (!isFcl(db) || !F) {
     return (
       <>
@@ -34,6 +35,7 @@ export function Dashboard() {
   }
   const meta = F.meta;
   const vs = db.vehicles;
+  const gpsLive = gpsOn;
   const act = db.trips.filter((t) => ACTIVE.includes(t.status));
   const c = (s: string) => vs.filter((v) => v.status === s).length;
   const working = c('On trip') + c('Loading') + c('At border');
@@ -42,7 +44,9 @@ export function Dashboard() {
   const finRows = db.trips.filter((t) => t.fin);
   const fin26 = finRows.filter((t) => monthKey(t) >= '2026-01');
   const rev26 = sum(fin26, (t) => t.revenue), pr26 = sum(fin26, (t) => t.profit);
-  const asOf = `Data as of ${date(meta.snapshot, true)} · tracking report ${date(meta.trackerLast)}`;
+  const asOf = gpsLive
+    ? `GPS live · trips & finance as of ${date(meta.snapshot)}`
+    : `Data as of ${date(meta.snapshot, true)} · tracking report ${date(meta.trackerLast)}`;
 
   const exportMenu = (el: HTMLElement) =>
     openMenu(el, [
