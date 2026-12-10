@@ -157,7 +157,7 @@ function Topbar() {
         </button>
         <span className="tb-spacer" />
         <button className="demo-toggle" title="Data sources and snapshot dates" onClick={openDataSources}>
-          <span className="lbl">{fcl ? 'FCL live data' : 'Live workspace'}<small>{fcl ? 'Snapshot · ' + date(db.snap) : 'No data loaded'}</small></span>
+          <span className="lbl">{fcl ? 'FCL data' : 'Live workspace'}<small>{fcl ? 'Snapshot · ' + date(db.snap) : 'No data loaded'}</small></span>
           <Icon name="database" size={16} />
         </button>
         {BRANCHES.length > 1 ? (
@@ -190,7 +190,7 @@ function Topbar() {
       {fcl ? (
         <div className="env-strip fcl">
           <Icon name="database" size={15} />
-          <span><b>FCL live data</b> — fcl-ops snapshot {date(db.snap, true)} · GPS to 3 Dec · tracking report to 24 Nov · Finance to 22 Nov{mode === 'supabase' ? ' · stored in Supabase' : ''}</span>
+          <span><b>FCL data</b> — trucks, GPS and finance are from the fcl-ops export of {date(db.snap, true)} (GPS to 3 Dec · tracking report to 24 Nov · Finance to 22 Nov), not live yet{mode === 'supabase' ? ' · live: WhatsApp groups and everything entered in the app' : ''}</span>
           <button onClick={openDataSources}>Data sources &amp; gaps</button>
         </div>
       ) : (

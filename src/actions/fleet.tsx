@@ -1,6 +1,6 @@
 /* Truck and driver drawers, and the fleet edits they open (port of A.openVehicle, A.editVehicle,
    A.openDriver and A.assignSupervisor in actions.js). Drawer bodies read the store, so they update live. */
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Avatar, Badge, Empty, Icon, Score, Tabs } from '../components/ui';
 import { BarChart } from '../components/charts/Charts';
 import { closeAll, openDrawer, openMenu } from '../components/overlays/overlayStore';
@@ -10,7 +10,7 @@ import { BRANCHES } from '../data/reference';
 import type { Driver, Vehicle } from '../data/types';
 import { ago, avColor, date, daysFrom, money, num } from '../lib/format';
 import { Forecast } from '../lib/trips';
-import { LiveMap } from '../components/map/LiveMap';
+import { LiveMap, type LiveMapApi, type MapBase, type MapTheme } from '../components/map/LiveMap';
 import { log, setUi, update, useStore } from '../store/store';
 import { messageDriver, openTrip, showOnMap } from './trips';
 import { issueLPO, newJob, openBreakdown } from './ops';
@@ -507,17 +507,34 @@ export function openDriver(id: string) {
   });
 }
 
-/** The truck's last GPS position (and 24 h trail) on a real map. */
+/** The truck's last GPS position (and 24 h trail) on a real map: the same styles as the Live map
+    (satellite by default, the choice shared with it), close enough to see the place. */
 function TruckMap({ v }: { v: Vehicle }) {
-  const theme = useStore((s) => s.prefs.theme) === 'light' ? 'light' : 'dark';
+  const appTheme = useStore((s) => s.prefs.theme) === 'light' ? 'light' : 'dark';
+  const ui = useStore((s) => s.ui);
+  const mapRef = useRef<LiveMapApi>(null);
+  const base: MapBase = ui.mapBase || 'satellite';
+  const theme: MapTheme = ui.mapTheme || appTheme;
+  const style = base === 'satellite' ? 'Satellite' : theme === 'dark' ? 'Dark' : 'Map';
   return (
     <div className="drawer-section">
       <h4>Where it is now</h4>
-      <div className={'map-wrap mini-drawer ' + theme}>
-        <LiveMap vehicles={[v]} filter="all" focus={v.plate} theme={theme} base="street" labels fences height={260} focusZoom={8} onPick={() => undefined} />
+      <div className={'map-wrap mini-drawer ' + (base === 'satellite' ? 'dark sat' : theme)}>
+        <LiveMap ref={mapRef} vehicles={[v]} filter="all" focus={v.plate} theme={theme} base={base} labels={ui.mapLabels !== false} fences height={300} focusZoom={15} only onPick={() => undefined} />
+        <div className="map-style" role="group" aria-label="Map style">
+          {(['Map', 'Satellite', 'Dark'] as const).map((k) => (
+            <button key={k} className={style === k ? 'on' : ''} aria-pressed={style === k}
+              onClick={() => setUi(k === 'Satellite' ? { mapBase: 'satellite' } : { mapBase: 'street', mapTheme: k === 'Dark' ? 'dark' : 'light' })}>{k}</button>
+          ))}
+        </div>
+        <div className="map-ctrl">
+          <button title="Zoom in" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}><Icon name="plus" size={16} /></button>
+          <button title="Zoom out" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}><Icon name="minus" size={16} /></button>
+          <button title="Back to the truck" aria-label="Back to the truck" onClick={() => mapRef.current?.latest()}><Icon name="pin" size={15} /></button>
+        </div>
       </div>
       <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-        <span className="small muted grow">{v.lat!.toFixed(4)}, {v.lng!.toFixed(4)} · GPS fix {ago(v.lastPing)} · orange line = last 24 h</span>
+        <span className="small muted grow">{v.lat!.toFixed(4)}, {v.lng!.toFixed(4)} · GPS fix {ago(v.lastPing)} · line = route in the last 24 h, coloured by speed</span>
         <button className="btn xs" onClick={() => showOnMap(v.plate)}>Open on Live map</button>
         <a className="btn xs" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${v.lat},${v.lng}`}>Google Maps</a>
       </div>

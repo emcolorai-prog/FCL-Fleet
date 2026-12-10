@@ -86,6 +86,8 @@ interface Props {
 export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles, filter, focus, theme, base, labels, fences, onPick, height, focusZoom = 11, showTrail = true, only = false, cluster = true }, ref) {
   const [zoom, setZoom] = useState(0);
   const trailRef = useRef<TrailPt[]>([]);
+  /** The focused truck's position, for "back to the truck" when it has no route. */
+  const posRef = useRef<TrailPt | null>(null);
   const F = useStore((s) => s.F);
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -119,7 +121,7 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
     reset: () => map.current?.flyToBounds(CORRIDOR_BOUNDS, { padding: [30, 30], duration: 0.6 }),
     resize: () => map.current?.invalidateSize(),
     start: () => { const t = trailRef.current; if (t.length) map.current?.flyTo([t[0][0], t[0][1]], Math.max(map.current.getZoom(), 12), { duration: 0.8 }); },
-    latest: () => { const t = trailRef.current; if (t.length) map.current?.flyTo([t[t.length - 1][0], t[t.length - 1][1]], Math.max(map.current.getZoom(), 12), { duration: 0.8 }); },
+    latest: () => { const t = trailRef.current, p = t.length ? t[t.length - 1] : posRef.current; if (p) map.current?.flyTo([p[0], p[1]], Math.max(map.current.getZoom(), 12), { duration: 0.8 }); },
     fitRoute: () => { const t = trailRef.current; if (t.length > 1) map.current?.flyToBounds(L.latLngBounds(t.map((p) => [p[0], p[1]] as [number, number])), { padding: [60, 60], maxZoom: 13, duration: 0.8 }); },
   }), []);
 
@@ -137,18 +139,20 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
     el.current?.classList.toggle('lm-sat', base === 'satellite');
   }, [theme, base, labels]);
 
-  /* geofences (HQ yard, borders) from fcl-ops */
+  /* geofences (HQ yard, borders) from fcl-ops. Zoomed in, a fence fills the whole screen, so it is
+     drawn as a dashed outline with only a faint tint: the ground under it stays visible. */
+  const close = zoom >= 12;
   useEffect(() => {
     const g = L_.current; if (!g) return;
     g.fences.clearLayers();
     if (!fences) return;
     (F?.geofences || []).forEach((f: { name: string; type: string; poly: [number, number][] }) => {
       const yard = f.type === 'yard';
-      L.polygon(f.poly.map((p) => [p[1], p[0]] as [number, number]), { color: yard ? '#F76707' : '#B692F6', weight: 2, fillOpacity: yard ? 0.25 : 0.18, interactive: true })
+      L.polygon(f.poly.map((p) => [p[1], p[0]] as [number, number]), { color: yard ? '#F76707' : '#B692F6', weight: close ? 3 : 2, dashArray: close ? '8 6' : undefined, fillOpacity: close ? 0.04 : yard ? 0.25 : 0.18, interactive: !close })
         .bindTooltip(esc(f.name) + ' · ' + (yard ? 'yard' : 'border') + ' geofence', { sticky: true })
         .addTo(g.fences);
     });
-  }, [F, fences]);
+  }, [F, fences, close]);
 
   /* border counts */
   useEffect(() => {
@@ -226,6 +230,7 @@ export const LiveMap = forwardRef<LiveMapApi, Props>(function LiveMap({ vehicles
       if (v.lat != null && v.lng != null && trail.length && (trail[trail.length - 1][0] !== v.lat || trail[trail.length - 1][1] !== v.lng)) trail = [...trail, [v.lat, v.lng, v.speed ?? undefined, undefined]];
     }
     trailRef.current = trail;
+    posRef.current = v && v.lat != null && v.lng != null ? [v.lat, v.lng] : null;
     if (v && showTrail && trail.length > 1) {
       const ll = (p: TrailPt) => [p[0], p[1]] as [number, number];
       /* casing under the coloured line so the route reads on any base map */
