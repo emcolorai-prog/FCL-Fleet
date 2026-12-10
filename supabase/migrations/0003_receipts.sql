@@ -60,8 +60,8 @@ create policy "wa_expense_hidden: staff read" on public.wa_expense_hidden for se
 drop policy if exists "wa_expense_hidden: staff write" on public.wa_expense_hidden;
 create policy "wa_expense_hidden: staff write" on public.wa_expense_hidden for all to authenticated using (true) with check (true);
 
--- Receipt photos and PDFs: a private bucket, path <receipt id>/<file key>. Only signed-in staff can
--- read or upload; the app shows them through short-lived signed links.
+-- Receipt photos and PDFs: a private bucket, one object per file, named by its file key (f-…).
+-- Only signed-in staff can read, upload, replace or delete them; the app downloads them as staff.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('receipts', 'receipts', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'])
 on conflict (id) do nothing;
