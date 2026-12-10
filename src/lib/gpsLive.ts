@@ -54,25 +54,29 @@ export function applyLive(vehicles: Vehicle[], rows: LiveRow[], F: FclRaw | null
   });
 }
 
-async function readLive(): Promise<{ rows: LiveRow[]; meta: LiveMeta | null }> {
+async function readLive(): Promise<{ rows: LiveRow[]; meta: LiveMeta | null; km: Record<string, [number, number][]> }> {
   const sb = supabase!;
-  const [live, last] = await Promise.all([
+  const [live, set] = await Promise.all([
     sb.from('gps_live').select('plate,lat,lng,speed,ign,location,at,updated_at'),
-    sb.from('workspace_settings').select('value').eq('key', 'gps_last_poll').maybeSingle(),
+    sb.from('workspace_settings').select('key,value').in('key', ['gps_last_poll', 'gps_km24']),
   ]);
   if (live.error) throw new Error(live.error.message);
-  return { rows: (live.data || []) as LiveRow[], meta: (last.data?.value as LiveMeta) ?? null };
+  const val = (k: string) => (set.data || []).find((r) => r.key === k)?.value;
+  return { rows: (live.data || []) as LiveRow[], meta: (val('gps_last_poll') as LiveMeta) ?? null, km: (val('gps_km24') as Record<string, [number, number][]>) || {} };
 }
 
 /** Reads gps_live and puts it on the trucks. Returns false when there is no live data (yet). */
 export async function refreshLive(): Promise<boolean> {
-  const { rows, meta } = await readLive();
+  const { rows, meta, km } = await readLive();
   if (!rows.length) return false;
   const s = useStore.getState();
-  const vehicles = applyLive(s.db.vehicles, rows, s.F);
+  const hour = Math.floor(Date.now() / 3600e3);
+  const km24 = (plate: string) => Math.round((km[plate] || []).filter(([h]) => h > hour - 24).reduce((a, [, k]) => a + k, 0));
+  const vehicles = applyLive(s.db.vehicles, rows, s.F).map((v) => (km[v.plate] && v.km24 !== km24(v.plate) ? { ...v, km24: km24(v.plate) } : v));
   if (vehicles.some((v, i) => v !== s.db.vehicles[i])) replaceWorkspace({ ...s.db, vehicles }, s.F);
   const newest = rows.map((r) => r.at || '').sort().pop() || null;
   setRefTime(null); // live data: "x min ago" counts from the real time, not the 3 Dec export
+  void import('../actions/gpsEvents').then((m) => m.syncGpsEvents()).catch((e) => console.warn('GPS events', e));
   setUi({ gpsLive: { at: meta?.at || rows[0].updated_at, newest, trucks: rows.length, ok: meta?.ok !== false, error: meta?.error } });
   return true;
 }

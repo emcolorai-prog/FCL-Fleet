@@ -26,7 +26,7 @@ const showOnMap = (plate: string) => { closeAll(); setUi({ mapFocus: plate }); g
 const titleWords = (s: string) => s.replace(/([a-z])([a-z]*)/gi, (_m, a: string, b: string) => a.toUpperCase() + b.toLowerCase());
 
 /** Moves a trip entered in the app to a stage (0–5), updating truck and driver. Call inside update(). */
-function setTripStage(d: Draft<Db>, t: Draft<Trip>, stage: number) {
+export function setTripStage(d: Draft<Db>, t: Draft<Trip>, stage: number) {
   t.stage = stage;
   const v = d.vehicles.find((x) => x.plate === t.plate);
   t.status = stage <= 0 ? 'Scheduled' : stage === 1 ? 'Loading' : stage === 2 ? 'In transit' : stage === 3 ? (['mbeya', 'mwanza', 'arusha'].includes(t.path) ? 'In transit' : 'At border') : stage === 4 ? 'Delivered' : 'Invoiced';

@@ -22362,6 +22362,45 @@ for (let i = 0; i < CORRIDOR.length - 1; i++) {
   SEG.push(l);
   TOT += l;
 }
+var along = (x, y) => {
+  let best = Infinity, pos = 0, acc = 0;
+  for (let i = 0; i < SEG.length; i++) {
+    const a = CITIES[CORRIDOR[i]], b = CITIES[CORRIDOR[i + 1]];
+    const dx = b[1] - a[1], dy = b[2] - a[2];
+    let t = ((x - a[1]) * dx + (y - a[2]) * dy) / (dx * dx + dy * dy);
+    t = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(a[1] + t * dx - x, a[2] + t * dy - y);
+    if (d < best) {
+      best = d;
+      pos = acc + t * SEG[i];
+    }
+    acc += SEG[i];
+  }
+  return pos / TOT;
+};
+var nearest = (lat, lng) => {
+  let best = "", bd = Infinity;
+  Object.values(C).forEach((c) => {
+    const d = Math.hypot(c[1] - lat, (c[2] - lng) * Math.cos(lat * Math.PI / 180));
+    if (d < bd) {
+      bd = d;
+      best = c[0];
+    }
+  });
+  return { name: best, km: Math.round(bd * 111) };
+};
+var FCLMAP = {
+  CITIES,
+  LATLNG: C,
+  PATHS: { corridor: CORRIDOR },
+  proj,
+  along,
+  nearest,
+  big: ["dar", "tun", "kas", "lub", "kol", "ndo"],
+  borders: { tun: "Tunduma", kas: "Kasumbalesa/Sakania" },
+  labels: [["TANZANIA", 640, 70], ["ZAMBIA", 600, 530], ["DR CONGO", 40, 120], ["MALAWI", 560, 430]],
+  water: ["M 300 -10 Q 330 80 360 150 T 420 250", "M 620 260 Q 640 330 650 420 T 680 560", "M 270 230 Q 268 260 276 290"]
+};
 
 // src/data/schema.ts
 var TABLES = {
@@ -22466,6 +22505,23 @@ var TABLES = {
   vouchers: { table: "vouchers", columns: {} }
 };
 var COLLECTIONS = Object.keys(TABLES);
+var snake = (s) => s.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
+function toRow(key, rec) {
+  const def = TABLES[key];
+  const row = { id: rec.id };
+  const extra = {};
+  for (const [k, v] of Object.entries(rec)) {
+    if (k === "id") continue;
+    const type = def.columns[k];
+    if (!type) {
+      if (v !== void 0) extra[k] = v;
+      continue;
+    }
+    row[snake(k)] = v === "" && type !== "text" ? null : v ?? null;
+  }
+  row.extra = extra;
+  return row;
+}
 
 // server/fleet-chat/data.ts
 var TTL = { demo: 30 * 6e4, supabase: 6e4 };
@@ -22590,10 +22646,52 @@ async function readLive(method, token2) {
 }
 var METHODS = ["user-vehicle", "token-base", "token-base-37"];
 
+// server/trakzee/places.ts
+var ENTER_KM = 6;
+var LEAVE_KM = 10;
+var ARRIVAL_TOWNS = ["dar", "ndo", "lub", "lik", "fun", "kol"];
+var kmTo = (lat, lng, tLat, tLng) => Math.hypot(tLat - lat, (tLng - lng) * Math.cos(lat * Math.PI / 180)) * 111;
+function inside(lat, lng, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (yi > lat !== yj > lat && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function placeOf(lat, lng, fences, was = null) {
+  const f = fences.find((x) => Array.isArray(x.poly) && x.poly.length > 2 && inside(lat, lng, x.poly));
+  if (f) return { kind: f.type === "yard" ? "yard" : "border", name: f.type === "yard" ? "HQ yard" : f.name, id: f.name };
+  let best = null, bd = Infinity;
+  for (const [id, [name, tLat, tLng]] of Object.entries(FCLMAP.LATLNG)) {
+    const d = kmTo(lat, lng, tLat, tLng);
+    const limit = was && was.kind === "town" && was.id === id ? LEAVE_KM : ENTER_KM;
+    if (d <= limit && d < bd) {
+      bd = d;
+      best = { kind: "town", name, id };
+    }
+  }
+  return best;
+}
+function eventsBetween(plate, was, now) {
+  if ((was?.kind ?? "") + (was?.id ?? "") === (now?.kind ?? "") + (now?.id ?? "")) return [];
+  const out = [];
+  if (was?.kind === "yard") out.push({ kind: "yard_exit", place: was, title: plate + " left the yard", unread: true });
+  if (was?.kind === "border") out.push({ kind: "border_out", place: was, title: plate + " left " + was.name + " border", unread: false });
+  if (now?.kind === "yard") out.push({ kind: "yard_entry", place: now, title: plate + " is back in the yard", unread: true });
+  if (now?.kind === "border") out.push({ kind: "border_in", place: now, title: plate + " arrived at " + now.name + " border", unread: true });
+  if (now?.kind === "town" && was?.kind !== "yard") {
+    out.push(ARRIVAL_TOWNS.includes(now.id) ? { kind: "arrived", place: now, title: plate + " arrived at " + now.name, unread: true } : { kind: "checkpoint", place: now, title: plate + " passed " + now.name, unread: false });
+  }
+  return out;
+}
+
 // server/trakzee/poll.ts
 var LOCK = "trakzee_login_failed_at";
 var LOCK_MIN = 30;
 var LAST = "gps_last_poll";
+var PLACES = "gps_places";
+var KM = "gps_km24";
 var POLL_GAP = 9e4;
 var TOKEN_LIFE = 20 * 36e5;
 var TRACK_EVERY = 15 * 6e4;
@@ -22643,10 +22741,18 @@ async function poll(sb, force = false) {
     await sb.from("workspace_settings").upsert({ key: LAST, value: { ...last || {}, ...r2 } });
     return r2;
   }
-  const [{ data: vs }, { data: prev }] = await Promise.all([
+  const [{ data: vs }, { data: prev }, { data: geo }, placesBefore] = await Promise.all([
     sb.from("vehicles").select("plate"),
-    sb.from("gps_live").select("plate,lat,lng,tracked_at")
+    sb.from("gps_live").select("plate,lat,lng,tracked_at"),
+    sb.from("fcl_snapshot").select("data").eq("key", "geofences").maybeSingle(),
+    setting(sb, PLACES)
   ]);
+  const kmBefore = await setting(sb, KM) || {};
+  const hour = Math.floor(Date.now() / 36e5);
+  const kmNow = {};
+  const fences = geo?.data || [];
+  const places = {};
+  const notes = [], gate = [];
   const plateOf = new Map((vs || []).map((v) => [plateKey(v.plate), v.plate]));
   const before = new Map((prev || []).map((p) => [p.plate, p]));
   const live = [], track = [];
@@ -22662,6 +22768,25 @@ async function poll(sb, force = false) {
     const p = before.get(plate);
     const due = !p || !p.tracked_at || f.speed > 3 || km(p, f) > TRACK_MOVE_KM || Date.parse(at) - Date.parse(p.tracked_at) >= TRACK_EVERY;
     if (due) track.push({ plate, at, lat: f.lat, lng: f.lng, speed: f.speed });
+    const was = placesBefore ? placesBefore[plate] ?? null : null;
+    const here = placeOf(f.lat, f.lng, fences, was);
+    places[plate] = here;
+    const step = p ? km(p, f) : 0;
+    const rows = (kmBefore[plate] || []).filter(([h]) => h > hour - 24);
+    if (step > 0.05 && step < 60) {
+      const last2 = rows[rows.length - 1];
+      if (last2 && last2[0] === hour) last2[1] = +(last2[1] + step).toFixed(2);
+      else rows.push([hour, +step.toFixed(2)]);
+    }
+    kmNow[plate] = rows;
+    if (placesBefore && plate in placesBefore) {
+      for (const e of eventsBetween(plate, was, here)) {
+        const id = "GPS-" + plateKey(plate) + "-" + e.kind + "-" + Date.parse(at);
+        const where = f.location ? " \xB7 " + f.location : "";
+        notes.push(toRow("notifications", { id, mod: "gps", title: e.title, text: "Trakzee GPS" + where, time: at, read: !e.unread, route: "tracking", resolved: false, kind: e.kind, plate, place: e.place.name }));
+        if (e.kind === "yard_exit" || e.kind === "yard_entry") gate.push(toRow("gateLog", { id: "GATE-" + id, plate, trailer: null, driver: "", type: e.kind === "yard_exit" ? "Exit" : "Entry", yard: "HQ", time: at, reason: "GPS (Trakzee)", guard: "", mins: null }));
+      }
+    }
     live.push({ plate, imei: f.imei || null, lat: f.lat, lng: f.lng, speed: f.speed, ign: f.ign, location: f.location || null, at, odometer: f.odometer, tracked_at: due ? at : p?.tracked_at ?? null, updated_at: now });
   }
   if (live.length) {
@@ -22669,8 +22794,11 @@ async function poll(sb, force = false) {
     if (error) throw new Error("gps_live: " + error.message);
   }
   if (track.length) await sb.from("gps_track").upsert(track, { onConflict: "plate,at", ignoreDuplicates: true });
+  if (notes.length) await sb.from("notifications").upsert(notes, { ignoreDuplicates: true });
+  if (gate.length) await sb.from("gate_log").upsert(gate, { ignoreDuplicates: true });
+  await sb.from("workspace_settings").upsert([{ key: PLACES, value: { ...placesBefore || {}, ...places } }, { key: KM, value: kmNow }]);
   const newest = fixes.map((f) => f.at).filter(Boolean).sort().pop() || null;
-  const r = { ok: true, at: now, trucks: live.length, matched, newest };
+  const r = { ok: true, at: now, trucks: live.length, matched, newest, events: notes.length };
   await sb.from("workspace_settings").upsert({ key: LAST, value: r });
   if (failedAt) await sb.from("workspace_settings").delete().eq("key", LOCK);
   return r;

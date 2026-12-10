@@ -78,7 +78,7 @@ export function Tracking() {
 
   return (
     <>
-      <PageHead section="Overview" title="Live map" sub={'Trakzee GPS · real truck positions on the map, Dar es Salaam – Kolwezi · last fix ' + ago(F.meta.gpsTo)}
+      <PageHead section="Overview" title="Live map" sub={'Trakzee GPS · real truck positions on the map, Dar es Salaam – Kolwezi · last fix ' + ago(vs.map((v) => v.lastPing || '').sort().pop() || F.meta.gpsTo)}
         actions={<>
           <Btn icon="building" onClick={openGateLog}>Gate log</Btn>
           <Btn icon="play" onClick={playback}>Route playback (24 h)</Btn>
