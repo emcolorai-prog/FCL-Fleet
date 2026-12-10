@@ -8,7 +8,8 @@
     "api/fleet-chat.js": { "includeFiles": "public/data/fcl-data.enc.json", "maxDuration": 30 },
     "api/fleet-chat-file.js": { "includeFiles": "public/data/fcl-data.enc.json", "maxDuration": 30 },
     "api/whatsapp-groups.js": { "includeFiles": "public/data/fcl-data.enc.json", "maxDuration": 60 },
-    "api/whapi-webhook.js": { "maxDuration": 30 }
+    "api/whapi-webhook.js": { "maxDuration": 30 },
+    "api/read-receipt.js": { "maxDuration": 60 }
   },
   "headers": [
     { "source": "/data/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }

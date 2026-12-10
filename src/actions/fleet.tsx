@@ -19,6 +19,7 @@ import { newTrip } from './admin';
 import { go } from '../app/nav';
 import { loadAgents, runAgents, truckMessages, type WaMsg } from '../lib/waAgents';
 import { openTruckCost, truckCosts } from '../pages/TruckCosts';
+import { TruckReceipts } from '../pages/Receipts';
 
 export { assignSupervisor } from './trips';
 
@@ -201,6 +202,7 @@ function VehicleBody({ plate }: { plate: string }) {
       return (
         <>
           <TruckSpend plate={plate} />
+          <TruckReceipts plate={plate} />
           <div className="kv three" style={{ marginBottom: 16 }}>
             <Tile k="Trips in Finance register" v={fin.length} />
             <Tile k="Revenue (all)" v={money(fin.reduce((a, x) => a + (x.revenue || 0), 0), 'k')} />

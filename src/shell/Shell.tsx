@@ -92,6 +92,7 @@ export function quickCreate(el: HTMLElement) {
   openMenu(el, [
     { head: 'Operations' },
     { label: 'New trip ticket', icon: 'route', on: () => newTrip() },
+    { label: 'Add receipt (photo or WhatsApp)', icon: 'camera', on: () => go('receipts') },
     { label: 'Issue fuel LPO', icon: 'fuel', on: () => issueLPO() },
     { label: 'New job card', icon: 'wrench', on: () => newJob() },
     { head: 'Records' },
