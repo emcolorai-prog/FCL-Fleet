@@ -13,7 +13,7 @@ import { openVehicle } from '../actions/fleet';
 import { date } from '../lib/format';
 import { xlsx } from '../lib/xlsx';
 import {
-  CURRENCIES, TYPES, TYPE_META, blankReceipt, deleteReceipts, findDuplicate, getFile, newLine, normPlate, putFile, readWithAi,
+  CURRENCIES, TYPES, TYPE_META, blankReceipt, deleteReceipts, findDuplicate, getFile, newLine, normPlate, putFile, readWithAi, receiptsShared,
   saveReceipt, shrinkImage, totalsByCur, totalsText, tripFor, useReceipts, type RLine, type RType, type Receipt,
 } from '../lib/receipts';
 import { setUi, useStore } from '../store/store';
@@ -197,7 +197,7 @@ export function Receipts() {
           { key: 'src', label: 'From', render: (r) => <SourceTag r={r} />, sortVal: (r) => r.source },
         ]} />
 
-      <div className="rc-note"><Icon name="lock" size={14} /> Receipts and photos are saved in this browser only, until shared storage is switched on. Use <b>Excel</b> to send them to Finance. Photos are read by an AI model and are not stored on the server.</div>
+      <div className="rc-note"><Icon name="lock" size={14} /> {receiptsShared ? <>Receipts and photos are saved in FCL’s shared database: everyone signed in sees the same list. Use <b>Excel</b> to send them to Finance.</> : <>Receipts and photos are saved in this browser only, until shared storage is switched on. Use <b>Excel</b> to send them to Finance. Photos are read by an AI model and are not stored on the server.</>}</div>
     </>
   );
 }

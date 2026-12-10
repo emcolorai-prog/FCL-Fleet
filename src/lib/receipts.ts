@@ -1,8 +1,10 @@
 /* Receipts & expenses: photos, PDFs and WhatsApp payment messages turned into expense lines per truck.
-   Stored in this browser (IndexedDB: the records and the photos), because the app has no shared
-   database yet; Excel export is the way to share them. Reading is done by /api/read-receipt (Claude). */
+   With Supabase connected they are kept in the shared database (table receipts, bucket receipts);
+   without it, in this browser (IndexedDB). Reading is done by /api/read-receipt (Claude). */
 import { useSyncExternalStore } from 'react';
 import { savedPassword } from '../data/sources/demo';
+import { toast } from '../components/overlays/toast';
+import { isSupabase, supabase } from './supabase';
 import type { Trip } from '../data/types';
 
 export const TYPES = ['Fuel', 'Police fine', 'Border & permits', 'Parking', 'Weighbridge', 'Loading & offloading', 'Repairs & parts', 'Tyres', 'Driver & allowances', 'Road toll', 'Other'] as const;
@@ -62,31 +64,114 @@ function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) 
   }));
 }
 
+/* ---------- Supabase (when connected): table public.receipts + private bucket "receipts" ----------
+   See supabase/migrations/0003_receipts.sql. The browser's IndexedDB stays a cache for photos. */
+const BUCKET = 'receipts';
+const sortRc = (a: Receipt, b: Receipt) => ((b.date || b.created) < (a.date || a.created) ? -1 : 1);
+const toRow = (r: Receipt) => ({
+  id: r.id, receipt_date: /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null, source: r.source, kind: r.kind || '', vendor: r.vendor || '',
+  doc_no: r.docNo || '', country: r.country || '', checked: !!r.checked, wa_id: r.wa?.id || null,
+  plates: [...new Set(r.lines.map((l) => l.plate).filter(Boolean))], data: r, updated_at: r.updated,
+});
+function fail(what: string, e: unknown): never {
+  const m = (e as { message?: string })?.message || String(e);
+  toast('Could not ' + what, m + ' · Check the connection and try again.', 'error');
+  throw new Error(m);
+}
+async function sbLoad(): Promise<Receipt[]> {
+  const out: Receipt[] = [];
+  for (let from = 0; ; from += 1000) { // page through, so thousands of receipts still load
+    const { data, error } = await supabase!.from('receipts').select('data').order('receipt_date', { ascending: false, nullsFirst: false }).range(from, from + 999);
+    if (error) throw error;
+    out.push(...(data || []).map((x) => x.data as Receipt));
+    if (!data || data.length < 1000) return out;
+  }
+}
+async function sbUpsert(rs: Receipt[]) {
+  for (let i = 0; i < rs.length; i += 500) {
+    const { error } = await supabase!.from('receipts').upsert(rs.slice(i, i + 500).map(toRow));
+    if (error) fail('save to the shared database', error);
+  }
+}
+/* Receipts saved in this browser before Supabase was switched on are copied up once, photos included. */
+async function pushLocalOnce(have: Receipt[]) {
+  const FLAG = 'fcl.receipts.pushedToSupabase.v1';
+  if (localStorage.getItem(FLAG)) return;
+  const local = ((await tx<Receipt[]>('receipts', 'readonly', (s) => s.getAll()).catch(() => [])) || []) as Receipt[];
+  const ids = new Set(have.map((r) => r.id));
+  const todo = local.filter((r) => !ids.has(r.id));
+  for (const r of todo) for (const f of r.files) {
+    const b = await tx<Blob | undefined>('files', 'readonly', (s) => s.get(f.key)).catch(() => undefined);
+    if (b) await supabase!.storage.from(BUCKET).upload(f.key, b, { contentType: f.type, upsert: true });
+  }
+  if (todo.length) { await sbUpsert(todo); cache = [...cache, ...todo].sort(sortRc); emit(); toast('Receipts shared', todo.length + ' receipts saved in this browser are now in the shared database.', 'info'); }
+  localStorage.setItem(FLAG, new Date().toISOString());
+}
+
 /* ---------- live list for React ---------- */
 let cache: Receipt[] = [];
 let loaded = false;
+let loading: Promise<void> | null = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
-async function reload() {
-  try { cache = ((await tx<Receipt[]>('receipts', 'readonly', (s) => s.getAll())) || []).sort((a, b) => ((b.date || b.created) < (a.date || a.created) ? -1 : 1)); } catch { cache = []; }
-  loaded = true; emit();
+function reload(): Promise<void> {
+  return (loading ??= (async () => {
+    try {
+      if (supabase) { cache = (await sbLoad()).sort(sortRc); void pushLocalOnce(cache).catch(() => undefined); }
+      else cache = ((await tx<Receipt[]>('receipts', 'readonly', (s) => s.getAll())) || []).sort(sortRc);
+    } catch (e) { if (!loaded) cache = []; if (supabase) toast('Receipts not loaded', (e as Error).message || 'No connection to the shared database.', 'error'); }
+    loaded = true; loading = null; emit();
+  })());
 }
+// shared list: pick up what others added when the user comes back to the tab
+if (supabase && typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && loaded && subs.size) void reload(); });
 export function useReceipts(): Receipt[] {
   return useSyncExternalStore((f) => { subs.add(f); if (!loaded) void reload(); return () => subs.delete(f); }, () => cache);
 }
 export const receiptsLoaded = () => loaded;
+/** Where receipts are kept, for the page's footnote. */
+export const receiptsShared = isSupabase;
 
-export async function saveReceipt(r: Receipt) { await tx('receipts', 'readwrite', (s) => s.put({ ...r, updated: new Date().toISOString() })); await reload(); }
+export async function saveReceipt(r: Receipt) { await saveReceipts([r]); }
 /** Many at once, in one write (bulk add from the WhatsApp groups). */
-export async function saveReceipts(rs: Receipt[]) { const now = new Date().toISOString(); await tx('receipts', 'readwrite', (s) => { rs.forEach((r) => s.put({ ...r, updated: now })); }); await reload(); }
-export async function deleteReceipts(ids: string[]) {
-  const all = cache.filter((r) => ids.includes(r.id));
-  await tx('receipts', 'readwrite', (s) => { ids.forEach((id) => s.delete(id)); });
-  await tx('files', 'readwrite', (s) => { all.forEach((r) => r.files.forEach((f) => s.delete(f.key))); });
+export async function saveReceipts(rs: Receipt[]) {
+  const now = new Date().toISOString();
+  const next = rs.map((r) => ({ ...r, updated: now }));
+  if (supabase) {
+    await sbUpsert(next);
+    const byId = new Map(next.map((r) => [r.id, r]));
+    cache = [...cache.filter((r) => !byId.has(r.id)), ...next].sort(sortRc); emit();
+    return;
+  }
+  await tx('receipts', 'readwrite', (s) => { next.forEach((r) => s.put(r)); });
   await reload();
 }
-export const putFile = (key: string, blob: Blob) => tx('files', 'readwrite', (s) => s.put(blob, key));
-export const getFile = (key: string) => tx<Blob | undefined>('files', 'readonly', (s) => s.get(key));
+export async function deleteReceipts(ids: string[]) {
+  const all = cache.filter((r) => ids.includes(r.id));
+  const keys = all.flatMap((r) => r.files.map((f) => f.key));
+  if (supabase) {
+    const { error } = await supabase.from('receipts').delete().in('id', ids);
+    if (error) fail('delete', error);
+    if (keys.length) await supabase.storage.from(BUCKET).remove(keys);
+    cache = cache.filter((r) => !ids.includes(r.id)); emit();
+  } else await tx('receipts', 'readwrite', (s) => { ids.forEach((id) => s.delete(id)); });
+  await tx('files', 'readwrite', (s) => { keys.forEach((k) => s.delete(k)); }).catch(() => undefined);
+  if (!supabase) await reload();
+}
+export async function putFile(key: string, blob: Blob) {
+  await tx('files', 'readwrite', (s) => s.put(blob, key)).catch(() => undefined); // local copy: shows at once, works offline
+  if (supabase) {
+    const { error } = await supabase.storage.from(BUCKET).upload(key, blob, { contentType: blob.type || 'application/octet-stream', upsert: true });
+    if (error) fail('upload the photo', error);
+  }
+}
+export async function getFile(key: string): Promise<Blob | undefined> {
+  const local = await tx<Blob | undefined>('files', 'readonly', (s) => s.get(key)).catch(() => undefined);
+  if (local || !supabase) return local;
+  const { data } = await supabase.storage.from(BUCKET).download(key);
+  if (data) void tx('files', 'readwrite', (s) => s.put(data, key)).catch(() => undefined);
+  return data || undefined;
+}
 
 /* ---------- files ---------- */
 /** Phone photos are large: shrink to at most 1800 px on the long side as JPEG (keeps handwriting readable, stays well under upload limits). */

@@ -7,6 +7,8 @@
 import { useSyncExternalStore } from 'react';
 import type { FclRaw } from '../data/types';
 import { waMessages, type WaMsg } from './waAgents';
+import { toast } from '../components/overlays/toast';
+import { supabase } from './supabase';
 import { blankReceipt, newLine, type RLine, type RType, type Receipt } from './receipts';
 
 export interface WxLine { key: string; type: RType; plates: string[]; label: string; amount: number; currency: string; guessCur: boolean; each: boolean }
@@ -198,15 +200,36 @@ export function toReceipt(x: WxItem, checked: boolean): Receipt {
   });
 }
 
-/* ---------- "not an expense", remembered in this browser ---------- */
+/* ---------- "not an expense": shared table wa_expense_hidden with Supabase, else this browser ---------- */
 const DKEY = 'fcl.waExpenses.dismissed.v1';
 let dismissed: Set<string> = (() => { try { return new Set<string>(JSON.parse(localStorage.getItem(DKEY) || '[]')); } catch { return new Set<string>(); } })();
 const subs = new Set<() => void>();
+const emitD = () => subs.forEach((f) => f());
+let fetched = false;
+async function loadHidden() {
+  if (!supabase || fetched) return;
+  fetched = true;
+  const ids: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from('wa_expense_hidden').select('id').range(from, from + 999);
+    if (error) { fetched = false; return; }
+    ids.push(...(data || []).map((x) => x.id as string));
+    if (!data || data.length < 1000) break;
+  }
+  const local = [...dismissed].filter((id) => !ids.includes(id)); // hidden in this browser before Supabase: share them
+  if (local.length) await supabase.from('wa_expense_hidden').upsert(local.map((id) => ({ id })));
+  dismissed = new Set([...ids, ...local]); emitD();
+}
 export function setDismissed(ids: string[], on: boolean) {
+  const before = dismissed;
   const next = new Set(dismissed);
   ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
   dismissed = next;
   localStorage.setItem(DKEY, JSON.stringify([...next]));
-  subs.forEach((f) => f());
+  emitD();
+  if (supabase) {
+    const q = on ? supabase.from('wa_expense_hidden').upsert(ids.map((id) => ({ id }))) : supabase.from('wa_expense_hidden').delete().in('id', ids);
+    void q.then(({ error }) => { if (error) { dismissed = before; emitD(); toast('Not saved', error.message, 'error'); } });
+  }
 }
-export const useDismissed = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => dismissed);
+export const useDismissed = () => useSyncExternalStore((f) => { subs.add(f); void loadHidden(); return () => { subs.delete(f); }; }, () => dismissed);
