@@ -191,12 +191,18 @@ async function siteKey(): Promise<string> {
   return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+async function authHeaders(): Promise<Record<string, string>> {
+  const h: Record<string, string> = { 'content-type': 'application/json' };
+  if (supabase) h.authorization = 'Bearer ' + ((await supabase.auth.getSession()).data.session?.access_token || '');
+  else h['x-site-key'] = await siteKey();
+  return h;
+}
 export interface ReadResult { status: 'ok' | 'no_ai' | 'unauthorized' | 'error'; message?: string; receipt?: Omit<Receipt, 'id' | 'created' | 'updated' | 'source' | 'files' | 'text' | 'ai' | 'aiMsg' | 'checked'> }
 /** Sends the files (or text) to the receipt reader. Never throws: a failure comes back as status + message. */
 export async function readWithAi(files: Blob[], text: string, plates: string[]): Promise<ReadResult> {
   try {
     const payload = { files: await Promise.all(files.map(async (f) => ({ mediaType: f.type || 'image/jpeg', data: await toBase64(f) }))), text, plates, today: new Date().toISOString().slice(0, 10) };
-    const r = await fetch('/api/read-receipt', { method: 'POST', headers: { 'content-type': 'application/json', 'x-site-key': await siteKey() }, body: JSON.stringify(payload) });
+    const r = await fetch('/api/read-receipt', { method: 'POST', headers: await authHeaders(), body: JSON.stringify(payload) });
     const ct = r.headers.get('content-type') || '';
     if (!ct.includes('json')) return { status: 'no_ai', message: 'The receipt reader is not available here. Fill in the details by hand.' };
     return (await r.json()) as ReadResult;

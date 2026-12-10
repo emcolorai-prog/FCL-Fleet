@@ -1,14 +1,17 @@
 /* POST /api/read-receipt — reads a receipt photo, PDF or pasted WhatsApp payment message with Claude
    and returns the expense lines it finds, for the person to check before saving.
-   Request:  header x-site-key: sha256 hex of the site access password (the app sends it after sign-in)
+   Request:  Supabase mode: header Authorization: Bearer <the signed-in user's access token>.
+             Password mode: header x-site-key: sha256 hex of the site access password.
              body { files?: [{ mediaType, data (base64) }], text?: string, plates?: string[], today?: "YYYY-MM-DD" }
    Response: { status: "ok", receipt } | { status: "no_ai" | "unauthorized" | "error", message }
-   Needs ANTHROPIC_API_KEY (and FCL_SITE_PASSWORD) in the Vercel project settings. Nothing is stored
+   Needs ANTHROPIC_API_KEY, plus FCL_SITE_PASSWORD (password mode) or the Supabase URL and a key (Supabase mode). Nothing is stored
    on the server: the image is sent to Claude, read, and the result returned to the browser. */
 import crypto from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
+import { createClient } from '@supabase/supabase-js';
+import { staffUser } from '../whatsapp/staff';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const sha = (s: string) => crypto.createHash('sha256').update(s).digest();
@@ -49,12 +52,20 @@ Rules:
 - Leave out phone numbers.`;
 
 export async function POST(req: Request): Promise<Response> {
-  const site = process.env.FCL_SITE_PASSWORD;
-  const given = req.headers.get('x-site-key') || '';
-  if (!site) return json({ status: 'no_ai', message: 'Receipt reading is not switched on yet (FCL_SITE_PASSWORD is not set on the server).' });
-  /* the browser sends sha256(password); compare it in constant time with sha256 of the server's copy */
-  if (!/^[0-9a-f]{64}$/.test(given) || !crypto.timingSafeEqual(Buffer.from(given, 'hex'), sha(site))) {
-    return json({ status: 'unauthorized', message: 'Sign in to the app again, then retry.' }, 401);
+  /* Supabase mode: any signed-in staff member. A public (anon) key is enough to check a session token. */
+  const sbUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  if (sbUrl && sbKey) {
+    const sb = createClient(sbUrl, sbKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    if (!(await staffUser(req, sb))) return json({ status: 'unauthorized', message: 'Sign in to the app again, then retry.' }, 401);
+  } else {
+    /* Password mode: the browser sends sha256(password); compare it in constant time with sha256 of the server's copy */
+    const site = process.env.FCL_SITE_PASSWORD;
+    const given = req.headers.get('x-site-key') || '';
+    if (!site) return json({ status: 'no_ai', message: 'Receipt reading is not switched on yet (FCL_SITE_PASSWORD is not set on the server).' });
+    if (!/^[0-9a-f]{64}$/.test(given) || !crypto.timingSafeEqual(Buffer.from(given, 'hex'), sha(site))) {
+      return json({ status: 'unauthorized', message: 'Sign in to the app again, then retry.' }, 401);
+    }
   }
   if (!process.env.ANTHROPIC_API_KEY) return json({ status: 'no_ai', message: 'Receipt reading is not switched on yet (ANTHROPIC_API_KEY is not set on the server). Fill in the details by hand.' });
 
