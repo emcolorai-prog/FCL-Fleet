@@ -81,7 +81,7 @@ export function Automation() {
   const toggle = (a: AutoRec) => {
     const on = !a.on;
     update((x) => { const y = x.automations.find((k) => k.id === a.id); if (y) y.on = on; log(x, (on ? 'Enabled' : 'Paused') + ' automation', a.name); },
-      a.name + (on ? ' switched on' : ' paused'), on && !wa ? 'Nothing is sent until WhatsApp Business / email is connected' : '', 'info');
+      a.name + (on ? ' switched on' : ' paused'), on && !wa ? 'Nothing is sent until sending from the Fleet Ai number is switched on' : '', 'info');
   };
   return (
     <>
@@ -94,7 +94,7 @@ export function Automation() {
         { label: 'Delivery rate', value: '—', icon: 'checkCircle', tone: 'purple' },
       ]} />
       <div className="grid g-main">
-        <Card title="Workflows" sub={wa ? 'WhatsApp Business API connected' : 'Not sending yet · WhatsApp Business API and email are not connected (set up at go-live)'}>
+        <Card title="Workflows" sub="Not sending yet · WhatsApp groups are connected (reading only); sending from the Fleet Ai number is switched on once FCL confirms who gets which messages">
           {d.automations.map((a) => (
             <div key={a.id} className="list-row" style={{ gap: 14 }}>
               <span className={'kpi-ic ' + (a.on ? 'tone-green' : 'tone-gray')}><Icon name={a.channel.includes('WhatsApp') ? 'message' : 'mail'} size={16} /></span>
