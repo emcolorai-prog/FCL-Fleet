@@ -40,6 +40,7 @@ const rateAfter = (s: string) => RATE.test(s) || /^\s*(@\s*\d?\s*|\/\s*|a\s+)?(d
 /* "T384", "t795", "truck 413": the number alone names a fleet truck when only one truck has it */
 const SHORT = /\b(?:[Tt]\s?|truck\s+|gari\s+|lori\s+)(\d{3})\b(?![,.]\d)(?!\s{0,2}[A-Za-z]{3}\b)/gi;
 /* "T205,221, 701" or "T 709, 708, 707 ,705 EPB": several trucks, not an amount */
+const MONEYISH = /\d{1,3}(?:,\d{3})+|\b(?:tsh|tzs|usd|zmw|kwacha)\b|\$|\/=|\/-/i;
 const LIST = /\b[Tt]\s?(\d{3})((?:\s*,\s*\d{3}(?!\d))+)(?:\s*([A-Za-z]{3})\b)?/g;
 /* "Turubai 10000", "Fine 517": a plain number straight after a cost word is an amount */
 const COST_WORD = /\b(tra|turubai|fine|faini|mzani|mizani|kupanga|parking|machine|fundi|toll|council|police|polisi|allowance|posho|chakula|food|boda|tyre|repair|docs?)\s*[:=-]?\s*$/i;
@@ -53,7 +54,7 @@ const TYPE_WORDS: [RType, RegExp][] = [
   ['Weighbridge', /\b(mzani|mizani|overweight|mzan|weigh\s?bridge|gvm|axle)/i],
   ['Tyres', /\b(tyre|tire|puncture|tube|rim)/i],
   ['Parking', /\b(parking|park)\b/i],
-  ['Border & permits', /\b(gate\s?pass|docs?|document|paper\s?work|inspector|permit|carbon\s?tax|customs|zra|tra|t1|bond|clearance|kingamuzi|e-?seal|seal|sticker|border|whisky|wisky|visa|immigration)\b/i],
+  ['Border & permits', /\b(gate\s?pass|docs?|document|certificate|cheti|paper\s?work|inspector|permit|carbon\s?tax|customs|zra|tra|t1|bond|clearance|kingamuzi|e-?seal|seal|sticker|border|whisky|wisky|visa|immigration)\b/i],
   ['Road toll', /\b(toll|peage|council|tanroads?|checkpoint|manisapa|bridge)\b/i],
   ['Loading & offloading', /\b(mzigo|kupanga|kupakia|kupakua|kupakuwa|kushusha|lashing|offload\w*|loading fee|forklift|rearrangement|turubai|tarpaulin|kamba|vigogo|jerk|tipping|discharge)/i],
   ['Repairs & parts', /\b(mechanic|fundi|ufundi|paint|rangi|kunyosha|body\s?work|filter|bulb|light|welding|electric|relay|mirror|kioo|align|service|spare|oil|clutch|brake|repair|fix\w*|gear|battery|spring|hose|towing|garage|bolt|bearing|radiator|adjuster|bush|pin\b|axel|shoe|door|window|connector|pipe|airdry|separator|tank|grease|greasing|wiper|wipes|horn|machine|laba|starter|alternator|pump|cleaner|sensor|separator)/i],
@@ -104,14 +105,37 @@ export function request(m: WaMsg, fleet: Set<string>): WxLine[] {
   const ok = (p: string) => fleet.size === 0 || fleet.has(p);
   if (/\bupdates?\s+on\b|\bpls update|\bstatus\b/i.test(m.text) && m.text.length > 300) return []; // weekly status reports, not payments
   const text = clean(m.text);
-  const rows = text.split(/\n/);
+  let rows = text.split(/\n/);
   // "T384" → the one fleet truck numbered 384 (none when two trucks share the number)
   const byNum = new Map<string, string | null>();
   fleet.forEach((p) => { const d = p.slice(2, 5); byNum.set(d, byNum.has(d) ? null : p); });
   const listOf = (x: RegExpMatchArray) => [x[1], ...x[2].split(',').map((d) => d.trim()).filter(Boolean)]
     .map((d) => (x[3] && fleet.has(plateOf(d, x[3])) ? plateOf(d, x[3]) : byNum.get(d))).filter((p): p is string => !!p);
-  const lists = (s: string) => [...s.matchAll(LIST)].filter((x) => listOf(x).length);
+  // every number must be a fleet truck: "T300,000" is money, not trucks 300 and 000
+  const lists = (s: string) => [...s.matchAll(LIST)].filter((x) => listOf(x).length === 1 + x[2].split(',').filter((d) => d.trim()).length);
   const shortOf = (s: string) => [...lists(s).flatMap(listOf), ...[...s.replace(LIST, (t) => ' '.repeat(t.length)).matchAll(SHORT)].map((x) => byNum.get(x[1])).filter((p): p is string => !!p)];
+  // "Kisarawe - 50,000\nT702EPB\nT383ERL\n\nAficd - 30,000\nT793ECE…": two or more amounts, each written right above
+  // its own list of trucks: each amount belongs to the list under it, so it is read after that list.
+  // (One amount above several lists is for all of them, as before.)
+  const hasPlate = (r: string) => r.search(PLATE) >= 0 || shortOf(r).length > 0;
+  const plateOnly = (r: string) => hasPlate(r) && !tidy(r.replace(LIST, ' ').replace(PLATE, ' ').replace(SHORT, ' ')).replace(/[^a-z0-9]/gi, '');
+  const moneyRow = (r: string) => !hasPlate(r) && MONEYISH.test(r.replace(PLATE, ' '));
+  const firstMoney = rows.findIndex(moneyRow), firstPlate = rows.findIndex(hasPlate);
+  const filled = rows.filter((r) => r.trim());
+  const heads = filled.filter(moneyRow);
+  const ownList = heads.length >= 2 && filled.every((r, i) => !moneyRow(r) || (i + 1 < filled.length && plateOnly(filled[i + 1])));
+  if (ownList && firstMoney >= 0 && firstPlate > firstMoney) {
+    const re: string[] = []; let held: string[] = []; let inList = false;
+    for (const r of rows) {
+      if (moneyRow(r)) { if (inList) { re.push(...held); held = []; inList = false; } held.push(r); continue; }
+      if (plateOnly(r)) { inList = true; re.push(r); continue; }
+      if (!r.trim()) { re.push(r); continue; }
+      if (inList) { re.push(...held); held = []; inList = false; }
+      if (held.length) held.push(r); else re.push(r);
+    }
+    re.push(...held);
+    rows = re;
+  }
   const msgPlates = [...new Set([...m.plates.filter(ok), ...shortOf(text)])];
   const msgCur = curOf(text.match(/\$|\b(usd|tsh|tzs|zmw|kwacha)\b|\/=|\/-/i)?.[0]);
   // FCL rule: one amount for several trucks is shared between them, unless the message says "each"
@@ -119,14 +143,25 @@ export function request(m: WaMsg, fleet: Set<string>): WxLine[] {
   const out: WxLine[] = [];
   let cur: string[] = [];
   let named = false;
+  let bare = false; // the row before was only truck numbers: a list of trucks ("NAKONDE BORDER:\nT204ERQ\nT207ERQ…")
   let prevText = '';
+  const rates = new Set<string>(); // lines that are only a day rate ("parking 5$ per day")
   rows.forEach((row, ri) => {
     const lp = [...new Set([...[...row.matchAll(PLATE)].map((x) => plateOf(x[1], x[2])), ...shortOf(row)])];
-    if (lp.length) { cur = lp; named = true; }
+    const onlyPlates = lp.length > 0 && !tidy(row.replace(LIST, ' ').replace(PLATE, ' ').replace(SHORT, ' ')).replace(/[^a-z0-9]/gi, '');
+    if (lp.length) { cur = bare && onlyPlates ? [...new Set([...cur, ...lp])] : lp; named = true; }
     // a truck number we cannot place ("T384" when two trucks share 384): its amounts get no truck, never another one
     else if ([...row.matchAll(SHORT)].length) { cur = []; named = true; }
+    if (row.trim()) bare = onlyPlates;
     const body = row.replace(LIST, (t) => (lists(t).length ? ' ' : t)).replace(PLATE, ' ').replace(SHORT, (s, d) => (byNum.get(d) ? ' ' : s));
-    if (SKIP_LINE.test(body)) { prevText = ''; return; }
+    if (SKIP_LINE.test(body)) {
+      // "8days parking 5$ per day\n120$ total": the total is the cost, not the rate above it
+      if (/\b(jumla|total)\b/i.test(body) && out.length && out.every((o) => rates.has(o.key))) {
+        const a = [...body.matchAll(AMT)].find((x) => x[2] && (x[1] || x[4] || x[2].includes(',')));
+        if (a) out.splice(0, out.length, { ...out[0], amount: +a[2].replace(/,/g, ''), currency: curOf(a[1] || a[4]) || out[0].currency, label: out[0].label + ' (total)', each: false });
+      }
+      prevText = ''; return;
+    }
     // "20,000/=" is how shillings are written, not an equals sign
     if (RATE.test(body) && !EQ.test(body) && EQ.test(text)) return;
     const eq = lastEq(body);
@@ -166,11 +201,12 @@ export function request(m: WaMsg, fleet: Set<string>): WxLine[] {
       const f0 = found[0];
       if (found.length === 1 && rateAfter(body.slice(f0.at + f0.len, f0.at + f0.len + 14)) && /\b(options?|or)\b/i.test(body)) found.length = 0;
     }
-    let label = tidy((eq >= 0 ? body.slice(0, eq) : body).replace(/[×x]\s*\d*\s*(days?|trucks?)\b/gi, ' ').replace(/\b\d+\s*(days?|trucks?|siku)\b/gi, ' ').replace(AMT, (s) => (/\d/.test(s) ? ' ' : s)));
+    let label = tidy((eq >= 0 ? body.slice(0, eq) : body).replace(SHORT, " ").replace(/[×x]\s*\d*\s*(days?|trucks?)\b/gi, ' ').replace(/\b\d+\s*(days?|trucks?|siku)\b/gi, ' ').replace(AMT, (s) => (/\d/.test(s) ? ' ' : s)));
     if (label.replace(/[^a-z]/gi, '').length < 3 || /^(kiasi|ankara|amount|payment|paid|sum|cash|tsh|money)$/i.test(label)) label = prevText || rows.map((r) => tidy(r.replace(PLATE, ' ').replace(AMT, (s) => (/\d/.test(s) ? ' ' : s)))).find((r) => r.replace(/[^a-z]/gi, '').length > 2) || 'Payment';
     // the line's own words decide the type; a short line ("20,000") takes the words above it, then the whole message
     let type = guessType(label);
     if (type === 'Other' && !OWN_OTHER.test(body) && !/\b(security|guard\w*|ulinzi|walinzi)\b/i.test(text)) type = guessType(prevText);
+    if (found.length === 1 && rateAfter(body.slice(found[0].at + found[0].len, found[0].at + found[0].len + 14))) rates.add(m.i + ':' + ri + ':0');
     found.forEach((f, fi) => {
       out.push({
         key: m.i + ':' + ri + ':' + fi, type, plates: named ? cur : msgPlates, label,
@@ -179,10 +215,13 @@ export function request(m: WaMsg, fleet: Set<string>): WxLine[] {
     });
   });
   // a closing line that only repeats the sum ("Tsh 110,000" after 40+20+20+30) is not another cost
-  if (out.length >= 3 && out.slice(0, -1).filter((l) => l.currency === out[out.length - 1].currency).length >= 2) {
+  const times = (l: WxLine) => (l.each && l.plates.length > 1 ? l.plates.length : 1);
+  if (out.length >= 2) {
     const last = out[out.length - 1];
-    const rest = out.slice(0, -1).filter((l) => l.currency === last.currency).reduce((a, l) => a + l.amount, 0);
-    if (Math.abs(rest - last.amount) < 1) out.pop();
+    const before = out.slice(0, -1).filter((l) => l.currency === last.currency);
+    const rest = before.reduce((a, l) => a + l.amount * times(l), 0);
+    // "Sorted - 10,000 each" for 8 trucks, then "80,000": the total again
+    if ((before.length >= 2 || before.some((l) => times(l) > 1)) && Math.abs(rest - last.amount) < 1) out.pop();
   }
   // a one-amount message ("Boda … 8,000/="): its other words say what it was for
   if (out.length && new Set(out.map((o) => o.key.split(':')[1])).size === 1 && out.every((o) => o.type === 'Other') && text.length < 200 && !OWN_OTHER.test(text)) { const t = guessType(text.replace(PLATE, ' ')); out.forEach((o) => (o.type = t)); }

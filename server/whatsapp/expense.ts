@@ -10,6 +10,7 @@ import type { GroupMsg } from '../../src/lib/groupAgent';
 import type { Receipt } from '../../src/lib/receiptTypes';
 import { item, payment, request, toReceipt } from '../../src/lib/waExpenseRead';
 import type { WaMsg } from '../../src/lib/waAgents';
+import { buildNotes } from '../../src/lib/truckNotes';
 
 const ANY_PLATE = /\b[Tt]\s?(\d{3})\s?([A-Za-z]{3})\b/g;
 const plateOf = (d: string, l: string) => 'T ' + d + ' ' + l.toUpperCase();
@@ -31,6 +32,27 @@ export function expenseOf(m: GroupMsg, fleet: Set<string>): Receipt | null {
   r.id = 'RC-WA-' + m.id.replace(/[^A-Za-z0-9]/g, '').slice(-24).toUpperCase();
   r.total = r.lines.reduce((a, l) => a + l.amount, 0);
   r.notes = 'Saved from the WhatsApp group as it was posted (FCL rule: no approval).';
+  if (r.wa) r.wa.id = 'live-' + m.id;
+  return r;
+}
+
+/** An M-Pesa / bank confirmation that names trucks ("783 / 658 / 376") is saved as their expense
+    (shared equally) when no request for those trucks was saved in the 3 days before: then nothing else
+    put that money on the truck file. When a request was saved, the confirmation only pays it. */
+export async function paymentExpense(sb: SupabaseClient, m: GroupMsg, fleet: Set<string>): Promise<Receipt | null> {
+  const msg: WaMsg = { i: 0, g: m.group, t: m.t, who: m.senderName || m.sender, text: m.text, plates: [] };
+  const pay = payment(msg);
+  if (!pay) return null;
+  const trucks = [...buildNotes([{ id: m.id, g: m.group, t: m.t, who: msg.who, text: m.text }], fleet).entries()].filter(([, ns]) => ns.some((n) => n.kind === 'payment')).map(([p]) => p);
+  if (!trucks.length) return null;
+  const since = new Date(m.t - 3 * 864e5).toISOString().slice(0, 10);
+  const { data, error } = await sb.from('receipts').select('id').overlaps('plates', trucks).gte('receipt_date', since).limit(1);
+  if (error || data?.length) return null;
+  const x = item(msg, 'payment', [{ key: '0:0:0', type: 'Other', plates: trucks, label: 'M-Pesa payment to ' + pay.to, amount: pay.amount, currency: 'TZS', guessCur: false, each: false }], pay);
+  const r = toReceipt(x, true);
+  r.id = 'RC-WA-' + m.id.replace(/[^A-Za-z0-9]/g, '').slice(-24).toUpperCase();
+  r.total = r.lines.reduce((a, l) => a + l.amount, 0);
+  r.notes = 'Saved from the WhatsApp group: an M-Pesa payment naming the trucks, with no request for them posted before it.';
   if (r.wa) r.wa.id = 'live-' + m.id;
   return r;
 }

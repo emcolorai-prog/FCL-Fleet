@@ -136,6 +136,7 @@ export function notesOf(m: NoteMsg, F: Fleet, paysFor?: { plates: string[]; line
   let section: NoteKind | '' = '';
   let booking: '' | 'booked' | 'unbooked' = '';
   let ctx: string[] = []; // a plate on its own line: the lines under it are about that truck
+  let bare = false; // the line before was only truck numbers: plates one per line make one list of trucks
   for (const raw of text.split(/\n/)) {
     const line = raw.replace(/\s+/g, ' ').trim();
     if (!line || /^[*\-_=~.\s]+$/.test(line)) { if (/^[*\-_=~]{3,}/.test(line)) ctx = []; continue; }
@@ -143,6 +144,7 @@ export function notesOf(m: NoteMsg, F: Fleet, paysFor?: { plates: string[]; line
     if (!plates.length) {
       const sec = SECTIONS.find(([re]) => re.test(line));
       if (sec) { const k = sec[1]; if (k === 'booked' || k === 'unbooked') { booking = k; section = 'location'; } else { section = k; booking = ''; } ctx = []; continue; }
+      bare = false;
       const k0 = kindOf(line, '');
       const nameOnly = k0 === 'update' && /^[\p{L}'. ]+$/u.test(line) && line.split(' ').length <= 3;
       if (ctx.length && line.length > 2 && !nameOnly) ctx.forEach((p) => add(p, k0, line));
@@ -150,11 +152,13 @@ export function notesOf(m: NoteMsg, F: Fleet, paysFor?: { plates: string[]; line
     }
     if (rest.replace(/\W/g, '').length <= 2 || (rest.length < 40 && PLACE.test(rest) && !/\s\w+\s\w+\s\w+\s\w+/.test(rest))) {
       // "T 413 EEH" or "T273ecq _ Tunduma" on its own line: a heading for the lines below
-      ctx = plates;
+      const only = rest.replace(/\W/g, '').length <= 2;
+      ctx = bare && only ? [...new Set([...ctx, ...plates])] : plates;
+      bare = only;
       if (rest.replace(/\W/g, '').length > 2) plates.forEach((p) => add(p, booking ? 'location' : kindOf(rest, section), rest, { booking }));
       continue;
     }
-    ctx = [];
+    ctx = []; bare = false;
     const k = booking ? 'location' : kindOf(rest, section);
     plates.forEach((p) => add(p, k, rest, { booking }));
   }
