@@ -2,7 +2,7 @@
    them) and the WhatsApp groups page (which shows them). Same word lists as the WhatsApp agents page. */
 import { BUILTIN, wordsRe, type Extract } from './waAgents';
 
-export type Kind = 'breakdown' | 'fixed' | 'job' | 'accident' | 'fuel' | 'money' | 'fine' | 'docs' | 'border' | 'report' | 'other';
+export type Kind = 'breakdown' | 'fixed' | 'job' | 'accident' | 'fuel' | 'money' | 'fine' | 'docs' | 'border' | 'update' | 'report' | 'other';
 export type Status = 'recorded' | 'updated' | 'linked' | 'noted' | 'review' | 'dismissed' | 'skipped' | 'pending';
 export interface RecRef { type: 'breakdown' | 'jobCard' | 'incident' | 'fuel'; id: string }
 
@@ -23,7 +23,7 @@ export const RULES: Rule[] = [
 ];
 /** Kinds that create or change a record; the others are only kept. */
 export const RECORDING: Kind[] = ['breakdown', 'fixed', 'job', 'accident'];
-export const KIND_LABEL: Record<Kind, string> = { ...Object.fromEntries(RULES.map((r) => [r.kind, r.label])), report: 'Report request', other: 'Other' } as Record<Kind, string>;
+export const KIND_LABEL: Record<Kind, string> = { ...Object.fromEntries(RULES.map((r) => [r.kind, r.label])), update: 'Truck update', report: 'Report request', other: 'Other' } as Record<Kind, string>;
 
 const COMPILED = RULES.map((r) => ({ ...r, re: wordsRe(r.words)!, skipRe: wordsRe(r.skip || []) }));
 export function classify(text: string): Rule | null {

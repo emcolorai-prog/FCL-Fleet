@@ -54,6 +54,8 @@ const isReport = (t: Trip) => /^Tracking report/.test(String(t.source || ''));
 const isGps = (t: Trip) => t.source === GPS_SOURCE;
 /** A WhatsApp note says what is going on with a truck on its trip. */
 const TRIP_NOTE = new Set(['location', 'issue', 'fixed', 'police']);
+/** A documents note says why a truck is held ("waiting for the exit note", "missing docs"): that is the trip's news too. */
+const HELD = /\b(wait\w*|pending|missing|stuck|delay\w*|bado|subiri|hold)\b/i;
 
 /** The trip status line ("Waiting for clearance", "In queue at border"…) from a remark, as for the report. */
 function tstatusOf(remark: string, moving: boolean, atBorder: boolean, fallback: string | null) {
@@ -102,7 +104,7 @@ export function liveDb(db: Db, I: LiveInputs): Db {
     let out: Trip = day !== t.day || health !== t.health || late !== t.late ? { ...t, day, health, late } : t;
     // the newest WhatsApp note on the truck, when newer than what the trip already says
     // (not a money line, a receipt or a file name: those go to expenses, not to the trip's remark)
-    const note = I.notes?.get(t.plate)?.find((n) => TRIP_NOTE.has(n.kind) && !n.amount && !/^\W*📄|\.pdf\b/i.test(n.text) && n.text.trim().length > 2);
+    const note = I.notes?.get(t.plate)?.find((n) => (TRIP_NOTE.has(n.kind) || (n.kind === 'docs' && HELD.test(n.text))) && !n.amount && !/^\W*📄|\.pdf\b/i.test(n.text) && n.text.trim().length > 2);
     const after = Date.parse(String(out.waAt || out.trackerAt || out.created || '')) || 0;
     if (note && note.t > after - 1 && now - note.t < 14 * DAY && out.waKey !== note.key) {
       const v = vBy.get(t.plate);

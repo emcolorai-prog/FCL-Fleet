@@ -18,7 +18,7 @@ import { KIND_LABEL, type Kind, type RecRef, type Status } from '../lib/groupAge
 import { date, num } from '../lib/format';
 import type { Tone } from '../lib/tone';
 import { isSupabase } from '../lib/supabase';
-import { WA_EVENT, decide, loadGroups, loadMessages, pullGroup, setMarked, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
+import { WA_EVENT, decide, loadGroups, loadMessages, pullGroup, readAgain, setMarked, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
 import { useStore } from '../store/store';
 import { TYPE_META, totalsText, useReceipts, type Receipt } from '../lib/receipts';
 import { isIncome } from '../lib/spend';
@@ -98,7 +98,8 @@ const savedOnly = (): string[] | null => { try { return JSON.parse(localStorage.
 export function WhatsApp() {
   const db = useStore((s) => s.db);
   const [groups, setGroups] = useState<WaGroup[] | null>(seen?.groups ?? null);
-  const [msgs, setMsgs] = useState<WaMessage[]>(seen?.msgs ?? []);
+  const [stored, setMsgs] = useState<WaMessage[]>(seen?.msgs ?? []);
+  const msgs = useMemo(() => readAgain(stored, db.vehicles.map((v) => v.plate)), [stored, db.vehicles]);
   const [lastAt, setLastAt] = useState<Record<string, string | null>>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [dbError, setDbError] = useState<string | null>(null);

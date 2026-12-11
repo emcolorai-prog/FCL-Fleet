@@ -55,7 +55,7 @@ const RECEIPT = W('rcts?|receipts?|risiti|risit');
 const ISSUE = W('repairs?|issues?|problems?|tyres?|tires?|pancha|puncture|brake|brakeshoe|battery|fuel system|boya|engine|injini|gear|clutch|leak|fundi|mechanic|service|breakdown|break down|haribika|imeharibika|imekufa|overheat|spring|radiator|alternator|starter|flasher|welding|bearing|hose|kiper|propeller|differential|shock|door|mirror|light|taa|imeungua');
 const REFUND = W('refund|advance|allowance|posho|lipa|paid|payment');
 const DRIVER = W('driver|dereva|madereva');
-const DOCS = W('pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?');
+const DOCS = W('pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?|exit note|exit notes|staff ?room');
 const MONEY = /\b(tsh|tzs|usd|zmw|kwacha)\b|\$\s?\d|\bk\s?\d|\d\s?k\b|\/=|\/-|\d{1,3}(,\d{3})+/i;
 const TOWN = /\b(tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka)\b/i;
 const PLACE = /\b(yard|offloading(?: point)?|loading(?: point)?|loaded|tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|dcg|mine|border|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka|parking|garage|workshop)\b/i;
@@ -86,6 +86,8 @@ function trucksIn(line: string, F: Fleet): { plates: string[]; rest: string } {
     if (!p) return m;
     plates.push(p); return pre + ' ';
   });
+  // "t939 t379": the t left over from a truck number goes too
+  if (plates.length) rest = rest.replace(/(^|\s)[Tt](?=\s|$)/g, ' ');
   return { plates: [...new Set(plates)], rest: rest.replace(/^[\s.\-–—•*_:)(]*(?:\d{1,2}[.)]\s+)?/, '').replace(/\s*[/,&]+\s*(?=[/,&\s]*$)/, '').replace(/\s{2,}/g, ' ').replace(/^[-–—_:,.\s/]+|[-–—_:,\s/]+$/g, '').trim() };
 }
 
@@ -100,7 +102,8 @@ function money(s: string): string {
 function kindOf(rest: string, section: NoteKind | ''): NoteKind {
   if (section && section !== 'update') return section;
   if (FIXED.test(rest) && !NOT_FIXED.test(rest)) return 'fixed';
-  if (INSURANCE.test(rest)) return 'insurance';
+  // "docs … missing stamp" is about papers, not an insurance claim
+  if (INSURANCE.test(rest)) return DOCS.test(rest) && !/insurance|claim|bima|stolen|theft|imeibiwa|wizi/i.test(rest) ? 'docs' : 'insurance';
   if (RECEIPT.test(rest)) return 'receipt';
   if (POLICE.test(rest)) return 'police';
   if (REFUND.test(rest)) return 'money';
@@ -137,6 +140,7 @@ export function notesOf(m: NoteMsg, F: Fleet, paysFor?: { plates: string[]; line
   let booking: '' | 'booked' | 'unbooked' = '';
   let ctx: string[] = []; // a plate on its own line: the lines under it are about that truck
   let bare = false; // the line before was only truck numbers: plates one per line make one list of trucks
+  let head = ''; // "Below trucks are waiting for the exit note": a line with no truck, said of the list of trucks under it
   for (const raw of text.split(/\n/)) {
     const line = raw.replace(/\s+/g, ' ').trim();
     if (!line || /^[*\-_=~.\s]+$/.test(line)) { if (/^[*\-_=~]{3,}/.test(line)) ctx = []; continue; }
@@ -147,6 +151,8 @@ export function notesOf(m: NoteMsg, F: Fleet, paysFor?: { plates: string[]; line
       bare = false;
       const k0 = kindOf(line, '');
       const nameOnly = k0 === 'update' && /^[\p{L}'. ]+$/u.test(line) && line.split(' ').length <= 3;
+      // a greeting, a question or a request for news says nothing about the trucks under it
+      head = !nameOnly && line.replace(/[^\p{L}]/gu, '').length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line) ? line : '';
       if (ctx.length && line.length > 2 && !nameOnly) ctx.forEach((p) => add(p, k0, line));
       continue;
     }
@@ -156,9 +162,10 @@ export function notesOf(m: NoteMsg, F: Fleet, paysFor?: { plates: string[]; line
       ctx = bare && only ? [...new Set([...ctx, ...plates])] : plates;
       bare = only;
       if (rest.replace(/\W/g, '').length > 2) plates.forEach((p) => add(p, booking ? 'location' : kindOf(rest, section), rest, { booking }));
+      else if (head && !section && !booking) plates.forEach((p) => add(p, kindOf(head, ''), head));
       continue;
     }
-    ctx = []; bare = false;
+    ctx = []; bare = false; head = '';
     const k = booking ? 'location' : kindOf(rest, section);
     plates.forEach((p) => add(p, k, rest, { booking }));
   }

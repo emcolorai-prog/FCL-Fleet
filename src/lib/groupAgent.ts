@@ -16,6 +16,17 @@ import { uid } from './format';
 import { blankFuel, fuelRecs, lineAmount, nextFuelId, parseFuelMessage, type Currency } from './fuel';
 import { RECORDING, classify, type Kind, type RecRef, type Status } from './groupAgentRules';
 import { fmtVal, normPlate, readValues } from './waAgents';
+import { KIND_META, buildNotes } from './truckNotes';
+
+/** What a message says about trucks with no record to make ("T218ERQ is about to enter Sakania
+    parking", "T209ERQ driver is taking it"): the trucks and one line per truck. These notes go on the
+    truck's file and its trip (src/lib/truckNotes.ts); here they say what the message was read as. */
+export function truckUpdate(text: string, fleetPlates: string[]): { plates: string[]; note: string } | null {
+  // a question ("939 na 379 vipi ?") asks for news, it gives none
+  const n = [...buildNotes([{ id: 'm', g: '', t: 0, who: '', text }], fleetPlates)].map(([p, ns]) => [p, ns.filter((x) => !/\?\s*$/.test(x.text) && x.text.replace(/[^\p{L}]/gu, '').length > 3)] as const).filter(([, ns]) => ns.length);
+  if (!n.length) return null;
+  return { plates: n.map(([p]) => p), note: n.map(([p, ns]) => p + ' · ' + KIND_META[ns[0].kind].label + ': ' + ns[0].text).join('; ') };
+}
 
 /** A group message, whatever brought it in. t: milliseconds. */
 export interface GroupMsg {
@@ -278,10 +289,14 @@ export function decide(db: Db, m: GroupMsg, ops: Op[]): Outcome {
     const f = fuelFrom(db, m, ops);
     if (f) return f;
   }
-  if (!rule) return { kind: 'other', status: 'skipped', plates, records: [], note: '' };
+  if (!rule) {
+    const u = truckUpdate(m.text, db.vehicles.map((v) => v.plate));
+    return u ? { kind: 'update', status: 'noted', plates: [...new Set([...plates, ...u.plates])], records: [], note: u.note } : { kind: 'other', status: 'skipped', plates, records: [], note: '' };
+  }
   if (!RECORDING.includes(rule.kind)) {
     const vals = rule.extract ? readValues(m.text, rule.extract, plates) : [];
-    return { kind: rule.kind, status: 'noted', plates, records: [], note: vals.map((x) => fmtVal(x) + (x.plate ? ' · ' + x.plate : '')).join('; ') };
+    const u = truckUpdate(m.text, db.vehicles.map((v) => v.plate));
+    return { kind: rule.kind, status: 'noted', plates: [...new Set([...plates, ...(u?.plates || [])])], records: [], note: vals.map((x) => fmtVal(x) + (x.plate ? ' · ' + x.plate : '')).join('; ') || u?.note || '' };
   }
   const review = (note: string, why: Outcome['why']): Outcome => ({ kind: rule.kind, status: 'review', plates, records: [], note, why });
   if (!fleet.length) return named.length ? review(named.join(', ') + (named.length > 1 ? ' are' : ' is') + ' not in the FCL fleet', 'unknown') : review('No truck number in the message', 'none');

@@ -162,7 +162,12 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
       // a fuel request saved from the message is its cost already (Fuel page): not saved twice as an expense
       const rc = out.records.some((r) => r.type === 'fuel') ? null : expenseOf(m, fleet) || await paymentExpense(sb, m, fleet);
       // saved at once, so a payment later in the same batch sees the request it pays
-      if (rc) { await saveExpenses(sb, [rc]); out = { ...out, note: [out.note, expenseNote(rc)].filter(Boolean).join(' · ') }; }
+      if (rc) {
+        await saveExpenses(sb, [rc]);
+        const plates = [...new Set([...out.plates, ...rc.lines.map((l) => l.plate).filter(Boolean)])];
+        // a cost with nothing else in it is read as money, not "nothing to read"
+        out = { ...out, plates, kind: out.kind === 'other' || out.kind === 'update' ? 'money' : out.kind, status: out.status === 'skipped' ? 'noted' : out.status, note: [out.kind === 'update' ? '' : out.note, expenseNote(rc)].filter(Boolean).join(' · ') };
+      }
       rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? 'replies off' : '';
     }
     // a message that changed a record is written at once; the rest in one go at the end

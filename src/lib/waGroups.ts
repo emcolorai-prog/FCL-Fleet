@@ -10,7 +10,7 @@ import type { Db } from '../data/types';
 import { savedPassword } from '../data/sources/demo';
 import { toast } from '../components/overlays/toast';
 import { update } from '../store/store';
-import { REPLY_WINDOW, apply, decide as decideMsg, findTruck, replyText, type GroupMsg, type Outcome } from './groupAgent';
+import { REPLY_WINDOW, apply, decide as decideMsg, findTruck, replyText, truckUpdate, type GroupMsg, type Outcome } from './groupAgent';
 import { RECORDING, classify, reportCommand, type Kind, type RecRef, type ReportCmd, type Status } from './groupAgentRules';
 import { isSupabase, supabase } from './supabase';
 
@@ -213,6 +213,18 @@ export async function setReply(g: { jid: string }, reply: boolean) {
   }
   const mk = marks();
   if (mk[g.jid]) { mk[g.jid].reply = reply; ls.set(K.marks, mk); }
+}
+
+/** Messages stored before the agent named truck updates and costs: read the same way now, for the
+    page only (nothing is saved). A cost it saved is "Money"; a message saying where a truck is or what
+    is going on with it is a "Truck update" with its trucks. */
+export function readAgain(rows: WaMessage[], fleetPlates: string[]): WaMessage[] {
+  return rows.map((m) => {
+    if (m.status !== 'skipped' || m.kind !== 'other') return m;
+    if (/^Expense saved/.test(m.note || '')) return { ...m, kind: 'money', status: 'noted' };
+    const u = truckUpdate(m.text, fleetPlates);
+    return u ? { ...m, kind: 'update', status: 'noted', plates: [...new Set([...(m.plates || []), ...u.plates])], note: u.note } : m;
+  });
 }
 
 /** The newest messages the agent read (all statuses), newest first. */
