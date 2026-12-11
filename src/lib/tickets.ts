@@ -6,7 +6,8 @@
    No React here, so the logic can be tested and reused. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { FCLMAP, FCL_RULE } from '../data/buildFcl';
-import type { FclRaw, Vehicle, Breakdown } from '../data/types';
+import type { FclRaw, Vehicle, Breakdown, Trip } from '../data/types';
+import { GPS_SOURCE, type GpsTrip } from './gpsTrips';
 
 export type Leg = 'Going' | 'Backload' | 'Return';
 export interface StageDef { key: string; label: string; short: string; leg: Leg; dot?: string; drive?: boolean }
@@ -66,7 +67,7 @@ export interface TicketStage {
   i: number; def: StageDef; start: number | null; end: number | null; days: number | null; allow: number;
   state: 'done' | 'now' | 'ahead' | 'missing' | 'pre'; over: number; folded?: string[];
 }
-export interface TicketCheck { kind: 'gps' | 'missing' | 'backwards' | 'way-over' | 'stopped' | 'no-dates'; text: string }
+export interface TicketCheck { kind: 'gps' | 'missing' | 'backwards' | 'way-over' | 'stopped' | 'no-dates' | 'details'; text: string }
 export interface Ticket {
   id: string; plate: string; aid: string; tripNo: string | null; leg: 'Going' | 'Return'; phase: string;
   client: string; cargo: string; retClient: string; retCargo: string; dest: string; backload: string; driver: string;
@@ -75,10 +76,12 @@ export interface Ticket {
   status: string; stoppedDays: number | null; colour: 'green' | 'amber' | 'red' | 'gray'; bubble: { text: string; tone: 'green' | 'amber' | 'red' | 'gray' };
   checks: TicketCheck[]; remarks: string; trackerAt: string | null; health: string | null; workshopSince: number | null;
   tonsOut: number | null; tonsIn: number | null;
+  /** Where the stage dates come from: FCL's tracking report, or live GPS (a trip opened when the truck left the yard). */
+  src: 'report' | 'gps'; tripId: string | null;
 }
 
 export type Targets = Record<string, number>;
-interface Ctx { F: FclRaw; vehicles: Vehicle[]; breakdowns: Breakdown[]; targets: Targets; snapDay: number }
+interface Ctx { F: FclRaw; vehicles: Vehicle[]; breakdowns: Breakdown[]; targets: Targets; snapDay: number; trips?: Trip[]; today?: number }
 
 /** Start date candidates of each stage, from the tracker dates and the checkpoints of this trip. */
 function stageStarts(tr: any, open: number | null): (number | null)[] {
@@ -165,15 +168,29 @@ export const isPreClock = (key: string) => PRE_CLOCK.has(key);
 const STOP_STATUS = /Breakdown|Workshop|Accident/;
 
 export function buildTickets(ctx: Ctx): Ticket[] {
-  const { F, vehicles, breakdowns, targets, snapDay } = ctx;
+  const { F, vehicles, breakdowns, targets } = ctx;
   const vByPlate = new Map(vehicles.map((v) => [v.plate, v]));
+  // the newest GPS trip of each truck (lib/gpsTrips: opened when it left the yard)
+  const gpsBy = new Map<string, Trip>();
+  (ctx.trips || []).filter((t) => (t as any).source === GPS_SOURCE && (t as any).gps).forEach((t) => { const o = gpsBy.get(t.plate); if (!o || String(t.created) > String(o.created)) gpsBy.set(t.plate, t); });
   const out: Ticket[] = [];
-  F.assets.filter((a: any) => a.type === 'truck' && a.tracker).forEach((a: any) => {
-    const tr = a.tracker; const d = tr.dates || {}; const v = vByPlate.get(a.reg);
-    const preOpen = dayNum(d.atLoading) ?? dayNum(d.loaded);
-    const clock = dayNum(d.start) ?? dayNum(d.exitPort) ?? dayNum(d.loaded) ?? dayNum(d.atLoading);
-    const starts = stageStarts(tr, preOpen ?? clock);
-    const close = dayNum(d.offloadedRet);
+  F.assets.filter((a: any) => a.type === 'truck' && (a.tracker || gpsBy.has(a.reg))).forEach((a: any) => {
+    const rep = a.tracker || { dates: {}, cps: [], phase: '' };
+    const rd = rep.dates || {};
+    const repLast = stageStarts(rep, dayNum(rd.atLoading) ?? dayNum(rd.loaded)).reduce<number | null>((m, x) => (x != null && (m == null || x > m) ? x : m), null);
+    // a GPS trip newer than the tracking report's trip takes over the ticket
+    const gt = gpsBy.get(a.reg);
+    const gp = gt ? ((gt as any).gps as GpsTrip) : null;
+    const useGps = !!gp && (!a.tracker || rd.offloadedRet || repLast == null || (dayNum(gp!.opened) ?? 0) >= repLast);
+    const tr = useGps ? { dates: {}, cps: [], phase: gp!.leg === 'Return' ? 'INBOUND' : 'OUTBOUND', remarks: '', tripNo: 'GPS', client: gt!.customer || '', cargo: gt!.cargo || '', alloc: gp!.dest || '', at: (gt as any).statusAt || null } : rep;
+    const d = tr.dates || {}; const v = vByPlate.get(a.reg);
+    // live GPS tickets count days to today; tracking-report ones to the report's snapshot
+    const snapDay = useGps && ctx.today != null ? ctx.today : ctx.snapDay;
+    const gd = (k: string) => (useGps ? dayNum(gp!.stages[k] || null) : null);
+    const preOpen = useGps ? gd('DAR_LOAD') : dayNum(d.atLoading) ?? dayNum(d.loaded);
+    const clock = useGps ? gd('DRV_TUN') : dayNum(d.start) ?? dayNum(d.exitPort) ?? dayNum(d.loaded) ?? dayNum(d.atLoading);
+    const starts = useGps ? STAGE_DEFS.map((s) => gd(s.key)) : stageStarts(tr, preOpen ?? clock);
+    const close = useGps ? dayNum(gp!.closed) : dayNum(d.offloadedRet);
     const wsIn = dayNum(d.wsIn), wsOut = dayNum(d.wsOut);
     const lastDated = starts.reduce<number | null>((m, x) => (x != null && (m == null || x > m) ? x : m), null);
     const inWorkshop = tr.phase === 'WORKSHOP' || (v?.status === 'Workshop');
@@ -242,25 +259,28 @@ export function buildTickets(ctx: Ctx): Ticket[] {
 
     const pos = gpsAhead ? g!.pos : repPos;
     if (gpsAhead) checks.push({ kind: 'gps', text: 'GPS shows the truck ' + (g.text ? (/^at /i.test(g.text) ? g.text.replace(/^At/, 'at') : /km from/.test(g.text) ? g.text : 'at ' + g.text) : 'further on') + ', past the tracking report\'s last stage (' + STAGE_DEFS[cur!].short + ')' });
-    if (!noTrip && clock == null && close == null) checks.push({ kind: 'no-dates', text: 'No trip dates in the tracking report yet' });
+    if (!noTrip && clock == null && close == null && !useGps) checks.push({ kind: 'no-dates', text: 'No trip dates in the tracking report yet' });
+    if (useGps && !(gt!.customer && gt!.cargo)) checks.push({ kind: 'details', text: 'Customer and load not added yet (trip opened from GPS when the truck left the yard)' });
 
     // bubble
     let bubble: Ticket['bubble'];
     if (close != null) bubble = { text: 'Back in Dar · day ' + day, tone: 'green' };
     else if (noTrip) bubble = { text: 'In workshop' + (wsIn != null ? ' since ' + fmtDay(wsIn) + ' · ' + (snapDay - wsIn) + ' d' : ''), tone: 'red' };
     else if (cur == null) bubble = { text: 'No dates yet', tone: 'gray' };
+    else if (useGps && clock == null) bubble = { text: 'Left the yard · in Dar', tone: 'gray' };
     else if (gpsAhead) bubble = { text: 'GPS: ' + (g!.text || 'further on') + ' · report says ' + STAGE_DEFS[cur].short, tone: 'gray' };
     else if (status && stoppedDays != null && (STOP_STATUS.test(status) || status === 'Stopped')) bubble = { text: STAGE_DEFS[cur].short + ' · ' + (status === 'Stopped' ? 'stopped' : status.toLowerCase()) + (stoppedDays > 0 ? ' ' + stoppedDays + ' d' : ''), tone: 'red' };
     else { const s = stages[cur]; const dd = s.days ?? 0; bubble = { text: STAGE_DEFS[cur].short + ' · ' + dd + ' d of ' + s.allow, tone: dd <= s.allow ? 'green' : dd <= 2 * s.allow ? 'amber' : 'red' }; }
 
     const going = tr.phase !== 'INBOUND';
     out.push({
-      id: a.reg.replace(/\s/g, '') + '-' + String(tr.tripNo || 0).padStart(3, '0'), plate: a.reg, aid: a.id, tripNo: tr.tripNo || null,
+      id: useGps ? gt!.id : a.reg.replace(/\s/g, '') + '-' + String(tr.tripNo || 0).padStart(3, '0'), plate: a.reg, aid: a.id, tripNo: tr.tripNo || null,
       leg: onReturn || !going ? 'Return' : 'Going', phase: tr.phase,
       client: tr.client || '—', cargo: tr.cargo || '—', retClient: tr.retClient || '', retCargo: tr.retCargo || '', dest: tr.alloc || tr.to || 'Offloading point', backload: tr.retTo ? 'to ' + tr.retTo : '',
       driver: a.gps?.driver ? String(a.gps.driver).toLowerCase().replace(/(^|[\s'-])\w/g, (m: string) => m.toUpperCase()) : '', open: clock, close, day, planned, delay, finish, stages, cur, pos,
       gpsPos: g ? g.pos : null, gpsText: g ? g.text : null, gpsAhead, repPos, status, stoppedDays, colour: noTrip ? 'gray' : colour, bubble, checks,
       remarks: tstat, trackerAt: tr.at || null, health: tr.health || null, workshopSince: wsIn, tonsOut: tr.tonsOut ?? null, tonsIn: tr.tonsIn ?? null,
+      src: useGps ? 'gps' : 'report', tripId: useGps ? gt!.id : null,
     });
   });
   return out;

@@ -387,7 +387,7 @@ function MovingCard() {
 function TicketsCard() {
   const F = useStore((s) => s.F)!;
   const db = useStore((s) => s.db);
-  const tickets = useMemo(() => buildTickets({ F, vehicles: db.vehicles, breakdowns: db.breakdowns, targets: { ...defaultTargets(F), ...loadStageOverrides() }, snapDay: dayNum(F.meta.snapshot)! }), [F, db.vehicles, db.breakdowns]);
+  const tickets = useMemo(() => buildTickets({ F, vehicles: db.vehicles, breakdowns: db.breakdowns, targets: { ...defaultTargets(F), ...loadStageOverrides() }, snapDay: dayNum(F.meta.snapshot)!, trips: db.trips, today: dayNum(new Date().toISOString())! }), [F, db.vehicles, db.breakdowns, db.trips]);
   const open = tickets.filter((t) => t.day != null && t.close == null);
   const n = (c: string) => open.filter((t) => t.colour === c).length;
   const parts: [string, number, string][] = [['On plan', n('green'), 'var(--green)'], ['Watch', n('amber'), 'var(--amber)'], ['Late', n('red'), 'var(--red)']];

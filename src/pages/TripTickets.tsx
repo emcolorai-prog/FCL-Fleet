@@ -15,7 +15,9 @@ import {
   COST_KEYS, DOTS, STAGE_DEFS, buildTickets, dayNum, defaultTargets, fclMedians, finTrips, finesIn, fmtDay, gpsKmIn, isPreClock, visitsIn,
   type FinTrip, type Targets, type Ticket,
 } from '../lib/tickets';
-import { isFcl, setUi, useStore } from '../store/store';
+import { isFcl, log, replaceWorkspace, setUi, update, useStore } from '../store/store';
+import { supabase } from '../lib/supabase';
+import { openForm } from '../components/overlays/Overlays';
 
 const KEY_T = 'fcl.stageTargets';
 const loadOverrides = (): Targets => { try { return JSON.parse(localStorage.getItem(KEY_T) || '{}'); } catch { return {}; } };
@@ -41,7 +43,7 @@ export function TripTickets() {
   const tab = useStore((s) => s.ui.tkTab) || 'active';
   const T = useTargets(F);
   const snapDay = F ? dayNum(F.meta.snapshot)! : 0;
-  const tickets = useMemo(() => (F ? buildTickets({ F, vehicles: db.vehicles, breakdowns: db.breakdowns, targets: T.all, snapDay }) : []), [F, db.vehicles, db.breakdowns, T.all, snapDay]);
+  const tickets = useMemo(() => (F ? buildTickets({ F, vehicles: db.vehicles, breakdowns: db.breakdowns, targets: T.all, snapDay, trips: db.trips, today: dayNum(new Date().toISOString())! }) : []), [F, db.vehicles, db.breakdowns, db.trips, T.all, snapDay]);
   const fin = useMemo(() => (F ? finTrips(F) : []), [F]);
   if (!isFcl(db) || !F) return <><PageHead section="Operations" title="Trip tickets" /><div className="card"><Empty icon="route" title="No FCL data loaded" text="Trip tickets are built from FCL's tracking report, GPS and Finance register." /></div></>;
   const checks = tickets.flatMap((t) => t.checks.map((c) => ({ t, c })));
@@ -187,6 +189,37 @@ function openTicket(t: Ticket, F: FclRaw, snapDay: number) {
     body: <TicketBody t={t} F={F} snapDay={snapDay} /> });
 }
 
+/** A ticket opened from GPS: when and how, and the customer and load staff add. */
+function GpsTripNote({ t }: { t: Ticket }) {
+  const trip = useStore((s) => s.db.trips.find((x) => x.id === t.tripId));
+  if (!trip) return null;
+  const opened = String(trip.created || '');
+  const edit = () => openForm({
+    title: 'Customer and load · ' + t.plate, icon: 'route', sub: 'This trip opened by itself when the truck left the yard. The stages fill in from GPS.',
+    fields: [
+      { name: 'customer', label: 'Customer', type: 'select', required: true, placeholder: 'Select customer', options: [...new Set([trip.customer, ...useStore.getState().db.customers.map((c) => c.name)].filter(Boolean))], value: trip.customer || undefined },
+      { name: 'cargo', label: 'Load', required: true, placeholder: 'e.g. Sulphur 34 t, copper cathode', value: trip.cargo || '' },
+      { name: 'weight', label: 'Weight (tonnes)', type: 'number', min: 0, value: trip.weight ?? undefined },
+    ],
+    submit: 'Save',
+    // only these three columns are written: the GPS poller keeps changing the trip's stages on the server
+    onSubmit: (f) => {
+      const patch = { customer: f.customer as string, cargo: f.cargo as string, weight: (f.weight as number) || null };
+      const s = useStore.getState();
+      replaceWorkspace({ ...s.db, trips: s.db.trips.map((x) => (x.id === trip.id ? { ...x, ...patch } : x)) }, s.F);
+      update((d) => log(d, 'Added customer and load', trip.id + ' · ' + patch.customer), 'Trip updated', t.plate + ' · ' + patch.customer);
+      if (supabase) void supabase.from('trips').update(patch).eq('id', trip.id).then(({ error }) => { if (error) toast('Not saved', error.message, 'error'); });
+    },
+  });
+  return (
+    <div className="tk-checkstrip" style={{ alignItems: 'center' }}>
+      <Icon name="navigation" size={15} />
+      <div style={{ flex: 1 }}>Opened from GPS when the truck left the yard{opened ? ' (' + date(opened, true) + ')' : ''}. Stages are dated as the truck reaches them.{trip.customer ? ' Customer: ' + trip.customer + (trip.cargo ? ' · ' + trip.cargo : '') : ''}</div>
+      <button className="btn sm primary" onClick={edit}>{trip.customer ? 'Edit customer & load' : 'Add customer & load'}</button>
+    </div>
+  );
+}
+
 function TicketBody({ t, F, snapDay }: { t: Ticket; F: FclRaw; snapDay: number }) {
   const db = useStore((s) => s.db);
   const from = t.open ?? (t.stages[0].start ?? null);
@@ -208,6 +241,7 @@ function TicketBody({ t, F, snapDay }: { t: Ticket; F: FclRaw; snapDay: number }
         <Tile k="GPS now" v={veh?.speed != null ? (veh.speed > 5 ? num(veh.speed) + ' km/h' : 'Stopped') : 'No GPS'} sub={(t.gpsText || '—') + (veh?.lastPing ? ' · ' + date(veh.lastPing, true) : '')} tone="gray" />
       </div>
       <div className="card" style={{ padding: '18px 16px 8px', marginBottom: 16 }}><Slider t={t} big /></div>
+      {t.src === 'gps' ? <GpsTripNote t={t} /> : null}
       {t.checks.length ? <div className="tk-checkstrip"><Icon name="clipboard" size={15} /><div>{t.checks.map((c, i) => <div key={i}>{c.text}</div>)}</div></div> : null}
       <div className="drawer-section">
         <h4>Stages</h4>

@@ -4,7 +4,8 @@
    The Trakzee token is kept in gps_private (server only) and reused until it is near its 1-day end:
    Trakzee blocks the API after a few wrong logins, so a wrong-password answer pauses polling. */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { toRow } from '../../src/data/schema';
+import { fromRow, toRow } from '../../src/data/schema';
+import { GPS_SOURCE, advance, tripRecord, zoneOf, type At, type GpsTrip } from '../../src/lib/gpsTrips';
 import { isBadLogin, login, readLive, type Fix } from './client';
 import { eventsBetween, placeOf, type Fence, type Place } from './places';
 
@@ -12,6 +13,8 @@ export const LOCK = 'trakzee_login_failed_at', LOCK_MIN = 30;
 export const LAST = 'gps_last_poll';
 /** Each truck's place after the last poll (yard / border / town), to see when it changes. */
 const PLACES = 'gps_places';
+/** Each truck's corridor zone after the last poll (lib/gpsTrips zoneOf), for the GPS trips. */
+const ZONES = 'gps_zones';
 /** km driven per truck per hour for the last 24 h: { plate: [[hour, km], …] }, for "distance last 24 h". */
 const KM = 'gps_km24';
 const POLL_GAP = 90e3;
@@ -28,7 +31,7 @@ const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
   return 12742 * Math.asin(Math.sqrt(h));
 };
 
-export interface PollResult { ok: boolean; at: string; skipped?: boolean; trucks?: number; matched?: number; newest?: string | null; events?: number; error?: string }
+export interface PollResult { ok: boolean; at: string; skipped?: boolean; trucks?: number; matched?: number; newest?: string | null; events?: number; trips?: number; error?: string }
 
 async function setting<T>(sb: SupabaseClient, key: string): Promise<T | null> {
   const { data } = await sb.from('workspace_settings').select('value').eq('key', key).maybeSingle();
@@ -73,6 +76,15 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
     sb.from('fcl_snapshot').select('data').eq('key', 'geofences').maybeSingle(),
     setting<Record<string, Place | null>>(sb, PLACES),
   ]);
+  // GPS trips (lib/gpsTrips): the open one of each truck, and where each truck was on the corridor
+  const [{ data: openRows }, zonesBefore] = await Promise.all([
+    sb.from('trips').select('*').eq('source', GPS_SOURCE).neq('status', 'Delivered'),
+    setting<Record<string, At | null>>(sb, ZONES),
+  ]);
+  const openTrip = new Map<string, Record<string, unknown>>();
+  (openRows || []).map((r) => fromRow('trips', r)).sort((a, b) => String(a.created).localeCompare(String(b.created))).forEach((t) => openTrip.set(t.plate as string, t));
+  const zones: Record<string, At | null> = {};
+  const tripUps: Record<string, unknown>[] = [], tripDels: string[] = [];
   const kmBefore = (await setting<Record<string, [number, number][]>>(sb, KM)) || {};
   const hour = Math.floor(Date.now() / 3600e3);
   const kmNow: Record<string, [number, number][]> = {};
@@ -103,6 +115,17 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
     // a jump of more than 60 km in one poll is a GPS glitch or a gap, not driving
     if (step > 0.05 && step < 60) { const last = rows[rows.length - 1]; if (last && last[0] === hour) last[1] = +(last[1] + step).toFixed(2); else rows.push([hour, +step.toFixed(2)]); }
     kmNow[plate] = rows;
+    // trip ticket: opens when the truck leaves the yard, each stage dated as the truck reaches it
+    const zWas = zonesBefore ? zonesBefore[plate] ?? null : null;
+    const zNow = zoneOf(f, here?.kind === 'yard', zWas);
+    zones[plate] = zNow;
+    if (zonesBefore && plate in zonesBefore) {
+      const old = openTrip.get(plate) || null;
+      const st = advance((old?.gps as GpsTrip) || null, zWas, zNow, at, f);
+      if (st.cancelled && old) tripDels.push(old.id as string);
+      if (st.closed) tripUps.push(toRow('trips', tripRecord(plate, st.closed, zNow, at, old && (old.gps as GpsTrip)?.opened === st.closed.opened ? old : null)));
+      if (st.trip && (st.changed || st.opened)) tripUps.push(toRow('trips', tripRecord(plate, st.trip, zNow, at, st.opened ? null : old)));
+    }
     if (placesBefore && plate in placesBefore) {
       for (const e of eventsBetween(plate, was, here)) {
         const id = 'GPS-' + plateKey(plate) + '-' + e.kind + '-' + Date.parse(at);
@@ -120,10 +143,12 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
   if (track.length) await sb.from('gps_track').upsert(track, { onConflict: 'plate,at', ignoreDuplicates: true });
   if (notes.length) await sb.from('notifications').upsert(notes, { ignoreDuplicates: true });
   if (gate.length) await sb.from('gate_log').upsert(gate, { ignoreDuplicates: true });
-  await sb.from('workspace_settings').upsert([{ key: PLACES, value: { ...(placesBefore || {}), ...places } }, { key: KM, value: kmNow }]);
+  if (tripDels.length) await sb.from('trips').delete().in('id', tripDels).eq('source', GPS_SOURCE);
+  if (tripUps.length) { const { error } = await sb.from('trips').upsert(tripUps); if (error) console.error('gps trips', error.message); }
+  await sb.from('workspace_settings').upsert([{ key: PLACES, value: { ...(placesBefore || {}), ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...(zonesBefore || {}), ...zones } }]);
 
   const newest = fixes.map((f) => f.at).filter(Boolean).sort().pop() || null;
-  const r: PollResult = { ok: true, at: now, trucks: live.length, matched, newest, events: notes.length };
+  const r: PollResult = { ok: true, at: now, trucks: live.length, matched, newest, events: notes.length, trips: tripUps.length };
   await sb.from('workspace_settings').upsert({ key: LAST, value: r });
   if (failedAt) await sb.from('workspace_settings').delete().eq('key', LOCK);
   return r;

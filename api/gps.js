@@ -22522,6 +22522,16 @@ function toRow(key, rec) {
   row.extra = extra;
   return row;
 }
+function fromRow(key, row) {
+  const def = TABLES[key];
+  const rec = { id: row.id, ...row.extra || {} };
+  for (const [k, type] of Object.entries(def.columns)) {
+    let v = row[snake(k)];
+    if (v != null && type === "timestamptz") v = new Date(v).toISOString();
+    rec[k] = v ?? null;
+  }
+  return rec;
+}
 
 // server/fleet-chat/data.ts
 var TTL = { demo: 30 * 6e4, supabase: 6e4 };
@@ -22572,8 +22582,8 @@ function errorOf(j) {
 }
 var isBadLogin = (msg) => /incorrect|invalid user|wrong pass|password/i.test(msg) && !/invalid parameter/i.test(msg);
 var cached = null;
-async function login(fresh = false) {
-  if (!fresh && cached && Date.now() - cached.at < 6 * 36e5) return { token: cached.token, how: "cached" };
+async function login(fresh2 = false) {
+  if (!fresh2 && cached && Date.now() - cached.at < 6 * 36e5) return { token: cached.token, how: "cached" };
   const a = await call("token=generateAccessTokenDayWise", { headers: { "content-type": "application/json" }, body: JSON.stringify({ username: user(), password: pass(), token_validity: "1" }) });
   const ta = a.data?.token ?? a.token;
   if (typeof ta === "string" && ta) {
@@ -22646,9 +22656,185 @@ async function readLive(method, token2) {
 }
 var METHODS = ["user-vehicle", "token-base", "token-base-37"];
 
-// server/trakzee/places.ts
+// src/lib/gpsTrips.ts
+var TOWNS = Object.keys(FCLMAP.LATLNG);
+var IDX = Object.fromEntries(TOWNS.map((k, i) => [k, i]));
+var DEST = /* @__PURE__ */ new Set(["ndo", "lub", "lik", "fun", "kol"]);
+var DAR = FCLMAP.LATLNG.dar;
+var LEFT_KM = 60;
+var DWELL_H = 6;
+var km = (a, b) => {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+var fromDar = (p) => km(p, { lat: DAR[1], lng: DAR[2] });
+var POSTS = [
+  { id: "tun", name: "Tunduma", lat: -9.3, lng: 32.7736, r: 10 },
+  { id: "nak", name: "Nakonde", lat: -9.3314, lng: 32.7617, r: 10 },
+  { id: "kas", name: "Kasumbalesa", lat: -12.27, lng: 27.8, r: 8 },
+  { id: "sak", name: "Sakania / Mokambo", lat: -12.7495, lng: 28.5664, r: 8 }
+];
 var ENTER_KM = 6;
 var LEAVE_KM = 10;
+function zoneOf(pos, inYard, was) {
+  if (inYard) return { kind: "yard", name: "HQ yard", id: "hq" };
+  const posts = POSTS.map((p) => ({ p, d: km(pos, p) })).filter((x) => x.d <= x.p.r).sort((a, b) => a.d - b.d);
+  if (posts.length) return { kind: "border", name: posts[0].p.name, id: posts[0].p.id };
+  let best = null, bd = Infinity;
+  for (const [id, [name, lat, lng]] of Object.entries(FCLMAP.LATLNG)) {
+    if (id === "tun" || id === "kas") continue;
+    const d = km(pos, { lat, lng });
+    if (d <= (was?.kind === "town" && was.id === id ? LEAVE_KM : ENTER_KM) && d < bd) {
+      bd = d;
+      best = { kind: "town", name, id };
+    }
+  }
+  return best;
+}
+var idxOf = (p) => {
+  if (!p) return null;
+  if (p.kind === "yard") return 0;
+  if (p.kind === "border") return p.id === "kas" || p.id === "sak" ? IDX.kas : IDX.tun;
+  return IDX[p.id] ?? null;
+};
+var is = (p, kind, re) => !!p && p.kind === kind && re.test(p.id);
+var TZ_ZM = /^(tun|nak)$/;
+var DRC = /^(kas|sak)$/;
+var same = (a, b) => (a?.kind ?? "") + (a?.id ?? "") === (b?.kind ?? "") + (b?.id ?? "");
+var fresh = (at) => ({ opened: at, stages: { DAR_LOAD: at }, leg: "Going", left: false, far: -1, farAt: null, dest: "", stayId: "", stayAt: null, closed: null });
+function advance(trip, was, here, at, pos) {
+  const out = { trip, changed: false };
+  const set = (t2, key, when = at) => {
+    if (!t2.stages[key]) {
+      t2.stages[key] = when;
+      out.changed = true;
+    }
+  };
+  if (here?.kind === "yard" && was?.kind !== "yard" && trip) {
+    if (!trip.left) return { trip: null, changed: true, cancelled: trip };
+    set(trip, "DAR_END");
+    trip.closed = at;
+    return { trip: null, changed: true, closed: trip };
+  }
+  if (was?.kind === "yard" && here?.kind !== "yard") {
+    if (!trip) {
+      const t2 = fresh(at);
+      return { trip: t2, changed: true, opened: t2 };
+    }
+    if (trip.left) {
+      trip.closed = at;
+      const t2 = fresh(at);
+      return { trip: t2, changed: true, opened: t2, closed: trip };
+    }
+  }
+  if (!trip) return out;
+  const t = trip;
+  const i = idxOf(here);
+  const far = fromDar(pos);
+  if (t.leg === "Return" && t.stages.DAR_END && far > LEFT_KM) {
+    t.closed = at;
+    const n = fresh(t.stages.DAR_END);
+    n.left = true;
+    n.stages.DRV_TUN = at;
+    return { trip: n, changed: true, opened: n, closed: t };
+  }
+  if (!t.left && far > LEFT_KM) {
+    t.left = true;
+    set(t, "DRV_TUN");
+  }
+  if (!t.left) return out;
+  const enter = (re) => is(here, "border", re) && !same(was, here);
+  const leave = (re) => is(was, "border", re) && !is(here, "border", re);
+  if (t.leg === "Going") {
+    if (enter(/^tun$/)) set(t, "TUN_G");
+    if (enter(/^nak$/)) set(t, "NAK_G");
+    if (leave(TZ_ZM)) set(t, "DRV_KAS");
+    if (enter(DRC)) set(t, "KLZ_G");
+    if (leave(DRC)) set(t, "DRV_MINE");
+    if (here?.kind === "town" && DEST.has(here.id)) {
+      if (i > t.far) {
+        t.far = i;
+        t.farAt = at;
+        t.dest = here.name;
+        out.changed = true;
+      }
+      if (t.stayId !== here.id) {
+        t.stayId = here.id;
+        t.stayAt = at;
+        out.changed = true;
+      } else if (t.stayAt && Date.parse(at) - Date.parse(t.stayAt) >= DWELL_H * 36e5 && IDX[here.id] === t.far && t.stages.MINE_OFF !== t.stayAt) {
+        t.stages.MINE_OFF = t.stayAt;
+        t.dest = here.name;
+        out.changed = true;
+      }
+    } else if (t.stayId) {
+      t.stayId = "";
+      t.stayAt = null;
+      out.changed = true;
+    }
+    if (t.far >= 0 && i != null && i < t.far && !same(was, here)) {
+      if (!t.stages.MINE_OFF || Date.parse(t.stages.MINE_OFF) < Date.parse(t.farAt)) t.stages.MINE_OFF = t.farAt;
+      t.leg = "Return";
+      out.changed = true;
+    } else return out;
+  }
+  if (here?.kind === "town" && here.id === "lub" && t.far > IDX.lub) set(t, "LUB_R");
+  if (enter(DRC)) set(t, "KLD_R");
+  if (leave(DRC)) set(t, "DRV_NAK");
+  if (enter(/^nak$/)) set(t, "NAK_R");
+  if (enter(/^tun$/)) set(t, "TUN_R");
+  if (leave(TZ_ZM) && (t.stages.TUN_R || t.stages.NAK_R)) set(t, "DRV_DAR");
+  if (here?.kind === "town" && here.id === "dar" || far <= LEFT_KM && (t.stages.TUN_R || t.stages.NAK_R || t.stages.DRV_DAR)) set(t, "DAR_END");
+  return out;
+}
+function tripStatus(t, here) {
+  if (t.closed) return { status: "Delivered", stage: 4 };
+  if (!t.left) return { status: "Loading", stage: 1 };
+  if (here?.kind === "border") return { status: "At border", stage: 3 };
+  if (t.leg === "Return") return { status: "Returning", stage: 3 };
+  if (t.stages.MINE_OFF) return { status: "At destination", stage: 3 };
+  return { status: "In transit", stage: 2 };
+}
+var gpsTripId = (plate, opened) => "GPS-" + plate.replace(/\s/g, "") + "-" + opened.slice(0, 16).replace(/[-:T]/g, "");
+var GPS_SOURCE = "GPS (Trakzee)";
+function tripRecord(plate, g, here, at, old) {
+  const { status, stage } = tripStatus(g, here);
+  return {
+    driverId: "",
+    driver: "",
+    customer: "",
+    cargo: "",
+    weight: null,
+    deadline: null,
+    day: null,
+    health: null,
+    late: 0,
+    revenue: null,
+    tstatus: null,
+    why: "",
+    trailer: null,
+    ...old || {},
+    id: old?.id || gpsTripId(plate, g.opened),
+    plate,
+    source: GPS_SOURCE,
+    tripNo: "GPS",
+    created: g.opened,
+    status,
+    stage,
+    statusAt: at,
+    delivered: g.closed,
+    direction: g.leg,
+    route: "Dar es Salaam \u2013 " + (g.dest || "offloading point"),
+    near: here?.name || "",
+    progress: g.closed ? 1 : g.leg === "Return" ? 0.6 : g.stages.MINE_OFF ? 0.5 : g.left ? 0.15 : 0.02,
+    gps: g
+  };
+}
+
+// server/trakzee/places.ts
+var ENTER_KM2 = 6;
+var LEAVE_KM2 = 10;
 var ARRIVAL_TOWNS = ["dar", "ndo", "lub", "lik", "fun", "kol"];
 var kmTo = (lat, lng, tLat, tLng) => Math.hypot(tLat - lat, (tLng - lng) * Math.cos(lat * Math.PI / 180)) * 111;
 function inside(lat, lng, poly) {
@@ -22665,7 +22851,7 @@ function placeOf(lat, lng, fences, was = null) {
   let best = null, bd = Infinity;
   for (const [id, [name, tLat, tLng]] of Object.entries(FCLMAP.LATLNG)) {
     const d = kmTo(lat, lng, tLat, tLng);
-    const limit = was && was.kind === "town" && was.id === id ? LEAVE_KM : ENTER_KM;
+    const limit = was && was.kind === "town" && was.id === id ? LEAVE_KM2 : ENTER_KM2;
     if (d <= limit && d < bd) {
       bd = d;
       best = { kind: "town", name, id };
@@ -22691,6 +22877,7 @@ var LOCK = "trakzee_login_failed_at";
 var LOCK_MIN = 30;
 var LAST = "gps_last_poll";
 var PLACES = "gps_places";
+var ZONES = "gps_zones";
 var KM = "gps_km24";
 var POLL_GAP = 9e4;
 var TOKEN_LIFE = 20 * 36e5;
@@ -22700,7 +22887,7 @@ var plateKey = (s) => {
   const m = String(s || "").toUpperCase().match(/T\s*(\d{3})\s*([A-Z]{3})/);
   return m ? "T" + m[1] + m[2] : String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 };
-var km = (a, b) => {
+var km2 = (a, b) => {
   const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
@@ -22709,8 +22896,8 @@ async function setting(sb, key) {
   const { data } = await sb.from("workspace_settings").select("value").eq("key", key).maybeSingle();
   return data?.value ?? null;
 }
-async function token(sb, fresh) {
-  if (!fresh) {
+async function token(sb, fresh2) {
+  if (!fresh2) {
     const { data } = await sb.from("gps_private").select("value,updated_at").eq("key", "token").maybeSingle();
     if (data?.value && Date.now() - Date.parse(data.updated_at) < TOKEN_LIFE) return data.value;
   }
@@ -22747,6 +22934,14 @@ async function poll(sb, force = false) {
     sb.from("fcl_snapshot").select("data").eq("key", "geofences").maybeSingle(),
     setting(sb, PLACES)
   ]);
+  const [{ data: openRows }, zonesBefore] = await Promise.all([
+    sb.from("trips").select("*").eq("source", GPS_SOURCE).neq("status", "Delivered"),
+    setting(sb, ZONES)
+  ]);
+  const openTrip = /* @__PURE__ */ new Map();
+  (openRows || []).map((r2) => fromRow("trips", r2)).sort((a, b) => String(a.created).localeCompare(String(b.created))).forEach((t) => openTrip.set(t.plate, t));
+  const zones = {};
+  const tripUps = [], tripDels = [];
   const kmBefore = await setting(sb, KM) || {};
   const hour = Math.floor(Date.now() / 36e5);
   const kmNow = {};
@@ -22766,12 +22961,12 @@ async function poll(sb, force = false) {
     seen.add(plate);
     const at = f.at || now;
     const p = before.get(plate);
-    const due = !p || !p.tracked_at || f.speed > 3 || km(p, f) > TRACK_MOVE_KM || Date.parse(at) - Date.parse(p.tracked_at) >= TRACK_EVERY;
+    const due = !p || !p.tracked_at || f.speed > 3 || km2(p, f) > TRACK_MOVE_KM || Date.parse(at) - Date.parse(p.tracked_at) >= TRACK_EVERY;
     if (due) track.push({ plate, at, lat: f.lat, lng: f.lng, speed: f.speed });
     const was = placesBefore ? placesBefore[plate] ?? null : null;
     const here = placeOf(f.lat, f.lng, fences, was);
     places[plate] = here;
-    const step = p ? km(p, f) : 0;
+    const step = p ? km2(p, f) : 0;
     const rows = (kmBefore[plate] || []).filter(([h]) => h > hour - 24);
     if (step > 0.05 && step < 60) {
       const last2 = rows[rows.length - 1];
@@ -22779,6 +22974,16 @@ async function poll(sb, force = false) {
       else rows.push([hour, +step.toFixed(2)]);
     }
     kmNow[plate] = rows;
+    const zWas = zonesBefore ? zonesBefore[plate] ?? null : null;
+    const zNow = zoneOf(f, here?.kind === "yard", zWas);
+    zones[plate] = zNow;
+    if (zonesBefore && plate in zonesBefore) {
+      const old = openTrip.get(plate) || null;
+      const st = advance(old?.gps || null, zWas, zNow, at, f);
+      if (st.cancelled && old) tripDels.push(old.id);
+      if (st.closed) tripUps.push(toRow("trips", tripRecord(plate, st.closed, zNow, at, old && old.gps?.opened === st.closed.opened ? old : null)));
+      if (st.trip && (st.changed || st.opened)) tripUps.push(toRow("trips", tripRecord(plate, st.trip, zNow, at, st.opened ? null : old)));
+    }
     if (placesBefore && plate in placesBefore) {
       for (const e of eventsBetween(plate, was, here)) {
         const id = "GPS-" + plateKey(plate) + "-" + e.kind + "-" + Date.parse(at);
@@ -22796,9 +23001,14 @@ async function poll(sb, force = false) {
   if (track.length) await sb.from("gps_track").upsert(track, { onConflict: "plate,at", ignoreDuplicates: true });
   if (notes.length) await sb.from("notifications").upsert(notes, { ignoreDuplicates: true });
   if (gate.length) await sb.from("gate_log").upsert(gate, { ignoreDuplicates: true });
-  await sb.from("workspace_settings").upsert([{ key: PLACES, value: { ...placesBefore || {}, ...places } }, { key: KM, value: kmNow }]);
+  if (tripDels.length) await sb.from("trips").delete().in("id", tripDels).eq("source", GPS_SOURCE);
+  if (tripUps.length) {
+    const { error } = await sb.from("trips").upsert(tripUps);
+    if (error) console.error("gps trips", error.message);
+  }
+  await sb.from("workspace_settings").upsert([{ key: PLACES, value: { ...placesBefore || {}, ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...zonesBefore || {}, ...zones } }]);
   const newest = fixes.map((f) => f.at).filter(Boolean).sort().pop() || null;
-  const r = { ok: true, at: now, trucks: live.length, matched, newest, events: notes.length };
+  const r = { ok: true, at: now, trucks: live.length, matched, newest, events: notes.length, trips: tripUps.length };
   await sb.from("workspace_settings").upsert({ key: LAST, value: r });
   if (failedAt) await sb.from("workspace_settings").delete().eq("key", LOCK);
   return r;
