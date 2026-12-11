@@ -6,9 +6,10 @@ import { savedPassword } from '../data/sources/demo';
 import { toast } from '../components/overlays/toast';
 import { isSupabase, supabase } from './supabase';
 import type { Trip } from '../data/types';
+import type { RLine, RType, Receipt } from './receiptTypes';
 
-export const TYPES = ['Fuel', 'Police fine', 'Border & permits', 'Parking', 'Weighbridge', 'Loading & offloading', 'Repairs & parts', 'Tyres', 'Driver & allowances', 'Road toll', 'Other'] as const;
-export type RType = (typeof TYPES)[number];
+export * from './receiptTypes';
+
 export const CURRENCIES = ['TZS', 'ZMW', 'USD', 'CDF', 'KES', 'MWK'] as const;
 export const TYPE_META: Record<RType, { icon: string; color: string }> = {
   Fuel: { icon: 'fuel', color: '#2E90FA' },
@@ -23,20 +24,6 @@ export const TYPE_META: Record<RType, { icon: string; color: string }> = {
   'Road toll': { icon: 'route', color: '#EE46BC' },
   Other: { icon: 'file', color: '#98A2B3' },
 };
-
-export interface RLine { id: string; type: RType; plate: string; amount: number; currency: string; litres: number; description: string; payee: string }
-export interface Receipt {
-  id: string; created: string; updated: string;
-  source: 'photo' | 'pdf' | 'text';
-  files: { key: string; type: string; name: string }[];
-  text: string;
-  kind: string; vendor: string; docNo: string; date: string; country: string; place: string; driver: string;
-  lines: RLine[]; total: number; notes: string;
-  ai: 'read' | 'manual' | 'failed'; aiMsg: string; confidence: string;
-  checked: boolean;
-  /** Set when the expense was picked up from an FCL WhatsApp group message. */
-  wa?: { id: string; g: string; who: string; t: number; paid: string };
-}
 
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 export const newLine = (p: Partial<RLine> = {}): RLine => ({ id: uid(), type: 'Other', plate: '', amount: 0, currency: '', litres: 0, description: '', payee: '', ...p });

@@ -5938,8 +5938,8 @@ var require_helpers = __commonJS({
     async function sha256(randomString) {
       const encoder = new TextEncoder();
       const encodedData = encoder.encode(randomString);
-      const hash = await crypto.subtle.digest("SHA-256", encodedData);
-      const bytes = new Uint8Array(hash);
+      const hash2 = await crypto.subtle.digest("SHA-256", encodedData);
+      const bytes = new Uint8Array(hash2);
       return Array.from(bytes).map((c) => String.fromCharCode(c)).join("");
     }
     async function generatePKCEChallenge(verifier) {
@@ -14132,38 +14132,38 @@ function shouldRetry(method, status, attemptCount, retryEnabled) {
   if (!RETRYABLE_STATUS_CODES.includes(status)) return false;
   return true;
 }
-async function fetchWithRetry(fetchImpl, url, request, retryEnabled) {
+async function fetchWithRetry(fetchImpl, url, request2, retryEnabled) {
   let attemptCount = 0;
   while (true) {
-    const headers = _objectSpread2({}, request.headers);
+    const headers = _objectSpread2({}, request2.headers);
     if (attemptCount > 0) headers["X-Retry-Count"] = String(attemptCount);
     let res;
     try {
       res = await fetchImpl(url, {
-        method: request.method,
+        method: request2.method,
         headers,
-        body: request.body,
-        signal: request.signal
+        body: request2.body,
+        signal: request2.signal
       });
     } catch (fetchError) {
       var _request$signal;
-      if ((fetchError === null || fetchError === void 0 ? void 0 : fetchError.name) === "AbortError" || (fetchError === null || fetchError === void 0 ? void 0 : fetchError.code) === "ABORT_ERR" || (fetchError === null || fetchError === void 0 ? void 0 : fetchError.name) === "TimeoutError" && ((_request$signal = request.signal) === null || _request$signal === void 0 ? void 0 : _request$signal.aborted)) throw fetchError;
-      if (!RETRYABLE_METHODS.includes(request.method)) throw fetchError;
+      if ((fetchError === null || fetchError === void 0 ? void 0 : fetchError.name) === "AbortError" || (fetchError === null || fetchError === void 0 ? void 0 : fetchError.code) === "ABORT_ERR" || (fetchError === null || fetchError === void 0 ? void 0 : fetchError.name) === "TimeoutError" && ((_request$signal = request2.signal) === null || _request$signal === void 0 ? void 0 : _request$signal.aborted)) throw fetchError;
+      if (!RETRYABLE_METHODS.includes(request2.method)) throw fetchError;
       if (retryEnabled && attemptCount < DEFAULT_MAX_RETRIES) {
         const delay = getRetryDelay(attemptCount);
         attemptCount++;
-        await sleep(delay, request.signal);
+        await sleep(delay, request2.signal);
         continue;
       }
       throw fetchError;
     }
-    if (shouldRetry(request.method, res.status, attemptCount, retryEnabled)) {
+    if (shouldRetry(request2.method, res.status, attemptCount, retryEnabled)) {
       var _res$headers$get, _res$headers;
       const retryAfterHeader = (_res$headers$get = (_res$headers = res.headers) === null || _res$headers === void 0 ? void 0 : _res$headers.get("Retry-After")) !== null && _res$headers$get !== void 0 ? _res$headers$get : null;
       const delay = retryAfterHeader !== null ? Math.max(0, parseInt(retryAfterHeader, 10) || 0) * 1e3 : getRetryDelay(attemptCount);
       await res.text();
       attemptCount++;
-      await sleep(delay, request.signal);
+      await sleep(delay, request2.signal);
       continue;
     }
     return res;
@@ -18056,14 +18056,14 @@ var NamespaceOperations = class {
     return response.data.namespaces.map((ns) => ({ namespace: ns }));
   }
   async createNamespace(id, metadata) {
-    const request = {
+    const request2 = {
       namespace: id.namespace,
       properties: metadata?.properties
     };
     const response = await this.client.request({
       method: "POST",
       path: `${this.prefix}/namespaces`,
-      body: request
+      body: request2
     });
     return response.data;
   }
@@ -18123,7 +18123,7 @@ var TableOperations = class {
     });
     return response.data.identifiers;
   }
-  async createTable(namespace, request) {
+  async createTable(namespace, request2) {
     const headers = {};
     if (this.accessDelegation) {
       headers["X-Iceberg-Access-Delegation"] = this.accessDelegation;
@@ -18131,16 +18131,16 @@ var TableOperations = class {
     const response = await this.client.request({
       method: "POST",
       path: `${this.prefix}/namespaces/${namespaceToPath2(namespace.namespace)}/tables`,
-      body: request,
+      body: request2,
       headers
     });
     return response.data.metadata;
   }
-  async updateTable(id, request) {
+  async updateTable(id, request2) {
     const response = await this.client.request({
       method: "POST",
       path: `${this.prefix}/namespaces/${namespaceToPath2(id.namespace)}/tables/${id.name}`,
-      body: request
+      body: request2
     });
     return {
       "metadata-location": response.data["metadata-location"],
@@ -18185,12 +18185,12 @@ var TableOperations = class {
       throw error;
     }
   }
-  async createTableIfNotExists(namespace, request) {
+  async createTableIfNotExists(namespace, request2) {
     try {
-      return await this.createTable(namespace, request);
+      return await this.createTable(namespace, request2);
     } catch (error) {
       if (error instanceof IcebergError && error.status === 409) {
-        return await this.loadTable({ namespace: namespace.namespace, name: request.name });
+        return await this.loadTable({ namespace: namespace.namespace, name: request2.name });
       }
       throw error;
     }
@@ -18331,8 +18331,8 @@ var IcebergRestCatalog = class {
    * );
    * ```
    */
-  async createTable(namespace, request) {
-    return this.tableOps.createTable(namespace, request);
+  async createTable(namespace, request2) {
+    return this.tableOps.createTable(namespace, request2);
   }
   /**
    * Updates an existing table's metadata.
@@ -18355,8 +18355,8 @@ var IcebergRestCatalog = class {
    * console.log(response.metadata); // TableMetadata object
    * ```
    */
-  async updateTable(id, request) {
-    return this.tableOps.updateTable(id, request);
+  async updateTable(id, request2) {
+    return this.tableOps.updateTable(id, request2);
   }
   /**
    * Drops a table from the catalog.
@@ -18469,8 +18469,8 @@ var IcebergRestCatalog = class {
    * );
    * ```
    */
-  async createTableIfNotExists(namespace, request) {
-    return this.tableOps.createTableIfNotExists(namespace, request);
+  async createTableIfNotExists(namespace, request2) {
+    return this.tableOps.createTableIfNotExists(namespace, request2);
   }
 };
 
@@ -18587,11 +18587,11 @@ var isPlainObject = (value) => {
   const prototype = Object.getPrototypeOf(value);
   return (prototype === null || prototype === Object.prototype || Object.getPrototypeOf(prototype) === null) && !(Symbol.toStringTag in value) && !(Symbol.iterator in value);
 };
-var recursiveToCamel = (item) => {
-  if (Array.isArray(item)) return item.map((el) => recursiveToCamel(el));
-  else if (typeof item === "function" || item !== Object(item)) return item;
+var recursiveToCamel = (item2) => {
+  if (Array.isArray(item2)) return item2.map((el) => recursiveToCamel(el));
+  else if (typeof item2 === "function" || item2 !== Object(item2)) return item2;
   const result = {};
-  Object.entries(item).forEach(([key, value]) => {
+  Object.entries(item2).forEach(([key, value]) => {
     const newKey = key.replace(/([-_][a-z])/gi, (c) => c.toUpperCase().replace(/[-_]/g, ""));
     result[newKey] = recursiveToCamel(value);
   });
@@ -22462,7 +22462,7 @@ function buildEmpty() {
 }
 function buildFcl(F) {
   const SNAP = Date.parse(F.meta.snapshot);
-  const dayOf = (dateStr) => dateStr ? Math.max(0, Math.floor((SNAP - Date.parse(dateStr + "T00:00:00+03:00")) / 864e5)) : null;
+  const dayOf2 = (dateStr) => dateStr ? Math.max(0, Math.floor((SNAP - Date.parse(dateStr + "T00:00:00+03:00")) / 864e5)) : null;
   const assetById = {};
   F.assets.forEach((a) => assetById[a.id] = a);
   const regById = (id) => assetById[id] ? assetById[id].reg : null;
@@ -22568,7 +22568,7 @@ function buildFcl(F) {
       const going2 = tr.phase === "OUTBOUND";
       const dt = tr.dates;
       const start = dt.start || dt.exitPort || dt.loaded || dt.atLoading || null;
-      const day = start ? dayOf(start) : tr.tripDays != null ? tr.tripDays + Math.floor((SNAP - Date.parse(tr.at)) / 864e5) : null;
+      const day = start ? dayOf2(start) : tr.tripDays != null ? tr.tripDays + Math.floor((SNAP - Date.parse(tr.at)) / 864e5) : null;
       const h = health(day);
       let prog = xy ? along(xy[0], xy[1]) : 0;
       if (!going2) prog = 1 - prog;
@@ -23181,15 +23181,15 @@ function readValues(text2, kind, plates) {
   text2.split(/\n/).forEach((line) => {
     const lp = [...new Set([...line.matchAll(PLATE)].map((x2) => "T " + x2[1] + " " + x2[2]))];
     if (lp.length) last = lp.length === 1 ? lp[0] : null;
-    const clean = line.replace(PLATE, " ").replace(/\+?\d[\d•\s]{8,}\d/g, " ").replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, " ").replace(/\b\d{1,2}[:.]\d{2}\s?(am|pm)?\b/gi, " ");
+    const clean2 = line.replace(PLATE, " ").replace(/\+?\d[\d•\s]{8,}\d/g, " ").replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, " ").replace(/\b\d{1,2}[:.]\d{2}\s?(am|pm)?\b/gi, " ");
     if (kind === "litres") {
       if (/\b(oil|coolant|grease|water|adblue)\b/i.test(line) && !/\b(fuel|diesel|mafuta)\b/i.test(line)) return;
-      for (const m of clean.matchAll(LITRES)) {
+      for (const m of clean2.matchAll(LITRES)) {
         const n = num2(m[1]);
         if (n > 0 && n <= 5e3) out.push({ n, unit: "L", plate: last, raw: m[0].trim() });
       }
     } else {
-      for (const m of clean.replace(LITRES, " ").matchAll(MONEY)) {
+      for (const m of clean2.replace(LITRES, " ").matchAll(MONEY)) {
         let cur = (m[1] || m[4] || "").toLowerCase();
         let n = num2(m[2] || m[3]);
         const tail = (m[3] || "").trim().slice(-1).toLowerCase();
@@ -23446,17 +23446,17 @@ function sheetXml(sh) {
   band(2, COMPANY, 1, 22);
   band(3, sh.title, 2, 18);
   if (sh.sub) band(4, sh.sub, 3);
-  const H = 6;
-  rows.push(`<row r="${H}" ht="44" customHeight="1">${sh.cols.map((c, i) => cell(H, i + 1, c.label, 4)).join("")}</row>`);
+  const H2 = 6;
+  rows.push(`<row r="${H2}" ht="44" customHeight="1">${sh.cols.map((c, i) => cell(H2, i + 1, c.label, 4)).join("")}</row>`);
   sh.rows.forEach((row, ri) => {
-    const r = H + 1 + ri;
+    const r = H2 + 1 + ri;
     rows.push(`<row r="${r}">${row.map((v, ci) => {
       const f = sh.fill ? sh.fill(ri, ci, v, row) : null;
       const s = f === "red" ? 7 : f === "green" ? 8 : f === "amber" ? 9 : sh.cols[ci].align === "left" ? 6 : 5;
       return cell(r, ci + 1, v, s);
     }).join("")}</row>`);
   });
-  let end = H + sh.rows.length;
+  let end = H2 + sh.rows.length;
   if (sh.total) {
     end++;
     const e = end;
@@ -23469,7 +23469,7 @@ function sheetXml(sh) {
   const merges = [2, 3].concat(sh.sub ? [4] : []).map((r) => `<mergeCell ref="B${r}:${lastC}${r}"/>`);
   const cols = `<cols><col min="1" max="1" width="2.5" customWidth="1"/>${sh.cols.map((c, i) => `<col min="${i + 2}" max="${i + 2}" width="${c.width || 14}" customWidth="1"/>`).join("")}</cols>`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${H}" topLeftCell="A${H + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join("")}</sheetData><mergeCells count="${merges.length}">${merges.join("")}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${H2}" topLeftCell="A${H2 + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join("")}</sheetData><mergeCells count="${merges.length}">${merges.join("")}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 }
 var CRC = (() => {
   const t = new Uint32Array(256);
@@ -24450,6 +24450,288 @@ async function sendText(to, body, quoted) {
   await call("/messages/text", { to, body, ...quoted ? { quoted } : {} });
 }
 
+// src/lib/waExpenseRead.ts
+var rid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+var newLine = (p = {}) => ({ id: rid(), type: "Other", plate: "", amount: 0, currency: "", litres: 0, description: "", payee: "", ...p });
+var blankReceipt = (p = {}) => {
+  const now2 = (/* @__PURE__ */ new Date()).toISOString();
+  const r = { id: "RC-" + rid().toUpperCase(), created: now2, updated: now2, source: "photo", files: [], text: "", kind: "", vendor: "", docNo: "", date: "", country: "", place: "", driver: "", lines: [], total: 0, notes: "", ai: "manual", aiMsg: "", confidence: "", checked: false, ...p };
+  return r;
+};
+var PLATE3 = /\bT\s?(\d{3})\s{0,2}([A-Z]{3})\b/gi;
+var plateOf = (a, b) => "T " + a + " " + b.toUpperCase();
+var AMT = /(\$|usd|tsh|tzs|zmw|\bk(?=\s?\d))?\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(\s?k\b)?\s?(\/=|\/-|tsh|tzs|usd|zmw|kwacha|\$)?/gi;
+var EQ = /(?<!\/)=/;
+var lastEq = (s) => {
+  let i = -1;
+  for (const m of s.matchAll(/(?<!\/)=/g)) i = m.index ?? i;
+  return i;
+};
+var OWN_OTHER = /\b(security|guard\w*|ulinzi|walinzi|watchm\w*|remaining|recovered)\b/i;
+var NOT_MONEY_AFTER = /^\s*(l\b|lit|ltr|lts|pcs?\b|pics?\b|km|kg|days?\b|hrs?\b|tons?\b|mt\b|%)/i;
+var SKIP_LINE = /\b(remaining|recovered|jumla|total|balance|less|deduct\w*|decuct\w*|dedact\w*|deni|rate|price|per litre|1\s?litre|out of)\b|\?\s*$/i;
+var RATE = /\bper\s+(day|truck|litre|trip|person)\b|@\s*1?\s*days?\b/i;
+var rateAfter = (s) => RATE.test(s) || /^\s*(@\s*\d?\s*|\/\s*|a\s+)?(day|siku)\b/i.test(s);
+var SHORT = /\b(?:[Tt]\s?|truck\s+|gari\s+|lori\s+)(\d{3})\b(?![,.]\d)(?!\s{0,2}[A-Za-z]{3}\b)/gi;
+var LIST = /\b[Tt]\s?(\d{3})((?:\s*,\s*\d{3}(?!\d))+)(?:\s*([A-Za-z]{3})\b)?/g;
+var COST_WORD = /\b(tra|turubai|fine|faini|mzani|mizani|kupanga|parking|machine|fundi|toll|council|police|polisi|allowance|posho|chakula|food|boda|tyre|repair|docs?)\s*[:=-]?\s*$/i;
+var LITRES2 = /(?:\b(?:lit(?:er|re|a)s?|ltrs?|lts)\s*[:=]?\s*(\d{2,4})\b)|(?:\b(\d{2,4})\s*(?:l\b|lit(?:er|re|a)?s?\b|ltrs?\b|lts\b))/i;
+var PRICE_BAND = { TZS: [1500, 7e3], ZMW: [15, 60], USD: [0.8, 3] };
+var TYPE_WORDS = [
+  ["Fuel", /\b(service station|filling station|petrol station|puma|oryx|lake oil|zebra oil|gapco|engen)\b/i],
+  ["Police fine", /\b(police|polisi|trafiki|traffic|fine|faini|penalty|penalt)/i],
+  ["Weighbridge", /\b(mzani|mizani|overweight|mzan|weigh\s?bridge|gvm|axle)/i],
+  ["Tyres", /\b(tyre|tire|puncture|tube|rim)/i],
+  ["Parking", /\b(parking|park)\b/i],
+  ["Border & permits", /\b(gate\s?pass|docs?|document|paper\s?work|inspector|permit|carbon\s?tax|customs|zra|tra|t1|bond|clearance|kingamuzi|e-?seal|seal|sticker|border|whisky|wisky|visa|immigration)\b/i],
+  ["Road toll", /\b(toll|peage|council|tanroads?|checkpoint|manisapa|bridge)\b/i],
+  ["Loading & offloading", /\b(mzigo|kupanga|kupakia|kupakua|kupakuwa|kushusha|lashing|offload\w*|loading fee|forklift|rearrangement|turubai|tarpaulin|kamba|vigogo|jerk|tipping|discharge)/i],
+  ["Repairs & parts", /\b(mechanic|fundi|ufundi|paint|rangi|kunyosha|body\s?work|filter|bulb|light|welding|electric|relay|mirror|kioo|align|service|spare|oil|clutch|brake|repair|fix\w*|gear|battery|spring|hose|towing|garage|bolt|bearing|radiator|adjuster|bush|pin\b|axel|shoe|door|window|connector|pipe|airdry|separator|tank|grease|greasing|wiper|wipes|horn|machine|laba|starter|alternator|pump|cleaner|sensor|separator)/i],
+  ["Fuel", /\b(fuel|diesel|mafuta|sheli|filling station|petrol|litre|liter|ltr)/i],
+  ["Driver & allowances", /\b(allowance|posho|food|chakula|transport|boda|bodaboda|bajaji|nauli|usafiri|medicine|hospital|handover|rescue|driver|salary|advance|accommodation|medic\w*|fare|lodging|guest)/i]
+];
+var guessType = (s) => TYPE_WORDS.find(([, re]) => re.test(s))?.[0] || "Other";
+function curOf(s) {
+  const c = (s || "").toLowerCase().trim();
+  if (!c) return "";
+  if (c === "$" || c === "usd") return "USD";
+  if (c === "k" || c === "kwacha" || c === "zmw") return "ZMW";
+  return "TZS";
+}
+var clean = (t) => t.replace(/(\d{1,3}),\+(000)\s?•+[\s•]*\d+[A-Z]*/g, "$1,$2 ").replace(/\+\d{2,3}\s?•+[\s•]*\d+[A-Z]*/g, " ").replace(/•+[\s•]*\d*/g, " ").replace(/@member|@\w+/g, " ").replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, " ").replace(/\b\d{1,2}[:.]\d{2}\s?(am|pm)?\b/gi, " ").replace(/\*/g, "");
+var tidy = (s) => {
+  const x2 = s.replace(PLATE3, " ").replace(/\b(tsh|tzs|usd|zmw|kwacha)\b|\/=|\/-|\$/gi, " ").replace(/^[\s.,:;&\-•*>)(\d]+(?=[A-Za-z])/, "").replace(/[\s:=\->,.;(]+$/g, "").replace(/\s+[:,]?\s*[a-z]$/i, "").replace(/[()]\s*[()]/g, "").replace(/\s{2,}/g, " ").trim();
+  return x2 ? x2[0].toUpperCase() + x2.slice(1, 70) : "";
+};
+var H = 0;
+var hash = (s) => {
+  H = 0;
+  for (let k = 0; k < s.length; k++) H = H * 31 + s.charCodeAt(k) | 0;
+  return (H >>> 0).toString(36);
+};
+var title = (s) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+function payment(m) {
+  const b = m.text.match(/transfer of TZS\s?([\d,]+(?:\.\d+)?)\s+to\s+([A-Z][A-Z .'-]+?)\s+initiated/i);
+  if (b) return { ref: "NMB transfer", amount: +b[1].replace(/,/g, ""), to: title(b[2]), t: m.t, fee: 0 };
+  const x2 = m.text.match(/^\s*([A-Z0-9]{8,12})\s+Confirmed\.?\s*Tsh\s?([\d,]+(?:\.\d+)?)\s+(sent to|paid to)\s+([\s\S]*?)\s+on\s+\d{1,2}\/\d{1,2}\/\d{2}/i);
+  if (!x2) return null;
+  const fee = m.text.match(/(?:Total fee|charged)\s*Tsh\s?([\d,]+(?:\.\d+)?)/i);
+  let to = x2[4].replace(/\+?\d{2,3}\s?•+[\s•]*\d+\s*-?\s*/g, "").replace(/^LIPA\s+/i, "").replace(/^TIPS-([\w ]+?) for account.*$/i, "$1 wallet").replace(/\s{2,}/g, " ").trim();
+  to = to.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  return { ref: x2[1], amount: +x2[2].replace(/,/g, ""), to, t: m.t, fee: fee ? +fee[1].replace(/,/g, "") : 0 };
+}
+function request(m, fleet) {
+  const ok = (p) => fleet.size === 0 || fleet.has(p);
+  if (/\bupdates?\s+on\b|\bpls update|\bstatus\b/i.test(m.text) && m.text.length > 300) return [];
+  const text2 = clean(m.text);
+  const rows = text2.split(/\n/);
+  const byNum = /* @__PURE__ */ new Map();
+  fleet.forEach((p) => {
+    const d = p.slice(2, 5);
+    byNum.set(d, byNum.has(d) ? null : p);
+  });
+  const listOf = (x2) => [x2[1], ...x2[2].split(",").map((d) => d.trim()).filter(Boolean)].map((d) => x2[3] && fleet.has(plateOf(d, x2[3])) ? plateOf(d, x2[3]) : byNum.get(d)).filter((p) => !!p);
+  const lists = (s) => [...s.matchAll(LIST)].filter((x2) => listOf(x2).length);
+  const shortOf = (s) => [...lists(s).flatMap(listOf), ...[...s.replace(LIST, (t) => " ".repeat(t.length)).matchAll(SHORT)].map((x2) => byNum.get(x2[1])).filter((p) => !!p)];
+  const msgPlates = [.../* @__PURE__ */ new Set([...m.plates.filter(ok), ...shortOf(text2)])];
+  const msgCur = curOf(text2.match(/\$|\b(usd|tsh|tzs|zmw|kwacha)\b|\/=|\/-/i)?.[0]);
+  const each = /\b(each|per truck|kila gari|kila moja)\b/i.test(text2);
+  const out = [];
+  let cur = [];
+  let named = false;
+  let prevText = "";
+  rows.forEach((row, ri) => {
+    const lp = [.../* @__PURE__ */ new Set([...[...row.matchAll(PLATE3)].map((x2) => plateOf(x2[1], x2[2])), ...shortOf(row)])];
+    if (lp.length) {
+      cur = lp;
+      named = true;
+    } else if ([...row.matchAll(SHORT)].length) {
+      cur = [];
+      named = true;
+    }
+    const body = row.replace(LIST, (t) => lists(t).length ? " " : t).replace(PLATE3, " ").replace(SHORT, (s, d) => byNum.get(d) ? " " : s);
+    if (SKIP_LINE.test(body)) {
+      prevText = "";
+      return;
+    }
+    if (RATE.test(body) && !EQ.test(body) && EQ.test(text2)) return;
+    const eq = lastEq(body);
+    const found = [];
+    const left = [];
+    for (const a of body.matchAll(AMT)) {
+      const raw = a[2];
+      const pre = a[1];
+      const k = a[3];
+      const post2 = a[4];
+      if (!raw) continue;
+      const after = body.slice((a.index || 0) + a[0].length);
+      if (!post2 && NOT_MONEY_AFTER.test(after)) continue;
+      let n = +raw.replace(/,/g, "");
+      let c = curOf(pre || post2);
+      if (!c && !raw.includes(",") && !a[3] && /^[1-9]\d{2,6}$/.test(raw) && msgCur && COST_WORD.test(body.slice(0, a.index || 0))) c = msgCur === "TZS" && n < 1e3 ? "" : msgCur;
+      if (k) n *= 1e3;
+      const comma = raw.includes(",");
+      if (!c && !comma && !k) continue;
+      if (c === "TZS" && n < 500) continue;
+      if (!c && n < 1e3) continue;
+      if (!n || n > 5e8) continue;
+      if (eq >= 0 && (a.index || 0) < eq) {
+        left.push(n);
+        continue;
+      }
+      found.push({ n, c, at: a.index || 0, len: a[0].length });
+    }
+    if (found.length && left.length) {
+      for (let k = out.length - 1; k >= 0; k--) if (left.includes(out[k].amount)) out.splice(k, 1);
+    }
+    if (!found.length) {
+      const t = tidy(body);
+      if (t.length > 2) prevText = t;
+      return;
+    }
+    if (found.length > 1) {
+      const counts = [...body.matchAll(/\b(\d{1,2})\s*(?:days?|siku|people|watu|trucks?|x)\b|\bx\s*(\d{1,2})\b/gi)].map((x2) => +(x2[1] || x2[2]));
+      for (let k = found.length - 1; k >= 0 && found.length > 1; k--) {
+        const f = found[k];
+        const perDay = rateAfter(body.slice(f.at + f.len, f.at + f.len + 14));
+        const times = counts.some((c) => c > 1 && found.some((g) => g !== f && Math.abs(g.n - f.n * c) < 1));
+        if (perDay || times) found.splice(k, 1);
+      }
+      const f0 = found[0];
+      if (found.length === 1 && rateAfter(body.slice(f0.at + f0.len, f0.at + f0.len + 14)) && /\b(options?|or)\b/i.test(body)) found.length = 0;
+    }
+    let label = tidy((eq >= 0 ? body.slice(0, eq) : body).replace(/[×x]\s*\d*\s*(days?|trucks?)\b/gi, " ").replace(/\b\d+\s*(days?|trucks?|siku)\b/gi, " ").replace(AMT, (s) => /\d/.test(s) ? " " : s));
+    if (label.replace(/[^a-z]/gi, "").length < 3 || /^(kiasi|ankara|amount|payment|paid|sum|cash|tsh|money)$/i.test(label)) label = prevText || rows.map((r) => tidy(r.replace(PLATE3, " ").replace(AMT, (s) => /\d/.test(s) ? " " : s))).find((r) => r.replace(/[^a-z]/gi, "").length > 2) || "Payment";
+    let type = guessType(label);
+    if (type === "Other" && !OWN_OTHER.test(body) && !/\b(security|guard\w*|ulinzi|walinzi)\b/i.test(text2)) type = guessType(prevText);
+    found.forEach((f, fi) => {
+      out.push({
+        key: m.i + ":" + ri + ":" + fi,
+        type,
+        plates: named ? cur : msgPlates,
+        label,
+        amount: f.n,
+        currency: f.c || "TZS",
+        guessCur: false,
+        each
+        // FCL rule: no currency written = TZS
+      });
+    });
+  });
+  if (out.length >= 3 && out.slice(0, -1).filter((l) => l.currency === out[out.length - 1].currency).length >= 2) {
+    const last = out[out.length - 1];
+    const rest = out.slice(0, -1).filter((l) => l.currency === last.currency).reduce((a, l) => a + l.amount, 0);
+    if (Math.abs(rest - last.amount) < 1) out.pop();
+  }
+  if (out.length && new Set(out.map((o) => o.key.split(":")[1])).size === 1 && out.every((o) => o.type === "Other") && text2.length < 200 && !OWN_OTHER.test(text2)) {
+    const t = guessType(text2.replace(PLATE3, " "));
+    out.forEach((o) => o.type = t);
+  }
+  const L = text2.match(LITRES2);
+  const lit = L ? +(L[1] || L[2]) : 0;
+  if (lit && out.length === 1) {
+    const o = out[0];
+    const band = PRICE_BAND[o.currency];
+    if (band && o.amount >= band[0] && o.amount <= band[1]) {
+      o.label = (o.label === "Payment" ? "Fuel" : o.label) + ` (${lit} L \xD7 ${o.amount.toLocaleString("en-US")})`;
+      o.amount = Math.round(lit * o.amount * 100) / 100;
+      o.type = "Fuel";
+    }
+  }
+  return out.length > 14 ? [] : out;
+}
+function item(m, kind, lines, paid = null) {
+  const tot = {};
+  lines.forEach((l) => {
+    tot[l.currency] = (tot[l.currency] || 0) + l.amount * (l.each && l.plates.length > 1 ? l.plates.length : 1);
+  });
+  const [currency, total] = Object.entries(tot).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+  return { id: "wa-" + Math.round(m.t / 6e4).toString(36) + "-" + hash(m.g + m.text), msg: m, kind, lines, paid, plates: [...new Set(lines.flatMap((l) => l.plates))], total, currency };
+}
+var shortGroup = (g) => g.replace(/^FCL\s*-\s*/i, "").replace(/\s*\/\s*/g, " / ").replace(/\bAGENTBORDER\b/i, "border").replace(/\s{2,}/g, " ").replace(/\b([A-Z])([A-Z]+)\b/g, (_, a, b) => a + b.toLowerCase()).replace(/\bDrc\b/, "DRC").replace(/\bKhl\b/, "KHL").replace(/\bFcl\b/, "FCL").trim();
+var dayOf = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Africa/Dar_es_Salaam" });
+function toReceipt(x2, checked) {
+  const lines = [];
+  x2.lines.forEach((l) => {
+    const ps = l.plates.length ? l.plates : [""];
+    const split = ps.length > 1 && !l.each;
+    ps.forEach((p) => lines.push(newLine({
+      type: l.type,
+      plate: p,
+      currency: l.currency,
+      amount: split ? Math.round(l.amount / ps.length) : l.amount,
+      description: l.label + (split ? ` (share of ${l.amount.toLocaleString("en-US")} for ${ps.length} trucks)` : ""),
+      payee: x2.paid?.to || ""
+    })));
+  });
+  return blankReceipt({
+    source: "text",
+    text: x2.msg.text,
+    kind: "whatsapp",
+    vendor: shortGroup(x2.msg.g),
+    driver: "",
+    date: dayOf(x2.msg.t),
+    docNo: x2.paid?.ref || "",
+    country: /zambia|tunduma|nakonde/i.test(x2.msg.g) && x2.currency === "ZMW" ? "Zambia" : /drc/i.test(x2.msg.g) && x2.currency === "USD" ? "DRC" : x2.currency === "TZS" ? "Tanzania" : "",
+    lines,
+    notes: "",
+    ai: "read",
+    confidence: "",
+    checked,
+    wa: { id: x2.id, g: x2.msg.g, who: x2.msg.who, t: x2.msg.t, paid: x2.paid ? x2.paid.ref + " \xB7 " + x2.paid.to : "" }
+  });
+}
+
+// server/whatsapp/expense.ts
+var ANY_PLATE = /\b[Tt]\s?(\d{3})\s?([A-Za-z]{3})\b/g;
+var plateOf2 = (d, l) => "T " + d + " " + l.toUpperCase();
+var fleetPlates = (db) => new Set(db.vehicles.map((v) => {
+  const m = String(v.plate).toUpperCase().match(/T\s*(\d{3})\s*([A-Z]{3})/);
+  return m ? plateOf2(m[1], m[2]) : "";
+}).filter(Boolean));
+function expenseOf(m, fleet) {
+  if (!/\d/.test(m.text)) return null;
+  const plates = [...new Set([...m.text.matchAll(ANY_PLATE)].map((x3) => ({ p: plateOf2(x3[1], x3[2]), upper: x3[2] === x3[2].toUpperCase() })).filter((x3) => x3.upper || fleet.has(x3.p)).map((x3) => x3.p))];
+  const msg = { i: 0, g: m.group, t: m.t, who: m.senderName || m.sender, text: m.text, plates };
+  if (payment(msg)) return null;
+  const lines = request(msg, fleet);
+  if (!lines.length) return null;
+  const x2 = item(msg, "request", lines);
+  const r = toReceipt(x2, true);
+  r.id = "RC-WA-" + m.id.replace(/[^A-Za-z0-9]/g, "").slice(-24).toUpperCase();
+  r.total = r.lines.reduce((a, l) => a + l.amount, 0);
+  r.notes = "Saved from the WhatsApp group as it was posted (FCL rule: no approval).";
+  if (r.wa) r.wa.id = "live-" + m.id;
+  return r;
+}
+async function saveExpenses(sb, rs) {
+  if (!rs.length) return;
+  const rows = rs.map((r) => ({
+    id: r.id,
+    receipt_date: /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null,
+    source: r.source,
+    kind: r.kind || "",
+    vendor: r.vendor || "",
+    doc_no: r.docNo || "",
+    country: r.country || "",
+    checked: !!r.checked,
+    wa_id: r.wa?.id || null,
+    plates: [...new Set(r.lines.map((l) => l.plate).filter(Boolean))],
+    data: r,
+    updated_at: r.updated
+  }));
+  const { error } = await sb.from("receipts").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+  if (error) console.error("receipts", error.message);
+}
+var expenseNote = (r) => {
+  const cur = {};
+  r.lines.forEach((l) => {
+    cur[l.currency || "TZS"] = (cur[l.currency || "TZS"] || 0) + l.amount;
+  });
+  const plates = [...new Set(r.lines.map((l) => l.plate).filter(Boolean))];
+  return "Expense saved" + (plates.length ? " on " + plates.join(", ") : " (no truck named)") + ": " + Object.entries(cur).map(([c, n]) => c + " " + Math.round(n).toLocaleString("en-US")).join(" + ");
+};
+
 // server/whatsapp/agent.ts
 var iso3 = (t) => new Date(t).toISOString();
 async function run(sb, ops) {
@@ -24553,6 +24835,8 @@ async function ingest(msgs, originUrl) {
   const c = await context(originUrl);
   if (!c) return { ...res, mode: "demo" };
   const rows = [];
+  const expenses = [];
+  const fleet = fleetPlates(c.db);
   const row = (m, out, reply) => ({ reply, id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4e3), sent_at: iso3(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: (/* @__PURE__ */ new Date()).toISOString() });
   for (const m of todo) {
     const cmd = reportCommand(m.text);
@@ -24562,6 +24846,11 @@ async function ingest(msgs, originUrl) {
       rep = !replies.has(m.jid) ? "replies off" : Date.now() - m.t > REPLY_WINDOW ? "not sent: older than 30 min when read" : await sendGroupReport(m.jid, m.id, cmd, originUrl);
     } else {
       out = await handle(c, m);
+      const rc = expenseOf(m, fleet);
+      if (rc) {
+        expenses.push(rc);
+        out = { ...out, note: [out.note, expenseNote(rc)].filter(Boolean).join(" \xB7 ") };
+      }
       rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? "replies off" : "";
     }
     if (out.records.length) {
@@ -24572,6 +24861,7 @@ async function ingest(msgs, originUrl) {
     if (out.records.length) res.recorded++;
     if (out.status === "review") res.review++;
   }
+  await saveExpenses(sb, expenses);
   for (let i = 0; i < rows.length; i += 500) {
     const { error: e4 } = await sb.from("wa_messages").upsert(rows.slice(i, i + 500));
     if (e4) throw new Error("wa_messages: " + e4.message);

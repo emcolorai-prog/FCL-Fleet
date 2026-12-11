@@ -13,6 +13,8 @@ import { answer } from '../fleet-chat/intents';
 import { buildBook, type FileReq } from '../fleet-chat/reports';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
 import { GROUPS_READ_ONLY, groupAllowed, messageText, sendDocument, sendText, type WhapiMessage } from './whapi';
+import { expenseNote, expenseOf, fleetPlates, saveExpenses } from './expense';
+import type { Receipt } from '../../src/lib/receiptTypes';
 
 export type { GroupMsg, Outcome } from '../../src/lib/groupAgent';
 export type { Kind } from '../../src/lib/groupAgentRules';
@@ -133,6 +135,8 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
   if (!c) return { ...res, mode: 'demo' };
 
   const rows: Record<string, unknown>[] = [];
+  const expenses: Receipt[] = [];
+  const fleet = fleetPlates(c.db);
   const row = (m: GroupMsg, out: Outcome, reply: string) => ({ reply, id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4000), sent_at: iso(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: new Date().toISOString() });
   for (const m of todo) {
     const cmd = reportCommand(m.text);
@@ -142,6 +146,9 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
       rep = !replies.has(m.jid) ? 'replies off' : Date.now() - m.t > REPLY_WINDOW ? 'not sent: older than 30 min when read' : await sendGroupReport(m.jid, m.id, cmd, originUrl);
     } else {
       out = await handle(c, m);
+      // FCL rule: money posted in the group goes onto the truck's file as an expense, no approval
+      const rc = expenseOf(m, fleet);
+      if (rc) { expenses.push(rc); out = { ...out, note: [out.note, expenseNote(rc)].filter(Boolean).join(' · ') }; }
       rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? 'replies off' : '';
     }
     // a message that changed a record is written at once; the rest in one go at the end
@@ -153,6 +160,7 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
     if (out.records.length) res.recorded++;
     if (out.status === 'review') res.review++;
   }
+  await saveExpenses(sb, expenses);
   for (let i = 0; i < rows.length; i += 500) {
     const { error: e4 } = await sb.from('wa_messages').upsert(rows.slice(i, i + 500));
     if (e4) throw new Error('wa_messages: ' + e4.message);
