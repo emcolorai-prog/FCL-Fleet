@@ -14273,12 +14273,17 @@ var REPORT_HELP = "\u{1F4CA} *FCL Fleet* \xB7 Reports you can ask for here (send
 
 // src/lib/groupAgent.ts
 var PLATE2 = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
+var PLATE_ANY_CASE = /\b[Tt]\s?(\d{3})\s?([A-Za-z]{3})\b/g;
 var compact = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 var iso = (t) => new Date(t).toISOString();
 var ACTIVE = ["Loading", "In transit", "At border"];
 var findTruck = (db, plate) => db.vehicles.find((v) => compact(v.plate) === compact(plate));
 function trucksIn(db, text2) {
   const named = [...new Set([...text2.matchAll(PLATE2)].map((x2) => normPlate("T" + x2[1] + x2[2])))];
+  for (const x2 of text2.matchAll(PLATE_ANY_CASE)) {
+    const p = normPlate("T" + x2[1] + x2[2].toUpperCase());
+    if (!named.includes(p) && findTruck(db, p)) named.push(p);
+  }
   const fleet = named.map((p) => findTruck(db, p)).filter((v) => !!v);
   return { named, fleet };
 }

@@ -28,6 +28,7 @@ export type Op =
   | { op: 'vehicle'; id: string; status: string };
 
 const PLATE = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
+const PLATE_ANY_CASE = /\b[Tt]\s?(\d{3})\s?([A-Za-z]{3})\b/g;
 export const compact = (s: string) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const iso = (t: number) => new Date(t).toISOString();
 const ACTIVE = ['Loading', 'In transit', 'At border'];
@@ -38,6 +39,12 @@ export const findTruck = (db: Db, plate: string) => db.vehicles.find((v) => comp
 /** Plates written in the text (normalised) and the fleet trucks among them. */
 function trucksIn(db: Db, text: string): { named: string[]; fleet: Vehicle[] } {
   const named = [...new Set([...text.matchAll(PLATE)].map((x) => normPlate('T' + x[1] + x[2])))];
+  // Plates typed in small letters ("T273ecq") count too, but only when they are fleet trucks,
+  // so ordinary words such as "t 500 kgs" are not taken for plates.
+  for (const x of text.matchAll(PLATE_ANY_CASE)) {
+    const p = normPlate('T' + x[1] + x[2].toUpperCase());
+    if (!named.includes(p) && findTruck(db, p)) named.push(p);
+  }
   const fleet = named.map((p) => findTruck(db, p)).filter((v): v is Vehicle => !!v);
   return { named, fleet };
 }
