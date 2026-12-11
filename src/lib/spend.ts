@@ -64,4 +64,19 @@ export function spendIn(all: Receipt[], from: string, to: string, only?: 'groups
   };
 }
 
-export const fmtCur = (t: CurTotals, none = '—') => t.map(([c, v]) => (c === '?' ? 'no currency ' : c + ' ') + Math.round(v).toLocaleString('en-US')).join(' · ') || none;
+export interface TruckSpent { total: CurTotals; n: number }
+/** Spent per truck in [from, to]: saved expense lines only (money in and unchecked ones left out). */
+export function spentByTruck(all: Receipt[], from: string, to: string): Map<string, TruckSpent> {
+  const by = new Map<string, RLine[]>();
+  all.forEach((r) => {
+    if (!r.checked || isIncome(r)) return;
+    const d = dayOfReceipt(r);
+    if (d < from || d > to) return;
+    r.lines.forEach((l) => { if (l.plate && +l.amount > 0) by.set(l.plate, [...(by.get(l.plate) || []), l]); });
+  });
+  return new Map([...by].map(([p, ls]) => [p, { total: byCurrency(ls), n: ls.length }]));
+}
+/** The TZS amount of a total (0 when none), for sorting. */
+export const tzsOf = (t: CurTotals) => t.find(([c]) => c === 'TZS')?.[1] || 0;
+
+export const fmtCur =(t: CurTotals, none = '—') => t.map(([c, v]) => (c === '?' ? 'no currency ' : c + ' ') + Math.round(v).toLocaleString('en-US')).join(' · ') || none;

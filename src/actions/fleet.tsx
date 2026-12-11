@@ -22,6 +22,7 @@ import { go } from '../app/nav';
 import { openTruckCost, truckCosts } from '../pages/TruckCosts';
 import { TruckReceipts } from '../pages/Receipts';
 import { TruckNotes, TruckWaSummary, useTruckNotes } from '../pages/TruckWa';
+import { TruckSpentStrip } from '../pages/Spend';
 
 export { assignSupervisor } from './trips';
 
@@ -234,6 +235,7 @@ function VehicleBody({ plate }: { plate: string }) {
     }
     return (
       <>
+        <TruckSpentStrip plate={plate} />
         <TruckWaSummary plate={plate} />
         <div className="kv three" style={{ marginBottom: 20 }}>
           <Tile k="Last GPS fix" v={v.lastPing ? ago(v.lastPing) : 'No GPS unit'} />

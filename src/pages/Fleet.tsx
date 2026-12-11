@@ -13,6 +13,8 @@ import type { Vehicle } from '../data/types';
 import { gateEntry, newVehicle } from '../actions/admin';
 import { newBreakdown } from '../actions/ops';
 import { uploadDoc } from '../actions/biz';
+import { useReceipts } from '../lib/receipts';
+import { eatDay, fmtCur, periodRange, spentByTruck, tzsOf } from '../lib/spend';
 
 const docTone = (s: string) => (s === 'Valid' ? 'green' : s === 'Expired' ? 'red' : 'amber');
 
@@ -29,6 +31,9 @@ export function Fleet() {
   const byOwner = vs.reduce<Record<string, number>>((m, v) => ((m[v.owner || 'Unknown owner'] = (m[v.owner || 'Unknown owner'] || 0) + 1), m), {});
   const owners = Object.entries(byOwner).sort((a, b) => b[1] - a[1]).map(([o, n]) => n + ' ' + o.replace(/ Ltd$/, '')).join(' · ');
   const driverName = (v: Vehicle) => db.drivers.find((d) => d.id === v.driverId)?.name;
+  const receipts = useReceipts();
+  const spent = spentByTruck(receipts, ...periodRange('month', eatDay()));
+  const spentOf = (v: Vehicle) => spent.get(v.plate)?.total || [];
 
   const head = (
     <PageHead section="Operations" title="Trucks"
@@ -110,6 +115,7 @@ export function Fleet() {
           ...(vs.some((v) => v.supervisor) ? [{ key: 'supervisor', label: 'Supervisor', render: (v: (typeof vs)[number]) => (v.supervisor ? v.supervisor : <span className="faint">Unassigned</span>) }] : []),
           { key: 'near', label: 'Location', sortVal: (v) => v.near?.name || '', csv: (v) => v.near?.name || '', render: (v) => (v.near ? <><div className="cell-main">{v.near.name}</div><div className="cell-sub">{(v.speed || 0) > 5 ? v.speed + ' km/h' : 'stopped'} · {ago(v.lastPing)}</div></> : <span className="faint">No GPS</span>) },
           { key: 'km7', label: 'km 7 days', align: 'right', render: (v) => num(v.km7) },
+          { key: 'spent', label: 'Spent this month', align: 'right', sortVal: (v) => tzsOf(spentOf(v)), csv: (v) => fmtCur(spentOf(v), ''), render: (v) => { const t = spentOf(v); return t.length ? <><div className="cell-main nowrap">{fmtCur(t.slice(0, 1))}</div>{t.length > 1 ? <div className="cell-sub">+ {fmtCur(t.slice(1))}</div> : null}</> : <span className="faint">—</span>; } },
           { key: 'insuranceExp', label: 'Insurance', render: (v) => <><Badge tone={docTone(v.docs)}>{v.docs}</Badge><div className="cell-sub">{v.insuranceExp ? 'to ' + date(v.insuranceExp) : ''}</div></> },
           { key: 'gps', label: 'GPS', render: (v) => <Badge tone={v.gps === 'Online' ? 'green' : v.gps === 'No unit' ? 'gray' : 'red'}>{v.gps}</Badge> },
         ]}

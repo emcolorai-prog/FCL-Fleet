@@ -18,6 +18,7 @@ import { COST_KEYS, buildTickets, dayNum, defaultTargets, finTrips, loadStageOve
 import { FCL_RULE } from '../data/buildFcl';
 import type { Trip } from '../data/types';
 import type { IconName } from '../components/ui/Icon';
+import { SpendCard } from './Spend';
 
 const monthKey = (t: Trip) => (t.delivered || t.created || '').slice(0, 7);
 
@@ -67,6 +68,7 @@ export function Dashboard() {
         { label: 'Revenue 2026 (Finance)', value: kd(rev26), icon: 'dollar', tone: 'brand', sub: share(pr26, rev26) + '% core margin · ' + fin26.length + ' trips', onClick: () => go('finance') },
       ]} />
       <QuickFind />
+      <SpendCard title="Spent on the trucks: today, this week and this month" sub="Every saved expense, from Receipts & expenses and the WhatsApp groups, for all trucks. Tap a period; each currency is counted on its own." />
       <div className="grid g-main" style={{ marginBottom: 16 }}>
         <TransitCard />
         <TicketsCard />

@@ -118,7 +118,7 @@ export function TruckWaSummary({ plate, full }: { plate: string; full?: boolean 
         {box('Open issues', String(s.open.length), s.open.length ? 'since the last “sorted”' + (s.lastFix ? ' (' + when(s.lastFix.t) + ')' : '') : s.lastFix ? 'sorted ' + when(s.lastFix.t) : 'none reported', s.open.length ? 'red' : 'green', 'wrench', s.open)}
         {box('Receipts pending', String(s.receipts.length), s.receipts.length ? s.receipts.map((x) => x.litres ? x.litres + ' L' : x.amount || '').filter(Boolean).join(' · ') || 'see list' : 'none in 3 weeks', s.receipts.length ? 'amber' : 'gray', 'receipt', s.receipts)}
         {box('Insurance claims', String(s.insurance.length), s.insurance.length ? 'latest ' + when(s.insurance[0].t) : 'none', s.insurance.length ? 'purple' : 'gray', 'shield', s.insurance)}
-        {box('Money (30 days)', String(s.money.length), paid.length ? paid.length + ' paid by M-Pesa' : 'asked in the groups', 'green', 'dollar', s.money)}
+        {box('Money messages (30 d)', String(s.money.length), paid.length ? paid.length + ' paid by M-Pesa' : 'asked in the groups', 'green', 'dollar', s.money)}
       </div>
       {!full && s.open.length ? <div className="tw-open"><Icon name="alert" size={14} /> {s.open.slice(0, 3).map((x) => x.text).join(' · ')}</div> : null}
     </div>
