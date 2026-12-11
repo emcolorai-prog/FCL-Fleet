@@ -17,7 +17,6 @@ import { openBreakdown } from '../actions/ops';
 import { COST_KEYS, buildTickets, dayNum, defaultTargets, finTrips, loadStageOverrides } from '../lib/tickets';
 import { FCL_RULE } from '../data/buildFcl';
 import type { Trip } from '../data/types';
-import type { IconName } from '../components/ui/Icon';
 import { SpendCard } from './Spend';
 
 const monthKey = (t: Trip) => (t.delivered || t.created || '').slice(0, 7);
@@ -67,7 +66,6 @@ export function Dashboard() {
         { label: 'Off the road', value: c('Workshop') + c('Breakdown'), icon: 'wrench', tone: 'amber', sub: c('Workshop') + ' workshop · ' + c('Breakdown') + ' breakdown', onClick: () => go('workshop') },
         { label: 'Revenue 2026 (Finance)', value: kd(rev26), icon: 'dollar', tone: 'brand', sub: share(pr26, rev26) + '% core margin · ' + fin26.length + ' trips', onClick: () => go('finance') },
       ]} />
-      <QuickFind />
       <SpendCard title="Spent on the trucks: today, this week and this month" sub="Every saved expense, from Receipts & expenses and the WhatsApp groups, for all trucks. Tap a period; each currency is counted on its own." />
       <div className="grid g-main" style={{ marginBottom: 16 }}>
         <TransitCard />
@@ -438,28 +436,3 @@ function CostSplitCard() {
   );
 }
 
-/* "What do you want to see?": the questions people ask most, one click to the answer. */
-const QUICK: { q: string; a: string; icon: IconName; to: string; tone: string }[] = [
-  { q: 'Where are my trucks?', a: 'Live map', icon: 'map', to: 'tracking', tone: 'blue' },
-  { q: 'Which trips are late?', a: 'Trip tickets', icon: 'flag', to: 'tickets', tone: 'red' },
-  { q: 'What has each truck cost?', a: 'Truck costs', icon: 'receipt', to: 'costs', tone: 'amber' },
-  { q: 'What is broken down?', a: 'Breakdowns & repairs', icon: 'wrench', to: 'workshop', tone: 'purple' },
-  { q: 'What did WhatsApp say?', a: 'WhatsApp agents', icon: 'whatsapp', to: 'agents', tone: 'green' },
-  { q: 'Any insurance or fines due?', a: 'Insurance & fines', icon: 'shield', to: 'compliance', tone: 'gray' },
-];
-function QuickFind() {
-  return (
-    <section className="qf" aria-label="Quick find">
-      <div className="qf-head">What do you want to see?</div>
-      <div className="qf-grid">
-        {QUICK.map((x) => (
-          <button key={x.to} className="qf-item" onClick={() => go(x.to)}>
-            <span className={'kpi-ic tone-' + x.tone}><Icon name={x.icon} size={17} /></span>
-            <span className="qf-txt"><b>{x.q}</b><span>{x.a}</span></span>
-            <Icon name="chevronRight" size={15} />
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
