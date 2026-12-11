@@ -4,8 +4,17 @@ import { useMemo, useState } from 'react';
 import { Icon, type IconName } from '../components/ui';
 import { openVehicle } from '../actions/fleet';
 import { TYPE_META, useReceipts } from '../lib/receipts';
-import { PERIOD_LABEL, eatDay, fmtCur, periodRange, spendIn, spentByTruck, type CurTotals, type Period, type Spend } from '../lib/spend';
-import { setUi } from '../store/store';
+import { fuelRecs } from '../lib/fuel';
+import { PERIOD_LABEL, byCurrency, dayOfReceipt, eatDay, fmtCur, fuelSpend, isIncome, periodRange, spendIn, spentByTruck, type CurTotals, type Period, type Spend } from '../lib/spend';
+import { setUi, useStore } from '../store/store';
+import type { Receipt } from '../lib/receiptTypes';
+
+/** Every saved expense with the fuel requests (Fuel page) counted in: what was spent. */
+export function useSpent(): Receipt[] {
+  const receipts = useReceipts();
+  const lpos = useStore((s) => s.db.lpos);
+  return useMemo(() => [...receipts, ...fuelSpend(fuelRecs(lpos || []), receipts)], [receipts, lpos]);
+}
 
 const PERIODS: Period[] = ['day', 'week', 'month'];
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -14,7 +23,7 @@ const rangeText = (p: Period, s: Spend) => (p === 'day' ? dm(s.to) : p === 'mont
 const mainOf = (t: CurTotals, cur: string) => t.find(([c]) => c === cur)?.[1] || 0;
 
 export function SpendCard({ only, title, sub, start = 'day' }: { only?: 'groups'; title: string; sub: string; start?: Period }) {
-  const all = useReceipts();
+  const all = useSpent();
   const [p, setP] = useState<Period>(start);
   const [more, setMore] = useState(false);
   const today = eatDay();
@@ -83,7 +92,7 @@ export function SpendCard({ only, title, sub, start = 'day' }: { only?: 'groups'
 /** Truck file, Overview: what was spent on this truck today, this week, this month and in all
     (Hassan, 11 Dec: "why does the amount spent not show here"). Saved expenses only. */
 export function TruckSpentStrip({ plate }: { plate: string }) {
-  const all = useReceipts();
+  const all = useSpent();
   const today = eatDay();
   const cols = useMemo(() => {
     const at = (from: string, to: string) => spentByTruck(all, from, to).get(plate) || { total: [], n: 0 };
@@ -119,5 +128,58 @@ export function TruckSpentStrip({ plate }: { plate: string }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Money in today, this week and this month: FCL's own receipts to customers picked up from the
+    WhatsApp groups (or saved by hand), as they come in (Hassan, 11 Dec: "pick up revenue from WhatsApp"). */
+export function MoneyInCard() {
+  const all = useReceipts();
+  const [p, setP] = useState<Period>('month');
+  const today = eatDay();
+  const income = useMemo(() => all.filter((r) => r.checked && isIncome(r)).sort((a, b) => (dayOfReceipt(b) > dayOfReceipt(a) ? 1 : -1)), [all]);
+  const S = useMemo(() => Object.fromEntries(PERIODS.map((k) => {
+    const [f, t] = periodRange(k, today);
+    const rs = income.filter((r) => dayOfReceipt(r) >= f && dayOfReceipt(r) <= t);
+    return [k, { rs, total: byCurrency(rs.flatMap((r) => r.lines)) }];
+  })) as Record<Period, { rs: Receipt[]; total: CurTotals }>, [income, today]);
+  const waiting = all.filter((r) => !r.checked && isIncome(r)).length;
+  const list = S[p].rs;
+  return (
+    <section className="card sp">
+      <div className="sp-head">
+        <div className="sp-ic"><Icon name="arrowDown" size={20} /></div>
+        <div style={{ minWidth: 0 }}><h3>Money in: today, this week and this month</h3><div className="small muted">Live · FCL’s own receipts to customers, read from the PDFs posted in the WhatsApp groups as they come in</div></div>
+      </div>
+      <div className="sp-tiles" role="tablist" aria-label="Period">
+        {PERIODS.map((k) => {
+          const [head, ...rest] = S[k].total;
+          return (
+            <button key={k} role="tab" aria-selected={p === k} className={'sp-tile' + (p === k ? ' on' : '')} onClick={() => setP(k)}>
+              <span className="sp-p">{PERIOD_LABEL[k]}</span>
+              <b>{head ? head[0] + ' ' + fmt(head[1]) : '0'}</b>
+              <em>{rest.length ? '+ ' + fmtCur(rest) : ' '}</em>
+              <small>{S[k].rs.length} receipt{S[k].rs.length === 1 ? '' : 's'}</small>
+            </button>
+          );
+        })}
+      </div>
+      {list.length ? (
+        <div className="sp-body" style={{ display: 'block' }}>
+          {list.slice(0, 12).map((r) => (
+            <div key={r.id} className="sp-row mi-row">
+              <span className="xs muted">{dm(dayOfReceipt(r))}{r.docNo ? ' · no. ' + r.docNo : ''}</span>
+              <span className="row" style={{ gap: 6, minWidth: 0 }}>
+                {[...new Set(r.lines.map((l) => l.plate).filter(Boolean))].map((pl) => <button key={pl} className="plate-chip" onClick={() => openVehicle(pl)}>{pl}</button>)}
+                <span className="small" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.lines[0]?.payee || r.lines[0]?.description || ''}</span>
+              </span>
+              <b>{fmtCur(byCurrency(r.lines))}</b>
+            </div>
+          ))}
+          {list.length > 12 ? <div className="xs muted" style={{ marginTop: 4 }}>and {list.length - 12} more on Receipts &amp; expenses</div> : null}
+        </div>
+      ) : <div className="sp-empty small muted">No money in {p === 'day' ? 'today' : p === 'week' ? 'this week' : 'this month'} yet. It shows here as soon as an FCL receipt is posted in a group.</div>}
+      {waiting ? <div className="sp-foot"><span className="sp-wait"><Icon name="info" size={13} />{waiting} receipt{waiting === 1 ? '' : 's'} waiting in Needs checking: not counted until saved</span></div> : null}
+    </section>
   );
 }

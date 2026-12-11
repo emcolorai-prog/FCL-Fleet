@@ -159,7 +159,8 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
     } else {
       out = await handle(c, m);
       // FCL rule: money posted in the group goes onto the truck's file as an expense, no approval
-      const rc = expenseOf(m, fleet) || await paymentExpense(sb, m, fleet);
+      // a fuel request saved from the message is its cost already (Fuel page): not saved twice as an expense
+      const rc = out.records.some((r) => r.type === 'fuel') ? null : expenseOf(m, fleet) || await paymentExpense(sb, m, fleet);
       // saved at once, so a payment later in the same batch sees the request it pays
       if (rc) { await saveExpenses(sb, [rc]); out = { ...out, note: [out.note, expenseNote(rc)].filter(Boolean).join(' · ') }; }
       rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? 'replies off' : '';

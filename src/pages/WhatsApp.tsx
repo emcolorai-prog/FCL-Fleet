@@ -11,6 +11,7 @@ import { openForm } from '../components/overlays/Overlays';
 import { toast } from '../components/overlays/toast';
 import { openVehicle } from '../actions/fleet';
 import { openBreakdown, openJob } from '../actions/ops';
+import { openFuel } from '../actions/fuel';
 import { go } from '../app/nav';
 import { refreshWorkspace } from '../app/session';
 import { KIND_LABEL, type Kind, type RecRef, type Status } from '../lib/groupAgentRules';
@@ -30,7 +31,7 @@ const STATUS: Record<Status, { label: string; tone: Tone }> = {
   noted: { label: 'Noted', tone: 'gray' }, review: { label: 'Needs a look', tone: 'amber' }, dismissed: { label: 'Dismissed', tone: 'gray' },
   skipped: { label: 'Nothing to read', tone: 'gray' }, pending: { label: 'Reading…', tone: 'purple' },
 };
-const REC_LABEL: Record<RecRef['type'], string> = { breakdown: 'Breakdown', jobCard: 'Job card', incident: 'Incident' };
+const REC_LABEL: Record<RecRef['type'], string> = { breakdown: 'Breakdown', jobCard: 'Job card', incident: 'Incident', fuel: 'Fuel request' };
 const DONE: Status[] = ['recorded', 'updated', 'linked'];
 const tidy = (t: string) => t.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
 const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n).trimEnd() + '…' : t);
@@ -47,6 +48,7 @@ function openRecord(r: RecRef) {
   closeAll();
   if (r.type === 'breakdown') openBreakdown(r.id);
   else if (r.type === 'jobCard') openJob(r.id);
+  else if (r.type === 'fuel') openFuel(r.id);
   else go('compliance');
 }
 
@@ -130,7 +132,7 @@ export function WhatsApp() {
   useEffect(() => { const on = () => void reload(); window.addEventListener(WA_EVENT, on); return () => window.removeEventListener(WA_EVENT, on); }, [reload]);
 
   // records written by the agent since the workspace was loaded: read the tables again once
-  const missing = useMemo(() => msgs.some((m) => m.records?.some((r) => (r.type === 'breakdown' ? !db.breakdowns.some((b) => b.id === r.id) : r.type === 'jobCard' ? !db.jobCards.some((j) => j.id === r.id) : !db.incidents.some((x) => x.id === r.id)))), [msgs, db]);
+  const missing = useMemo(() => msgs.some((m) => m.records?.some((r) => (r.type === 'breakdown' ? !db.breakdowns.some((b) => b.id === r.id) : r.type === 'jobCard' ? !db.jobCards.some((j) => j.id === r.id) : r.type === 'fuel' ? !(db.lpos || []).some((l) => l.id === r.id) : !db.incidents.some((x) => x.id === r.id)))), [msgs, db]);
   const [refreshed, setRefreshed] = useState(false);
   useEffect(() => { if (missing && !refreshed) { setRefreshed(true); void refreshWorkspace().catch(() => undefined); } }, [missing, refreshed]);
 

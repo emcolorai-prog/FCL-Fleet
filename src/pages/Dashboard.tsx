@@ -17,7 +17,7 @@ import { openBreakdown } from '../actions/ops';
 import { COST_KEYS, buildTickets, dayNum, defaultTargets, finTrips, loadStageOverrides } from '../lib/tickets';
 import { FCL_RULE } from '../data/buildFcl';
 import type { Trip } from '../data/types';
-import { SpendCard } from './Spend';
+import { MoneyInCard, SpendCard } from './Spend';
 
 const monthKey = (t: Trip) => (t.delivered || t.created || '').slice(0, 7);
 
@@ -66,7 +66,10 @@ export function Dashboard() {
         { label: 'Off the road', value: c('Workshop') + c('Breakdown'), icon: 'wrench', tone: 'amber', sub: c('Workshop') + ' workshop · ' + c('Breakdown') + ' breakdown', onClick: () => go('workshop') },
         { label: 'Revenue 2026 (Finance)', value: kd(rev26), icon: 'dollar', tone: 'brand', sub: share(pr26, rev26) + '% core margin · ' + fin26.length + ' trips', onClick: () => go('finance') },
       ]} />
-      <SpendCard title="Spent on the trucks: today, this week and this month" sub="Every saved expense, from Receipts & expenses and the WhatsApp groups, for all trucks. Tap a period; each currency is counted on its own." />
+      <div className="fin-live">
+        <SpendCard title="Spent on the trucks: today, this week and this month" sub="Live · every saved expense and fuel request, from the WhatsApp groups and the app, for all trucks. Tap a period; each currency is counted on its own." />
+        <MoneyInCard />
+      </div>
       <div className="grid g-main" style={{ marginBottom: 16 }}>
         <TransitCard />
         <TicketsCard />

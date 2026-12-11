@@ -7,6 +7,7 @@ import { csvDownload } from '../actions/common';
 import { openVehicle } from '../actions/fleet';
 import { newInvoice, newVoucher, openInvoice, recordPayment } from '../actions/biz';
 import { Vouchers } from './biz/Vouchers';
+import { MoneyInCard, SpendCard } from './Spend';
 import type { Trip } from '../data/types';
 import { date, daysFrom, kd, money, monthLabel, num, share, sum } from '../lib/format';
 import { isFcl, setUi, useStore } from '../store/store';
@@ -42,8 +43,14 @@ export function Finance() {
     <PageHead section="Commercial" title="Finance" sub={"Trip P&L from Finance's Fleet_Operations register · " + fr.length + ' trips' + (fr.length ? ' since ' + date(fr.map((t) => t.fin.start || t.created).filter(Boolean).sort()[0]).replace(/^\d+\s/, '') : '')}
       actions={<><Btn icon="download" onClick={exportRegister}>Export register</Btn><Btn icon="receipt" cls="primary" onClick={() => newVoucher()}>Raise voucher</Btn></>} />
   );
+  const live = (
+    <div className="fin-live">
+      <MoneyInCard />
+      <SpendCard title="Spent: today, this week and this month" sub="Live · every expense posted in the WhatsApp groups or saved by hand, with the fuel requests" start="month" />
+    </div>
+  );
   if (!fcl)
-    return <>{head}<Card><Empty icon="dollar" title="No finance data loaded" text="Trip P&L comes from FCL's Finance register. Load the FCL data to see it here." /></Card></>;
+    return <>{head}{live}<Card><Empty icon="dollar" title="No finance data loaded" text="Trip P&L comes from FCL's Finance register. Load the FCL data to see it here." /></Card></>;
 
   const cur = (
     <div style={{ marginBottom: 14 }}>
@@ -180,5 +187,5 @@ export function Finance() {
         ]} />
     );
 
-  return <>{head}{cur}{kp}{tabs}{body}</>;
+  return <>{head}{live}<h3 className="fin-reg">Finance register · trip P&amp;L to {date(F.meta.snapshot)}</h3>{cur}{kp}{tabs}{body}</>;
 }

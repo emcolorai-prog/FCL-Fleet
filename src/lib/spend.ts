@@ -3,12 +3,35 @@
    counted on their own too. Days are East Africa Time; the week starts on Monday. Amounts stay in their
    own currency (no exchange rate is applied). Money in (FCL's own receipts to customers) is never spent. */
 import { TYPES, type RLine, type RType, type Receipt } from './receiptTypes';
+import type { FuelRec } from './fuel';
 
 export const isIncome = (r: Receipt) => r.kind === 'income';
 export const fromGroups = (r: Receipt) => !!r.wa;
 /** The day a receipt counts on: its date, else the day it was added (East Africa Time). */
 export const dayOfReceipt = (r: Receipt) => r.date || eatDay(Date.parse(r.created));
 export const eatDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Dar_es_Salaam' });
+
+/** Fuel requests (Fuel page: from the fuel groups or the app) counted as spending: each is the truck's
+    fuel cost on the day it was asked for. Left out: cancelled ones, ones with no rate (no amount), and
+    ones whose supplier invoice is already in the receipts (that receipt counts instead): linked to it,
+    or an invoice posted in the groups for the same truck and amount (within 2 %) within 3 days. */
+export function fuelSpend(recs: FuelRec[], receipts: Receipt[] = []): Receipt[] {
+  const fuelLines = receipts.filter((r) => r.checked && !isIncome(r)).flatMap((r) => r.lines.filter((l) => l.type === 'Fuel' && l.plate && +l.amount > 0).map((l) => ({ l, day: Date.parse(dayOfReceipt(r) + 'T12:00:00Z') })));
+  const invoiced = (r: FuelRec) => {
+    const at = Date.parse(r.requested);
+    return fuelLines.some(({ l, day }) => l.plate === r.plate && (l.currency || 'TZS') === (r.currency || 'TZS') && Math.abs(+l.amount - r.amount) <= r.amount * 0.02 && day >= at - 864e5 && day <= at + 3 * 864e5);
+  };
+  return recs.filter((r) => r.status !== 'Cancelled' && r.amount > 0 && !r.invoice?.receiptId && !invoiced(r)).map((r) => {
+    const t = Date.parse(r.requested) || Date.now();
+    const wa = (r as FuelRec & { wa?: { group?: string } }).wa;
+    return {
+      id: r.id, created: r.requested, updated: r.requested, source: 'text', files: [], text: r.waText || '', kind: 'fuel', vendor: r.supplier || '', docNo: r.lpoNo || '',
+      date: eatDay(t), country: '', place: '', driver: r.driver || '', total: r.amount, notes: r.note || '', ai: 'manual', aiMsg: '', confidence: '', checked: true,
+      lines: [{ id: r.id, type: 'Fuel', plate: r.plate, amount: r.amount, currency: r.currency || 'TZS', litres: r.litres, description: 'Fuel ' + r.id + ' · ' + r.litres + ' L', payee: r.supplier || '' }],
+      ...(r.source === 'whatsapp' ? { wa: { id: r.id, g: wa?.group || '', who: r.requestedBy || '', t, paid: '' } } : {}),
+    } satisfies Receipt;
+  });
+}
 
 export type Period = 'day' | 'week' | 'month';
 export const PERIOD_LABEL: Record<Period, string> = { day: 'Today', week: 'This week', month: 'This month' };

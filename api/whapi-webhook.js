@@ -46561,6 +46561,63 @@ var ago = (iso3) => {
 };
 var uid = (p) => p + Math.random().toString(36).slice(2, 7).toUpperCase();
 
+// src/lib/xlsxTemplate.ts
+var CRC = (() => {
+  const t2 = new Uint32Array(256);
+  for (let n2 = 0; n2 < 256; n2++) {
+    let c2 = n2;
+    for (let k2 = 0; k2 < 8; k2++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
+    t2[n2] = c2 >>> 0;
+  }
+  return t2;
+})();
+
+// src/lib/fuel.ts
+var isFuel = (l2) => !!l2 && l2.v === 2;
+var fuelRecs = (lpos) => lpos.filter(isFuel);
+var round = (n2, cur) => cur === "USD" ? Math.round(n2 * 100) / 100 : Math.round(n2);
+var lineAmount = (litres, rate, cur) => round(litres * rate, cur);
+function parseFuelMessage(text2) {
+  const t2 = String(text2 || "");
+  const plates = [...new Set([...t2.toUpperCase().matchAll(/\bT\s*(\d{3})\s*([A-Z]{3})\b/g)].map((m2) => "T " + m2[1] + " " + m2[2]))];
+  const n2 = (s2) => s2 ? +s2.replace(/,/g, "") || null : null;
+  const litres = n2(/(\d[\d,]*(?:\.\d+)?)\s*(?:l\b|lt|ltr|ltrs|litre|litres|liter|liters)/i.exec(t2)?.[1]);
+  const rate = n2(/(?:rate|@|price|bei)\s*[:=]?\s*(?:tzs|tsh|tshs|usd|\$)?\s*(\d[\d,]*(?:\.\d+)?)/i.exec(t2)?.[1]);
+  const currency = /\busd\b|\$/i.test(t2) ? "USD" : /\b(tzs|tsh|tshs)\b/i.test(t2) ? "TZS" : null;
+  return { plates, litres, rate, currency };
+}
+var nextFuelId = (lpos) => "FR-" + String(Math.max(0, ...lpos.map((l2) => String(l2.id)).filter((s2) => s2.startsWith("FR-")).map((s2) => +s2.slice(3) || 0)) + 1).padStart(4, "0");
+function blankFuel(p) {
+  const rate = p.rate || 0;
+  return {
+    v: 2,
+    trip: "",
+    driver: "",
+    rate,
+    amount: lineAmount(p.litres, rate, p.currency || "TZS"),
+    currency: "TZS",
+    supplier: "",
+    supplierTin: "",
+    description: "Diesel",
+    note: "",
+    source: "app",
+    waText: "",
+    requested: (/* @__PURE__ */ new Date()).toISOString(),
+    requestedBy: "",
+    status: "Requested",
+    lpoNo: "",
+    lpoDate: "",
+    issued: "",
+    issuedBy: "",
+    vat: 0,
+    invoice: null,
+    diffs: [],
+    cancelled: "",
+    cancelReason: "",
+    ...p
+  };
+}
+
 // src/lib/waAgents.ts
 var BUILTIN = [
   { id: "fuel", name: "Fuel issued", about: "Litres given to trucks \u2014 loading fuel, return fuel, top-ups", color: "#2E90FA", words: ["fuel", "diesel", "mafuta", "litre", "liter", "ltr", "lts"], skip: ["fuel price"], needTruck: true, extract: "litres", groups: [], on: true, builtin: true },
@@ -46672,6 +46729,9 @@ var REPORT_HELP = "\u{1F4CA} *FCL Fleet* \xB7 Reports you can ask for here (send
 // src/lib/groupAgent.ts
 var PLATE2 = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
 var PLATE_ANY_CASE = /\b[Tt]\s?(\d{3})\s?([A-Za-z]{3})\b/g;
+var SHORT = /\b(?:[Tt]\s?|truck\s+|gari\s+|lori\s+)(\d{3})\b(?![,.]\d)(?!\s{0,2}[A-Za-z]{3}\b)/gi;
+var BARE = /(?<![\d,.])\d{3}(?!\d)(?:\s*(?:\/|,|&|\bna\b|\band\b)\s*\d{3}(?![\d]|[,.]\d))+/gi;
+var UNIT_AFTER = /^\s*(?:l\b|lit|ltr|lts|km|kg|tsh|tzs|usd|\/=|\/-|%|k\b)/i;
 var compact = (s2) => String(s2 || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 var iso = (t2) => new Date(t2).toISOString();
 var ACTIVE = ["Loading", "In transit", "At border"];
@@ -46683,7 +46743,30 @@ function trucksIn(db, text2) {
     if (!named.includes(p) && findTruck(db, p)) named.push(p);
   }
   const fleet = named.map((p) => findTruck(db, p)).filter((v2) => !!v2);
+  for (const v2 of shortTrucks(db, text2)) if (!fleet.includes(v2)) {
+    fleet.push(v2);
+    named.push(v2.plate);
+  }
   return { named, fleet };
+}
+function shortTrucks(db, text2) {
+  const byNum = /* @__PURE__ */ new Map();
+  db.vehicles.forEach((v2) => {
+    const d2 = compact(v2.plate).slice(1, 4);
+    if (/^\d{3}$/.test(d2)) byNum.set(d2, byNum.has(d2) ? null : v2);
+  });
+  const plain = text2.replace(PLATE_ANY_CASE, (s2) => " ".repeat(s2.length));
+  const out = [];
+  for (const x3 of plain.matchAll(SHORT)) {
+    const v2 = byNum.get(x3[1]);
+    if (v2) out.push(v2);
+  }
+  for (const x3 of plain.matchAll(BARE)) {
+    if (UNIT_AFTER.test(plain.slice((x3.index || 0) + x3[0].length))) continue;
+    const vs2 = (x3[0].match(/\d{3}/g) || []).map((d2) => byNum.get(d2));
+    if (vs2.length > 1 && vs2.every(Boolean)) out.push(...vs2);
+  }
+  return [...new Set(out)];
 }
 var summary = (text2, max = 180) => {
   const s2 = text2.replace(/\s+/g, " ").trim();
@@ -46774,10 +46857,100 @@ function apply(db, m2, kind, v2, ops) {
   }
   return { ...base2, status: "noted", records: [], note: "" };
 }
+var LITRES_RE = /\d\s*(?:l|lt|lts|ltr|ltrs|lit(?:er|re|a)s?)\b/i;
+var RATE_BAND = { TZS: [1500, 7e3], USD: [0.8, 3] };
+var NOT_FUEL = /\b(oil|grease|coolant|hydraulic|adblue|water|maji)\b/i;
+var supplierOf = (group) => /nufast/i.test(group) ? "Nufast" : /petro\s*africa/i.test(group) ? "Petroafrica" : "";
+function fuelLines(db, text2) {
+  const whole = parseFuelMessage(text2);
+  const cur = whole.currency || "TZS";
+  const ok = (l2) => !!l2 && l2 >= 10 && l2 <= 2e3;
+  const rateOf = (r3, c2) => r3 && r3 >= RATE_BAND[c2][0] && r3 <= RATE_BAND[c2][1] ? r3 : 0;
+  const items = [];
+  let unsure = false;
+  const pieces = text2.split(/\n/).flatMap((line) => trucksIn(db, line).fleet.length > 1 ? line.split(/(?=\b[Tt]\s?\d{3}\s?[A-Za-z]{3}\b)/) : [line]);
+  for (const piece of pieces) {
+    if (!LITRES_RE.test(piece) || NOT_FUEL.test(piece)) continue;
+    const p = parseFuelMessage(piece);
+    const { fleet } = trucksIn(db, piece);
+    if (ok(p.litres) && fleet.length === 1) items.push({ v: fleet[0], litres: p.litres, rate: rateOf(p.rate || whole.rate, p.currency || cur), currency: p.currency || cur });
+    else unsure = true;
+  }
+  if (!items.length && !NOT_FUEL.test(text2)) {
+    const { fleet } = trucksIn(db, text2);
+    const many = (text2.match(new RegExp(LITRES_RE.source, "gi")) || []).length;
+    if (ok(whole.litres) && many === 1 && (fleet.length === 1 || fleet.length > 1 && /\b(each|kila)\b/i.test(text2)))
+      return { items: fleet.map((v2) => ({ v: v2, litres: whole.litres, rate: rateOf(whole.rate, cur), currency: cur })), unsure: false };
+  }
+  return { items, unsure: unsure && !!items.length };
+}
+function fuelFrom(db, m2, ops) {
+  const { items, unsure } = fuelLines(db, m2.text);
+  if (!items.length) return null;
+  db.lpos ??= [];
+  const records = [], notes = [];
+  for (const it2 of items) {
+    const dup = fuelRecs(db.lpos).find((r3) => r3.source === "whatsapp" && r3.plate === it2.v.plate && r3.litres === it2.litres && r3.status !== "Cancelled" && Math.abs(Date.parse(r3.requested) - m2.t) < 12 * 36e5);
+    if (dup) {
+      records.push({ type: "fuel", id: dup.id });
+      notes.push(dup.id + " (already saved): " + it2.v.plate + " " + it2.litres + " L");
+      continue;
+    }
+    const t2 = db.trips.find((x3) => x3.plate === it2.v.plate && ACTIVE.includes(x3.status));
+    const rec = {
+      ...blankFuel({
+        id: nextFuelId(db.lpos),
+        plate: it2.v.plate,
+        litres: it2.litres,
+        rate: it2.rate,
+        currency: it2.currency,
+        amount: lineAmount(it2.litres, it2.rate, it2.currency),
+        supplier: supplierOf(m2.group),
+        source: "whatsapp",
+        waText: summary(m2.text, 600),
+        requested: iso(m2.t),
+        requestedBy: (m2.senderName || m2.sender || "WhatsApp") + " \xB7 " + m2.group,
+        trip: t2?.id || "",
+        note: "From the WhatsApp group " + m2.group
+      }),
+      wa: origin(m2)
+    };
+    db.lpos.unshift(rec);
+    ops.push({ op: "insert", key: "lpos", rec });
+    records.push({ type: "fuel", id: rec.id });
+    notes.push(rec.id + ": " + it2.v.plate + " " + it2.litres + " L" + (it2.rate ? " \xD7 " + it2.rate.toLocaleString("en-US") + " = " + it2.currency + " " + rec.amount.toLocaleString("en-US") : " (no rate written)"));
+  }
+  const made = records.filter((r3) => !notes.find((n2) => n2.startsWith(r3.id + " (already")));
+  if (made.length) trail(db, ops, m2, "Fuel request read from WhatsApp group", made.map((r3) => r3.id).join(", "), { mod: "fuel", title: "Fuel from WhatsApp", text: notes.join("; "), route: "fuel" });
+  return { kind: "fuel", status: unsure ? "review" : "recorded", plates: [...new Set(items.map((i2) => i2.v.plate))], records, note: notes.join("; ") + (unsure ? " \xB7 some lines give litres with no clear truck: check them" : "") };
+}
+function fixedEach(db, m2, ops, all) {
+  const parts = m2.text.split(/\n|[.;•](?=\s*[Tt]\s?\d{3})/);
+  const done = [];
+  for (const p of parts) {
+    const { fleet } = trucksIn(db, p);
+    if (fleet.length !== 1 || p.includes("?") || classify(p)?.kind !== "fixed") continue;
+    done.push(apply(db, { ...m2, text: p.trim() }, "fixed", fleet[0], ops));
+  }
+  if (!done.length) return null;
+  const closed = done.flatMap((d2) => d2.plates);
+  const rest = all.filter((p) => !closed.includes(p));
+  return {
+    kind: "fixed",
+    status: done.some((d2) => d2.status === "updated") ? "updated" : "noted",
+    plates: all,
+    records: done.flatMap((d2) => d2.records),
+    note: done.map((d2) => d2.note).join("; ") + (rest.length ? " \xB7 not marked fixed in the message: " + rest.join(", ") : "")
+  };
+}
 function decide(db, m2, ops) {
   const rule = classify(m2.text);
   const { named, fleet } = trucksIn(db, m2.text);
   const plates = fleet.map((v2) => v2.plate);
+  if (rule?.kind === "fuel" || LITRES_RE.test(m2.text) && (!rule || ["money", "docs", "border"].includes(rule.kind) || /\b(fuel|diesel|dizeli|mafuta)\b/i.test(m2.text))) {
+    const f2 = fuelFrom(db, m2, ops);
+    if (f2) return f2;
+  }
   if (!rule) return { kind: "other", status: "skipped", plates, records: [], note: "" };
   if (!RECORDING.includes(rule.kind)) {
     const vals = rule.extract ? readValues(m2.text, rule.extract, plates) : [];
@@ -46785,6 +46958,10 @@ function decide(db, m2, ops) {
   }
   const review = (note, why) => ({ kind: rule.kind, status: "review", plates, records: [], note, why });
   if (!fleet.length) return named.length ? review(named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet", "unknown") : review("No truck number in the message", "none");
+  if (fleet.length > 1 && rule.kind === "fixed") {
+    const f2 = fixedEach(db, m2, ops, plates);
+    if (f2) return f2;
+  }
   if (fleet.length > 1) return review("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record", "multi");
   if (m2.text.includes("?") && m2.text.length < 220) return review("Reads as a question", "question");
   return apply(db, m2, rule.kind, fleet[0], ops);
@@ -46883,7 +47060,7 @@ function sheetXml(sh) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${H3}" topLeftCell="A${H3 + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join("")}</sheetData><mergeCells count="${merges.length}">${merges.join("")}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 }
-var CRC = (() => {
+var CRC2 = (() => {
   const t2 = new Uint32Array(256);
   for (let n2 = 0; n2 < 256; n2++) {
     let c2 = n2;
@@ -46894,7 +47071,7 @@ var CRC = (() => {
 })();
 var crc32 = (b2) => {
   let c2 = 4294967295;
-  for (let i2 = 0; i2 < b2.length; i2++) c2 = CRC[(c2 ^ b2[i2]) & 255] ^ c2 >>> 8;
+  for (let i2 = 0; i2 < b2.length; i2++) c2 = CRC2[(c2 ^ b2[i2]) & 255] ^ c2 >>> 8;
   return (c2 ^ 4294967295) >>> 0;
 };
 function zip(files, when = /* @__PURE__ */ new Date()) {
@@ -56872,7 +57049,7 @@ var NOT_MONEY_AFTER = /^\s*(l\b|lit|ltr|lts|pcs?\b|pics?\b|km|kg|days?\b|hrs?\b|
 var SKIP_LINE = /\b(remaining|recovered|jumla|total|balance|less|deduct\w*|decuct\w*|dedact\w*|deni|rate|price|per litre|1\s?litre|out of)\b|\?\s*$/i;
 var RATE = /\bper\s+(day|truck|litre|trip|person)\b|@\s*1?\s*days?\b/i;
 var rateAfter = (s2) => RATE.test(s2) || /^\s*(@\s*\d?\s*|\/\s*|a\s+)?(day|siku)\b/i.test(s2);
-var SHORT = /\b(?:[Tt]\s?|truck\s+|gari\s+|lori\s+)(\d{3})\b(?![,.]\d)(?!\s{0,2}[A-Za-z]{3}\b)/gi;
+var SHORT2 = /\b(?:[Tt]\s?|truck\s+|gari\s+|lori\s+)(\d{3})\b(?![,.]\d)(?!\s{0,2}[A-Za-z]{3}\b)/gi;
 var MONEYISH = /\d{1,3}(?:,\d{3})+|\b(?:tsh|tzs|usd|zmw|kwacha)\b|\$|\/=|\/-/i;
 var LIST = /\b[Tt]\s?(\d{3})((?:\s*,\s*\d{3}(?!\d))+)(?:\s*([A-Za-z]{3})\b)?/g;
 var COST_WORD = /\b(tra|turubai|fine|faini|mzani|mizani|kupanga|parking|machine|fundi|toll|council|police|polisi|allowance|posho|chakula|food|boda|tyre|repair|docs?)\s*[:=-]?\s*$/i;
@@ -56933,9 +57110,9 @@ function request(m2, fleet) {
   });
   const listOf = (x3) => [x3[1], ...x3[2].split(",").map((d2) => d2.trim()).filter(Boolean)].map((d2) => x3[3] && fleet.has(plateOf(d2, x3[3])) ? plateOf(d2, x3[3]) : byNum.get(d2)).filter((p) => !!p);
   const lists = (s2) => [...s2.matchAll(LIST)].filter((x3) => listOf(x3).length === 1 + x3[2].split(",").filter((d2) => d2.trim()).length);
-  const shortOf = (s2) => [...lists(s2).flatMap(listOf), ...[...s2.replace(LIST, (t2) => " ".repeat(t2.length)).matchAll(SHORT)].map((x3) => byNum.get(x3[1])).filter((p) => !!p)];
+  const shortOf = (s2) => [...lists(s2).flatMap(listOf), ...[...s2.replace(LIST, (t2) => " ".repeat(t2.length)).matchAll(SHORT2)].map((x3) => byNum.get(x3[1])).filter((p) => !!p)];
   const hasPlate = (r3) => r3.search(PLATE3) >= 0 || shortOf(r3).length > 0;
-  const plateOnly = (r3) => hasPlate(r3) && !tidy(r3.replace(LIST, " ").replace(PLATE3, " ").replace(SHORT, " ")).replace(/[^a-z0-9]/gi, "");
+  const plateOnly = (r3) => hasPlate(r3) && !tidy(r3.replace(LIST, " ").replace(PLATE3, " ").replace(SHORT2, " ")).replace(/[^a-z0-9]/gi, "");
   const moneyRow = (r3) => !hasPlate(r3) && MONEYISH.test(r3.replace(PLATE3, " "));
   const firstMoney = rows.findIndex(moneyRow), firstPlate = rows.findIndex(hasPlate);
   const filled = rows.filter((r3) => r3.trim());
@@ -56986,16 +57163,16 @@ function request(m2, fleet) {
   const rates = /* @__PURE__ */ new Set();
   rows.forEach((row, ri2) => {
     const lp = [.../* @__PURE__ */ new Set([...[...row.matchAll(PLATE3)].map((x3) => plateOf(x3[1], x3[2])), ...shortOf(row)])];
-    const onlyPlates = lp.length > 0 && !tidy(row.replace(LIST, " ").replace(PLATE3, " ").replace(SHORT, " ")).replace(/[^a-z0-9]/gi, "");
+    const onlyPlates = lp.length > 0 && !tidy(row.replace(LIST, " ").replace(PLATE3, " ").replace(SHORT2, " ")).replace(/[^a-z0-9]/gi, "");
     if (lp.length) {
       cur = bare && onlyPlates ? [.../* @__PURE__ */ new Set([...cur, ...lp])] : lp;
       named = true;
-    } else if ([...row.matchAll(SHORT)].length) {
+    } else if ([...row.matchAll(SHORT2)].length) {
       cur = [];
       named = true;
     }
     if (row.trim()) bare = onlyPlates;
-    const body = row.replace(LIST, (t2) => lists(t2).length ? " " : t2).replace(PLATE3, " ").replace(SHORT, (s2, d2) => byNum.get(d2) ? " " : s2);
+    const body = row.replace(LIST, (t2) => lists(t2).length ? " " : t2).replace(PLATE3, " ").replace(SHORT2, (s2, d2) => byNum.get(d2) ? " " : s2);
     if (SKIP_LINE.test(body)) {
       if (/\b(jumla|total)\b/i.test(body) && out.length && out.every((o2) => rates.has(o2.key))) {
         const a2 = [...body.matchAll(AMT)].find((x3) => x3[2] && (x3[1] || x3[4] || x3[2].includes(",")));
@@ -57050,7 +57227,7 @@ function request(m2, fleet) {
       const f0 = found[0];
       if (found.length === 1 && rateAfter(body.slice(f0.at + f0.len, f0.at + f0.len + 14)) && /\b(options?|or)\b/i.test(body)) found.length = 0;
     }
-    let label = tidy((eq >= 0 ? body.slice(0, eq) : body).replace(SHORT, " ").replace(/[×x]\s*\d*\s*(days?|trucks?)\b/gi, " ").replace(/\b\d+\s*(days?|trucks?|siku)\b/gi, " ").replace(AMT, (s2) => /\d/.test(s2) ? " " : s2));
+    let label = tidy((eq >= 0 ? body.slice(0, eq) : body).replace(SHORT2, " ").replace(/[×x]\s*\d*\s*(days?|trucks?)\b/gi, " ").replace(/\b\d+\s*(days?|trucks?|siku)\b/gi, " ").replace(AMT, (s2) => /\d/.test(s2) ? " " : s2));
     if (label.replace(/[^a-z]/gi, "").length < 3 || /^(kiasi|ankara|amount|payment|paid|sum|cash|tsh|money)$/i.test(label)) label = prevText || rows.map((r3) => tidy(r3.replace(PLATE3, " ").replace(AMT, (s2) => /\d/.test(s2) ? " " : s2))).find((r3) => r3.replace(/[^a-z]/gi, "").length > 2) || "Payment";
     let type = guessType(label);
     if (type === "Other" && !OWN_OTHER.test(body) && !/\b(security|guard\w*|ulinzi|walinzi)\b/i.test(text2)) type = guessType(prevText);
@@ -57888,7 +58065,7 @@ async function ingest(msgs, originUrl) {
       rep = "";
     } else {
       out = await handle(c2, m2);
-      const rc = expenseOf(m2, fleet) || await paymentExpense(sb, m2, fleet);
+      const rc = out.records.some((r3) => r3.type === "fuel") ? null : expenseOf(m2, fleet) || await paymentExpense(sb, m2, fleet);
       if (rc) {
         await saveExpenses(sb, [rc]);
         out = { ...out, note: [out.note, expenseNote(rc)].filter(Boolean).join(" \xB7 ") };

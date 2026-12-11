@@ -13,6 +13,7 @@
    list the writes in `ops`, which the server then makes in Supabase. */
 import type { CollectionKey, Db, Vehicle } from '../data/types';
 import { uid } from './format';
+import { blankFuel, fuelRecs, lineAmount, nextFuelId, parseFuelMessage, type Currency } from './fuel';
 import { RECORDING, classify, type Kind, type RecRef, type Status } from './groupAgentRules';
 import { fmtVal, normPlate, readValues } from './waAgents';
 
@@ -33,6 +34,12 @@ export type Op =
 
 const PLATE = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
 const PLATE_ANY_CASE = /\b[Tt]\s?(\d{3})\s?([A-Za-z]{3})\b/g;
+/* "T939", "t 939", "truck 413", "gari 939": the number alone names a fleet truck when only one truck has it */
+const SHORT = /\b(?:[Tt]\s?|truck\s+|gari\s+|lori\s+)(\d{3})\b(?![,.]\d)(?!\s{0,2}[A-Za-z]{3}\b)/gi;
+/* "705 / 209 / 219" or "939 na 379": two or more bare numbers in a row. They name trucks only when every
+   one of them is a fleet truck's number (and no unit or currency follows), else they are left alone. */
+const BARE = /(?<![\d,.])\d{3}(?!\d)(?:\s*(?:\/|,|&|\bna\b|\band\b)\s*\d{3}(?![\d]|[,.]\d))+/gi;
+const UNIT_AFTER = /^\s*(?:l\b|lit|ltr|lts|km|kg|tsh|tzs|usd|\/=|\/-|%|k\b)/i;
 export const compact = (s: string) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const iso = (t: number) => new Date(t).toISOString();
 const ACTIVE = ['Loading', 'In transit', 'At border'];
@@ -50,7 +57,23 @@ function trucksIn(db: Db, text: string): { named: string[]; fleet: Vehicle[] } {
     if (!named.includes(p) && findTruck(db, p)) named.push(p);
   }
   const fleet = named.map((p) => findTruck(db, p)).filter((v): v is Vehicle => !!v);
+  for (const v of shortTrucks(db, text)) if (!fleet.includes(v)) { fleet.push(v); named.push(v.plate); }
   return { named, fleet };
+}
+
+/** Trucks written by their number only ("T939", "939 na 379"), when the number is one fleet truck's. */
+function shortTrucks(db: Db, text: string): Vehicle[] {
+  const byNum = new Map<string, Vehicle | null>();
+  db.vehicles.forEach((v) => { const d = compact(v.plate).slice(1, 4); if (/^\d{3}$/.test(d)) byNum.set(d, byNum.has(d) ? null : v); });
+  const plain = text.replace(PLATE_ANY_CASE, (s) => ' '.repeat(s.length));
+  const out: Vehicle[] = [];
+  for (const x of plain.matchAll(SHORT)) { const v = byNum.get(x[1]); if (v) out.push(v); }
+  for (const x of plain.matchAll(BARE)) {
+    if (UNIT_AFTER.test(plain.slice((x.index || 0) + x[0].length))) continue;
+    const vs = (x[0].match(/\d{3}/g) || []).map((d) => byNum.get(d));
+    if (vs.length > 1 && vs.every(Boolean)) out.push(...(vs as Vehicle[]));
+  }
+  return [...new Set(out)];
 }
 
 /** The message on one line, short enough for a reason / issue field. */
@@ -157,11 +180,104 @@ export function apply(db: Db, m: GroupMsg, kind: Kind, v: Vehicle, ops: Op[]): O
   return { ...base, status: 'noted', records: [], note: '' };
 }
 
+/* ---------------- fuel from the groups ---------------- */
+
+/** "50litres", "200 L", "300 ltrs": litres written in the message. */
+const LITRES_RE = /\d\s*(?:l|lt|lts|ltr|ltrs|lit(?:er|re|a)s?)\b/i;
+const RATE_BAND: Record<Currency, [number, number]> = { TZS: [1500, 7000], USD: [0.8, 3] };
+/* litres of engine oil, coolant… are a repair, not fuel */
+const NOT_FUEL = /\b(oil|grease|coolant|hydraulic|adblue|water|maji)\b/i;
+/** The fuel supplier, when the message comes from a supplier's group. */
+const supplierOf = (group: string) => (/nufast/i.test(group) ? 'Nufast' : /petro\s*africa/i.test(group) ? 'Petroafrica' : '');
+interface FuelLine { v: Vehicle; litres: number; rate: number; currency: Currency }
+
+/** Fuel asked for in a message: one truck and its litres per line ("T702EPB , 50litres , rate 3950"),
+    or one truck and one litres figure in the whole message. `unsure`: litres with no clear truck. */
+function fuelLines(db: Db, text: string): { items: FuelLine[]; unsure: boolean } {
+  const whole = parseFuelMessage(text);
+  const cur: Currency = whole.currency || 'TZS';
+  const ok = (l: number | null): l is number => !!l && l >= 10 && l <= 2000;
+  const rateOf = (r: number | null, c: Currency) => (r && r >= RATE_BAND[c][0] && r <= RATE_BAND[c][1] ? r : 0);
+  const items: FuelLine[] = [];
+  let unsure = false;
+  // a line, or the part of a line that starts at a truck ("T708EPB - 70 litres T709EPB - 100 litres")
+  const pieces = text.split(/\n/).flatMap((line) => (trucksIn(db, line).fleet.length > 1 ? line.split(/(?=\b[Tt]\s?\d{3}\s?[A-Za-z]{3}\b)/) : [line]));
+  for (const piece of pieces) {
+    if (!LITRES_RE.test(piece) || NOT_FUEL.test(piece)) continue;
+    const p = parseFuelMessage(piece);
+    const { fleet } = trucksIn(db, piece);
+    if (ok(p.litres) && fleet.length === 1) items.push({ v: fleet[0], litres: p.litres, rate: rateOf(p.rate || whole.rate, p.currency || cur), currency: p.currency || cur });
+    else unsure = true;
+  }
+  if (!items.length && !NOT_FUEL.test(text)) {
+    const { fleet } = trucksIn(db, text);
+    const many = (text.match(new RegExp(LITRES_RE.source, 'gi')) || []).length;
+    // one truck and one litres figure; or one figure "each" for every truck named ("50litres, each T206ERQ T658EKZ…")
+    if (ok(whole.litres) && many === 1 && (fleet.length === 1 || (fleet.length > 1 && /\b(each|kila)\b/i.test(text))))
+      return { items: fleet.map((v) => ({ v, litres: whole.litres as number, rate: rateOf(whole.rate, cur), currency: cur })), unsure: false };
+  }
+  return { items, unsure: unsure && !!items.length };
+}
+
+/** Saves the fuel asked for in the message as fuel requests (Fuel page, and the truck's Fuel tab).
+    The same truck and litres posted again within 12 hours (forwarded to another group) is the same request. */
+function fuelFrom(db: Db, m: GroupMsg, ops: Op[]): Outcome | null {
+  const { items, unsure } = fuelLines(db, m.text);
+  if (!items.length) return null;
+  db.lpos ??= [];
+  const records: RecRef[] = [], notes: string[] = [];
+  for (const it of items) {
+    const dup = fuelRecs(db.lpos).find((r) => r.source === 'whatsapp' && r.plate === it.v.plate && r.litres === it.litres && r.status !== 'Cancelled' && Math.abs(Date.parse(r.requested) - m.t) < 12 * 36e5);
+    if (dup) { records.push({ type: 'fuel', id: dup.id }); notes.push(dup.id + ' (already saved): ' + it.v.plate + ' ' + it.litres + ' L'); continue; }
+    const t = db.trips.find((x) => x.plate === it.v.plate && ACTIVE.includes(x.status));
+    const rec = {
+      ...blankFuel({
+        id: nextFuelId(db.lpos), plate: it.v.plate, litres: it.litres, rate: it.rate, currency: it.currency, amount: lineAmount(it.litres, it.rate, it.currency),
+        supplier: supplierOf(m.group), source: 'whatsapp', waText: summary(m.text, 600), requested: iso(m.t), requestedBy: (m.senderName || m.sender || 'WhatsApp') + ' · ' + m.group,
+        trip: t?.id || '', note: 'From the WhatsApp group ' + m.group,
+      }),
+      wa: origin(m),
+    };
+    db.lpos.unshift(rec as never);
+    ops.push({ op: 'insert', key: 'lpos', rec });
+    records.push({ type: 'fuel', id: rec.id });
+    notes.push(rec.id + ': ' + it.v.plate + ' ' + it.litres + ' L' + (it.rate ? ' × ' + it.rate.toLocaleString('en-US') + ' = ' + it.currency + ' ' + rec.amount.toLocaleString('en-US') : ' (no rate written)'));
+  }
+  const made = records.filter((r) => !notes.find((n) => n.startsWith(r.id + ' (already')));
+  if (made.length) trail(db, ops, m, 'Fuel request read from WhatsApp group', made.map((r) => r.id).join(', '), { mod: 'fuel', title: 'Fuel from WhatsApp', text: notes.join('; '), route: 'fuel' });
+  return { kind: 'fuel', status: unsure ? 'review' : 'recorded', plates: [...new Set(items.map((i) => i.v.plate))], records, note: notes.join('; ') + (unsure ? ' · some lines give litres with no clear truck: check them' : '') };
+}
+
+/** "T 708 EPB sorted . T 702 EPB sorted . T 219 EPB small repair remaining": a message naming several
+    trucks is read part by part, and each part that names one truck and says it is fixed closes that
+    truck's breakdown. Nothing else is recorded from such a message. */
+function fixedEach(db: Db, m: GroupMsg, ops: Op[], all: string[]): Outcome | null {
+  const parts = m.text.split(/\n|[.;•](?=\s*[Tt]\s?\d{3})/);
+  const done: Outcome[] = [];
+  for (const p of parts) {
+    const { fleet } = trucksIn(db, p);
+    if (fleet.length !== 1 || p.includes('?') || classify(p)?.kind !== 'fixed') continue;
+    done.push(apply(db, { ...m, text: p.trim() }, 'fixed', fleet[0], ops));
+  }
+  if (!done.length) return null;
+  const closed = done.flatMap((d) => d.plates);
+  const rest = all.filter((p) => !closed.includes(p));
+  return {
+    kind: 'fixed', status: done.some((d) => d.status === 'updated') ? 'updated' : 'noted', plates: all, records: done.flatMap((d) => d.records),
+    note: done.map((d) => d.note).join('; ') + (rest.length ? ' · not marked fixed in the message: ' + rest.join(', ') : ''),
+  };
+}
+
 /** What the agent does with one message. */
 export function decide(db: Db, m: GroupMsg, ops: Op[]): Outcome {
   const rule = classify(m.text);
   const { named, fleet } = trucksIn(db, m.text);
   const plates = fleet.map((v) => v.plate);
+  // fuel asked for ("T702EPB , 50litres , rate 3950"), also when the message has no fuel word
+  if (rule?.kind === 'fuel' || (LITRES_RE.test(m.text) && (!rule || ['money', 'docs', 'border'].includes(rule.kind) || /\b(fuel|diesel|dizeli|mafuta)\b/i.test(m.text)))) {
+    const f = fuelFrom(db, m, ops);
+    if (f) return f;
+  }
   if (!rule) return { kind: 'other', status: 'skipped', plates, records: [], note: '' };
   if (!RECORDING.includes(rule.kind)) {
     const vals = rule.extract ? readValues(m.text, rule.extract, plates) : [];
@@ -169,6 +285,7 @@ export function decide(db: Db, m: GroupMsg, ops: Op[]): Outcome {
   }
   const review = (note: string, why: Outcome['why']): Outcome => ({ kind: rule.kind, status: 'review', plates, records: [], note, why });
   if (!fleet.length) return named.length ? review(named.join(', ') + (named.length > 1 ? ' are' : ' is') + ' not in the FCL fleet', 'unknown') : review('No truck number in the message', 'none');
+  if (fleet.length > 1 && rule.kind === 'fixed') { const f = fixedEach(db, m, ops, plates); if (f) return f; }
   if (fleet.length > 1) return review('Names ' + fleet.length + ' trucks (' + plates.join(', ') + '): pick the one to record', 'multi');
   if (m.text.includes('?') && m.text.length < 220) return review('Reads as a question', 'question');
   return apply(db, m, rule.kind, fleet[0], ops);

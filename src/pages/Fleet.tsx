@@ -13,7 +13,7 @@ import type { Vehicle } from '../data/types';
 import { gateEntry, newVehicle } from '../actions/admin';
 import { newBreakdown } from '../actions/ops';
 import { uploadDoc } from '../actions/biz';
-import { useReceipts } from '../lib/receipts';
+import { useSpent } from './Spend';
 import { eatDay, fmtCur, periodRange, spentByTruck, tzsOf } from '../lib/spend';
 
 const docTone = (s: string) => (s === 'Valid' ? 'green' : s === 'Expired' ? 'red' : 'amber');
@@ -31,7 +31,7 @@ export function Fleet() {
   const byOwner = vs.reduce<Record<string, number>>((m, v) => ((m[v.owner || 'Unknown owner'] = (m[v.owner || 'Unknown owner'] || 0) + 1), m), {});
   const owners = Object.entries(byOwner).sort((a, b) => b[1] - a[1]).map(([o, n]) => n + ' ' + o.replace(/ Ltd$/, '')).join(' · ');
   const driverName = (v: Vehicle) => db.drivers.find((d) => d.id === v.driverId)?.name;
-  const receipts = useReceipts();
+  const receipts = useSpent();
   const spent = spentByTruck(receipts, ...periodRange('month', eatDay()));
   const spentOf = (v: Vehicle) => spent.get(v.plate)?.total || [];
 

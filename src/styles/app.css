@@ -1178,3 +1178,7 @@ body.side-collapsed .brand-plate .brand-small{display:block}
 .tsp-tile small{font-size:11px;color:var(--faint,var(--muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tsp-foot{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
 @media (max-width:640px){.tsp-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Finance: live money in / spent above the register */
+.fin-live{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(640px,100%),1fr));gap:16px;margin-bottom:18px;align-items:start}
+.fin-reg{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:6px 0 10px}
+.mi-row{grid-template-columns:110px 1fr auto}
