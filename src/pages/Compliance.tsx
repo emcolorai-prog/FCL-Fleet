@@ -5,7 +5,7 @@ import { TableCard } from '../components/ui/DataTable';
 import { csvDownload } from '../actions/common';
 import { renewDoc, uploadDoc } from '../actions/biz';
 import type { DocumentRec } from '../data/types';
-import { ago, date, num, sum } from '../lib/format';
+import { ago, date, now, num, sum } from '../lib/format';
 import { isFcl, setUi, useStore } from '../store/store';
 
 const TABS = ['ins', 'police'];
@@ -15,7 +15,8 @@ export function Compliance() {
   const F = useStore((s) => s.F);
   const tab = useStore((s) => (TABS.includes(s.ui.compTab) ? s.ui.compTab : 'ins')) as string;
   const docs = d.documents;
-  const snap = F ? Date.parse(F.meta.snapshot) : Date.now();
+  // days left counted to today with live GPS on, else to the day of the FCL export (lib/format now)
+  const snap = now();
   const dl = (x: DocumentRec) => Math.floor((Date.parse(x.expiry) - snap) / 864e5);
 
   const head = (

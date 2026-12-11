@@ -46,7 +46,7 @@ export function Dashboard() {
   const fin26 = finRows.filter((t) => monthKey(t) >= '2026-01');
   const rev26 = sum(fin26, (t) => t.revenue), pr26 = sum(fin26, (t) => t.profit);
   const asOf = gpsLive
-    ? `GPS live · trips & finance as of ${date(meta.snapshot)}`
+    ? `Live · GPS, trips, workshop and WhatsApp counted to today · Finance register to ${date(meta.financeLastImport)}`
     : `Data as of ${date(meta.snapshot, true)} · tracking report ${date(meta.trackerLast)}`;
 
   const exportMenu = (el: HTMLElement) =>
@@ -389,7 +389,8 @@ function MovingCard() {
 function TicketsCard() {
   const F = useStore((s) => s.F)!;
   const db = useStore((s) => s.db);
-  const tickets = useMemo(() => buildTickets({ F, vehicles: db.vehicles, breakdowns: db.breakdowns, targets: { ...defaultTargets(F), ...loadStageOverrides() }, snapDay: dayNum(F.meta.snapshot)!, trips: db.trips, today: dayNum(new Date().toISOString())! }), [F, db.vehicles, db.breakdowns, db.trips]);
+  const live = useStore((s) => !!s.ui.gpsLive);
+  const tickets = useMemo(() => buildTickets({ F, vehicles: db.vehicles, breakdowns: db.breakdowns, targets: { ...defaultTargets(F), ...loadStageOverrides() }, snapDay: dayNum(F.meta.snapshot)!, trips: db.trips, today: dayNum(new Date().toISOString())!, live }), [F, db.vehicles, db.breakdowns, db.trips, live]);
   const open = tickets.filter((t) => t.day != null && t.close == null);
   const n = (c: string) => open.filter((t) => t.colour === c).length;
   const parts: [string, number, string][] = [['On plan', n('green'), 'var(--green)'], ['Watch', n('amber'), 'var(--amber)'], ['Late', n('red'), 'var(--red)']];

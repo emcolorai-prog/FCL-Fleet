@@ -6,7 +6,7 @@ import { openForm } from '../components/overlays/Overlays';
 import { assignSupervisor, openVehicle } from '../actions/fleet';
 import { csvDownload } from '../actions/common';
 import { go } from '../app/nav';
-import { ago, date, num, share, sum } from '../lib/format';
+import { ago, date, now, num, share, sum } from '../lib/format';
 import { STATUS_COLORS } from '../lib/trips';
 import { isFcl, log, setUi, update, useStore } from '../store/store';
 import type { Vehicle } from '../data/types';
@@ -64,7 +64,7 @@ export function Fleet() {
   );
 
   if (tab !== 'trucks') {
-    const snap = F ? Date.parse(F.meta.snapshot) : Date.now();
+    const snap = now();
     const insStatus = (a: any) => (a.ins.status === 'expired' || Date.parse(a.ins.end) < snap ? 'Expired' : (Date.parse(a.ins.end) - snap) / 864e5 <= 30 ? 'Expiring' : 'Valid');
     const pair = (a: any) => openForm({
       title: 'Pair ' + a.reg, icon: 'link', submit: 'Save pairing',

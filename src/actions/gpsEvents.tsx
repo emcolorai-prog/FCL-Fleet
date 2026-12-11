@@ -11,10 +11,12 @@ import { replaceWorkspace, useStore } from '../store/store';
 export async function syncGpsEvents() {
   if (!supabase) return;
   const since = new Date(Date.now() - 3 * 864e5).toISOString();
-  const [n, g, tr] = await Promise.all([
+  const [n, g, tr, rep] = await Promise.all([
     supabase.from('notifications').select('*').eq('mod', 'gps').gte('time', since).order('time', { ascending: false }).limit(300),
     supabase.from('gate_log').select('*').eq('reason', 'GPS (Trakzee)').gte('time', since).order('time', { ascending: false }).limit(300),
     supabase.from('trips').select('*').eq('source', GPS_SOURCE).order('created', { ascending: false }).limit(500),
+    // report trips live GPS carries on (stages dated, ended when back in Dar): the ones changed lately
+    supabase.from('trips').select('*').like('source', 'Tracking report%').gte('updated_at', since).order('updated_at', { ascending: false }).limit(500),
   ]);
   const s = useStore.getState();
   const haveN = new Set(s.db.notifications.map((x) => x.id)), haveG = new Set(s.db.gateLog.map((x) => x.id));
@@ -25,6 +27,11 @@ export async function syncGpsEvents() {
   const fromServer = (tr.data || []).map((r) => fromRow('trips', r) as unknown as Trip);
   const byId = new Map(s.db.trips.map((t) => [t.id, t]));
   const changed = fromServer.filter((t) => { const o = byId.get(t.id); return !o || o.statusAt !== t.statusAt || o.customer !== t.customer || o.cargo !== t.cargo || o.status !== t.status; });
+  // a report trip the server moved on: its stored copy replaces this one (the live pass works out its day again)
+  (rep.data || []).map((r) => fromRow('trips', r) as unknown as Trip).forEach((t) => {
+    const o = byId.get(t.id);
+    if (o && ((o as Trip & { gpsLive?: { at?: string } }).gpsLive?.at !== (t as Trip & { gpsLive?: { at?: string } }).gpsLive?.at || o.status !== t.status)) changed.push(t);
+  });
   const live = new Set(fromServer.map((t) => t.id));
   const gone = tr.data ? s.db.trips.filter((t) => (t as Trip & { source?: string }).source === GPS_SOURCE && !live.has(t.id)) : [];
   if (addN.length || addG.length || changed.length || gone.length) {

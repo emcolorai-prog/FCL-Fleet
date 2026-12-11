@@ -22747,11 +22747,14 @@ function advance(trip, was, here, at, pos) {
   const enter = (re) => is(here, "border", re) && !same(was, here);
   const leave = (re) => is(was, "border", re) && !is(here, "border", re);
   if (t.leg === "Going") {
-    if (enter(/^tun$/)) set(t, "TUN_G");
-    if (enter(/^nak$/)) set(t, "NAK_G");
-    if (leave(TZ_ZM)) set(t, "DRV_KAS");
-    if (enter(DRC)) set(t, "KLZ_G");
-    if (leave(DRC)) set(t, "DRV_MINE");
+    const turning = t.far >= 0 && i != null && i < t.far && !same(was, here);
+    if (!turning) {
+      if (enter(/^tun$/)) set(t, "TUN_G");
+      if (enter(/^nak$/)) set(t, "NAK_G");
+      if (leave(TZ_ZM)) set(t, "DRV_KAS");
+      if (enter(DRC)) set(t, "KLZ_G");
+      if (leave(DRC)) set(t, "DRV_MINE");
+    }
     if (here?.kind === "town" && DEST.has(here.id)) {
       if (i > t.far) {
         t.far = i;
@@ -22774,7 +22777,7 @@ function advance(trip, was, here, at, pos) {
       out.changed = true;
     }
     if (t.far >= 0 && i != null && i < t.far && !same(was, here)) {
-      if (!t.stages.MINE_OFF || Date.parse(t.stages.MINE_OFF) < Date.parse(t.farAt)) t.stages.MINE_OFF = t.farAt;
+      if (t.farAt && (!t.stages.MINE_OFF || Date.parse(t.stages.MINE_OFF) < Date.parse(t.farAt))) t.stages.MINE_OFF = t.farAt;
       t.leg = "Return";
       out.changed = true;
     } else return out;
@@ -22792,9 +22795,7 @@ function tripStatus(t, here) {
   if (t.closed) return { status: "Delivered", stage: 4 };
   if (!t.left) return { status: "Loading", stage: 1 };
   if (here?.kind === "border") return { status: "At border", stage: 3 };
-  if (t.leg === "Return") return { status: "Returning", stage: 3 };
-  if (t.stages.MINE_OFF) return { status: "At destination", stage: 3 };
-  return { status: "In transit", stage: 2 };
+  return { status: "In transit", stage: t.leg === "Return" || t.stages.MINE_OFF ? 3 : 2 };
 }
 var gpsTripId = (plate, opened) => "GPS-" + plate.replace(/\s/g, "") + "-" + opened.slice(0, 16).replace(/[-:T]/g, "");
 var GPS_SOURCE = "GPS (Trakzee)";
@@ -22829,6 +22830,52 @@ function tripRecord(plate, g, here, at, old) {
     near: here?.name || "",
     progress: g.closed ? 1 : g.leg === "Return" ? 0.6 : g.stages.MINE_OFF ? 0.5 : g.left ? 0.15 : 0.02,
     gps: g
+  };
+}
+var eatDay = (iso) => Math.floor((Date.parse(iso) + 3 * 36e5) / 864e5);
+function seedCarry(leg, departed, opened, pos, at) {
+  const g = { opened, stages: {}, leg, left: true, far: -1, farAt: null, dest: "", stayId: "", stayAt: null, closed: null };
+  if (fromDar(pos) <= LEFT_KM) {
+    if (departed || leg === "Return") {
+      g.leg = "Return";
+      g.stages.DAR_END = at;
+      g.closed = at;
+    } else g.left = false;
+  } else if (leg === "Going") {
+    let best = "", bd = Infinity;
+    for (const [id, [, lat, lng]] of Object.entries(FCLMAP.LATLNG)) {
+      const d = km(pos, { lat, lng });
+      if (d < bd) {
+        bd = d;
+        best = id;
+      }
+    }
+    if (best && DEST.has(best) && IDX[best] > IDX.kas) {
+      g.far = IDX[best];
+      g.dest = FCLMAP.LATLNG[best][0];
+    }
+  }
+  return g;
+}
+function carryStep(g, was, here, at, pos) {
+  const st = advance(JSON.parse(JSON.stringify(g)), was, here, at, pos);
+  if (st.cancelled) return { g, changed: false };
+  if (st.closed) return { g: st.closed, changed: true, done: st.closed.stages.DAR_END || st.closed.closed || at, next: st.opened };
+  const t = st.trip || g;
+  if (t.stages.DAR_END) return { g: t, changed: true, done: t.stages.DAR_END };
+  return { g: t, changed: st.changed };
+}
+function carryRecord(old, g, here, at, done) {
+  const status = done ? "Delivered" : here?.kind === "border" ? "At border" : !g.left ? "Loading" : "In transit";
+  return {
+    ...old,
+    status,
+    statusAt: at,
+    near: here?.name || old.near,
+    direction: g.leg,
+    stage: done ? 4 : !g.left ? 1 : here?.kind === "border" ? 3 : g.leg === "Return" ? 3 : 2,
+    ...done ? { delivered: done, why: "Back in Dar (live GPS)", health: null, day: old.created ? Math.max(0, eatDay(done) - eatDay(String(old.created))) : old.day ?? null } : {},
+    gpsLive: { stages: g.stages, leg: g.leg, left: g.left, dest: g.dest, closed: done || null, at }
   };
 }
 
@@ -22879,6 +22926,9 @@ var LAST = "gps_last_poll";
 var PLACES = "gps_places";
 var ZONES = "gps_zones";
 var KM = "gps_km24";
+var CARRY = "gps_carry";
+var DRIVERS = "gps_drivers";
+var TRACK_FROM = "2026-12-03T00:00:00Z";
 var POLL_GAP = 9e4;
 var TOKEN_LIFE = 20 * 36e5;
 var TRACK_EVERY = 15 * 6e4;
@@ -22934,10 +22984,35 @@ async function poll(sb, force = false) {
     sb.from("fcl_snapshot").select("data").eq("key", "geofences").maybeSingle(),
     setting(sb, PLACES)
   ]);
-  const [{ data: openRows }, zonesBefore] = await Promise.all([
+  const [{ data: openRows }, zonesBefore, { data: repRows }, carryBefore, driversBefore] = await Promise.all([
     sb.from("trips").select("*").eq("source", GPS_SOURCE).neq("status", "Delivered"),
-    setting(sb, ZONES)
+    setting(sb, ZONES),
+    sb.from("trips").select("*").like("source", "Tracking report%").neq("status", "Delivered"),
+    setting(sb, CARRY),
+    setting(sb, DRIVERS)
   ]);
+  const carry = { ...carryBefore || {} };
+  const drivers = { ...driversBefore || {} };
+  let carryChanged = false;
+  const repTrip = /* @__PURE__ */ new Map();
+  (repRows || []).map((r2) => fromRow("trips", r2)).sort((a, b) => String(a.created).localeCompare(String(b.created))).forEach((t) => repTrip.set(t.plate, t));
+  const toSeed = [...repTrip.keys()].filter((pl) => !carry[pl]);
+  const history = /* @__PURE__ */ new Map();
+  if (toSeed.length) {
+    for (let from = 0; from < 5e4; from += 1e3) {
+      const { data, error } = await sb.from("gps_track").select("plate,at,lat,lng").in("plate", toSeed).gte("at", TRACK_FROM).order("at").range(from, from + 999);
+      if (error) {
+        console.error("gps_track", error.message);
+        break;
+      }
+      (data || []).forEach((r2) => {
+        const k = r2.plate;
+        if (!history.has(k)) history.set(k, []);
+        history.get(k).push({ at: r2.at, lat: r2.lat, lng: r2.lng });
+      });
+      if (!data || data.length < 1e3) break;
+    }
+  }
   const openTrip = /* @__PURE__ */ new Map();
   (openRows || []).map((r2) => fromRow("trips", r2)).sort((a, b) => String(a.created).localeCompare(String(b.created))).forEach((t) => openTrip.set(t.plate, t));
   const zones = {};
@@ -22974,10 +23049,51 @@ async function poll(sb, force = false) {
       else rows.push([hour, +step.toFixed(2)]);
     }
     kmNow[plate] = rows;
-    const zWas = zonesBefore ? zonesBefore[plate] ?? null : null;
+    if (f.driver) drivers[plate] = [f.driver, at];
+    let zWas = zonesBefore ? zonesBefore[plate] ?? null : null;
+    const rep = repTrip.get(plate);
+    if (rep && !carry[plate]) {
+      const pts = [...history.get(plate) || [], { at, lat: f.lat, lng: f.lng }];
+      const d = rep.dates || {};
+      const departed = rep.direction === "Return" || !!(d.start || d.exitPort) || Array.isArray(rep.cps) && rep.cps.length > 0;
+      let g = seedCarry(rep.direction === "Return" ? "Return" : "Going", departed, String(rep.created || pts[0].at), pts[0], pts[0].at);
+      let pz = placeOf(pts[0].lat, pts[0].lng, fences, null), z = zoneOf(pts[0], pz?.kind === "yard", null);
+      let done = g.closed || void 0, next;
+      for (const q of pts.slice(1)) {
+        if (done) break;
+        pz = placeOf(q.lat, q.lng, fences, pz);
+        const zq = zoneOf(q, pz?.kind === "yard", z);
+        const st = carryStep(g, z, zq, q.at, q);
+        g = st.g;
+        z = zq;
+        if (st.done) {
+          done = st.done;
+          next = st.next;
+        }
+      }
+      carry[plate] = { id: rep.id, g, seeded: at, ...done ? { done } : {} };
+      carryChanged = true;
+      tripUps.push(toRow("trips", carryRecord(rep, g, z, at, done)));
+      if (next) tripUps.push(toRow("trips", tripRecord(plate, next, z, at, null)));
+      zWas = z;
+    }
     const zNow = zoneOf(f, here?.kind === "yard", zWas);
     zones[plate] = zNow;
-    if (zonesBefore && plate in zonesBefore) {
+    const c = carry[plate];
+    const known = !!zonesBefore && plate in zonesBefore;
+    if (c && !c.done && c.seeded !== at && rep && rep.id === c.id && known) {
+      const st = carryStep(c.g, zWas, zNow, at, f);
+      if (st.changed || st.done) {
+        c.g = st.g;
+        carryChanged = true;
+        if (st.done) c.done = st.done;
+        tripUps.push(toRow("trips", carryRecord(rep, st.g, zNow, at, st.done)));
+        if (st.next) tripUps.push(toRow("trips", tripRecord(plate, st.next, zNow, at, null)));
+      }
+    } else if (c && !c.done && repRows && (!rep || rep.id !== c.id)) {
+      c.done = at;
+      carryChanged = true;
+    } else if (known && (!c || c.done)) {
       const old = openTrip.get(plate) || null;
       const st = advance(old?.gps || null, zWas, zNow, at, f);
       if (st.cancelled && old) tripDels.push(old.id);
@@ -23006,7 +23122,9 @@ async function poll(sb, force = false) {
     const { error } = await sb.from("trips").upsert(tripUps);
     if (error) console.error("gps trips", error.message);
   }
-  await sb.from("workspace_settings").upsert([{ key: PLACES, value: { ...placesBefore || {}, ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...zonesBefore || {}, ...zones } }]);
+  const keep = [{ key: PLACES, value: { ...placesBefore || {}, ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...zonesBefore || {}, ...zones } }, { key: DRIVERS, value: drivers }];
+  if (carryChanged) keep.push({ key: CARRY, value: carry });
+  await sb.from("workspace_settings").upsert(keep);
   const newest = fixes.map((f) => f.at).filter(Boolean).sort().pop() || null;
   const r = { ok: true, at: now, trucks: live.length, matched, newest, events: notes.length, trips: tripUps.length };
   await sb.from("workspace_settings").upsert({ key: LAST, value: r });

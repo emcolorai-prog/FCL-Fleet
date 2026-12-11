@@ -42,15 +42,17 @@ export function TripTickets() {
   const F = useStore((s) => s.F);
   const tab = useStore((s) => s.ui.tkTab) || 'active';
   const T = useTargets(F);
-  const snapDay = F ? dayNum(F.meta.snapshot)! : 0;
-  const tickets = useMemo(() => (F ? buildTickets({ F, vehicles: db.vehicles, breakdowns: db.breakdowns, targets: T.all, snapDay, trips: db.trips, today: dayNum(new Date().toISOString())! }) : []), [F, db.vehicles, db.breakdowns, db.trips, T.all, snapDay]);
+  const live = useStore((s) => !!s.ui.gpsLive);
+  // with live GPS the tickets are counted to today; without it, to the day of the FCL export
+  const snapDay = F ? (live ? dayNum(new Date().toISOString())! : dayNum(F.meta.snapshot)!) : 0;
+  const tickets = useMemo(() => (F ? buildTickets({ F, vehicles: db.vehicles, breakdowns: db.breakdowns, targets: T.all, snapDay, trips: db.trips, today: dayNum(new Date().toISOString())!, live }) : []), [F, db.vehicles, db.breakdowns, db.trips, T.all, snapDay, live]);
   const fin = useMemo(() => (F ? finTrips(F) : []), [F]);
   if (!isFcl(db) || !F) return <><PageHead section="Operations" title="Trip tickets" /><div className="card"><Empty icon="route" title="No FCL data loaded" text="Trip tickets are built from FCL's tracking report, GPS and Finance register." /></div></>;
   const checks = tickets.flatMap((t) => t.checks.map((c) => ({ t, c })));
   return (
     <>
       <PageHead section="Operations" title="Trip tickets"
-        sub={<>One ticket per round trip, Dar → mine → backload → Dar. Stage dates from FCL's tracking report (last update {date(F.meta.trackerLast)}), truck positions from GPS (to {date(F.meta.gpsTo, true)} EAT).</>}
+        sub={<>One ticket per round trip, Dar → mine → backload → Dar. Stage dates from FCL's tracking report (last update {date(F.meta.trackerLast)}){live ? <>, later stages and truck positions from live GPS, days counted to today.</> : <>, truck positions from GPS (to {date(F.meta.gpsTo, true)} EAT).</>}</>}
         actions={<>
           {checks.length ? <Btn icon="clipboard" cls="tk-checks" onClick={() => openChecks(checks)}>{checks.length + ' data checks'}</Btn> : null}
           <Btn icon="flag" onClick={() => openTargets(F)}>Stage targets</Btn>
@@ -83,7 +85,7 @@ function Active({ tickets, F, snapDay }: { tickets: Ticket[]; F: FclRaw; snapDay
     .sort((a, b) => (b.finish ?? -1) - (a.finish ?? -1) || (b.day ?? -1) - (a.day ?? -1) || a.plate.localeCompare(b.plate));
   const cnt = { all: tickets.length, late: tickets.filter((t) => t.colour === 'red').length, watch: tickets.filter((t) => t.colour === 'amber').length, ontime: tickets.filter((t) => t.colour === 'green').length, stopped: tickets.filter(stopped).length, nodates: tickets.filter(noDates).length };
   const exp = () => {
-    const sh: XlSheet = { name: 'Trip tickets', title: 'TRIP TICKETS - ' + fmtDay(snapDay).toUpperCase() + ' ' + dayIsoYear(snapDay), sub: 'Stage dates from the tracking report (to ' + date(F.meta.trackerLast) + ') · GPS to ' + date(F.meta.gpsTo, true) + ' EAT · FCL rule: target day ' + FCL_RULE.target + ', allowed ' + FCL_RULE.allowed,
+    const sh: XlSheet = { name: 'Trip tickets', title: 'TRIP TICKETS - ' + fmtDay(snapDay).toUpperCase() + ' ' + dayIsoYear(snapDay), sub: 'Stage dates from the tracking report (to ' + date(F.meta.trackerLast) + ')' + (snapDay !== dayNum(F.meta.snapshot) ? ' · later stages and days from live GPS' : ' · GPS to ' + date(F.meta.gpsTo, true) + ' EAT') + ' · FCL rule: target day ' + FCL_RULE.target + ', allowed ' + FCL_RULE.allowed,
       cols: [{ label: 'S/No.', width: 6 }, { label: 'Truck No.', width: 12 }, { label: 'Leg', width: 8 }, { label: 'Client', width: 18, align: 'left' }, { label: 'Destination', width: 18, align: 'left' }, { label: 'Driver (GPS)', width: 20, align: 'left' }, { label: 'Current stage', width: 30, align: 'left' }, { label: 'Days in stage', width: 9 }, { label: 'Allowance', width: 9 }, { label: 'GPS position', width: 26, align: 'left' }, { label: 'Trip day', width: 8 }, { label: 'Planned day', width: 9 }, { label: 'Delay (d)', width: 9 }, { label: 'Projected finish', width: 10 }, { label: 'Status', width: 12 }, { label: 'Data checks', width: 40, align: 'left' }],
       rows: rows.map((t, i) => { const s = t.cur != null ? t.stages[t.cur] : null; return [i + 1, t.plate, t.leg, t.leg === 'Return' ? t.retClient || t.client : t.client, t.dest, t.driver || '—', s ? s.def.label : t.bubble.text, s ? s.days : null, s ? s.allow : null, t.gpsText || '—', t.day, t.planned, t.delay, t.finish, t.status || (t.colour === 'red' ? 'Late' : t.colour === 'amber' ? 'Watch' : t.colour === 'green' ? 'On plan' : '—'), t.checks.map((c) => c.text).join('; ')]; }),
       fill: (_r, ci, v) => (ci === 13 && typeof v === 'number' ? (v > FCL_RULE.allowed ? 'red' : v > FCL_RULE.target ? 'amber' : 'green') : null), note: 'Source: FCL tracking report, Trakzee GPS and fcl-ops export · stage allowances: FCL target split by the median of FCL\'s own trips · generated by FCL Fleet' };

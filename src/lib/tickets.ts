@@ -81,7 +81,7 @@ export interface Ticket {
 }
 
 export type Targets = Record<string, number>;
-interface Ctx { F: FclRaw; vehicles: Vehicle[]; breakdowns: Breakdown[]; targets: Targets; snapDay: number; trips?: Trip[]; today?: number }
+interface Ctx { F: FclRaw; vehicles: Vehicle[]; breakdowns: Breakdown[]; targets: Targets; snapDay: number; trips?: Trip[]; today?: number; /** Live GPS is on: every ticket counts to today. */ live?: boolean }
 
 /** Start date candidates of each stage, from the tracker dates and the checkpoints of this trip. */
 function stageStarts(tr: any, open: number | null): (number | null)[] {
@@ -184,13 +184,18 @@ export function buildTickets(ctx: Ctx): Ticket[] {
     const useGps = !!gp && (!a.tracker || rd.offloadedRet || repLast == null || (dayNum(gp!.opened) ?? 0) >= repLast);
     const tr = useGps ? { dates: {}, cps: [], phase: gp!.leg === 'Return' ? 'INBOUND' : 'OUTBOUND', remarks: '', tripNo: 'GPS', client: gt!.customer || '', cargo: gt!.cargo || '', alloc: gp!.dest || '', at: (gt as any).statusAt || null } : rep;
     const d = tr.dates || {}; const v = vByPlate.get(a.reg);
-    // live GPS tickets count days to today; tracking-report ones to the report's snapshot
-    const snapDay = useGps && ctx.today != null ? ctx.today : ctx.snapDay;
+    // with live GPS every ticket counts days to today; without it, report tickets count to the export's day
+    const snapDay = (useGps || ctx.live) && ctx.today != null ? ctx.today : ctx.snapDay;
+    // the report's trip as live GPS carries it on (lib/gpsTrips Carry): the stages it dated since, and its end
+    const repTrip = useGps ? undefined : (ctx.trips || []).find((t) => t.id === a.reg.replace(/\s/g, '') + '-' + String(rep.tripNo || 0).padStart(3, '0'));
+    const gl = (repTrip as any)?.gpsLive as { stages: Record<string, string>; closed: string | null } | undefined;
     const gd = (k: string) => (useGps ? dayNum(gp!.stages[k] || null) : null);
     const preOpen = useGps ? gd('DAR_LOAD') : dayNum(d.atLoading) ?? dayNum(d.loaded);
     const clock = useGps ? gd('DRV_TUN') : dayNum(d.start) ?? dayNum(d.exitPort) ?? dayNum(d.loaded) ?? dayNum(d.atLoading);
     const starts = useGps ? STAGE_DEFS.map((s) => gd(s.key)) : stageStarts(tr, preOpen ?? clock);
-    const close = useGps ? dayNum(gp!.closed) : dayNum(d.offloadedRet);
+    // GPS-dated stages after the report's last date fill the stages the report has no date for
+    if (gl) STAGE_DEFS.forEach((sd, i) => { const n = dayNum(gl.stages[sd.key] || null); if (n != null && starts[i] == null && (repLast == null || n >= repLast)) starts[i] = n; });
+    const close = useGps ? dayNum(gp!.closed) : dayNum(d.offloadedRet) ?? (gl?.closed ? dayNum(gl.closed) : null);
     const wsIn = dayNum(d.wsIn), wsOut = dayNum(d.wsOut);
     const lastDated = starts.reduce<number | null>((m, x) => (x != null && (m == null || x > m) ? x : m), null);
     const inWorkshop = tr.phase === 'WORKSHOP' || (v?.status === 'Workshop');
@@ -249,7 +254,8 @@ export function buildTickets(ctx: Ctx): Ticket[] {
     const openBd = breakdowns.find((b) => b.plate === a.reg && !/Back on road|Resolved|Closed/i.test(b.status || '') && (clock == null || (dayNum(b.reported) ?? 0) >= clock));
     const lastMove = v?.lastMove ? dayNum(v.lastMove) : null;
     let status = (inWorkshop ? 'Workshop' : v?.status === 'Breakdown' ? 'Breakdown' : openBd && /accident/i.test(openBd.reason || '') ? 'Accident' : '') as string;
-    const tstat = (tr.remarks || '').trim();
+    // the newest WhatsApp group note on the trip (lib/liveData), when there is one, else the report's remark
+    const tstat = String((repTrip as any)?.waAt ? (repTrip as any).why : tr.remarks || '').trim();
     const drive = cur != null && STAGE_DEFS[cur].drive;
     let stoppedDays: number | null = null;
     const bdDay = openBd ? dayNum(openBd.reported) : null;

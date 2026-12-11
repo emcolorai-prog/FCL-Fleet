@@ -123,11 +123,15 @@ export function advance(trip: GpsTrip | null, was: At | null, here: At | null, a
   const leave = (re: RegExp) => is(was, 'border', re) && !is(here, 'border', re);
 
   if (t.leg === 'Going') {
-    if (enter(/^tun$/)) set(t, 'TUN_G');
-    if (enter(/^nak$/)) set(t, 'NAK_G');
-    if (leave(TZ_ZM)) set(t, 'DRV_KAS');
-    if (enter(DRC)) set(t, 'KLZ_G');
-    if (leave(DRC)) set(t, 'DRV_MINE');
+    // already heading home (nearer Dar than the furthest offloading town): no going-leg border dates
+    const turning = t.far >= 0 && i != null && i < t.far && !same(was, here);
+    if (!turning) {
+      if (enter(/^tun$/)) set(t, 'TUN_G');
+      if (enter(/^nak$/)) set(t, 'NAK_G');
+      if (leave(TZ_ZM)) set(t, 'DRV_KAS');
+      if (enter(DRC)) set(t, 'KLZ_G');
+      if (leave(DRC)) set(t, 'DRV_MINE');
+    }
 
     // offloading town: the furthest one reached; a stop there of DWELL_H hours is offloading
     if (here?.kind === 'town' && DEST.has(here.id)) {
@@ -140,7 +144,8 @@ export function advance(trip: GpsTrip | null, was: At | null, here: At | null, a
 
     // the turn for home: a place nearer Dar than the furthest offloading town
     if (t.far >= 0 && i != null && i < t.far && !same(was, here)) {
-      if (!t.stages.MINE_OFF || Date.parse(t.stages.MINE_OFF) < Date.parse(t.farAt!)) t.stages.MINE_OFF = t.farAt!;
+      // (a carried trip picked up past the border has no arrival time there: its offloading stays undated)
+      if (t.farAt && (!t.stages.MINE_OFF || Date.parse(t.stages.MINE_OFF) < Date.parse(t.farAt))) t.stages.MINE_OFF = t.farAt;
       t.leg = 'Return'; out.changed = true;
     } else return out;
   }
@@ -156,14 +161,13 @@ export function advance(trip: GpsTrip | null, was: At | null, here: At | null, a
   return out;
 }
 
-/** How the trip reads in the trip list. */
+/** How the trip reads in the trip list. Only the statuses the rest of the app counts as active
+    (lib/tripRules ACTIVE) or Delivered: the leg is in `direction`. */
 export function tripStatus(t: GpsTrip, here: At | null): { status: string; stage: number } {
   if (t.closed) return { status: 'Delivered', stage: 4 };
   if (!t.left) return { status: 'Loading', stage: 1 };
   if (here?.kind === 'border') return { status: 'At border', stage: 3 };
-  if (t.leg === 'Return') return { status: 'Returning', stage: 3 };
-  if (t.stages.MINE_OFF) return { status: 'At destination', stage: 3 };
-  return { status: 'In transit', stage: 2 };
+  return { status: 'In transit', stage: t.leg === 'Return' || t.stages.MINE_OFF ? 3 : 2 };
 }
 
 /** The trip's record id: one per truck and yard exit. */
@@ -181,5 +185,55 @@ export function tripRecord(plate: string, g: GpsTrip, here: At | null, at: strin
     route: 'Dar es Salaam – ' + (g.dest || 'offloading point'), near: here?.name || '',
     progress: g.closed ? 1 : g.leg === 'Return' ? 0.6 : g.stages.MINE_OFF ? 0.5 : g.left ? 0.15 : 0.02,
     gps: g,
+  };
+}
+
+/* ---------- trips already on the road when live GPS started ----------
+   The trips from FCL's tracking report (to 24 Nov) are carried on by live GPS: each stage the truck
+   reaches from now on is dated, and the trip ends when the truck is back (in the HQ yard, or in Dar and
+   then out on the next trip). Live GPS runs without a gap from 10 Dec, so a stage reached between the
+   report and then stays undated. A trip is never dropped here, only ended. */
+const eatDay = (iso: string) => Math.floor((Date.parse(iso) + 3 * 36e5) / 864e5);
+export interface Carry { /** The trip's id in the trips table. */ id: string; g: GpsTrip; seeded: string; done?: string }
+
+/** Where a tracking-report trip stands when live GPS picks it up. `departed`: the report shows it left Dar. */
+export function seedCarry(leg: 'Going' | 'Return', departed: boolean, opened: string, pos: Pos, at: string): GpsTrip {
+  const g: GpsTrip = { opened, stages: {}, leg, left: true, far: -1, farAt: null, dest: '', stayId: '', stayAt: null, closed: null };
+  if (fromDar(pos) <= LEFT_KM) {
+    // in Dar: back from the trip (it had left), or still loading for it
+    if (departed || leg === 'Return') { g.leg = 'Return'; g.stages.DAR_END = at; g.closed = at; } else g.left = false;
+  } else if (leg === 'Going') {
+    // already past Kasumbalesa, in the DRC: that is as far as it has gone, so the first move back towards
+    // Dar is the turn for home (its border crossings after that are the return ones)
+    let best = '', bd = Infinity;
+    for (const [id, [, lat, lng]] of Object.entries(FCLMAP.LATLNG as Record<string, [string, number, number]>)) { const d = km(pos, { lat, lng }); if (d < bd) { bd = d; best = id; } }
+    if (best && DEST.has(best) && IDX[best] > IDX.kas) { g.far = IDX[best]; g.dest = (FCLMAP.LATLNG as Record<string, [string, number, number]>)[best][0]; }
+  }
+  return g;
+}
+
+export interface CarryStep { g: GpsTrip; changed: boolean; /** The trip ended (when). */ done?: string; /** The truck is already on its next trip (opened by GPS). */ next?: GpsTrip }
+/** One poll for a carried trip. Unlike a GPS trip it is never cancelled: a truck still loading in Dar
+    that goes in and out of the yard stays on the same trip. */
+export function carryStep(g: GpsTrip, was: At | null, here: At | null, at: string, pos: Pos): CarryStep {
+  const st = advance(JSON.parse(JSON.stringify(g)) as GpsTrip, was, here, at, pos);
+  if (st.cancelled) return { g, changed: false };
+  if (st.closed) return { g: st.closed, changed: true, done: st.closed.stages.DAR_END || st.closed.closed || at, next: st.opened };
+  const t = st.trip || g;
+  // FCL's trip ends with the return to Dar (offloading in Dar)
+  if (t.stages.DAR_END) return { g: t, changed: true, done: t.stages.DAR_END };
+  return { g: t, changed: st.changed };
+}
+
+/** The carried trip as a trips-table record: the report's own fields stay; GPS adds where the truck is,
+    the status and the stages it dated (`gpsLive`). */
+export function carryRecord(old: Record<string, unknown>, g: GpsTrip, here: At | null, at: string, done?: string): Record<string, unknown> {
+  const status = done ? 'Delivered' : here?.kind === 'border' ? 'At border' : !g.left ? 'Loading' : 'In transit';
+  return {
+    ...old,
+    status, statusAt: at, near: here?.name || old.near, direction: g.leg,
+    stage: done ? 4 : !g.left ? 1 : here?.kind === 'border' ? 3 : g.leg === 'Return' ? 3 : 2,
+    ...(done ? { delivered: done, why: 'Back in Dar (live GPS)', health: null, day: old.created ? Math.max(0, eatDay(done) - eatDay(String(old.created))) : old.day ?? null } : {}),
+    gpsLive: { stages: g.stages, leg: g.leg, left: g.left, dest: g.dest, closed: done || null, at },
   };
 }

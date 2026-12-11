@@ -5,7 +5,7 @@
    Trakzee blocks the API after a few wrong logins, so a wrong-password answer pauses polling. */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fromRow, toRow } from '../../src/data/schema';
-import { GPS_SOURCE, advance, tripRecord, zoneOf, type At, type GpsTrip } from '../../src/lib/gpsTrips';
+import { GPS_SOURCE, advance, carryRecord, carryStep, seedCarry, tripRecord, zoneOf, type At, type Carry, type GpsTrip, type Pos } from '../../src/lib/gpsTrips';
 import { isBadLogin, login, readLive, type Fix } from './client';
 import { eventsBetween, placeOf, type Fence, type Place } from './places';
 
@@ -17,6 +17,12 @@ const PLACES = 'gps_places';
 const ZONES = 'gps_zones';
 /** km driven per truck per hour for the last 24 h: { plate: [[hour, km], …] }, for "distance last 24 h". */
 const KM = 'gps_km24';
+/** Trips from FCL's tracking report that live GPS carries on (lib/gpsTrips Carry), by plate. */
+const CARRY = 'gps_carry';
+/** The driver Trakzee shows in each truck: { plate: [name, when] }. */
+const DRIVERS = 'gps_drivers';
+/** Live GPS points are kept from here (gps_track): a carried trip is replayed from them once. */
+const TRACK_FROM = '2026-12-03T00:00:00Z';
 const POLL_GAP = 90e3;
 const TOKEN_LIFE = 20 * 3600e3;
 const TRACK_EVERY = 15 * 60e3;
@@ -77,10 +83,30 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
     setting<Record<string, Place | null>>(sb, PLACES),
   ]);
   // GPS trips (lib/gpsTrips): the open one of each truck, and where each truck was on the corridor
-  const [{ data: openRows }, zonesBefore] = await Promise.all([
+  const [{ data: openRows }, zonesBefore, { data: repRows }, carryBefore, driversBefore] = await Promise.all([
     sb.from('trips').select('*').eq('source', GPS_SOURCE).neq('status', 'Delivered'),
     setting<Record<string, At | null>>(sb, ZONES),
+    sb.from('trips').select('*').like('source', 'Tracking report%').neq('status', 'Delivered'),
+    setting<Record<string, Carry>>(sb, CARRY),
+    setting<Record<string, [string, string]>>(sb, DRIVERS),
   ]);
+  const carry: Record<string, Carry> = { ...(carryBefore || {}) };
+  const drivers: Record<string, [string, string]> = { ...(driversBefore || {}) };
+  let carryChanged = false;
+  // the tracking-report trip of each truck that live GPS has not picked up yet (newest per truck)
+  const repTrip = new Map<string, Record<string, unknown>>();
+  (repRows || []).map((r) => fromRow('trips', r)).sort((a, b) => String(a.created).localeCompare(String(b.created))).forEach((t) => repTrip.set(t.plate as string, t));
+  const toSeed = [...repTrip.keys()].filter((pl) => !carry[pl]);
+  // their live GPS points so far, to replay once (Supabase returns at most 1,000 rows a request)
+  const history = new Map<string, { at: string; lat: number; lng: number }[]>();
+  if (toSeed.length) {
+    for (let from = 0; from < 50000; from += 1000) {
+      const { data, error } = await sb.from('gps_track').select('plate,at,lat,lng').in('plate', toSeed).gte('at', TRACK_FROM).order('at').range(from, from + 999);
+      if (error) { console.error('gps_track', error.message); break; }
+      (data || []).forEach((r) => { const k = r.plate as string; if (!history.has(k)) history.set(k, []); history.get(k)!.push({ at: r.at as string, lat: r.lat as number, lng: r.lng as number }); });
+      if (!data || data.length < 1000) break;
+    }
+  }
   const openTrip = new Map<string, Record<string, unknown>>();
   (openRows || []).map((r) => fromRow('trips', r)).sort((a, b) => String(a.created).localeCompare(String(b.created))).forEach((t) => openTrip.set(t.plate as string, t));
   const zones: Record<string, At | null> = {};
@@ -116,10 +142,49 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
     if (step > 0.05 && step < 60) { const last = rows[rows.length - 1]; if (last && last[0] === hour) last[1] = +(last[1] + step).toFixed(2); else rows.push([hour, +step.toFixed(2)]); }
     kmNow[plate] = rows;
     // trip ticket: opens when the truck leaves the yard, each stage dated as the truck reaches it
-    const zWas = zonesBefore ? zonesBefore[plate] ?? null : null;
+    if (f.driver) drivers[plate] = [f.driver, at];
+    let zWas = zonesBefore ? zonesBefore[plate] ?? null : null;
+    // a tracking-report trip not picked up yet: start it where its first live GPS point puts it, replay
+    // the points since, then this poll carries it on like the others
+    const rep = repTrip.get(plate);
+    if (rep && !carry[plate]) {
+      const pts = [...(history.get(plate) || []), { at, lat: f.lat, lng: f.lng }];
+      const d = (rep.dates || {}) as Record<string, string | null>;
+      const departed = rep.direction === 'Return' || !!(d.start || d.exitPort) || (Array.isArray(rep.cps) && rep.cps.length > 0);
+      let g = seedCarry(rep.direction === 'Return' ? 'Return' : 'Going', departed, String(rep.created || pts[0].at), pts[0] as Pos, pts[0].at);
+      let pz: Place | null = placeOf(pts[0].lat, pts[0].lng, fences, null), z = zoneOf(pts[0], pz?.kind === 'yard', null);
+      let done: string | undefined = g.closed || undefined, next: GpsTrip | undefined;
+      for (const q of pts.slice(1)) {
+        if (done) break;
+        pz = placeOf(q.lat, q.lng, fences, pz);
+        const zq = zoneOf(q, pz?.kind === 'yard', z);
+        const st = carryStep(g, z, zq, q.at, q);
+        g = st.g; z = zq;
+        if (st.done) { done = st.done; next = st.next; }
+      }
+      carry[plate] = { id: rep.id as string, g, seeded: at, ...(done ? { done } : {}) };
+      carryChanged = true;
+      tripUps.push(toRow('trips', carryRecord(rep, g, z, at, done)));
+      if (next) tripUps.push(toRow('trips', tripRecord(plate, next, z, at, null)));
+      zWas = z;
+    }
     const zNow = zoneOf(f, here?.kind === 'yard', zWas);
     zones[plate] = zNow;
-    if (zonesBefore && plate in zonesBefore) {
+    const c = carry[plate];
+    const known = !!zonesBefore && plate in zonesBefore;
+    if (c && !c.done && c.seeded !== at && rep && rep.id === c.id && known) {
+      // a carried trip goes on (the GPS trips below wait until it has ended)
+      const st = carryStep(c.g, zWas, zNow, at, f);
+      if (st.changed || st.done) {
+        c.g = st.g; carryChanged = true;
+        if (st.done) c.done = st.done;
+        tripUps.push(toRow('trips', carryRecord(rep, st.g, zNow, at, st.done)));
+        if (st.next) tripUps.push(toRow('trips', tripRecord(plate, st.next, zNow, at, null)));
+      }
+    } else if (c && !c.done && repRows && (!rep || rep.id !== c.id)) {
+      // the trip was ended or changed by hand in the app: stop carrying it
+      c.done = at; carryChanged = true;
+    } else if (known && (!c || c.done)) {
       const old = openTrip.get(plate) || null;
       const st = advance((old?.gps as GpsTrip) || null, zWas, zNow, at, f);
       if (st.cancelled && old) tripDels.push(old.id as string);
@@ -145,7 +210,9 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
   if (gate.length) await sb.from('gate_log').upsert(gate, { ignoreDuplicates: true });
   if (tripDels.length) await sb.from('trips').delete().in('id', tripDels).eq('source', GPS_SOURCE);
   if (tripUps.length) { const { error } = await sb.from('trips').upsert(tripUps); if (error) console.error('gps trips', error.message); }
-  await sb.from('workspace_settings').upsert([{ key: PLACES, value: { ...(placesBefore || {}), ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...(zonesBefore || {}), ...zones } }]);
+  const keep: { key: string; value: unknown }[] = [{ key: PLACES, value: { ...(placesBefore || {}), ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...(zonesBefore || {}), ...zones } }, { key: DRIVERS, value: drivers }];
+  if (carryChanged) keep.push({ key: CARRY, value: carry });
+  await sb.from('workspace_settings').upsert(keep);
 
   const newest = fixes.map((f) => f.at).filter(Boolean).sort().pop() || null;
   const r: PollResult = { ok: true, at: now, trucks: live.length, matched, newest, events: notes.length, trips: tripUps.length };

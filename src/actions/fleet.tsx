@@ -236,6 +236,7 @@ function VehicleBody({ plate }: { plate: string }) {
     return (
       <>
         <TruckSpentStrip plate={plate} />
+        {v.liveNote ? <div className="suggest" style={{ marginBottom: 14, alignItems: 'center' }}><Icon name="navigation" size={16} /><div className="grow small"><b>{v.status}</b> · {v.liveNote}</div></div> : null}
         <TruckWaSummary plate={plate} />
         <div className="kv three" style={{ marginBottom: 20 }}>
           <Tile k="Last GPS fix" v={v.lastPing ? ago(v.lastPing) : 'No GPS unit'} />

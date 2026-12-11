@@ -35,6 +35,7 @@ function Sidebar() {
   const collapsed = useStore((s) => s.prefs.collapsed);
   const vs = db.vehicles;
   const online = vs.filter((v) => v.gps === 'Online').length;
+  const liveSide = useStore((s) => !!s.ui.gpsLive);
   const route = useLocation().pathname.split('/')[1] || '';
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   return (
@@ -74,7 +75,7 @@ function Sidebar() {
       <div className="side-foot">
         <div className="side-card">
           <div className="row-between">
-            <span style={{ color: '#E6E9ED', fontWeight: 600 }}>{isFcl(db) ? 'FCL data · ' + date(db.snap) : 'No data loaded'}</span>
+            <span style={{ color: '#E6E9ED', fontWeight: 600 }}>{isFcl(db) ? 'FCL data · ' + (liveSide ? 'live' : date(db.snap)) : 'No data loaded'}</span>
             <span>{online} / {vs.length}</span>
           </div>
           <div className="bar"><span style={{ width: (vs.length ? Math.round((online / vs.length) * 100) : 0) + '%' }} /></div>
