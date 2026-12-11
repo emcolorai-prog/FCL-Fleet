@@ -1,0 +1,67 @@
+/* What was spent today, this week and this month (Hassan, 11 Dec: "total spent daily, weekly, monthly").
+   Counted from Receipts & expenses: every saved expense, with those picked up from the WhatsApp groups
+   counted on their own too. Days are East Africa Time; the week starts on Monday. Amounts stay in their
+   own currency (no exchange rate is applied). Money in (FCL's own receipts to customers) is never spent. */
+import { TYPES, type RLine, type RType, type Receipt } from './receiptTypes';
+
+export const isIncome = (r: Receipt) => r.kind === 'income';
+export const fromGroups = (r: Receipt) => !!r.wa;
+/** The day a receipt counts on: its date, else the day it was added (East Africa Time). */
+export const dayOfReceipt = (r: Receipt) => r.date || eatDay(Date.parse(r.created));
+export const eatDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Dar_es_Salaam' });
+
+export type Period = 'day' | 'week' | 'month';
+export const PERIOD_LABEL: Record<Period, string> = { day: 'Today', week: 'This week', month: 'This month' };
+
+/** First and last day (inclusive, YYYY-MM-DD) of today, this week (Monday on) and this month. */
+export function periodRange(p: Period, today = eatDay()): [string, string] {
+  if (p === 'day') return [today, today];
+  if (p === 'month') return [today.slice(0, 8) + '01', today];
+  const d = new Date(today + 'T00:00:00Z');
+  const back = (d.getUTCDay() + 6) % 7; // days since Monday
+  return [new Date(d.getTime() - back * 864e5).toISOString().slice(0, 10), today];
+}
+
+export type CurTotals = [string, number][];
+/** Totals per currency, the main one first (TZS first when present: FCL's books are in shillings). */
+export function byCurrency(lines: RLine[]): CurTotals {
+  const t: Record<string, number> = {};
+  lines.filter((l) => +l.amount > 0).forEach((l) => { const k = l.currency || '?'; t[k] = (t[k] || 0) + (+l.amount || 0); });
+  return Object.entries(t).sort((a, b) => +(b[0] === 'TZS') - +(a[0] === 'TZS') || b[1] - a[1]);
+}
+
+export interface Spend {
+  from: string; to: string;
+  /** Saved expenses in the period. */
+  n: number; total: CurTotals;
+  /** Of those, picked up from the WhatsApp groups. */
+  groupsN: number; groups: CurTotals;
+  byType: { type: RType; total: CurTotals }[];
+  byTruck: { plate: string; total: CurTotals }[];
+  /** Money in (FCL's own receipts to customers) in the period: shown, never added to spent. */
+  incomeN: number; income: CurTotals;
+  /** Picked up but waiting in Needs checking: not counted until a person saves them. */
+  waiting: number;
+}
+
+/** The spending in [from, to]. `only` limits it to the expenses picked up from the groups. */
+export function spendIn(all: Receipt[], from: string, to: string, only?: 'groups'): Spend {
+  const inside = all.filter((r) => { const d = dayOfReceipt(r); return d >= from && d <= to && (!only || fromGroups(r)); });
+  const saved = inside.filter((r) => r.checked && !isIncome(r));
+  const lines = saved.flatMap((r) => r.lines);
+  const income = inside.filter((r) => r.checked && isIncome(r));
+  const byType = TYPES.map((type) => ({ type, total: byCurrency(lines.filter((l) => l.type === type)) })).filter((x) => x.total.length);
+  const plates = [...new Set(lines.map((l) => l.plate).filter(Boolean))];
+  const byTruck = plates.map((plate) => ({ plate, total: byCurrency(lines.filter((l) => l.plate === plate)) }));
+  const main = byCurrency(lines)[0]?.[0];
+  const mainOf = (t: CurTotals) => t.find(([c]) => c === main)?.[1] || 0;
+  byType.sort((a, b) => mainOf(b.total) - mainOf(a.total));
+  byTruck.sort((a, b) => mainOf(b.total) - mainOf(a.total));
+  const g = saved.filter(fromGroups);
+  return {
+    from, to, n: saved.length, total: byCurrency(lines), groupsN: g.length, groups: byCurrency(g.flatMap((r) => r.lines)),
+    byType, byTruck, incomeN: income.length, income: byCurrency(income.flatMap((r) => r.lines)), waiting: inside.filter((r) => !r.checked).length,
+  };
+}
+
+export const fmtCur = (t: CurTotals, none = '—') => t.map(([c, v]) => (c === '?' ? 'no currency ' : c + ' ') + Math.round(v).toLocaleString('en-US')).join(' · ') || none;

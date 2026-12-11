@@ -11,7 +11,8 @@ export interface WhapiMessage {
   id: string; chat_id?: string; from_me?: boolean; type?: string; timestamp?: number;
   from?: string; from_name?: string; chat_name?: string;
   text?: { body?: string };
-  image?: { caption?: string }; video?: { caption?: string }; document?: { caption?: string; filename?: string };
+  image?: { caption?: string }; video?: { caption?: string };
+  document?: { id?: string; link?: string; mime_type?: string; file_name?: string; filename?: string; file_size?: number; caption?: string };
   link_preview?: { body?: string };
 }
 
@@ -78,6 +79,32 @@ export async function groupMessages(jid: string, since: number, max = 400): Prom
 /** The readable text of a message: text, link preview, or a photo/video/document caption. */
 export const messageText = (m: WhapiMessage) =>
   String(m.text?.body || m.link_preview?.body || m.image?.caption || m.video?.caption || m.document?.caption || '').trim();
+
+/** A PDF posted in the group (receipts, invoices), or null. */
+export function pdfOf(m: WhapiMessage): { id: string; link: string; name: string; size: number } | null {
+  const d = m.document;
+  if (!d) return null;
+  const name = String(d.file_name || d.filename || 'document.pdf');
+  if (!/pdf/i.test(d.mime_type || '') && !/\.pdf$/i.test(name)) return null;
+  return { id: String(d.id || ''), link: String(d.link || ''), name, size: Number(d.file_size) || 0 };
+}
+
+/** Downloads a file posted in a group: from the link Whapi gives (auto download), else GET /media/{id}. */
+export async function downloadMedia(doc: { id: string; link: string }, max = 10 * 1024 * 1024): Promise<Uint8Array> {
+  const get = async (url: string, auth: boolean) => {
+    const token = process.env.WHAPI_TOKEN;
+    if (auth && !token) throw new Error('WHAPI_TOKEN is not set on the server');
+    const r = await fetch(url, { headers: auth ? { authorization: 'Bearer ' + token } : {}, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error('answered ' + r.status);
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (b.length > max) throw new Error('the file is over ' + Math.round(max / 1048576) + ' MB');
+    return b;
+  };
+  let first: Error | null = null;
+  if (doc.link) { try { return await get(doc.link, false); } catch (e) { first = e as Error; } }
+  if (doc.id) { try { return await get(base() + '/media/' + encodeURIComponent(doc.id), true); } catch (e) { first = e as Error; } }
+  throw new Error('Could not download the file from WhatsApp' + (first ? ' (' + first.message + ')' : ' (no link or id)'));
+}
 
 /** FCL rule (Hassan, 10 Dec 2026): the app only reads the WhatsApp groups and never posts in them.
     Every send below refuses while this is true. */

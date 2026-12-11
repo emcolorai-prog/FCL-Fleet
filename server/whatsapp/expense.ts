@@ -46,7 +46,7 @@ export async function paymentExpense(sb: SupabaseClient, m: GroupMsg, fleet: Set
   const trucks = [...buildNotes([{ id: m.id, g: m.group, t: m.t, who: msg.who, text: m.text }], fleet).entries()].filter(([, ns]) => ns.some((n) => n.kind === 'payment')).map(([p]) => p);
   if (!trucks.length) return null;
   const since = new Date(m.t - 3 * 864e5).toISOString().slice(0, 10);
-  const { data, error } = await sb.from('receipts').select('id').overlaps('plates', trucks).gte('receipt_date', since).limit(1);
+  const { data, error } = await sb.from('receipts').select('id').overlaps('plates', trucks).gte('receipt_date', since).neq('kind', 'income').limit(1);
   if (error || data?.length) return null;
   const x = item(msg, 'payment', [{ key: '0:0:0', type: 'Other', plates: trucks, label: 'M-Pesa payment to ' + pay.to, amount: pay.amount, currency: 'TZS', guessCur: false, each: false }], pay);
   const r = toReceipt(x, true);

@@ -17,7 +17,11 @@ import { RECORDING, classify, type Kind, type RecRef, type Status } from './grou
 import { fmtVal, normPlate, readValues } from './waAgents';
 
 /** A group message, whatever brought it in. t: milliseconds. */
-export interface GroupMsg { id: string; jid: string; group: string; sender: string; senderName: string; text: string; t: number }
+export interface GroupMsg {
+  id: string; jid: string; group: string; sender: string; senderName: string; text: string; t: number;
+  /** A PDF posted with the message (server only): read by server/whatsapp/pdf.ts. */
+  doc?: { id: string; link: string; name: string; size: number; caption: string };
+}
 export interface Outcome {
   kind: Kind; status: Exclude<Status, 'pending'>; plates: string[]; records: RecRef[]; note: string;
   /** Why a message went to review: several trucks, a truck not in the fleet, no truck, a question. */

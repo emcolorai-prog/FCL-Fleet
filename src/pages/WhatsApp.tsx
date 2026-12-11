@@ -19,6 +19,11 @@ import type { Tone } from '../lib/tone';
 import { isSupabase } from '../lib/supabase';
 import { WA_EVENT, decide, loadGroups, loadMessages, pullGroup, setMarked, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
 import { useStore } from '../store/store';
+import { TYPE_META, totalsText, useReceipts, type Receipt } from '../lib/receipts';
+import { isIncome } from '../lib/spend';
+import { openReview } from './Receipts';
+import { SpendCard } from './Spend';
+import type { IconName } from '../components/ui';
 
 const STATUS: Record<Status, { label: string; tone: Tone }> = {
   recorded: { label: 'Recorded', tone: 'green' }, updated: { label: 'Updated', tone: 'green' }, linked: { label: 'Added to record', tone: 'blue' },
@@ -57,6 +62,26 @@ function ReplyNote({ r }: { r?: string }) {
   return <span className={(r.startsWith('failed') ? 'tx-red' : 'faint') + ' small'} title={r}>↩ {r.startsWith('failed') ? 'reply failed' : r}</span>;
 }
 
+/** The money the server picked up from a message (receipts.wa.id = "live-" + message id). */
+function usePicked() {
+  const all = useReceipts();
+  return useMemo(() => new Map(all.filter((r) => r.wa?.id.startsWith('live-')).map((r) => [r.wa!.id.slice(5), r] as [string, Receipt])), [all]);
+}
+const pickLabel = (r: Receipt) => (!r.checked ? 'Picked up · needs checking' : isIncome(r) ? 'Picked up · money in' : 'Picked up · saved to truck');
+
+/** Amount, "picked up" and category, as Hassan asked to see them. */
+function Money({ r }: { r?: Receipt }) {
+  if (!r) return <span className="faint">—</span>;
+  const types = isIncome(r) ? [] : [...new Set(r.lines.filter((l) => l.amount > 0).map((l) => l.type))];
+  return (
+    <div className="wa-money">
+      <span className={'wa-pick' + (r.checked ? '' : ' wait')}><Icon name={r.checked ? 'checkCircle' : 'info'} size={12} />{pickLabel(r)}</span>
+      <b className={'nowrap' + (isIncome(r) ? ' rc-amt-in' : '')}>{isIncome(r) ? '+ ' : ''}{r.lines.some((l) => l.amount > 0) ? totalsText(r.lines) : 'amount not read'}</b>
+      <div className="row">{isIncome(r) ? <span className="rc-tag in"><Icon name="arrowDown" size={11} />Money in</span> : types.map((t) => <span key={t} className="rc-tag" style={{ ['--tc' as string]: TYPE_META[t].color }}><Icon name={TYPE_META[t].icon as IconName} size={11} />{t}</span>)}</div>
+    </div>
+  );
+}
+
 function Plates({ list }: { list: string[] }) {
   if (!list?.length) return <span className="faint">—</span>;
   return <div className="ag-plates">{list.slice(0, 3).map((p) => <button key={p} className="plate-chip" onClick={(e) => { e.stopPropagation(); openVehicle(p); }}>{p}</button>)}{list.length > 3 ? <span className="faint">+{list.length - 3}</span> : null}</div>;
@@ -77,6 +102,7 @@ export function WhatsApp() {
   const [dbError, setDbError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [only, setOnly] = useState<string[] | null>(savedOnly);
+  const picked = usePicked();
 
   const reload = useCallback(async () => {
     try {
@@ -157,12 +183,29 @@ export function WhatsApp() {
     });
   };
 
-  const openMsg = (m: WaMessage) => openDrawer({
+  const openMsg = (m: WaMessage) => { const rc = picked.get(m.id); openDrawer({
     kicker: 'WhatsApp · ' + m.group_name, title: date(m.sent_at, true), sub: (m.sender_name || m.sender || 'Unknown sender') + ' · ' + ago(m.sent_at),
     body: (
       <div className="ag-drawer">
         <div className="row wrap" style={{ gap: 6 }}><Badge tone={STATUS[m.status]?.tone || 'gray'}>{STATUS[m.status]?.label || m.status}</Badge><Badge tone="gray" nodot>{KIND_LABEL[m.kind] || m.kind}</Badge></div>
         <div className="ag-bubble">{m.text}</div>
+        {rc ? (
+          <div className="drawer-section">
+            <h4>Money picked up</h4>
+            <div style={{ marginBottom: 8 }}><Money r={rc} /></div>
+            <table className="mini-table"><tbody>{rc.lines.filter((l) => l.amount > 0 || l.plate).map((l) => (
+              <tr key={l.id}>
+                <td>{l.plate ? <button className="plate-chip" onClick={() => { closeAll(); openVehicle(l.plate); }}>{l.plate}</button> : <span className="faint">no truck</span>}</td>
+                <td>{isIncome(rc) ? 'Money in' : l.type}</td>
+                <td className="small">{l.description}</td>
+                <td className="nowrap" style={{ textAlign: 'right' }}><b>{(l.currency || '?') + ' ' + Math.round(l.amount).toLocaleString('en-US')}</b></td>
+              </tr>
+            ))}</tbody></table>
+            <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
+              <Btn icon={rc.source === 'pdf' ? 'file' : 'receipt'} onClick={() => { closeAll(); openReview(rc.id); }}>{rc.checked ? 'Open the expense' : 'Check and save it'}{rc.source === 'pdf' && rc.files.length ? ' (with the PDF)' : ''}</Btn>
+            </div>
+          </div>
+        ) : null}
         {m.note ? <div className="drawer-section"><h4>What the agent did</h4><div className="small">{m.note}</div></div> : null}
         <div className="drawer-section small faint">Read only: FCL Fleet never answers in the WhatsApp groups.</div>
         {m.records?.length ? <div className="drawer-section"><h4>Records</h4><table className="mini-table"><tbody>{m.records.map((r) => <tr key={r.id}><td>{REC_LABEL[r.type]}</td><td><button className="plate-chip" onClick={() => openRecord(r)}>{r.id}</button></td></tr>)}</tbody></table></div> : null}
@@ -181,7 +224,7 @@ export function WhatsApp() {
         ) : null}
       </div>
     ),
-  });
+  }); };
 
   if (groups === null) return <><PageHead title="WhatsApp groups" /><div className="page-loading" aria-label="Loading" /></>;
 
@@ -228,7 +271,11 @@ export function WhatsApp() {
           ]} />
       </div>
 
-      <Activity msgs={msgs} onOpen={openMsg} />
+      <div style={{ marginTop: 16 }}>
+        <SpendCard only="groups" title="Money picked up from the groups" sub="Saved straight onto the truck files as it was posted (FCL rule: no approval). Today, this week and this month, per category and truck." />
+      </div>
+
+      <Activity msgs={msgs} onOpen={openMsg} picked={picked} />
     </>
   );
 }
@@ -239,19 +286,20 @@ function setFilter(f: string) {
   document.getElementById('wg-activity')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function Activity({ msgs, onOpen }: { msgs: WaMessage[]; onOpen: (m: WaMessage) => void }) {
+function Activity({ msgs, onOpen, picked }: { msgs: WaMessage[]; onOpen: (m: WaMessage) => void; picked: Map<string, Receipt> }) {
   return (
     <div id="wg-activity" style={{ marginTop: 16 }}>
       <TableCard<WaMessage> id="wg-activity" title="What the agent read" sub={num(msgs.length) + ' newest messages from marked groups · click one to read it or record it by hand'}
         rows={msgs} pageSize={15} exportable={false}
         search={['text', 'group_name', 'sender_name', (m) => m.plates.join(' '), (m) => m.records.map((r) => r.id).join(' ')]} searchPlaceholder="Search messages, trucks, record numbers…"
-        filter={{ options: [{ id: 'all', label: 'Everything' }, { id: 'records', label: 'Made a record' }, { id: 'review', label: 'Needs a look' }, { id: 'noted', label: 'Noted' }], fn: (m, f) => (f === 'records' ? DONE.includes(m.status) : f === 'review' ? m.status === 'review' : f === 'noted' ? m.status === 'noted' : true) }}
+        filter={{ options: [{ id: 'all', label: 'Everything' }, { id: 'money', label: 'Money picked up' }, { id: 'records', label: 'Made a record' }, { id: 'review', label: 'Needs a look' }, { id: 'noted', label: 'Noted' }], fn: (m, f) => (f === 'money' ? picked.has(m.id) : f === 'records' ? DONE.includes(m.status) : f === 'review' ? m.status === 'review' : f === 'noted' ? m.status === 'noted' : true) }}
         onRow={onOpen}
         empty={{ icon: 'whatsapp', title: 'Nothing read yet', text: 'Mark a group, then press Read recent on it, or wait for new messages to arrive through the webhook.' }}
         columns={[
           { key: 'sent_at', label: 'When', render: (m) => <div className="ag-when"><b>{date(m.sent_at, true)}</b><span>{m.group_name}</span></div> },
           { key: 'kind', label: 'About', render: (m) => (m.kind === 'other' ? <span className="faint">—</span> : <Badge tone="gray" nodot>{KIND_LABEL[m.kind] || m.kind}</Badge>) },
-          { key: 'plates', label: 'Trucks', sortVal: (m) => m.plates.length, render: (m) => <Plates list={m.plates} /> },
+          { key: 'plates', label: 'Trucks', sortVal: (m) => m.plates.length, render: (m) => <Plates list={picked.get(m.id) ? [...new Set([...m.plates, ...picked.get(m.id)!.lines.map((l) => l.plate).filter(Boolean)])] : m.plates} /> },
+          { key: 'money', label: 'Money', sortVal: (m) => picked.get(m.id)?.lines.reduce((a, l) => a + l.amount, 0) || 0, render: (m) => <Money r={picked.get(m.id)} /> },
           { key: 'status', label: 'Outcome', render: (m) => <div className="wg-out"><Badge tone={STATUS[m.status]?.tone || 'gray'}>{STATUS[m.status]?.label || m.status}</Badge><Records list={m.records} />{m.note && !m.records?.length ? <span className="faint small">{clip(m.note, 70)}</span> : null}<ReplyNote r={m.reply} /></div> },
           { key: 'text', label: 'Message', sort: false, render: (m) => <div className="ag-msg">{m.sender_name ? <b>{m.sender_name}: </b> : null}{clip(tidy(m.text), 180)}</div> },
         ]} />

@@ -12,8 +12,9 @@ import { buildXlsx } from '../../src/lib/xlsx';
 import { answer } from '../fleet-chat/intents';
 import { buildBook, type FileReq } from '../fleet-chat/reports';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
-import { GROUPS_READ_ONLY, groupAllowed, messageText, sendDocument, sendText, type WhapiMessage } from './whapi';
+import { GROUPS_READ_ONLY, groupAllowed, messageText, pdfOf, sendDocument, sendText, type WhapiMessage } from './whapi';
 import { expenseNote, expenseOf, fleetPlates, paymentExpense, saveExpenses } from './expense';
+import { pdfMessage } from './pdf';
 
 export type { GroupMsg, Outcome } from '../../src/lib/groupAgent';
 export type { Kind } from '../../src/lib/groupAgentRules';
@@ -36,9 +37,12 @@ async function run(sb: SupabaseClient, ops: Op[]) {
 
 export const fromWhapi = (m: WhapiMessage): GroupMsg | null => {
   const jid = String(m.chat_id || '');
-  const text = messageText(m);
+  // a PDF (receipt, invoice) is kept even without a caption: its text is read from the file
+  const pdf = pdfOf(m);
+  const caption = messageText(m);
+  const text = pdf ? [caption, '📄 ' + pdf.name].filter(Boolean).join('\n') : caption;
   if (!jid.endsWith('@g.us') || !groupAllowed(jid) || !text || !m.id || isOwnReply(text)) return null;
-  return { id: String(m.id), jid, group: String(m.chat_name || ''), sender: String(m.from || ''), senderName: String(m.from_name || ''), text, t: (m.timestamp || Date.now() / 1000) * 1000 };
+  return { id: String(m.id), jid, group: String(m.chat_name || ''), sender: String(m.from || ''), senderName: String(m.from_name || ''), text, t: (m.timestamp || Date.now() / 1000) * 1000, ...(pdf ? { doc: { ...pdf, caption } } : {}) };
 };
 
 export interface IngestResult { mode: 'demo' | 'supabase'; received: number; marked: number; processed: number; recorded: number; review: number }
@@ -142,6 +146,16 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
     if (cmd) {
       out = { kind: 'report', status: 'noted', plates: cmd.plate ? [cmd.plate] : [], records: [], note: cmd.name + (cmd.intent === 'help' ? '' : ' report') + ' asked' };
       rep = !replies.has(m.jid) ? 'replies off' : Date.now() - m.t > REPLY_WINDOW ? 'not sent: older than 30 min when read' : await sendGroupReport(m.jid, m.id, cmd, originUrl);
+    } else if (m.doc) {
+      // a PDF: the caption is read like any message (a breakdown, a job); the money comes from the file
+      const cap = m.doc.caption;
+      out = cap ? await handle(c, { ...m, text: cap }) : { kind: 'money', status: 'noted', plates: [], records: [], note: '' };
+      const p = await pdfMessage(sb, m, fleet);
+      if (p.rc) await saveExpenses(sb, [p.rc]);
+      const plates = [...new Set([...out.plates, ...(p.rc?.lines.map((l) => l.plate).filter(Boolean) || [])])];
+      const unsure = p.failed || (!!p.rc && !p.rc.checked);
+      out = { ...out, kind: out.records.length ? out.kind : 'money', plates, note: [out.note, p.note].filter(Boolean).join(' · '), status: out.records.length ? out.status : unsure ? 'review' : 'noted' };
+      rep = '';
     } else {
       out = await handle(c, m);
       // FCL rule: money posted in the group goes onto the truck's file as an expense, no approval
