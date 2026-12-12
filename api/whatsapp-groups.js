@@ -27,9 +27,9 @@ var __export = (target, all) => {
 };
 var __copyProps = (to2, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key2 of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to2, key2) && key2 !== except)
-        __defProp(to2, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
+    for (let key3 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to2, key3) && key3 !== except)
+        __defProp(to2, key3, { get: () => from[key3], enumerable: !(desc = __getOwnPropDesc(from, key3)) || desc.enumerable });
   }
   return to2;
 };
@@ -101,15 +101,15 @@ function __rest(s2, e2) {
     }
   return t2;
 }
-function __decorate(decorators, target, key2, desc) {
-  var c2 = arguments.length, r3 = c2 < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key2) : desc, d2;
-  if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r3 = Reflect.decorate(decorators, target, key2, desc);
-  else for (var i2 = decorators.length - 1; i2 >= 0; i2--) if (d2 = decorators[i2]) r3 = (c2 < 3 ? d2(r3) : c2 > 3 ? d2(target, key2, r3) : d2(target, key2)) || r3;
-  return c2 > 3 && r3 && Object.defineProperty(target, key2, r3), r3;
+function __decorate(decorators, target, key3, desc) {
+  var c2 = arguments.length, r3 = c2 < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key3) : desc, d2;
+  if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r3 = Reflect.decorate(decorators, target, key3, desc);
+  else for (var i2 = decorators.length - 1; i2 >= 0; i2--) if (d2 = decorators[i2]) r3 = (c2 < 3 ? d2(r3) : c2 > 3 ? d2(target, key3, r3) : d2(target, key3)) || r3;
+  return c2 > 3 && r3 && Object.defineProperty(target, key3, r3), r3;
 }
 function __param(paramIndex, decorator) {
-  return function(target, key2) {
-    decorator(target, key2, paramIndex);
+  return function(target, key3) {
+    decorator(target, key3, paramIndex);
   };
 }
 function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
@@ -117,7 +117,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
     if (f2 !== void 0 && typeof f2 !== "function") throw new TypeError("Function expected");
     return f2;
   }
-  var kind = contextIn.kind, key2 = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
+  var kind = contextIn.kind, key3 = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
   var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
   var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
   var _2, done = false;
@@ -129,7 +129,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
       if (done) throw new TypeError("Cannot add initializers after decoration has completed");
       extraInitializers.push(accept(f2 || null));
     };
-    var result = (0, decorators[i2])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key2], context2);
+    var result = (0, decorators[i2])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key3], context2);
     if (kind === "accessor") {
       if (result === void 0) continue;
       if (result === null || typeof result !== "object") throw new TypeError("Object expected");
@@ -138,7 +138,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
       if (_2 = accept(result.init)) initializers.unshift(_2);
     } else if (_2 = accept(result)) {
       if (kind === "field") initializers.unshift(_2);
-      else descriptor[key2] = _2;
+      else descriptor[key3] = _2;
     }
   }
   if (target) Object.defineProperty(target, contextIn.name, descriptor);
@@ -844,7 +844,7 @@ var require_FunctionsClient = __commonJS({
               url.searchParams.set("forceFunctionRegion", region);
             }
             let body;
-            const hasContentTypeHeader = !!headers && Object.keys(headers).some((key2) => key2.toLowerCase() === "content-type");
+            const hasContentTypeHeader = !!headers && Object.keys(headers).some((key3) => key3.toLowerCase() === "content-type");
             if (functionArgs && !hasContentTypeHeader) {
               if (typeof Blob !== "undefined" && functionArgs instanceof Blob || functionArgs instanceof ArrayBuffer) {
                 _headers["Content-Type"] = functionArgs.type || "application/octet-stream";
@@ -1278,7 +1278,7 @@ var require_serializer = __commonJS({
         if (!obj || typeof obj !== "object") {
           return {};
         }
-        return Object.fromEntries(Object.entries(obj).filter(([key2]) => keys.includes(key2)));
+        return Object.fromEntries(Object.entries(obj).filter(([key3]) => keys.includes(key3)));
       }
     };
     Serializer.DEFAULT_METADATA_KEYS = ["persist"];
@@ -1479,9 +1479,9 @@ var require_phoenix_cjs = __commonJS({
     };
     var __copyProps2 = (to2, from, except, desc) => {
       if (from && typeof from === "object" || typeof from === "function") {
-        for (let key2 of __getOwnPropNames2(from))
-          if (!__hasOwnProp2.call(to2, key2) && key2 !== except)
-            __defProp2(to2, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc2(from, key2)) || desc.enumerable });
+        for (let key3 of __getOwnPropNames2(from))
+          if (!__hasOwnProp2.call(to2, key3) && key3 !== except)
+            __defProp2(to2, key3, { get: () => from[key3], enumerable: !(desc = __getOwnPropDesc2(from, key3)) || desc.enumerable });
       }
       return to2;
     };
@@ -2068,8 +2068,8 @@ var require_phoenix_cjs = __commonJS({
       static xhrRequest(req, method, endPoint, headers, body, timeout, ontimeout, callback) {
         req.open(method, endPoint, true);
         req.timeout = timeout;
-        for (let [key2, value] of Object.entries(headers)) {
-          req.setRequestHeader(key2, value);
+        for (let [key3, value] of Object.entries(headers)) {
+          req.setRequestHeader(key3, value);
         }
         req.onerror = () => callback && callback(null);
         req.onreadystatechange = () => {
@@ -2097,12 +2097,12 @@ var require_phoenix_cjs = __commonJS({
       }
       static serialize(obj, parentKey) {
         let queryStr = [];
-        for (var key2 in obj) {
-          if (!Object.prototype.hasOwnProperty.call(obj, key2)) {
+        for (var key3 in obj) {
+          if (!Object.prototype.hasOwnProperty.call(obj, key3)) {
             continue;
           }
-          let paramKey = parentKey ? `${parentKey}[${key2}]` : key2;
-          let paramVal = obj[key2];
+          let paramKey = parentKey ? `${parentKey}[${key3}]` : key3;
+          let paramVal = obj[key3];
           if (typeof paramVal === "object") {
             queryStr.push(this.serialize(paramVal, paramKey));
           } else {
@@ -2376,28 +2376,28 @@ var require_phoenix_cjs = __commonJS({
         newState = this.toNullProtoObj(newState);
         let joins = /* @__PURE__ */ Object.create(null);
         let leaves = /* @__PURE__ */ Object.create(null);
-        this.map(state, (key2, presence) => {
-          if (!newState[key2]) {
-            leaves[key2] = presence;
+        this.map(state, (key3, presence) => {
+          if (!newState[key3]) {
+            leaves[key3] = presence;
           }
         });
-        this.map(newState, (key2, newPresence) => {
-          let currentPresence = state[key2];
+        this.map(newState, (key3, newPresence) => {
+          let currentPresence = state[key3];
           if (currentPresence) {
             let newRefs = newPresence.metas.map((m2) => m2.phx_ref);
             let curRefs = currentPresence.metas.map((m2) => m2.phx_ref);
             let joinedMetas = newPresence.metas.filter((m2) => curRefs.indexOf(m2.phx_ref) < 0);
             let leftMetas = currentPresence.metas.filter((m2) => newRefs.indexOf(m2.phx_ref) < 0);
             if (joinedMetas.length > 0) {
-              joins[key2] = newPresence;
-              joins[key2].metas = joinedMetas;
+              joins[key3] = newPresence;
+              joins[key3].metas = joinedMetas;
             }
             if (leftMetas.length > 0) {
-              leaves[key2] = this.clone(currentPresence);
-              leaves[key2].metas = leftMetas;
+              leaves[key3] = this.clone(currentPresence);
+              leaves[key3].metas = leftMetas;
             }
           } else {
-            joins[key2] = newPresence;
+            joins[key3] = newPresence;
           }
         });
         return this.syncDiff(state, { joins, leaves }, onJoin, onLeave);
@@ -2427,18 +2427,18 @@ var require_phoenix_cjs = __commonJS({
           onLeave = function() {
           };
         }
-        this.map(joins, (key2, newPresence) => {
-          let currentPresence = state[key2];
-          state[key2] = this.clone(newPresence);
+        this.map(joins, (key3, newPresence) => {
+          let currentPresence = state[key3];
+          state[key3] = this.clone(newPresence);
           if (currentPresence) {
-            let joinedRefs = state[key2].metas.map((m2) => m2.phx_ref);
+            let joinedRefs = state[key3].metas.map((m2) => m2.phx_ref);
             let curMetas = currentPresence.metas.filter((m2) => joinedRefs.indexOf(m2.phx_ref) < 0);
-            state[key2].metas.unshift(...curMetas);
+            state[key3].metas.unshift(...curMetas);
           }
-          onJoin(key2, currentPresence, newPresence);
+          onJoin(key3, currentPresence, newPresence);
         });
-        this.map(leaves, (key2, leftPresence) => {
-          let currentPresence = state[key2];
+        this.map(leaves, (key3, leftPresence) => {
+          let currentPresence = state[key3];
           if (!currentPresence) {
             return;
           }
@@ -2446,9 +2446,9 @@ var require_phoenix_cjs = __commonJS({
           currentPresence.metas = currentPresence.metas.filter((p) => {
             return refsToRemove.indexOf(p.phx_ref) < 0;
           });
-          onLeave(key2, currentPresence, leftPresence);
+          onLeave(key3, currentPresence, leftPresence);
           if (currentPresence.metas.length === 0) {
-            delete state[key2];
+            delete state[key3];
           }
         });
         return state;
@@ -2464,12 +2464,12 @@ var require_phoenix_cjs = __commonJS({
        */
       static list(presences, chooser) {
         if (!chooser) {
-          chooser = function(key2, pres) {
+          chooser = function(key3, pres) {
             return pres;
           };
         }
-        return this.map(presences, (key2, presence) => {
-          return chooser(key2, presence);
+        return this.map(presences, (key3, presence) => {
+          return chooser(key3, presence);
         });
       }
       // private
@@ -2479,7 +2479,7 @@ var require_phoenix_cjs = __commonJS({
       * @param {(key: string, obj: PresenceState) => T} func
       */
       static map(obj, func) {
-        return Object.getOwnPropertyNames(obj).map((key2) => func(key2, obj[key2]));
+        return Object.getOwnPropertyNames(obj).map((key3) => func(key3, obj[key3]));
       }
       // Presence keys are chosen on the server and may collide with
       // Object.prototype properties ("__proto__", "constructor", ...), so any
@@ -2492,8 +2492,8 @@ var require_phoenix_cjs = __commonJS({
           return obj;
         }
         let cleaned = /* @__PURE__ */ Object.create(null);
-        Object.getOwnPropertyNames(obj).forEach((key2) => {
-          cleaned[key2] = obj[key2];
+        Object.getOwnPropertyNames(obj).forEach((key3) => {
+          cleaned[key3] = obj[key3];
         });
         return cleaned;
       }
@@ -2966,11 +2966,11 @@ var require_phoenix_cjs = __commonJS({
         this.conn.onmessage = (event) => this.onConnMessage(event);
         this.conn.onclose = (event) => this.onConnClose(event);
       }
-      getSession(key2) {
-        return this.sessionStore && this.sessionStore.getItem(key2);
+      getSession(key3) {
+        return this.sessionStore && this.sessionStore.getItem(key3);
       }
-      storeSession(key2, val) {
-        this.sessionStore && this.sessionStore.setItem(key2, val);
+      storeSession(key3, val) {
+        this.sessionStore && this.sessionStore.setItem(key3, val);
       }
       connectWithFallback(fallbackTransport, fallbackThreshold = 2500) {
         clearTimeout(this.fallbackTimer);
@@ -3181,8 +3181,8 @@ var require_phoenix_cjs = __commonJS({
        *                 `onOpen`, `onClose`, `onError,` and `onMessage`
        */
       off(refs) {
-        for (let key2 in this.stateChangeCallbacks) {
-          this.stateChangeCallbacks[key2] = this.stateChangeCallbacks[key2].filter(([ref2]) => {
+        for (let key3 in this.stateChangeCallbacks) {
+          this.stateChangeCallbacks[key3] = this.stateChangeCallbacks[key3].filter(([ref2]) => {
             return refs.indexOf(ref2) === -1;
           });
         }
@@ -3327,12 +3327,12 @@ var require_presenceAdapter = __commonJS({
       constructor(channel, opts) {
         const phoenixOptions = phoenixPresenceOptions(opts);
         this.presence = new phoenix_1.Presence(channel.getChannel(), phoenixOptions);
-        this.presence.onJoin((key2, currentPresence, newPresence) => {
-          const onJoinPayload = _PresenceAdapter.onJoinPayload(key2, currentPresence, newPresence);
+        this.presence.onJoin((key3, currentPresence, newPresence) => {
+          const onJoinPayload = _PresenceAdapter.onJoinPayload(key3, currentPresence, newPresence);
           channel.getChannel().trigger("presence", onJoinPayload);
         });
-        this.presence.onLeave((key2, currentPresence, leftPresence) => {
-          const onLeavePayload = _PresenceAdapter.onLeavePayload(key2, currentPresence, leftPresence);
+        this.presence.onLeave((key3, currentPresence, leftPresence) => {
+          const onLeavePayload = _PresenceAdapter.onLeavePayload(key3, currentPresence, leftPresence);
           channel.getChannel().trigger("presence", onLeavePayload);
         });
         this.presence.onSync(() => {
@@ -3367,28 +3367,28 @@ var require_presenceAdapter = __commonJS({
        */
       static transformState(state) {
         state = cloneState(state);
-        return Object.getOwnPropertyNames(state).reduce((newState, key2) => {
-          const presences = state[key2];
-          newState[key2] = transformState(presences);
+        return Object.getOwnPropertyNames(state).reduce((newState, key3) => {
+          const presences = state[key3];
+          newState[key3] = transformState(presences);
           return newState;
         }, {});
       }
-      static onJoinPayload(key2, currentPresence, newPresence) {
+      static onJoinPayload(key3, currentPresence, newPresence) {
         const currentPresences = parseCurrentPresences(currentPresence);
         const newPresences = transformState(newPresence);
         return {
           event: "join",
-          key: key2,
+          key: key3,
           currentPresences,
           newPresences
         };
       }
-      static onLeavePayload(key2, currentPresence, leftPresence) {
+      static onLeavePayload(key3, currentPresence, leftPresence) {
         const currentPresences = parseCurrentPresences(currentPresence);
         const leftPresences = transformState(leftPresence);
         return {
           event: "leave",
-          key: key2,
+          key: key3,
           currentPresences,
           leftPresences
         };
@@ -4652,18 +4652,18 @@ var require_RealtimeClient = __commonJS({
         clear() {
           store.clear();
         },
-        getItem(key2) {
-          return store.has(key2) ? store.get(key2) : null;
+        getItem(key3) {
+          return store.has(key3) ? store.get(key3) : null;
         },
         key(index) {
           var _a2;
           return (_a2 = Array.from(store.keys())[index]) !== null && _a2 !== void 0 ? _a2 : null;
         },
-        removeItem(key2) {
-          store.delete(key2);
+        removeItem(key3) {
+          store.delete(key3);
         },
-        setItem(key2, value) {
-          store.set(key2, String(value));
+        setItem(key3, value) {
+          store.set(key3, String(value));
         }
       };
     }
@@ -5814,14 +5814,14 @@ var require_helpers = __commonJS({
       if (url.hash && url.hash[0] === "#") {
         try {
           const hashSearchParams = new URLSearchParams(url.hash.substring(1));
-          hashSearchParams.forEach((value, key2) => {
-            result[key2] = value;
+          hashSearchParams.forEach((value, key3) => {
+            result[key3] = value;
           });
         } catch (_e2) {
         }
       }
-      url.searchParams.forEach((value, key2) => {
-        result[key2] = value;
+      url.searchParams.forEach((value, key3) => {
+        result[key3] = value;
       });
       return result;
     }
@@ -5836,12 +5836,12 @@ var require_helpers = __commonJS({
       return typeof maybeResponse === "object" && maybeResponse !== null && "status" in maybeResponse && "ok" in maybeResponse && "json" in maybeResponse && typeof maybeResponse.json === "function";
     };
     exports.looksLikeFetchResponse = looksLikeFetchResponse;
-    var setItemAsync = async (storage, key2, data) => {
-      await storage.setItem(key2, JSON.stringify(data));
+    var setItemAsync = async (storage, key3, data) => {
+      await storage.setItem(key3, JSON.stringify(data));
     };
     exports.setItemAsync = setItemAsync;
-    var getItemAsync = async (storage, key2) => {
-      const value = await storage.getItem(key2);
+    var getItemAsync = async (storage, key3) => {
+      const value = await storage.getItem(key3);
       if (!value) {
         return null;
       }
@@ -5852,8 +5852,8 @@ var require_helpers = __commonJS({
       }
     };
     exports.getItemAsync = getItemAsync;
-    var removeItemAsync = async (storage, key2) => {
-      await storage.removeItem(key2);
+    var removeItemAsync = async (storage, key3) => {
+      await storage.removeItem(key3);
     };
     exports.removeItemAsync = removeItemAsync;
     var Deferred = class _Deferred {
@@ -7450,14 +7450,14 @@ var require_local_storage = __commonJS({
     exports.memoryLocalStorageAdapter = memoryLocalStorageAdapter;
     function memoryLocalStorageAdapter(store = {}) {
       return {
-        getItem: (key2) => {
-          return store[key2] || null;
+        getItem: (key3) => {
+          return store[key3] || null;
         },
-        setItem: (key2, value) => {
-          store[key2] = value;
+        setItem: (key3, value) => {
+          store[key3] = value;
         },
-        removeItem: (key2) => {
-          delete store[key2];
+        removeItem: (key3) => {
+          delete store[key3];
         }
       };
     }
@@ -8200,23 +8200,23 @@ var require_webauthn = __commonJS({
       for (const source of sources) {
         if (!source)
           continue;
-        for (const key2 in source) {
-          const value = source[key2];
+        for (const key3 in source) {
+          const value = source[key3];
           if (value === void 0)
             continue;
           if (Array.isArray(value)) {
-            result[key2] = value;
+            result[key3] = value;
           } else if (isArrayBufferLike(value)) {
-            result[key2] = value;
+            result[key3] = value;
           } else if (isObject(value)) {
-            const existing = result[key2];
+            const existing = result[key3];
             if (isObject(existing)) {
-              result[key2] = deepMerge(existing, value);
+              result[key3] = deepMerge(existing, value);
             } else {
-              result[key2] = deepMerge(value);
+              result[key3] = deepMerge(value);
             }
           } else {
-            result[key2] = value;
+            result[key3] = value;
           }
         }
       }
@@ -13449,12 +13449,12 @@ var require_GoTrueClient = __commonJS({
         }
       }
       async fetchJwk(kid, jwks = { keys: [] }) {
-        let jwk = jwks.keys.find((key2) => key2.kid === kid);
+        let jwk = jwks.keys.find((key3) => key3.kid === kid);
         if (jwk) {
           return jwk;
         }
         const now2 = Date.now();
-        jwk = this.jwks.keys.find((key2) => key2.kid === kid);
+        jwk = this.jwks.keys.find((key3) => key3.kid === kid);
         if (jwk && this.jwks_cached_at + constants_1.JWKS_TTL > now2) {
           return jwk;
         }
@@ -13469,7 +13469,7 @@ var require_GoTrueClient = __commonJS({
         }
         this.jwks = data;
         this.jwks_cached_at = now2;
-        jwk = data.keys.find((key2) => key2.kid === kid);
+        jwk = data.keys.find((key3) => key3.kid === kid);
         if (!jwk) {
           return null;
         }
@@ -14577,13 +14577,13 @@ function convertBlackAndWhiteToRGBA({ src: e2, srcPos: t2 = 0, dest: n2, width: 
   n2 = new Uint32Array(n2.buffer);
   let h2 = 0;
   for (let r4 = 0; r4 < i2; ++r4) {
-    for (let r6 = t2 + u2; t2 < r6; ++t2, h2 += 8) {
-      let r7 = e2[t2];
-      n2[h2] = c2 ^ -(r7 >> 7 & 1) & f2, n2[h2 + 1] = c2 ^ -(r7 >> 6 & 1) & f2, n2[h2 + 2] = c2 ^ -(r7 >> 5 & 1) & f2, n2[h2 + 3] = c2 ^ -(r7 >> 4 & 1) & f2, n2[h2 + 4] = c2 ^ -(r7 >> 3 & 1) & f2, n2[h2 + 5] = c2 ^ -(r7 >> 2 & 1) & f2, n2[h2 + 6] = c2 ^ -(r7 >> 1 & 1) & f2, n2[h2 + 7] = c2 ^ -(r7 & 1) & f2;
+    for (let r7 = t2 + u2; t2 < r7; ++t2, h2 += 8) {
+      let r8 = e2[t2];
+      n2[h2] = c2 ^ -(r8 >> 7 & 1) & f2, n2[h2 + 1] = c2 ^ -(r8 >> 6 & 1) & f2, n2[h2 + 2] = c2 ^ -(r8 >> 5 & 1) & f2, n2[h2 + 3] = c2 ^ -(r8 >> 4 & 1) & f2, n2[h2 + 4] = c2 ^ -(r8 >> 3 & 1) & f2, n2[h2 + 5] = c2 ^ -(r8 >> 2 & 1) & f2, n2[h2 + 6] = c2 ^ -(r8 >> 1 & 1) & f2, n2[h2 + 7] = c2 ^ -(r8 & 1) & f2;
     }
     if (d2 === 0) continue;
-    let r5 = t2 < m2 ? e2[t2++] : 255;
-    for (let e3 = 0; e3 < d2; ++e3, ++h2) n2[h2] = c2 ^ -(r5 >> 7 - e3 & 1) & f2;
+    let r6 = t2 < m2 ? e2[t2++] : 255;
+    for (let e3 = 0; e3 < d2; ++e3, ++h2) n2[h2] = c2 ^ -(r6 >> 7 - e3 & 1) & f2;
   }
   return { srcPos: t2, destPos: h2 };
 }
@@ -14675,15 +14675,15 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
     e3.blockData[t3] = e3.pred += r4;
     let i3 = 1;
     for (; i3 < 64; ) {
-      let n4 = decodeHuffman(e3.huffmanTableAC), r5 = n4 & 15, a3 = n4 >> 4;
-      if (r5 === 0) {
+      let n4 = decodeHuffman(e3.huffmanTableAC), r6 = n4 & 15, a3 = n4 >> 4;
+      if (r6 === 0) {
         if (a3 < 15) break;
         i3 += 16;
         continue;
       }
       i3 += a3;
       let o3 = Pe[i3];
-      e3.blockData[t3 + o3] = receiveAndExtend(r5), i3++;
+      e3.blockData[t3 + o3] = receiveAndExtend(r6), i3++;
     }
   }
   function decodeDCFirst(e3, t3) {
@@ -14701,7 +14701,7 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
     }
     let n3 = o2, r4 = s2;
     for (; n3 <= r4; ) {
-      let r5 = decodeHuffman(e3.huffmanTableAC), i3 = r5 & 15, a3 = r5 >> 4;
+      let r6 = decodeHuffman(e3.huffmanTableAC), i3 = r6 & 15, a3 = r6 >> 4;
       if (i3 === 0) {
         if (a3 < 15) {
           _2 = receive(a3) + (1 << a3) - 1;
@@ -14719,7 +14719,7 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
   function decodeACSuccessive(e3, t3) {
     let n3 = o2, r4 = s2, i3 = 0, a3, c3;
     for (; n3 <= r4; ) {
-      let r5 = t3 + Pe[n3], o3 = e3.blockData[r5] < 0 ? -1 : 1;
+      let r6 = t3 + Pe[n3], o3 = e3.blockData[r6] < 0 ? -1 : 1;
       switch (v2) {
         case 0:
           if (c3 = decodeHuffman(e3.huffmanTableAC), a3 = c3 & 15, i3 = c3 >> 4, a3 === 0) i3 < 15 ? (_2 = receive(i3) + (1 << i3), v2 = 4) : (i3 = 16, v2 = 1);
@@ -14730,13 +14730,13 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
           continue;
         case 1:
         case 2:
-          e3.blockData[r5] ? e3.blockData[r5] += o3 * (readBit() << l2) : (i3--, i3 === 0 && (v2 = v2 === 2 ? 3 : 0));
+          e3.blockData[r6] ? e3.blockData[r6] += o3 * (readBit() << l2) : (i3--, i3 === 0 && (v2 = v2 === 2 ? 3 : 0));
           break;
         case 3:
-          e3.blockData[r5] ? e3.blockData[r5] += o3 * (readBit() << l2) : (e3.blockData[r5] = y2 << l2, v2 = 0);
+          e3.blockData[r6] ? e3.blockData[r6] += o3 * (readBit() << l2) : (e3.blockData[r6] = y2 << l2, v2 = 0);
           break;
         case 4:
-          e3.blockData[r5] && (e3.blockData[r5] += o3 * (readBit() << l2));
+          e3.blockData[r6] && (e3.blockData[r6] += o3 * (readBit() << l2));
       }
       n3++;
     }
@@ -20649,13 +20649,13 @@ var init_pdfjs = __esm({
           case D.paintInlineImageXObject:
           case D.paintInlineImageXObjectGroup:
           case D.paintImageMaskXObject: {
-            let { bitmap: t4, data: r5 } = n2[i2][0];
-            (t4 || r5?.buffer) && e2.push(t4 || r5.buffer);
+            let { bitmap: t4, data: r6 } = n2[i2][0];
+            (t4 || r6?.buffer) && e2.push(t4 || r6.buffer);
             break;
           }
           case D.constructPath: {
-            let [, [t4], r5] = n2[i2];
-            t4 && e2.push(t4.buffer, r5.buffer);
+            let [, [t4], r6] = n2[i2];
+            t4 && e2.push(t4.buffer, r6.buffer);
             break;
           }
           case D.paintFormXObjectBegin:
@@ -21043,9 +21043,9 @@ var init_pdfjs = __esm({
         for (let e4 = n3; e4 < 18; ++e4) {
           let n4 = t2[e4];
           o3.bitOffset >= 16 && (o3.accumulator32 = o3.shortBuffer[o3.halfOffset++] << 16 | o3.accumulator32 >>> 16, o3.bitOffset -= 16);
-          let r5 = o3.accumulator32 >>> o3.bitOffset & 15;
-          o3.bitOffset += i2[r5] >> 16;
-          let a4 = i2[r5] & 65535;
+          let r6 = o3.accumulator32 >>> o3.bitOffset & 15;
+          o3.bitOffset += i2[r6] >> 16;
+          let a4 = i2[r6] & 65535;
           if (c3[n4] = a4, a4 !== 0 && (l3 -= 32 >> a4, u3++, l3 <= 0)) break;
         }
         if (l3 !== 0 && u3 !== 1) return makeError(o3, -4);
@@ -21150,8 +21150,8 @@ var init_pdfjs = __esm({
         e3.bitOffset >= 16 && (e3.accumulator32 = e3.shortBuffer[e3.halfOffset++] << 16 | e3.accumulator32 >>> 16, e3.bitOffset -= 16), e3.distancePostfixBits = readFewBits(e3, 2), e3.numDirectDistanceCodes = readFewBits(e3, 4) << e3.distancePostfixBits, e3.contextModes = new Int8Array(e3.numLiteralBlockTypes);
         let n3 = 0;
         for (; n3 < e3.numLiteralBlockTypes; ) {
-          let r5 = Math.min(n3 + 96, e3.numLiteralBlockTypes);
-          for (; n3 < r5; ) e3.bitOffset >= 16 && (e3.accumulator32 = e3.shortBuffer[e3.halfOffset++] << 16 | e3.accumulator32 >>> 16, e3.bitOffset -= 16), e3.contextModes[n3] = readFewBits(e3, 2), n3++;
+          let r6 = Math.min(n3 + 96, e3.numLiteralBlockTypes);
+          for (; n3 < r6; ) e3.bitOffset >= 16 && (e3.accumulator32 = e3.shortBuffer[e3.halfOffset++] << 16 | e3.accumulator32 >>> 16, e3.bitOffset -= 16), e3.contextModes[n3] = readFewBits(e3, 2), n3++;
           if (e3.halfOffset > 2030 && (t3 = readMoreInput(e3), t3 < 0)) return t3;
         }
         let r4 = e3.numLiteralBlockTypes << 6;
@@ -21241,8 +21241,8 @@ var init_pdfjs = __esm({
       function copyFromCompoundDictionary(e3, t3) {
         let n3 = e3.pos, r4 = n3;
         for (; e3.cdBrLength !== e3.cdBrCopied; ) {
-          let r5 = t3 - n3, i3 = e3.cdChunkOffsets[e3.cdBrIndex + 1] - e3.cdChunkOffsets[e3.cdBrIndex] - e3.cdBrOffset, a3 = e3.cdBrLength - e3.cdBrCopied;
-          if (a3 > i3 && (a3 = i3), a3 > r5 && (a3 = r5), e3.ringBuffer.set(e3.cdChunks[e3.cdBrIndex].subarray(e3.cdBrOffset, e3.cdBrOffset + a3), n3), n3 += a3, e3.cdBrOffset += a3, e3.cdBrCopied += a3, a3 === i3 && (e3.cdBrIndex++, e3.cdBrOffset = 0), n3 >= t3) break;
+          let r6 = t3 - n3, i3 = e3.cdChunkOffsets[e3.cdBrIndex + 1] - e3.cdChunkOffsets[e3.cdBrIndex] - e3.cdBrOffset, a3 = e3.cdBrLength - e3.cdBrCopied;
+          if (a3 > i3 && (a3 = i3), a3 > r6 && (a3 = r6), e3.ringBuffer.set(e3.cdChunks[e3.cdBrIndex].subarray(e3.cdBrOffset, e3.cdBrOffset + a3), n3), n3 += a3, e3.cdBrOffset += a3, e3.cdBrCopied += a3, a3 === i3 && (e3.cdBrIndex++, e3.cdBrOffset = 0), n3 >= t3) break;
         }
         return n3 - r4;
       }
@@ -21377,8 +21377,8 @@ var init_pdfjs = __esm({
       function unpackTransforms(e3, t3, n3, r4, i3) {
         let a3 = toUtf8Runes(r4), o3 = a3.length, s3 = 1, c3 = 0;
         for (let n4 = 0; n4 < o3; ++n4) {
-          let r5 = a3[n4];
-          r5 === 35 ? t3[s3++] = c3 : e3[c3++] = r5;
+          let r6 = a3[n4];
+          r6 === 35 ? t3[s3++] = c3 : e3[c3++] = r6;
         }
         for (let e4 = 0; e4 < 363; ++e4) n3[e4] = i3.charCodeAt(e4) - 32;
       }
@@ -21401,25 +21401,25 @@ var init_pdfjs = __esm({
             n4 < 192 ? (n4 >= 97 && n4 <= 122 && (e3[t4] = e3[t4] ^ 32), t4 += 1, --S2) : n4 < 224 ? (e3[t4 + 1] = e3[t4 + 1] ^ 32, t4 += 2, S2 -= 2) : (e3[t4 + 2] = e3[t4 + 2] ^ 5, t4 += 3, S2 -= 3);
           }
         } else if (m3 === 21 || m3 === 22) {
-          let t4 = s3 - S2, n4 = a3.params[o3], r5 = (n4 & 32767) + (16777216 - (n4 & 32768));
+          let t4 = s3 - S2, n4 = a3.params[o3], r6 = (n4 & 32767) + (16777216 - (n4 & 32768));
           for (; S2 > 0; ) {
             let n5 = 1, i4 = e3[t4] & 255;
-            if (i4 < 128) r5 += i4, e3[t4] = r5 & 127;
+            if (i4 < 128) r6 += i4, e3[t4] = r6 & 127;
             else if (!(i4 < 192)) {
               if (i4 < 224) {
                 if (S2 >= 2) {
                   let a4 = e3[t4 + 1];
-                  r5 += a4 & 63 | (i4 & 31) << 6, e3[t4] = 192 | r5 >> 6 & 31, e3[t4 + 1] = a4 & 192 | r5 & 63, n5 = 2;
+                  r6 += a4 & 63 | (i4 & 31) << 6, e3[t4] = 192 | r6 >> 6 & 31, e3[t4 + 1] = a4 & 192 | r6 & 63, n5 = 2;
                 } else n5 = S2;
               } else if (i4 < 240) {
                 if (S2 >= 3) {
                   let a4 = e3[t4 + 1], o4 = e3[t4 + 2];
-                  r5 += o4 & 63 | (a4 & 63) << 6 | (i4 & 15) << 12, e3[t4] = 224 | r5 >> 12 & 15, e3[t4 + 1] = a4 & 192 | r5 >> 6 & 63, e3[t4 + 2] = o4 & 192 | r5 & 63, n5 = 3;
+                  r6 += o4 & 63 | (a4 & 63) << 6 | (i4 & 15) << 12, e3[t4] = 224 | r6 >> 12 & 15, e3[t4 + 1] = a4 & 192 | r6 >> 6 & 63, e3[t4 + 2] = o4 & 192 | r6 & 63, n5 = 3;
                 } else n5 = S2;
               } else if (i4 < 248) {
                 if (S2 >= 4) {
                   let a4 = e3[t4 + 1], o4 = e3[t4 + 2], s4 = e3[t4 + 3];
-                  r5 += s4 & 63 | (o4 & 63) << 6 | (a4 & 63) << 12 | (i4 & 7) << 18, e3[t4] = 240 | r5 >> 18 & 7, e3[t4 + 1] = a4 & 192 | r5 >> 12 & 63, e3[t4 + 2] = o4 & 192 | r5 >> 6 & 63, e3[t4 + 3] = s4 & 192 | r5 & 63, n5 = 4;
+                  r6 += s4 & 63 | (o4 & 63) << 6 | (a4 & 63) << 12 | (i4 & 7) << 18, e3[t4] = 240 | r6 >> 18 & 7, e3[t4 + 1] = a4 & 192 | r6 >> 12 & 63, e3[t4 + 2] = o4 & 192 | r6 >> 6 & 63, e3[t4 + 3] = s4 & 192 | r6 & 63, n5 = 4;
                 } else n5 = S2;
               }
             }
@@ -21517,8 +21517,8 @@ var init_pdfjs = __esm({
         if (a3 === 0) return 0;
         let o3 = Math.min(halfAvailable(e3), a3 >> 1);
         if (o3 > 0) {
-          let n4 = e3.halfOffset << 1, r5 = o3 << 1;
-          t3.set(e3.byteBuffer.subarray(n4, n4 + r5), i3), i3 += r5, a3 -= r5, e3.halfOffset += o3;
+          let n4 = e3.halfOffset << 1, r6 = o3 << 1;
+          t3.set(e3.byteBuffer.subarray(n4, n4 + r6), i3), i3 += r6, a3 -= r6, e3.halfOffset += o3;
         }
         if (a3 === 0) return 0;
         if (halfAvailable(e3) > 0) {
@@ -23832,8 +23832,8 @@ var init_pdfjs = __esm({
           o3 & 2 ? t2.setUint8(e2++, i4) : o3 & 16 || (t2.setInt16(e2, i4), e2 += 2);
         }
         for (let n3 = 0, r4 = i2.length; n3 < r4; n3++) {
-          let r5 = i2[n3], o3 = a2[n3];
-          o3 & 4 ? t2.setUint8(e2++, r5) : o3 & 32 || (t2.setInt16(e2, r5), e2 += 2);
+          let r6 = i2[n3], o3 = a2[n3];
+          o3 & 4 ? t2.setUint8(e2++, r6) : o3 & 32 || (t2.setInt16(e2, r6), e2 += 2);
         }
         return e2 - n2;
       }
@@ -24870,8 +24870,8 @@ var init_pdfjs = __esm({
             let n4 = readOpenTypeHeader(e3), s3 = readTables(e3, n4.numTables);
             if (!s3.name) throw new FormatError(`TrueType Collection font must contain a "name" table.`);
             let [c3] = readNameTable(s3.name);
-            for (let e4 of c3) for (let r5 of e4) {
-              let e5 = r5?.replaceAll(/\s/g, ``);
+            for (let e4 of c3) for (let r6 of e4) {
+              let e5 = r6?.replaceAll(/\s/g, ``);
               if (e5) {
                 if (e5 === t3) return { header: n4, tables: s3 };
                 if (!(i3.length < 2)) for (let t4 of i3) e5 === t4 && (a3 = { name: t4, header: n4, tables: s3 });
@@ -24915,15 +24915,15 @@ var init_pdfjs = __esm({
           } else if (u3 === 2) {
             t3.skip(4);
             let e4 = [], n4 = 0;
-            for (let r6 = 0; r6 < 256; r6++) {
-              let r7 = t3.getUint16() >> 3;
-              e4.push(r7), n4 = Math.max(r7, n4);
+            for (let r7 = 0; r7 < 256; r7++) {
+              let r8 = t3.getUint16() >> 3;
+              e4.push(r8), n4 = Math.max(r8, n4);
             }
-            let r5 = [];
-            for (let e5 = 0; e5 <= n4; e5++) r5.push({ firstCode: t3.getUint16(), entryCount: t3.getUint16(), idDelta: signedInt16(t3.getByte(), t3.getByte()), idRangePos: t3.pos + t3.getUint16() });
-            for (let n5 = 0; n5 < 256; n5++) if (e4[n5] === 0) t3.pos = r5[0].idRangePos + 2 * n5, h3 = t3.getUint16(), f3.push({ charCode: n5, glyphId: h3 });
+            let r6 = [];
+            for (let e5 = 0; e5 <= n4; e5++) r6.push({ firstCode: t3.getUint16(), entryCount: t3.getUint16(), idDelta: signedInt16(t3.getByte(), t3.getByte()), idRangePos: t3.pos + t3.getUint16() });
+            for (let n5 = 0; n5 < 256; n5++) if (e4[n5] === 0) t3.pos = r6[0].idRangePos + 2 * n5, h3 = t3.getUint16(), f3.push({ charCode: n5, glyphId: h3 });
             else {
-              let i4 = r5[e4[n5]];
+              let i4 = r6[e4[n5]];
               for (m3 = 0; m3 < i4.entryCount; m3++) {
                 let e5 = (n5 << 8) + m3 + i4.firstCode;
                 t3.pos = i4.idRangePos + 2 * m3, h3 = t3.getUint16(), h3 !== 0 && (h3 = (h3 + i4.idDelta) % 65536), f3.push({ charCode: e5, glyphId: h3 });
@@ -24933,20 +24933,20 @@ var init_pdfjs = __esm({
             t3.skip(4);
             let e4 = t3.getUint16() >> 1;
             t3.skip(6);
-            let n4 = [], r5 = 0;
-            for (; r5 < e4; r5++) n4.push({ end: t3.getUint16() });
-            for (t3.skip(2), r5 = 0; r5 < e4; r5++) n4[r5].start = t3.getUint16();
-            for (r5 = 0; r5 < e4; r5++) n4[r5].delta = t3.getUint16();
+            let n4 = [], r6 = 0;
+            for (; r6 < e4; r6++) n4.push({ end: t3.getUint16() });
+            for (t3.skip(2), r6 = 0; r6 < e4; r6++) n4[r6].start = t3.getUint16();
+            for (r6 = 0; r6 < e4; r6++) n4[r6].delta = t3.getUint16();
             let i4 = 0, s4;
-            for (r5 = 0; r5 < e4; r5++) {
-              a3 = n4[r5];
+            for (r6 = 0; r6 < e4; r6++) {
+              a3 = n4[r6];
               let o4 = t3.getUint16();
-              o4 ? (s4 = (o4 >> 1) - (e4 - r5), a3.offsetIndex = s4, i4 = Math.max(i4, s4 + a3.end - a3.start + 1)) : a3.offsetIndex = -1;
+              o4 ? (s4 = (o4 >> 1) - (e4 - r6), a3.offsetIndex = s4, i4 = Math.max(i4, s4 + a3.end - a3.start + 1)) : a3.offsetIndex = -1;
             }
             let c4 = [];
             for (m3 = 0; m3 < i4; m3++) c4.push(t3.getUint16());
-            for (r5 = 0; r5 < e4; r5++) {
-              a3 = n4[r5], o3 = a3.start;
+            for (r6 = 0; r6 < e4; r6++) {
+              a3 = n4[r6], o3 = a3.start;
               let e5 = a3.end, t4 = a3.delta;
               for (s4 = a3.offsetIndex, m3 = o3; m3 <= e5; m3++) m3 !== 65535 && (h3 = s4 < 0 ? m3 : c4[s4 + m3 - o3], h3 = h3 + t4 & 65535, f3.push({ charCode: m3, glyphId: h3 }));
             }
@@ -24964,8 +24964,8 @@ var init_pdfjs = __esm({
             t3.skip(4);
             let n4 = MathClamp(t3.getInt32() >>> 0, 0, Math.min((e4 - 16) / 12 | 0, (t3.end - t3.pos) / 12 | 0));
             for (m3 = 0; m3 < n4 && f3.length <= 1114112; m3++) {
-              let e5 = t3.getInt32() >>> 0, n5 = t3.getInt32() >>> 0, r5 = t3.getInt32() >>> 0, a4 = r5 < i3 ? Math.min(n5, e5 + (i3 - r5 - 1), 1114111) : e5 - 1;
-              for (let t4 = e5; t4 <= a4; t4++) f3.push({ charCode: t4, glyphId: r5++ });
+              let e5 = t3.getInt32() >>> 0, n5 = t3.getInt32() >>> 0, r6 = t3.getInt32() >>> 0, a4 = r6 < i3 ? Math.min(n5, e5 + (i3 - r6 - 1), 1114111) : e5 - 1;
+              for (let t4 = e5; t4 <= a4; t4++) f3.push({ charCode: t4, glyphId: r6++ });
             }
           } else return warn(`cmap table has unsupported format: ` + u3), { platformId: -1, encodingId: -1, mappings: [], hasShortCmap: false };
           let g3 = [], _3 = /* @__PURE__ */ new Set();
@@ -25010,10 +25010,10 @@ var init_pdfjs = __esm({
             e4 & 2 ? t4 = 1 : e4 & 16 && (t4 = 0);
             let n4 = 2;
             e4 & 4 ? n4 = 1 : e4 & 32 && (n4 = 0);
-            let r5 = t4 + n4;
-            if (b3 += r5, e4 & 8) {
+            let r6 = t4 + n4;
+            if (b3 += r6, e4 & 8) {
               let e5 = s3[h3++];
-              e5 === 0 && (s3[h3 - 1] ^= 8), m3 += e5, b3 += e5 * r5;
+              e5 === 0 && (s3[h3 - 1] ^= 8), m3 += e5, b3 += e5 * r6;
             }
           }
           if (b3 === 0) return o3;
@@ -25139,7 +25139,7 @@ var init_pdfjs = __esm({
             let s4 = e4.name;
             if (e4.encoding) {
               let n4 = ``;
-              for (let r5 = 0, i4 = e4.length; r5 < i4; r5 += 2) n4 += String.fromCharCode(t2.getUint16());
+              for (let r6 = 0, i4 = e4.length; r6 < i4; r6 += 2) n4 += String.fromCharCode(t2.getUint16());
               r4[1][s4] = n4;
             } else r4[0][s4] = t2.getString(e4.length);
           }
@@ -25294,8 +25294,8 @@ var init_pdfjs = __esm({
           o2.glyf.data = r4, o2.loca.data = i3, a3 !== !!f2 && (o2.head.data[50] = 0, f2 = o2.head.data[51] = +!!a3);
           let s3 = o2.hmtx.data;
           for (let t4 = 0; t4 < d2; t4++) {
-            let n3 = 4 * t4, r5 = Math.round(e3[t4] * int16(s3[n3], s3[n3 + 1]));
-            s3[n3] = r5 >> 8 & 255, s3[n3 + 1] = r5 & 255;
+            let n3 = 4 * t4, r6 = Math.round(e3[t4] * int16(s3[n3], s3[n3 + 1]));
+            s3[n3] = r6 >> 8 & 255, s3[n3 + 1] = r6 & 255;
             let i4 = Math.round(e3[t4] * signedInt16(s3[n3 + 2], s3[n3 + 3]));
             writeSignedInt16(s3, n3 + 2, i4);
           }
@@ -25364,8 +25364,8 @@ var init_pdfjs = __esm({
             if (!c3 && x3.has(e4)) continue;
             let t3 = this.differences.get(e4) || s3[e4];
             if (!t3) continue;
-            let r5 = n2.glyphNames.indexOf(t3);
-            r5 > 0 && hasGlyph(r5) && x3.set(e4, r5);
+            let r6 = n2.glyphNames.indexOf(t3);
+            r6 > 0 && hasGlyph(r6) && x3.set(e4, r6);
           }
           !n2.isInternalFont && !x3.has(0) && hasGlyph(0) && x3.set(0, 0);
         }
@@ -27823,8 +27823,8 @@ var init_pdfjs = __esm({
             for (let o2 = 0, s2 = t2 * n3; o2 < s2; ++o2) {
               let t3 = 0, n4 = o2 * this.numComps;
               for (let e4 = 0; e4 < this.numComps; ++e4) {
-                let r5 = i2[n4 + e4], a3 = e4 * 2;
-                if (r5 < this.mask[a3] || r5 > this.mask[a3 + 1]) {
+                let r6 = i2[n4 + e4], a3 = e4 * 2;
+                if (r6 < this.mask[a3] || r6 > this.mask[a3 + 1]) {
                   t3 = 255;
                   break;
                 }
@@ -27935,11 +27935,11 @@ var init_pdfjs = __esm({
             let t3 = x3, n3 = a2;
             if (this.needsDecode) for (let r4 = 0; r4 < v2; r4++) {
               let i3 = Math.floor(r4 * b2) * c2;
-              for (let r5 = 0; r5 < y2; r5++) e2[n3] = m2[i3 + t3[r5]] - 1 & 255 ^ S2, n3 += o2;
+              for (let r6 = 0; r6 < y2; r6++) e2[n3] = m2[i3 + t3[r6]] - 1 & 255 ^ S2, n3 += o2;
             }
             else for (let r4 = 0; r4 < v2; r4++) {
               let i3 = Math.floor(r4 * b2) * c2;
-              for (let r5 = 0; r5 < y2; r5++) e2[n3] = -m2[i3 + t3[r5]] & 255 ^ S2, n3 += o2;
+              for (let r6 = 0; r6 < y2; r6++) e2[n3] = -m2[i3 + t3[r6]] & 255 ^ S2, n3 += o2;
             }
           } else {
             let t3 = y2 * v2;
@@ -27954,7 +27954,7 @@ var init_pdfjs = __esm({
           let t3 = x3, n3 = a2;
           for (let r4 = 0; r4 < v2; r4++) {
             let i3 = Math.floor(r4 * b2) * c2;
-            for (let r5 = 0; r5 < y2; r5++) e2[n3] = C3 * m2[i3 + t3[r5]] ^ S2, n3 += o2;
+            for (let r6 = 0; r6 < y2; r6++) e2[n3] = C3 * m2[i3 + t3[r6]] ^ S2, n3 += o2;
           }
         } else {
           let t3 = y2 * v2;
@@ -27970,8 +27970,8 @@ var init_pdfjs = __esm({
           for (let r4 = 0; r4 < n2; r4++, d2 += 4) {
             let n3 = u2[r4], o3 = u2[r4 + 1], s4 = 0, f2 = 0, m2 = 0;
             for (let e3 = i3; e3 < c3; e3++) {
-              let r5 = e3 * a2;
-              for (let e4 = r5 + n3, i4 = r5 + o3; e4 < i4; e4++) {
+              let r6 = e3 * a2;
+              for (let e4 = r6 + n3, i4 = r6 + o3; e4 < i4; e4++) {
                 let n4 = t2[e4] * 3;
                 s4 += l2[n4], f2 += l2[n4 + 1], m2 += l2[n4 + 2];
               }
@@ -29077,7 +29077,7 @@ var init_pdfjs = __esm({
                 break;
               case D.paintXObject:
                 if (flushTextContentItem(), O2 ??= n2.get(`XObject`) || L.empty, b3 = x4[0] instanceof F, h3 = x4[0].name, b3 && k2.getByName(h3)) break;
-                next(new Promise(function(e6, r5) {
+                next(new Promise(function(e6, r6) {
                   if (!b3) throw new FormatError(`XObject must be referred to by name.`);
                   let f5 = O2.getRaw(h3);
                   if (f5 instanceof R) {
@@ -29101,7 +29101,7 @@ var init_pdfjs = __esm({
                   let S3 = textSinkWrapper(o2);
                   w2.getTextContent({ stream: f5, task: t2, resources: x5 instanceof L ? x5 : n2, stateManager: v3, includeMarkedContent: a2, sink: S3, seenStyles: s2, viewBox: c2, lang: l2, disableNormalization: u2, keepWhiteSpace: d2, prevRefs: g2 }).then(function() {
                     S3.enqueueInvoked || k2.set(h3, m4.objId, true), e6();
-                  }, r5);
+                  }, r6);
                 }).catch((e6) => {
                   if (!(e6 instanceof AbortException)) {
                     if (w2.options.ignoreErrors) warn(`getTextContent - ignoring XObject: "${e6}".`);
@@ -29113,9 +29113,9 @@ var init_pdfjs = __esm({
                 if (b3 = x4[0] instanceof F, h3 = x4[0].name, b3 && j2.getByName(h3)) break;
                 next(new Promise(function(e6, t3) {
                   if (!b3) throw new FormatError(`GState must be referred to by name.`);
-                  let r5 = n2.get(`ExtGState`);
-                  if (!(r5 instanceof L)) throw new FormatError(`ExtGState should be a dictionary.`);
-                  let i3 = r5.get(h3);
+                  let r6 = n2.get(`ExtGState`);
+                  if (!(r6 instanceof L)) throw new FormatError(`ExtGState should be a dictionary.`);
+                  let i3 = r6.get(h3);
                   if (!(i3 instanceof L)) throw new FormatError(`GState should be a dictionary.`);
                   let a3 = i3.get(`Font`);
                   a3 ? (flushTextContentItem(), N2.fontName = null, N2.fontSize = a3[1], handleSetFont(null, a3[0]).then(e6, t3)) : (j2.set(h3, i3.objId, true), e6());
@@ -30624,8 +30624,8 @@ var init_pdfjs = __esm({
             if (i3 = t2.fetchIfRef(i3), Number.isInteger(i3) && updateElement(i3, n3, e3)) break;
             if (!(i3 instanceof L)) continue;
             if (!isName(i3.get(`Type`), `MCR`)) break;
-            let r5 = i3.get(`MCID`);
-            if (Number.isInteger(r5) && updateElement(r5, n3, e3)) break;
+            let r6 = i3.get(`MCID`);
+            if (Number.isInteger(r6) && updateElement(r6, n3, e3)) break;
           }
         }
       }
@@ -33881,7 +33881,7 @@ var init_pdfjs = __esm({
             n3 && (u2 ||= n3.children?.length > 0, a3[t4].children.push(n3));
           };
           for (let t4 = f2, r4 = i3.length; t4 < r4; t4++) {
-            let r5 = this[G].currentContentArea = i3[t4], o3 = { width: r5.w, height: r5.h };
+            let r6 = this[G].currentContentArea = i3[t4], o3 = { width: r6.w, height: r6.h };
             f2 = 0, c2 &&= (a3[t4].children.push(c2[q](o3).html), null), l2 &&= (a3[t4].children.push(l2[q](o3).html), null);
             let d3 = e2[q](o3);
             if (d3.success) return d3.html ? (u2 ||= d3.html.children?.length > 0, a3[t4].children.push(d3.html)) : !u2 && n2.children.length > 1 && n2.children.pop(), n2;
@@ -33892,13 +33892,13 @@ var init_pdfjs = __esm({
             } else if (this[G].overflowNode) {
               let e3 = this[G].overflowNode;
               this[G].overflowNode = null;
-              let n3 = e3[Ci](), r6 = n3.target;
+              let n3 = e3[Ci](), r7 = n3.target;
               n3.addLeader = n3.leader !== null, n3.addTrailer = n3.trailer !== null, flush(t4);
               let a4 = t4;
-              if (t4 = 1 / 0, r6 instanceof PageArea) s2 = r6;
-              else if (r6 instanceof ContentArea) {
-                let e4 = i3.indexOf(r6);
-                e4 === -1 ? (s2 = r6[K2](), f2 = s2.contentArea.children.indexOf(r6)) : e4 > a4 ? t4 = e4 - 1 : f2 = e4;
+              if (t4 = 1 / 0, r7 instanceof PageArea) s2 = r7;
+              else if (r7 instanceof ContentArea) {
+                let e4 = i3.indexOf(r7);
+                e4 === -1 ? (s2 = r7[K2](), f2 = s2.contentArea.children.indexOf(r7)) : e4 > a4 ? t4 = e4 - 1 : f2 = e4;
               }
             } else flush(t4);
           }
@@ -36766,8 +36766,8 @@ var init_pdfjs = __esm({
             if (r4?.imageStream) {
               let { imageStream: e3, smaskStream: n3 } = r4;
               if (n3) {
-                let r5 = t2.getNewTemporaryRef();
-                a2.put(r5, { data: n3 }), e3.dict.set(`SMask`, r5);
+                let r6 = t2.getNewTemporaryRef();
+                a2.put(r6, { data: n3 }), e3.dict.set(`SMask`, r6);
               }
               let i3 = r4.imageRef = t2.getNewTemporaryRef();
               a2.put(i3, { data: e3 }), r4.imageStream = null, r4.imageRenderStream = null, r4.smaskStream = null, r4.smaskRenderStream = null;
@@ -38240,8 +38240,8 @@ var init_pdfjs = __esm({
               if (n2.has(e3)) continue;
               n2.put(e3);
             }
-            let r5 = this.#r(t2.fetchIfRef(e3), t2, n2);
-            if (r5) return r5;
+            let r6 = this.#r(t2.fetchIfRef(e3), t2, n2);
+            if (r6) return r6;
           }
         }
         return null;
@@ -40636,14 +40636,14 @@ var init_pdfjs = __esm({
         let t2 = 0, { parentTree: n2 } = this;
         for (let e3 = 0, r4 = this.newPages.length; e3 < r4; e3++) {
           if (!this.oldPages[e3]) continue;
-          let { documentData: { parentTree: r5, oldRefMapping: i3, oldStructParentMapping: a3, usedStructParents: o3, document: { xref: s3 } } } = this.oldPages[e3];
-          if (!r5) continue;
+          let { documentData: { parentTree: r6, oldRefMapping: i3, oldStructParentMapping: a3, usedStructParents: o3, document: { xref: s3 } } } = this.oldPages[e3];
+          if (!r6) continue;
           let c3 = this.newPages[e3], l3 = this.xref[c3.num], u2 = new RefSet();
           u2.put(c3), this.#y(l3, (e4) => {
             let c4 = e4.get(`StructParent`) ?? e4.get(`StructParents`);
             if (typeof c4 != `number`) return;
             o3.add(c4);
-            let l4 = r5.get(c4), u3 = l4 instanceof R ? l4 : null;
+            let l4 = r6.get(c4), u3 = l4 instanceof R ? l4 : null;
             if (u3) {
               let e5 = s3.fetch(u3);
               Array.isArray(e5) && (l4 = e5);
@@ -41053,8 +41053,8 @@ var init_pdfjs = __esm({
         }
         if (v2?.length) {
           let e3 = new RefSet(), updateInPlace = (t3, n4) => {
-            let r5 = n4 && s2.get(n4), i4 = r5 && this.xref[r5.num];
-            return i4 instanceof L && (t3.ref = r5, t3.oldAnnotation = i4, e3.put(r5), true);
+            let r6 = n4 && s2.get(n4), i4 = r6 && this.xref[r6.num];
+            return i4 instanceof L && (t3.ref = r6, t3.oldAnnotation = i4, e3.put(r6), true);
           };
           for (let e4 of v2) {
             if (e4.deleted || !updateInPlace(e4, e4.id)) continue;
@@ -41136,8 +41136,8 @@ var init_pdfjs = __esm({
           let o2 = [];
           e3.set(`Kids`, o2);
           for (let e4 of a2) {
-            let [t4, r5] = this.newDict;
-            o2.push(t4), r5.setIfName(`Type`, `Pages`), r5.set(`Parent`, n3), r5.set(`Count`, e4.length), i2.push({ dict: r5, kids: e4, parentRef: t4 });
+            let [t4, r6] = this.newDict;
+            o2.push(t4), r6.setIfName(`Type`, `Pages`), r6.set(`Parent`, n3), r6.set(`Count`, e4.length), i2.push({ dict: r6, kids: e4, parentRef: t4 });
           }
         }
       }
@@ -41654,8 +41654,8 @@ var init_pdfjs = __esm({
           }
           let o3;
           try {
-            let r5 = new PDFEditor();
-            return o3 = new WorkerTask(`ExtractPages: ${e3.length} page(s)`), startWorkerTask(o3), await r5.extractPages(e3, t3, n2.pdfDocument, l2, o3);
+            let r6 = new PDFEditor();
+            return o3 = new WorkerTask(`ExtractPages: ${e3.length} page(s)`), startWorkerTask(o3), await r6.extractPages(e3, t3, n2.pdfDocument, l2, o3);
           } catch (e4) {
             return warn(`extractPages: "${e4}".`), null;
           } finally {
@@ -41666,8 +41666,8 @@ var init_pdfjs = __esm({
           if (u2) {
             _2 ? await _2.canUpdateStructTree({ pdfManager: n2, newAnnotationsByPage: u2 }) && (y2 = _2) : await $r.canCreateStructureTree({ catalogRef: v2, pdfManager: n2, newAnnotationsByPage: u2 }) && (y2 = null);
             let e4 = AnnotationFactory.generateImages(r4.values(), g2, n2.evaluatorOptions.isOffscreenCanvasSupported), t4 = y2 === void 0 ? c3 : [];
-            for (let [r5, i4] of u2) t4.push(n2.getPage(r5).then((t5) => {
-              let n3 = new WorkerTask(`Save (editor): page ${r5}`);
+            for (let [r6, i4] of u2) t4.push(n2.getPage(r6).then((t5) => {
+              let n3 = new WorkerTask(`Save (editor): page ${r6}`);
               return startWorkerTask(n3), t5.saveNewAnnotations(l2, n3, i4, e4, s3).finally(() => {
                 finishWorkerTask(n3);
               });
@@ -41693,7 +41693,7 @@ var init_pdfjs = __esm({
           let E2 = /* @__PURE__ */ Object.create(null);
           if (g2.trailer) {
             let e4 = /* @__PURE__ */ new Map(), t4 = g2.trailer.get(`Info`) || null;
-            if (t4 instanceof L) for (let [n3, r5] of t4) typeof r5 == `string` && e4.set(n3, stringToPDFString(r5));
+            if (t4 instanceof L) for (let [n3, r6] of t4) typeof r6 == `string` && e4.set(n3, stringToPDFString(r6));
             E2 = { rootRef: v2, encryptRef: g2.trailer.getRaw(`Encrypt`) || null, newRef: g2.getNewTemporaryRef(), infoRef: g2.trailer.getRaw(`Info`) || null, infoMap: e4, fileIds: g2.trailer.get(`ID`) || null, startXRef: h2, filename: a3 };
           }
           return incrementalUpdate({ originalData: d2.bytes, xrefInfo: E2, changes: s3, xref: g2, hasXfa: !!C3, xfaDatasetsRef: w2, hasXfaDatasetsEntry: T2, needAppearances: S2, acroFormRef: m2, acroForm: f2, xfaData: x3, useXrefStream: isDict(g2.topDict, `XRef`) }).finally(() => {
@@ -43194,8 +43194,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         if (u2.drawImage(s2.canvas, 0, 0), FeatureTest.isCanvasFilterSupported && (u2.filter = `none`), !d2) {
           let e3 = u2.getImageData(0, 0, r3, i2), { data: t3 } = e3, { transferMap: n3 } = o2;
           if (o2.subtype === `Luminosity`) for (let e4 = 0, r4 = t3.length; e4 < r4; e4 += 4) {
-            let r5 = 0.3 * t3[e4] + 0.59 * t3[e4 + 1] + 0.11 * t3[e4 + 2] + 0.5 | 0;
-            t3[e4] = t3[e4 + 1] = t3[e4 + 2] = 0, t3[e4 + 3] = n3?.[r5] ?? r5;
+            let r6 = 0.3 * t3[e4] + 0.59 * t3[e4 + 1] + 0.11 * t3[e4 + 2] + 0.5 | 0;
+            t3[e4] = t3[e4 + 1] = t3[e4 + 2] = 0, t3[e4 + 3] = n3?.[r6] ?? r6;
           }
           else for (let e4 = 3, r4 = t3.length; e4 < r4; e4 += 4) t3[e4] = n3[t3[e4]];
           u2.putImageData(e3, 0, 0);
@@ -46737,8 +46737,8 @@ var PostgrestBuilder = class {
     const _fetch = this.fetch;
     const executeWithRetry = async () => {
       const headers = {};
-      _this.headers.forEach((value, key2) => {
-        headers[key2] = value;
+      _this.headers.forEach((value, key3) => {
+        headers[key3] = value;
       });
       const res$1 = await fetchWithRetry(_fetch, _this.url.toString(), {
         method: _this.method,
@@ -47234,9 +47234,9 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * ```
   */
   order(column, { ascending = true, nullsFirst, foreignTable, referencedTable = foreignTable } = {}) {
-    const key2 = referencedTable ? `${referencedTable}.order` : "order";
-    const existingOrder = this.url.searchParams.get(key2);
-    this.url.searchParams.set(key2, `${existingOrder ? `${existingOrder},` : ""}${column}.${ascending ? "asc" : "desc"}${nullsFirst === void 0 ? "" : nullsFirst ? ".nullsfirst" : ".nullslast"}`);
+    const key3 = referencedTable ? `${referencedTable}.order` : "order";
+    const existingOrder = this.url.searchParams.get(key3);
+    this.url.searchParams.set(key3, `${existingOrder ? `${existingOrder},` : ""}${column}.${ascending ? "asc" : "desc"}${nullsFirst === void 0 ? "" : nullsFirst ? ".nullsfirst" : ".nullslast"}`);
     return this;
   }
   /**
@@ -47340,8 +47340,8 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * ```
   */
   limit(rows, { foreignTable, referencedTable = foreignTable } = {}) {
-    const key2 = typeof referencedTable === "undefined" ? "limit" : `${referencedTable}.limit`;
-    this.url.searchParams.set(key2, `${rows}`);
+    const key3 = typeof referencedTable === "undefined" ? "limit" : `${referencedTable}.limit`;
+    this.url.searchParams.set(key3, `${rows}`);
     return this;
   }
   /**
@@ -48331,8 +48331,8 @@ var PostgrestFilterBuilder = class extends PostgrestTransformBuilder {
   * ```
   */
   or(filters, { foreignTable, referencedTable = foreignTable } = {}) {
-    const key2 = referencedTable ? `${referencedTable}.or` : "or";
-    this.url.searchParams.append(key2, `(${filters})`);
+    const key3 = referencedTable ? `${referencedTable}.or` : "or";
+    this.url.searchParams.append(key3, `(${filters})`);
     return this;
   }
   filter(column, operator, value) {
@@ -50096,8 +50096,8 @@ var PostgrestClient = class PostgrestClient2 {
     headers.set("Accept", "application/openapi+json");
     if (_this.schemaName) headers.set("Accept-Profile", _this.schemaName);
     const requestHeaders = {};
-    headers.forEach((value, key2) => {
-      requestHeaders[key2] = value;
+    headers.forEach((value, key3) => {
+      requestHeaders[key3] = value;
     });
     const fetchImpl = (_this$fetch = _this.fetch) !== null && _this$fetch !== void 0 ? _this$fetch : globalThis.fetch;
     let res;
@@ -50372,9 +50372,9 @@ var IcebergError = class extends Error {
 function buildUrl(baseUrl, path2, query) {
   const url = new URL(path2, baseUrl);
   if (query) {
-    for (const [key2, value] of Object.entries(query)) {
+    for (const [key3, value] of Object.entries(query)) {
       if (value !== void 0) {
-        url.searchParams.set(key2, value);
+        url.searchParams.set(key3, value);
       }
     }
   }
@@ -50967,13 +50967,13 @@ var StorageUnknownError = class extends StorageError {
 function setHeader(headers, name, value) {
   const result = _objectSpread22({}, headers);
   const nameLower = name.toLowerCase();
-  for (const key2 of Object.keys(result)) if (key2.toLowerCase() === nameLower) delete result[key2];
+  for (const key3 of Object.keys(result)) if (key3.toLowerCase() === nameLower) delete result[key3];
   result[nameLower] = value;
   return result;
 }
 function normalizeHeaders(headers) {
   const result = {};
-  for (const [key2, value] of Object.entries(headers)) result[key2.toLowerCase()] = value;
+  for (const [key3, value] of Object.entries(headers)) result[key3.toLowerCase()] = value;
   return result;
 }
 var resolveFetch = (customFetch) => {
@@ -50989,8 +50989,8 @@ var recursiveToCamel = (item2) => {
   if (Array.isArray(item2)) return item2.map((el) => recursiveToCamel(el));
   else if (typeof item2 === "function" || item2 !== Object(item2)) return item2;
   const result = {};
-  Object.entries(item2).forEach(([key2, value]) => {
-    const newKey = key2.replace(/([-_][a-z])/gi, (c2) => c2.toUpperCase().replace(/[-_]/g, ""));
+  Object.entries(item2).forEach(([key3, value]) => {
+    const newKey = key3.replace(/([-_][a-z])/gi, (c2) => c2.toUpperCase().replace(/[-_]/g, ""));
     result[newKey] = recursiveToCamel(value);
   });
   return result;
@@ -51041,7 +51041,7 @@ var _getRequestParams = (method, options, parameters, body) => {
     var _contentType;
     const headers = (options === null || options === void 0 ? void 0 : options.headers) || {};
     let contentType;
-    for (const [key2, value] of Object.entries(headers)) if (key2.toLowerCase() === "content-type") contentType = value;
+    for (const [key3, value] of Object.entries(headers)) if (key3.toLowerCase() === "content-type") contentType = value;
     params.headers = setHeader(headers, "Content-Type", (_contentType = contentType) !== null && _contentType !== void 0 ? _contentType : "application/json");
     params.body = JSON.stringify(body);
   } else params.body = body;
@@ -51295,7 +51295,7 @@ var StorageFileApi = class extends BaseApiClient {
         if (metadata) headers["x-metadata"] = _this.toBase64(_this.encodeMetadata(metadata));
         if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
       }
-      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key2, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key2, value);
+      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key3, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key3, value);
       const cleanPath = _this._removeEmptyFolders(path2);
       const data = await (method == "PUT" ? put : post)(_this.fetch, _this._getRequestUrl("object", cleanPath), body, _objectSpread22({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}));
       return {
@@ -51432,7 +51432,7 @@ var StorageFileApi = class extends BaseApiClient {
         if (metadata) headers["x-metadata"] = _this3.toBase64(_this3.encodeMetadata(metadata));
         if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
       }
-      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key2, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key2, value);
+      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key3, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key3, value);
       return {
         path: cleanPath,
         fullPath: (await put(_this3.fetch, url.toString(), body, _objectSpread22({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}))).Key
@@ -53989,7 +53989,7 @@ function formatClientEnvironment(environment) {
     ["runtime-version", environment.runtimeVersion],
     ["framework", environment.framework],
     ["framework-version", environment.frameworkVersion]
-  ].filter(([, value]) => value).map(([key2, value]) => `${key2}=${value}`);
+  ].filter(([, value]) => value).map(([key3, value]) => `${key3}=${value}`);
 }
 var CLIENT_INFO_HEADER = "X-Client-Info";
 var DEFAULT_HEADERS2 = { [CLIENT_INFO_HEADER]: [`supabase-js/${version2}`, ...formatClientEnvironment(detectClientEnvironment())].join("; ") };
@@ -54073,13 +54073,13 @@ var resolveFetch2 = (customFetch) => {
 var resolveHeadersConstructor = () => {
   return Headers;
 };
-var isNewApiKey = (key2) => key2.startsWith("sb_publishable_") || key2.startsWith("sb_secret_");
+var isNewApiKey = (key3) => key3.startsWith("sb_publishable_") || key3.startsWith("sb_secret_");
 var TEMP_KEY_PREFIX = "sb_temp_";
 var warnedKeySubtypes = /* @__PURE__ */ new Set();
-var checkApiKeyFormat = (key2) => {
+var checkApiKeyFormat = (key3) => {
   var _key$match$, _key$match;
-  if (!key2.startsWith("sb_") || isNewApiKey(key2) || key2.startsWith(TEMP_KEY_PREFIX)) return;
-  const subtype = (_key$match$ = (_key$match = key2.match(/^sb_[a-zA-Z0-9]+_/)) === null || _key$match === void 0 ? void 0 : _key$match[0]) !== null && _key$match$ !== void 0 ? _key$match$ : "unknown";
+  if (!key3.startsWith("sb_") || isNewApiKey(key3) || key3.startsWith(TEMP_KEY_PREFIX)) return;
+  const subtype = (_key$match$ = (_key$match = key3.match(/^sb_[a-zA-Z0-9]+_/)) === null || _key$match === void 0 ? void 0 : _key$match[0]) !== null && _key$match$ !== void 0 ? _key$match$ : "unknown";
   if (warnedKeySubtypes.has(subtype)) return;
   warnedKeySubtypes.add(subtype);
   console.warn("@supabase/supabase-js: Unrecognized Supabase API key format. The client will proceed and send this key as-is; if you see authentication errors you may need to upgrade @supabase/supabase-js to a version that recognizes this key type.");
@@ -54172,8 +54172,8 @@ function encodeClientInfoValue(value) {
 function clientInfoKeys(header) {
   const keys = /* @__PURE__ */ new Set();
   for (const segment of header.split(";").slice(1)) {
-    const key2 = segment.split("=")[0].trim().toLowerCase();
-    if (key2) keys.add(key2);
+    const key3 = segment.split("=")[0].trim().toLowerCase();
+    if (key3) keys.add(key3);
   }
   return keys;
 }
@@ -54185,13 +54185,13 @@ function appendClientInfo(headers, callerHeaders, clientInfo) {
   const defaultName = Object.keys(headers).reverse().find(isClientInfoHeader);
   let value = String((_ref = (_ref2 = callerName !== void 0 ? callerHeaders === null || callerHeaders === void 0 ? void 0 : callerHeaders[callerName] : void 0) !== null && _ref2 !== void 0 ? _ref2 : defaultName !== void 0 ? headers[defaultName] : void 0) !== null && _ref !== void 0 ? _ref : "");
   const seen = clientInfoKeys(value);
-  for (const [key2, raw] of entries) {
-    if (!/^[A-Za-z0-9_-]+$/.test(key2)) throw new Error(`Invalid global.clientInfo key "${key2}": expected only letters, numbers, underscores or hyphens.`);
-    if (RESERVED_CLIENT_INFO_KEYS.has(key2.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key2}": this parameter is reserved by the SDK.`);
-    if (seen.has(key2.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key2}": the X-Client-Info header already has this parameter.`);
-    if (typeof raw !== "string" || raw.trim() === "") throw new Error(`Invalid global.clientInfo value for "${key2}": must be a non-empty string.`);
-    seen.add(key2.toLowerCase());
-    value += `; ${key2}=${encodeClientInfoValue(raw.trim())}`;
+  for (const [key3, raw] of entries) {
+    if (!/^[A-Za-z0-9_-]+$/.test(key3)) throw new Error(`Invalid global.clientInfo key "${key3}": expected only letters, numbers, underscores or hyphens.`);
+    if (RESERVED_CLIENT_INFO_KEYS.has(key3.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key3}": this parameter is reserved by the SDK.`);
+    if (seen.has(key3.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key3}": the X-Client-Info header already has this parameter.`);
+    if (typeof raw !== "string" || raw.trim() === "") throw new Error(`Invalid global.clientInfo value for "${key3}": must be a non-empty string.`);
+    seen.add(key3.toLowerCase());
+    value += `; ${key3}=${encodeClientInfoValue(raw.trim())}`;
   }
   const result = {};
   for (const [name, headerValue] of Object.entries(headers)) if (!isClientInfoHeader(name)) result[name] = headerValue;
@@ -54691,7 +54691,7 @@ var SupabaseClient = class {
       fetch: fetch$1,
       lockAcquireTimeout,
       skipAutoInitialize,
-      hasCustomAuthorizationHeader: Object.keys(this.headers).some((key2) => key2.toLowerCase() === "authorization")
+      hasCustomAuthorizationHeader: Object.keys(this.headers).some((key3) => key3.toLowerCase() === "authorization")
     });
   }
   _initRealtimeClient(options) {
@@ -55274,8 +55274,8 @@ var b64 = (s2) => Uint8Array.from(atob(s2), (c2) => c2.charCodeAt(0));
 async function decryptSnapshot(enc, password) {
   const subtle = globalThis.crypto.subtle;
   const base2 = await subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-  const key2 = await subtle.deriveKey({ name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" }, base2, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-  const plain = await subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key2, b64(enc.data));
+  const key3 = await subtle.deriveKey({ name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" }, base2, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key3, b64(enc.data));
   const bytes = enc.z === "gzip" ? await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : plain;
   return JSON.parse(new TextDecoder().decode(bytes));
 }
@@ -55385,8 +55385,8 @@ var TABLES = {
 var COLLECTIONS = Object.keys(TABLES);
 var SETTINGS_KEYS = ["company", "fuelRules", "approvals", "metrics", "dailyAlerts", "supervisors", "snap", "build"];
 var snake = (s2) => s2.replace(/[A-Z]/g, (c2) => "_" + c2.toLowerCase());
-function toRow(key2, rec) {
-  const def = TABLES[key2];
+function toRow(key3, rec) {
+  const def = TABLES[key3];
   const row = { id: rec.id };
   const extra = {};
   for (const [k2, v2] of Object.entries(rec)) {
@@ -55401,8 +55401,8 @@ function toRow(key2, rec) {
   row.extra = extra;
   return row;
 }
-function fromRow(key2, row) {
-  const def = TABLES[key2];
+function fromRow(key3, row) {
+  const def = TABLES[key3];
   const rec = { id: row.id, ...row.extra || {} };
   for (const [k2, type] of Object.entries(def.columns)) {
     let v2 = row[snake(k2)];
@@ -55434,15 +55434,15 @@ async function loadSupabase(sb, me2) {
   db.source = "supabase";
   const [, settings, snap] = await Promise.all([
     Promise.all(
-      COLLECTIONS.map(async (key2) => {
-        const rows = await selectAll(sb, TABLES[key2].table).catch((e2) => {
-          if (key2 === "chatUsers") {
+      COLLECTIONS.map(async (key3) => {
+        const rows = await selectAll(sb, TABLES[key3].table).catch((e2) => {
+          if (key3 === "chatUsers") {
             console.warn(e2);
             return [];
           }
           throw e2;
         });
-        db[key2] = rows.map((r3) => fromRow(key2, r3));
+        db[key3] = rows.map((r3) => fromRow(key3, r3));
       })
     ),
     selectAll(sb, "workspace_settings", "key,value", "key"),
@@ -55963,8 +55963,8 @@ var cache = null;
 var loading = null;
 function supabaseAdmin() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const key2 = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && key2 ? createClient(url, key2, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+  const key3 = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && key3 ? createClient(url, key3, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 }
 async function readEncrypted(origin2) {
   const candidates = [process.env.FCL_SNAPSHOT_FILE || "", path.join(process.cwd(), "public/data/fcl-data.enc.json"), path.join(process.cwd(), "dist/data/fcl-data.enc.json")];
@@ -56165,9 +56165,9 @@ function reportCommand(text2) {
   const hit = REPORTS.find(([re2]) => re2.test(low));
   if (!hit) return null;
   const p = t2.match(/\bT\s?(\d{3})\s?([A-Z]{3})\b/i);
-  return { intent: hit[1], name: hit[2], plate: p ? "T " + p[1] + " " + p[2].toUpperCase() : "" };
+  return { intent: hit[1], name: hit[2], plate: p ? "T " + p[1] + " " + p[2].toUpperCase() : "", text: t2 };
 }
-var REPORT_HELP = "\u{1F4CA} *FCL Fleet* \xB7 Reports you can ask for here (send the words):\n" + ["overspeed report", "night driving report", "movement report", "geofence report", "driver report", "transit position report", "transit report", "breakdown report", "border report", "yard report", "overdue report", "compliance report", "alerts report", "fleet status"].map((x3) => "\u2022 " + x3).join("\n") + '\nAdd a truck for one truck only, e.g. "overspeed report T939EQK".';
+var REPORT_HELP = "\u{1F4CA} *FCL Fleet* \xB7 Reports you can ask for here (send the words):\n" + ["overspeed report", "night driving report", "movement report", "geofence report", "driver report", "transit position report", "transit report", "breakdown report", "border report", "yard report", "overdue report", "compliance report", "alerts report", "fleet status"].map((x3) => "\u2022 " + x3).join("\n") + '\nAdd a truck for one truck only, e.g. "overspeed report T939EQK".\nAdd a day or period, e.g. "movement report yesterday", "overspeed report 5 Dec", "night driving report last week". Without one, the report is for yesterday.';
 
 // src/lib/groupAgent.ts
 function truckUpdate(text2, fleetPlates2) {
@@ -56224,18 +56224,18 @@ function placeIn(text2) {
   const m2 = text2.match(/\b(?:at|near|around|pale|karibu na)\s+([A-Z][A-Za-z'-]{2,}(?:\s[A-Z][A-Za-z'-]{2,})?)/);
   return m2 ? m2[1] : null;
 }
-var nextId = (ids, prefix, floor, pad = 0) => prefix + String(Math.max(floor, ...ids.filter((i2) => String(i2).startsWith(prefix)).map((i2) => +String(i2).slice(prefix.length) || 0)) + 1).padStart(pad, "0");
-function add(db, ops, key2, prefix, floor, pad, rec) {
-  const list = db[key2] ??= [];
-  const id = nextId(list.map((x3) => String(x3.id)), prefix, floor, pad);
+var nextId = (ids, prefix, floor, pad2 = 0) => prefix + String(Math.max(floor, ...ids.filter((i2) => String(i2).startsWith(prefix)).map((i2) => +String(i2).slice(prefix.length) || 0)) + 1).padStart(pad2, "0");
+function add(db, ops, key3, prefix, floor, pad2, rec) {
+  const list = db[key3] ??= [];
+  const id = nextId(list.map((x3) => String(x3.id)), prefix, floor, pad2);
   const full = { ...rec, id };
   list.unshift(full);
-  ops.push({ op: "insert", key: key2, rec: full });
+  ops.push({ op: "insert", key: key3, rec: full });
   return id;
 }
-function change(ops, key2, rec, patch) {
+function change(ops, key3, rec, patch) {
   Object.assign(rec, patch);
-  ops.push({ op: "upsert", key: key2, rec: { ...rec } });
+  ops.push({ op: "upsert", key: key3, rec: { ...rec } });
 }
 function setStatus(ops, v2, status) {
   if (v2.status === status) return;
@@ -56939,7 +56939,354 @@ function signToken(payload, ttlMin = 15) {
   return body + "." + mac;
 }
 
+// src/lib/trackDays.ts
+var EAT2 = 3 * 36e5;
+var DAY2 = 864e5;
+var eatDay = (t2) => new Date(t2 + EAT2).toISOString().slice(0, 10);
+var minOfDay2 = (t2) => Math.floor((t2 + EAT2) % DAY2 / 6e4);
+var r5 = (x3) => Math.round(x3 * 1e5) / 1e5;
+var key2 = (s2) => {
+  const m2 = String(s2 || "").toUpperCase().match(/T\s*(\d{3})\s*([A-Z]{3})/);
+  return m2 ? "T" + m2[1] + m2[2] : String(s2 || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+};
+var hav = (lat1, lng1, lat2, lng2) => {
+  const r3 = Math.PI / 180, dLat = (lat2 - lat1) * r3, dLng = (lng2 - lng1) * r3;
+  const h2 = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r3) * Math.cos(lat2 * r3) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h2));
+};
+function inPoly(lng, lat, poly) {
+  let c2 = false;
+  for (let i2 = 0, j2 = poly.length - 1; i2 < poly.length; j2 = i2++) {
+    const [xi2, yi2] = poly[i2], [xj, yj] = poly[j2];
+    if (yi2 > lat !== yj > lat && lng < (xj - xi2) * (lat - yi2) / (yj - yi2) + xi2) c2 = !c2;
+  }
+  return c2;
+}
+var title = (s2) => s2.toLowerCase().replace(/\b\w/g, (c2) => c2.toUpperCase()).trim();
+function trackDays(F2, pts, from, to2, truckDrivers = {}) {
+  const tidOf = /* @__PURE__ */ new Map();
+  for (const a2 of F2.assets || []) if (a2 && a2.reg && a2.type === "truck") tidOf.set(key2(a2.reg), String(a2.id));
+  const fences = F2.geofences || [];
+  const hq = fences.find((g2) => g2.type === "yard" && Array.isArray(g2.poly) && g2.poly.length > 2);
+  const borders = fences.filter((g2) => g2.type === "border" && Array.isArray(g2.poly) && g2.poly.length > 2);
+  const drivers2 = [...F2.drivers || []];
+  const ix = new Map(drivers2.map((d2, i3) => [String(d2?.name || "").toUpperCase().replace(/\s+/g, " ").trim(), i3]));
+  const driverOf = (plate) => {
+    const hit = Object.entries(truckDrivers).find(([p]) => key2(p) === key2(plate));
+    const name = hit ? String(hit[1][0] || "").replace(/\s+/g, " ").trim().toUpperCase() : "";
+    if (!name) return null;
+    if (!ix.has(name)) {
+      ix.set(name, drivers2.length);
+      drivers2.push({ name: title(name) });
+    }
+    return ix.get(name);
+  };
+  const gpsDays2 = {};
+  const geoVisits = [];
+  let i2 = 0;
+  while (i2 < pts.length) {
+    const plate = pts[i2].plate;
+    let j2 = i2;
+    while (j2 < pts.length && pts[j2].plate === plate) j2++;
+    const tid = tidOf.get(key2(plate));
+    if (tid) one(tid, pts.slice(i2, j2), driverOf(plate));
+    i2 = j2;
+  }
+  return { gpsDays: gpsDays2, geoVisits, drivers: drivers2 };
+  function one(tid, list, drv) {
+    let prev = null, R2 = null;
+    let osCur = null, still = null;
+    let zn2 = null, znSince = 0, znLast = 0, znMov = 0;
+    const push = (r3) => {
+      if (r3.d < from || r3.d > to2 || r3.km < 1 && !r3.os.length) return;
+      (gpsDays2[tid] = gpsDays2[tid] || []).push([
+        r3.d,
+        r3.s[0],
+        r3.s[1],
+        r3.s[2],
+        r3.e[0],
+        r3.e[1],
+        r3.e[2],
+        Math.round(r3.km),
+        0,
+        Math.round(r3.mot),
+        Math.round(r3.mx),
+        null,
+        r3.stops,
+        r3.parks,
+        r3.os.map((o2) => [o2[0], o2[1], Math.round(o2[2])]),
+        Object.values(r3.nt).map((n2) => [n2[0], Math.round(n2[1] * 10) / 10, n2[2], n2[3], Math.round(n2[4])]),
+        drv
+      ]);
+    };
+    for (const p of list) {
+      const { t: t2, lat, lng } = p;
+      const sp = p.sp || 0;
+      if (!isFinite(lat) || !isFinite(lng) || lat === 0 && lng === 0) continue;
+      const dayK = eatDay(t2), mod = minOfDay2(t2);
+      if (!R2 || R2.d !== dayK) {
+        if (R2) push(R2);
+        R2 = { d: dayK, s: [mod, r5(lat), r5(lng)], e: [mod, r5(lat), r5(lng)], km: 0, mot: 0, mx: 0, stops: 0, parks: 0, os: [], nt: {} };
+        osCur = null;
+      }
+      R2.e = [mod, r5(lat), r5(lng)];
+      const spOk = sp <= 140;
+      if (spOk && sp > R2.mx) R2.mx = sp;
+      if (prev && t2 > prev.t) {
+        const dtm = Math.min((t2 - prev.t) / 6e4, 30);
+        let dd = hav(prev.lat, prev.lng, lat, lng);
+        if (dd / ((t2 - prev.t) / 36e5) > 140) dd = 0;
+        if (dd > 0.05) R2.km += dd;
+        const moving = sp > 5 || prev.sp > 5;
+        if (moving) R2.mot += dtm;
+        if (moving && dd > 0.05) {
+          const h2 = Math.floor(mod / 60);
+          if (h2 >= 18) {
+            const n2 = R2.nt[h2] || (R2.nt[h2] = [h2, 0, mod, mod, 0]);
+            n2[1] += dd;
+            n2[3] = mod;
+            if (spOk) n2[4] = Math.max(n2[4], sp);
+          }
+        }
+      }
+      if (spOk && sp >= 80) {
+        if (osCur && t2 - osCur.t <= 15 * 6e4) {
+          osCur.o[1] = mod;
+          osCur.o[2] = Math.max(osCur.o[2], sp);
+          osCur.t = t2;
+        } else {
+          const o2 = [mod, mod, sp];
+          R2.os.push(o2);
+          osCur = { o: o2, t: t2 };
+        }
+      } else if (sp < 80) osCur = null;
+      if (sp <= 5) {
+        if (still == null) still = t2;
+      } else if (still != null) {
+        const len = (t2 - still) / 6e4;
+        if (len >= 60) R2.parks++;
+        else if (len >= 5) R2.stops++;
+        still = null;
+      }
+      const bn2 = borders.find((b2) => inPoly(lng, lat, b2.poly))?.name || null;
+      const z2 = bn2 || (hq && inPoly(lng, lat, hq.poly) ? "HQ yard" : null);
+      if (z2 !== zn2) {
+        if (zn2) geoVisits.push([tid, zn2, Math.round(znSince / 6e4), Math.round(znLast / 6e4), Math.round(znMov)]);
+        zn2 = z2;
+        znSince = t2;
+        znMov = 0;
+      }
+      if (zn2) {
+        if (prev && sp > 5) znMov += Math.min((t2 - prev.t) / 6e4, 30);
+        znLast = t2;
+      }
+      prev = { ...p, sp };
+    }
+    if (R2) push(R2);
+    if (zn2) geoVisits.push([tid, zn2, Math.round(znSince / 6e4), null, Math.round(znMov)]);
+  }
+}
+
+// server/fleet-chat/liveReports.ts
+var EAT3 = 3 * 36e5;
+var PAGE2 = 1e3;
+var MIN_POINTS = 200;
+var KEEP_DAYS = 15;
+var dayStart = (d2) => new Date(Date.parse(d2 + "T00:00:00Z") - EAT3).toISOString();
+var exportLast = (F2) => eatDate(Date.parse(F2.meta.gpsTo || F2.meta.snapshot));
+var realToday = () => eatDate(Date.now());
+var isLive = (w2) => !!(w2.live && w2.sb && w2.F);
+var liveDaysCache = null;
+async function liveDays(sb, from, to2) {
+  if (liveDaysCache && Date.now() - liveDaysCache.at < 10 * 6e4) return liveDaysCache.days;
+  const list = [];
+  for (let d2 = from; d2 <= to2; d2 = addDays(d2, 1)) list.push(d2);
+  const counts = await Promise.all(list.map(async (d2) => {
+    const { count, error } = await sb.from("gps_track").select("plate", { count: "exact", head: true }).gte("at", dayStart(d2)).lt("at", dayStart(addDays(d2, 1)));
+    if (error) throw new Error("gps_track: " + error.message);
+    return [d2, count || 0];
+  }));
+  const days = new Set(counts.filter(([d2, n2]) => n2 >= MIN_POINTS || d2 === to2).map(([d2]) => d2));
+  liveDaysCache = { at: Date.now(), days };
+  return days;
+}
+function dayRanges(days) {
+  const out = [];
+  let a2 = null, b2 = null;
+  const close = () => {
+    if (a2 && b2) out.push(a2 === b2 ? dm(a2) : a2.slice(0, 7) === b2.slice(0, 7) ? +a2.slice(8) + " \u2013 " + dm(b2) : dm(a2) + " \u2013 " + dm(b2));
+  };
+  for (const d2 of days) {
+    if (b2 && addDays(b2, 1) === d2) b2 = d2;
+    else {
+      close();
+      a2 = b2 = d2;
+    }
+  }
+  close();
+  return out.length > 1 ? out.slice(0, -1).join(", ") + " and " + out[out.length - 1] : out[0] || "";
+}
+async function coverage(w2) {
+  const F2 = w2.F;
+  const lo2 = firstDay(F2);
+  if (!isLive(w2)) return { lo: lo2, hi: today(F2), has: () => true, text: dm(lo2) + " \u2013 " + dm(today(F2)) + " " + today(F2).slice(0, 4) };
+  const last = exportLast(F2), hi2 = realToday();
+  const kept = addDays(hi2, -KEEP_DAYS);
+  const live = await liveDays(w2.sb, addDays(last, 1) > kept ? addDays(last, 1) : kept, hi2);
+  const has = (d2) => d2 >= lo2 && (d2 <= last || live.has(d2));
+  const all = [];
+  for (let d2 = lo2; d2 <= last; d2 = addDays(d2, 1)) all.push(d2);
+  all.push(...[...live].sort());
+  return { lo: lo2, hi: hi2, has, text: dayRanges(all) + " " + hi2.slice(0, 4) };
+}
+var dayCache = /* @__PURE__ */ new Map();
+async function dayPoints(sb, d2) {
+  const done = d2 < realToday();
+  if (done && dayCache.has(d2)) return dayCache.get(d2);
+  const out = [];
+  for (let i2 = 0; ; i2 += PAGE2) {
+    const { data, error } = await sb.from("gps_track").select("plate,at,lat,lng,speed").gte("at", dayStart(d2)).lt("at", dayStart(addDays(d2, 1))).order("plate").order("at").range(i2, i2 + PAGE2 - 1);
+    if (error) throw new Error("gps_track: " + error.message);
+    for (const r3 of data || []) out.push({ plate: r3.plate, t: Date.parse(r3.at), lat: r3.lat, lng: r3.lng, sp: r3.speed ?? 0 });
+    if (!data || data.length < PAGE2) break;
+  }
+  if (done) {
+    dayCache.set(d2, out);
+    if (dayCache.size > 20) dayCache.delete(dayCache.keys().next().value);
+  }
+  return out;
+}
+async function trackFor(sb, from, to2) {
+  const days = [];
+  for (let d2 = from; d2 <= to2; d2 = addDays(d2, 1)) days.push(d2);
+  const parts = await Promise.all(days.map((d2) => dayPoints(sb, d2)));
+  return parts.flat().sort((a2, b2) => a2.plate < b2.plate ? -1 : a2.plate > b2.plate ? 1 : a2.t - b2.t);
+}
+async function driversOf(w2) {
+  const { data } = await w2.sb.from("workspace_settings").select("value").eq("key", "gps_drivers").maybeSingle();
+  const trakzee = data?.value || {};
+  const out = {};
+  const name = new Map(w2.db.drivers.map((d2) => [d2.id, d2.name]));
+  for (const v2 of w2.db.vehicles) {
+    const n2 = v2.driverId ? name.get(v2.driverId) : null;
+    if (n2) out[v2.plate] = [n2, ""];
+  }
+  return { ...out, ...trakzee };
+}
+async function reportData(w2, per) {
+  if (!isLive(w2)) return w2.F;
+  const F2 = w2.F, last = exportLast(F2), gpsTo = F2.meta.gpsTo || F2.meta.snapshot;
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const endMin = Math.round(Date.parse(gpsTo) / 6e4);
+  const exportVisits = (F2.geoVisits || []).map((v2) => v2[3] == null ? [v2[0], v2[1], v2[2], endMin, v2[4]] : v2);
+  const base2 = { ...F2, meta: { ...F2.meta, snapshot: nowIso, gpsTo: nowIso, exportSnapshot: F2.meta.snapshot }, geoVisits: exportVisits };
+  const from = per ? per.from > last ? per.from : addDays(last, 1) : null;
+  const to2 = per ? per.to : null;
+  if (!from || !to2 || from > to2) return base2;
+  const pts = await trackFor(w2.sb, addDays(from, -1) > last ? addDays(from, -1) : from, realToday());
+  const live = trackDays(F2, pts, from, to2, await driversOf(w2));
+  const gpsDays2 = { ...F2.gpsDays || {} };
+  for (const [tid, rows] of Object.entries(live.gpsDays)) gpsDays2[tid] = [...gpsDays2[tid] || [], ...rows];
+  const fromMin = Math.round(Date.parse(dayStart(from)) / 6e4);
+  return { ...base2, gpsDays: gpsDays2, drivers: live.drivers, geoVisits: [...exportVisits, ...live.geoVisits.filter((v2) => v2[3] == null || v2[3] >= fromMin)] };
+}
+
+// src/lib/dateWords.ts
+var DAY3 = 864e5;
+var addDay = (d2, n2) => new Date(Date.parse(d2 + "T00:00:00Z") + n2 * DAY3).toISOString().slice(0, 10);
+var weekday = (d2) => ((/* @__PURE__ */ new Date(d2 + "T00:00:00Z")).getUTCDay() + 6) % 7;
+var pad = (n2) => String(n2).padStart(2, "0");
+var valid = (y2, m2, d2) => m2 >= 1 && m2 <= 12 && d2 >= 1 && d2 <= new Date(Date.UTC(y2, m2, 0)).getUTCDate();
+var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+var MON3 = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+var ORD = "(?:st|nd|rd|th)?";
+var DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+var WEEKDAY = /\b(last|past|previous|on|this)?\s*(mon|tue|wed|thu|fri|sat|sun)(?:day|s|sday|nesday|rsday|urday)?\b/;
+var YESTERDAY = /\b(?:y[ae]?s?t[ae]?r?d[ae]?y(?:'?s)?|y'?day|ystd|jana)\b/;
+var BEFORE_YESTERDAY = /\b(?:day before (?:y[ae]?s?t[ae]?r?d[ae]?y|y'?day)|juzi)\b/;
+var TODAY = /\b(?:today|todays|tday|2day|leo)\b/;
+function ymd(today2, d2, m2, y2) {
+  const ty = +today2.slice(0, 4);
+  let year = y2 && y2 > 0 ? y2 < 100 ? 2e3 + y2 : y2 : ty;
+  if (!valid(year, m2, d2)) return null;
+  let s2 = `${year}-${pad(m2)}-${pad(d2)}`;
+  if ((!y2 || y2 <= 0) && s2 > today2) {
+    year -= 1;
+    if (!valid(year, m2, d2)) return null;
+    s2 = `${year}-${pad(m2)}-${pad(d2)}`;
+  }
+  return s2;
+}
+var monthOf = (w2) => MONTHS.indexOf(w2.slice(0, 3)) + 1;
+function explicitDates(t2, today2) {
+  const out = [];
+  const take = (re2, f2) => {
+    for (let m2 = re2.exec(t2); m2; m2 = re2.exec(t2)) {
+      const day = f2(m2);
+      if (day && !out.some((o2) => Math.abs(o2.at - m2.index) < 3)) out.push({ at: m2.index, day });
+    }
+  };
+  take(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g, (m2) => ymd(today2, +m2[3], +m2[2], +m2[1]));
+  take(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b/g, (m2) => ymd(today2, +m2[1], +m2[2], +m2[3]));
+  take(new RegExp(`\\b(\\d{1,2})${ORD}\\s*(?:of\\s+)?${MON3}\\b\\.?(?:,?\\s*(\\d{4}))?`, "g"), (m2) => ymd(today2, +m2[1], monthOf(m2[2]), m2[3] ? +m2[3] : null));
+  take(new RegExp(`\\b${MON3}\\.?\\s+(\\d{1,2})${ORD}\\b(?:,?\\s*(\\d{4}))?`, "g"), (m2) => ymd(today2, +m2[2], monthOf(m2[1]), m2[3] ? +m2[3] : null));
+  take(/(?<![\d/.-])(\d{1,2})[/-](\d{1,2})(?![\d/.-])/g, (m2) => ymd(today2, +m2[1], +m2[2], null));
+  return out.sort((a2, b2) => a2.at - b2.at);
+}
+function readPeriod(text2, today2) {
+  const t2 = " " + String(text2 || "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ") + " ";
+  const one = (d2, words) => ({ from: d2, to: d2, words });
+  let m2 = new RegExp(`\\b(\\d{1,2})${ORD}\\s*(?:-|\u2013|to|till|until|and)\\s*(\\d{1,2})${ORD}\\s*(?:of\\s+)?${MON3}\\b(?:,?\\s*(\\d{4}))?`).exec(t2);
+  if (m2) {
+    const a2 = ymd(today2, +m2[1], monthOf(m2[3]), m2[4] ? +m2[4] : null), b2 = ymd(today2, +m2[2], monthOf(m2[3]), m2[4] ? +m2[4] : null);
+    if (a2 && b2) return { from: a2 < b2 ? a2 : b2, to: a2 < b2 ? b2 : a2, words: m2[0].trim() };
+  }
+  const dates = explicitDates(t2, today2);
+  if (dates.length >= 2 && /\b(from|between|to|till|until|and|-|–)\b|\s[-–]\s/.test(t2)) {
+    const [a2, b2] = [dates[0].day, dates[1].day];
+    return { from: a2 < b2 ? a2 : b2, to: a2 < b2 ? b2 : a2, words: "from " + a2 + " to " + b2 };
+  }
+  if (BEFORE_YESTERDAY.test(t2)) return one(addDay(today2, -2), "the day before yesterday");
+  if (YESTERDAY.test(t2)) return one(addDay(today2, -1), "yesterday");
+  m2 = /\b(\d{1,3}|a|one|two|three|four|five|six|seven) days? ago\b/.exec(t2);
+  if (m2) return one(addDay(today2, -wordNum(m2[1])), m2[0]);
+  m2 = /\b(?:last|past|previous|the last) (\d{1,3}|two|three|four|five|six|seven|ten|fourteen|thirty) days\b/.exec(t2);
+  if (m2) {
+    const n2 = wordNum(m2[1]);
+    return { from: addDay(today2, -(n2 - 1)), to: today2, words: m2[0] };
+  }
+  if (/\bpast week\b/.test(t2)) return { from: addDay(today2, -6), to: today2, words: "the past 7 days" };
+  if (/\b(last|previous) week\b/.test(t2)) {
+    const mon = addDay(today2, -weekday(today2) - 7);
+    return { from: mon, to: addDay(mon, 6), words: "last week (Mon \u2013 Sun)" };
+  }
+  if (/\bthis week\b/.test(t2)) return { from: addDay(today2, -weekday(today2)), to: today2, words: "this week" };
+  if (/\b(last|previous) month\b/.test(t2)) {
+    const first = today2.slice(0, 8) + "01", prevLast = addDay(first, -1);
+    return { from: prevLast.slice(0, 8) + "01", to: prevLast, words: "last month" };
+  }
+  if (/\bthis month\b/.test(t2)) return { from: today2.slice(0, 8) + "01", to: today2, words: "this month" };
+  if (/\b(week|weekly|7 days)\b/.test(t2)) return { from: addDay(today2, -6), to: today2, words: "the last 7 days" };
+  if (/\b(month|monthly|30 days)\b/.test(t2)) return { from: addDay(today2, -29), to: today2, words: "the last 30 days" };
+  if (dates.length) return one(dates[0].day, dates[0].day);
+  if (TODAY.test(t2)) return one(today2, "today");
+  m2 = WEEKDAY.exec(t2);
+  if (m2) {
+    const want = DAYS.findIndex((d2) => d2.startsWith(m2[2]));
+    let back = (weekday(today2) - want + 7) % 7;
+    if (m2[1] && m2[1] !== "this" && m2[1] !== "on" && back === 0) back = 7;
+    return one(addDay(today2, -back), (m2[1] ? m2[1] + " " : "") + DAYS[want]);
+  }
+  return null;
+}
+var isFuture = (text2) => /\b(tomorrow|tmrw|kesho|next (week|month|mon|tue|wed|thu|fri|sat|sun))/i.test(text2 || "");
+var WORDS = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ten: 10, fourteen: 14, thirty: 30 };
+var wordNum = (w2) => WORDS[w2] ?? Math.max(1, Math.min(365, +w2 || 1));
+
 // server/fleet-chat/reports.ts
+async function bookFor(w2, r3) {
+  return buildBook(await reportData(w2, r3.book === "status" || r3.book === "transit" ? void 0 : r3.p), w2.db, r3);
+}
 function buildBook(F2, db, r3) {
   const c2 = { F: F2, db, s: { ...RP_DEFAULT, ...r3.s } };
   switch (r3.book) {
@@ -56959,45 +57306,47 @@ function buildBook(F2, db, r3) {
       return transitBook(F2, db);
   }
 }
-var ISO = /^\d{4}-\d{2}-\d{2}$/;
-function parseDay(F2, x3) {
-  const t2 = today(F2);
-  const v2 = String(x3 || "").trim().toLowerCase();
-  if (!v2 || v2 === "yesterday") return addDays(t2, -1);
-  if (v2 === "today") return t2;
-  if (ISO.test(v2)) return v2;
-  let m2 = v2.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
-  if (m2) return (m2[3] === "0000" ? t2.slice(0, 4) : m2[3]) + "-" + m2[2].padStart(2, "0") + "-" + m2[1].padStart(2, "0");
-  const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-  m2 = v2.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})[a-z]*\.?(?:\s+(\d{4}))?$/);
-  if (m2 && MONTHS.includes(m2[2])) return (m2[3] || t2.slice(0, 4)) + "-" + String(MONTHS.indexOf(m2[2]) + 1).padStart(2, "0") + "-" + m2[1].padStart(2, "0");
-  return null;
+function wordsOf(p) {
+  if (p.date_from || p.date_to) return { from: p.date_from || p.date_to, to: p.date_to || p.date_from, said: [p.date_from, p.date_to].filter(Boolean).join(" \u2013 ") };
+  const given = [p.date, p.time_range].filter(Boolean).join(" ").trim();
+  return { text: given, said: given || String(p.incoming_message || "") };
 }
-function periodOf(F2, p) {
-  const lo2 = firstDay(F2), hi2 = today(F2);
-  let from, to2;
-  if (p.date_from || p.date_to) {
-    from = parseDay(F2, p.date_from || p.date_to);
-    to2 = parseDay(F2, p.date_to || p.date_from);
-  } else if (/week|7 days/i.test(String(p.date || p.time_range || ""))) {
-    from = addDays(hi2, -6);
-    to2 = hi2;
-  } else if (/month|30 days/i.test(String(p.date || p.time_range || ""))) {
-    from = addDays(hi2, -29);
-    to2 = hi2;
-  } else from = to2 = parseDay(F2, p.date);
-  if (!from || !to2) return `I could not read the date "${p.date || p.date_from}". Try "yesterday", "12 September" or "2026-11-30".`;
+async function periodOf(w2, p) {
+  const F2 = w2.F;
+  const cov = await coverage(w2);
+  const t2 = cov.hi;
+  const ask = wordsOf(p);
+  if (isFuture(ask.said) || isFuture(String(p.incoming_message || ""))) return `That day has not come yet. Ask for today, yesterday or an earlier day (GPS history: ${cov.text}).`;
+  let r3 = null;
+  if (ask.from) {
+    const a2 = readPeriod(ask.from, t2), b2 = readPeriod(ask.to || ask.from, t2);
+    if (a2 && b2) r3 = { from: a2.from, to: b2.to };
+  } else if (ask.text) r3 = readPeriod(ask.text, t2);
+  if (!r3) r3 = readPeriod(String(p.incoming_message || ""), t2);
+  if (!r3 && (ask.from || ask.text)) return `I could not read the date "${ask.said}". Try "yesterday", "3 days ago", "last week", "5 Dec" or "05/12/2026".`;
+  if (!r3) r3 = { from: addDays(t2, -1), to: addDays(t2, -1) };
+  let { from, to: to2 } = r3;
   if (from > to2) [from, to2] = [to2, from];
-  if (to2 < lo2 || from > hi2) return `The GPS history in FCL Fleet covers ${dm(lo2)} \u2013 ${dm(hi2)} ${hi2.slice(0, 4)}. Ask for a day in that range.`;
-  from = from < lo2 ? lo2 : from;
-  to2 = to2 > hi2 ? hi2 : to2;
-  return { from, to: to2, label: from === to2 ? dm(from) : dm(from) + " \u2013 " + dm(to2) };
+  if (from > t2) return `That day has not come yet. GPS history: ${cov.text}.`;
+  if (to2 < cov.lo) return `The GPS history in FCL Fleet starts on ${dm(cov.lo)} ${cov.lo.slice(0, 4)}. GPS history: ${cov.text}.`;
+  from = from < cov.lo ? cov.lo : from;
+  to2 = to2 > t2 ? t2 : to2;
+  const days = [];
+  for (let d2 = from; d2 <= to2; d2 = addDays(d2, 1)) days.push(d2);
+  const missing = days.filter((d2) => !cov.has(d2));
+  const label = from === to2 ? dm(from) : dm(from) + " \u2013 " + dm(to2);
+  if (missing.length === days.length) return `There is no GPS history for ${label}${F2.meta.gpsTo && to2 > eatDate(Date.parse(F2.meta.gpsTo)) ? ": live tracking was not running then" : ""}. GPS history: ${cov.text}.`;
+  const per = { from, to: to2, label };
+  if (missing.length) per.note = `No GPS for ${dayRanges(missing)}: ${missing.length === 1 ? "that day is" : "those days are"} not in the report.`;
+  if (w2.live && to2 === t2) per.note = [per.note, `Today is counted to ${hm(minuteNow())} EAT.`].filter(Boolean).join(" ");
+  return per;
 }
-function setup(c2, p) {
-  const F2 = c2.w.F;
-  if (!F2 || !F2.gpsDays) return { status: "not_found", type: "text", message: "The FCL data loaded on the server has no GPS history, so this report is not available." };
-  const per = periodOf(F2, p);
+var minuteNow = () => Math.floor((Date.now() + 3 * 36e5) % 864e5 / 6e4);
+async function setup(c2, p) {
+  if (!c2.w.F || !c2.w.F.gpsDays) return { status: "not_found", type: "text", message: "The FCL data loaded on the server has no GPS history, so this report is not available." };
+  const per = await periodOf(c2.w, p);
   if (typeof per === "string") return { status: "not_found", type: "text", message: per };
+  const F2 = await reportData(c2.w, per);
   const s2 = { ...RP_DEFAULT };
   const plate = String(p.vehicle_plate || "").trim();
   if (plate && plate.toLowerCase() !== "all") {
@@ -57008,26 +57357,30 @@ function setup(c2, p) {
   }
   return { rc: { F: F2, db: c2.w.db, s: s2 }, per };
 }
-function withFile(c2, book, s2, per, message) {
-  const b2 = buildBook(c2.w.F, c2.w.db, { book, s: s2, p: per });
-  const req = { book, s: { scope: s2.scope, truck: s2.truck }, p: per };
+function withFile(c2, F2, book, s2, per, message) {
+  const b2 = buildBook(F2, c2.w.db, { book, s: s2, p: per });
+  const req = { book, s: { scope: s2.scope, truck: s2.truck }, p: { from: per.from, to: per.to, label: per.label } };
+  if (per.note) message = message.replace(/\n\n(Full report|Truck-by-truck)/, `
+_${per.note}_
+
+$1`);
   const token = signToken(req);
   return { status: "ok", type: "file", message, file: { url: c2.origin + "/api/fleet-chat-file?t=" + token, filename: b2.file, req } };
 }
 var top = (rows, n2, line) => rows.slice(0, n2).map(line).join("\n");
 var scopeText = (s2) => s2.scope === "truck" ? " \xB7 " + s2.truck : " \xB7 all trucks";
-function movement(c2, p) {
-  const r3 = setup(c2, p);
+async function movement(c2, p) {
+  const r3 = await setup(c2, p);
   if ("status" in r3) return r3;
   const rows = general(r3.rc, r3.per).sort((a2, b2) => b2.km - a2.km);
   const km = rows.reduce((a2, x3) => a2 + x3.km, 0);
   const msg = `*Daily movement report* \xB7 ${periodText(r3.per)}${scopeText(r3.rc.s)}
 ${rows.length} ${rows.length === 1 ? "row" : "rows"} with movement \xB7 ${num2(km)} km in total
 ` + (rows.length ? "Most distance:\n" + top(rows, 5, (x3) => `\u2022 ${x3.plate} \xB7 ${num2(x3.km)} km \xB7 ${x3.startLoc} \u2192 ${x3.endLoc}`) : "No GPS movement in this period.") + "\n\nFull report attached (Excel).";
-  return withFile(c2, "general", r3.rc.s, r3.per, msg);
+  return withFile(c2, r3.rc.F, "general", r3.rc.s, r3.per, msg);
 }
-function overspeed(c2, p) {
-  const r3 = setup(c2, p);
+async function overspeed(c2, p) {
+  const r3 = await setup(c2, p);
   if ("status" in r3) return r3;
   const lim = r3.rc.s.limit;
   const rows = general(r3.rc, r3.per).filter((x3) => x3.os > 0).sort((a2, b2) => b2.mx - a2.mx);
@@ -57035,20 +57388,20 @@ function overspeed(c2, p) {
 ` + (rows.length ? `${rows.length} truck${rows.length === 1 ? "" : "s"} overspeeding \xB7 ${rows.reduce((a2, x3) => a2 + x3.os, 0)} incidents
 Highest speeds:
 ` + top(rows, 5, (x3) => `\u2022 ${x3.plate} \xB7 ${x3.mx} km/h \xB7 ${x3.os} incident${x3.os > 1 ? "s" : ""}${x3.driver ? " \xB7 " + x3.driver : ""}`) : `No overspeeding above ${lim} km/h.`) + "\n\nFull report attached (Excel).";
-  return withFile(c2, "overspeed", r3.rc.s, r3.per, msg);
+  return withFile(c2, r3.rc.F, "overspeed", r3.rc.s, r3.per, msg);
 }
-function night(c2, p) {
-  const r3 = setup(c2, p);
+async function night(c2, p) {
+  const r3 = await setup(c2, p);
   if ("status" in r3) return r3;
   const rows = nights(r3.rc, r3.per).sort((a2, b2) => b2.km - a2.km);
   const br2 = rows.filter((x3) => x3.breach);
   const msg = `*Night driving report* \xB7 ${periodText(r3.per)}${scopeText(r3.rc.s)} \xB7 after ${r3.rc.s.curfew}:00 EAT
 ` + (rows.length ? `${br2.length} curfew breach${br2.length === 1 ? "" : "es"} \xB7 ${rows.length - br2.length} short moves
 ` + top(br2, 6, (x3) => `\u2022 ${x3.plate} \xB7 ${dm(x3.date)} \xB7 drove until ${hm(x3.last)} \xB7 ${x3.km} km`) : "No night driving.") + "\n\nFull report attached (Excel).";
-  return withFile(c2, "night", r3.rc.s, r3.per, msg);
+  return withFile(c2, r3.rc.F, "night", r3.rc.s, r3.per, msg);
 }
-function geofence(c2, p) {
-  const r3 = setup(c2, p);
+async function geofence(c2, p) {
+  const r3 = await setup(c2, p);
   if ("status" in r3) return r3;
   const all = visits(r3.rc, r3.per);
   const bord = all.filter((v2) => v2.kind === "Border" && v2.exit);
@@ -57057,21 +57410,21 @@ function geofence(c2, p) {
 ${all.length} visits (HQ yard and borders) \xB7 ${bord.length} border crossings completed` + (bord.length ? ` \xB7 average ${num2(bord.reduce((a2, v2) => a2 + v2.dur, 0) / bord.length, 1)} h, longest ${Math.max(...bord.map((v2) => v2.dur))} h` : "") + (inside2.length ? `
 Still inside at data time:
 ` + top(inside2, 8, (v2) => `\u2022 ${v2.plate} \xB7 ${v2.zone} \xB7 ${v2.dur} h`) : "") + "\n\nFull report attached (Excel).";
-  return withFile(c2, "geofence", r3.rc.s, r3.per, msg);
+  return withFile(c2, r3.rc.F, "geofence", r3.rc.s, r3.per, msg);
 }
-function drivers(c2, p) {
-  const r3 = setup(c2, p);
+async function drivers(c2, p) {
+  const r3 = await setup(c2, p);
   if ("status" in r3) return r3;
   const all = driverPerf(r3.rc, r3.per).sort((a2, b2) => a2.score - b2.score);
   const msg = `*Driver performance* \xB7 ${periodText(r3.per)}
 ${all.length} drivers named on the GPS units` + (all.length ? `
 Lowest scores:
 ` + top(all, 5, (d2) => `\u2022 ${d2.name || "Unnamed"} \xB7 ${d2.score} (${d2.grade}) \xB7 ${d2.os} overspeed, ${d2.nights} night drives`) : "") + "\n\nFull report attached (Excel).";
-  return withFile(c2, "drivers", r3.rc.s, r3.per, msg);
+  return withFile(c2, r3.rc.F, "drivers", r3.rc.s, r3.per, msg);
 }
-function transit(c2) {
-  const F2 = c2.w.F;
-  if (!F2) return { status: "not_found", type: "text", message: "No FCL data is loaded on the server." };
+async function transit(c2) {
+  if (!c2.w.F) return { status: "not_found", type: "text", message: "No FCL data is loaded on the server." };
+  const F2 = await reportData(c2.w);
   const data = transitData(F2, c2.w.db);
   const perf = data.filter((x3) => !x3.np);
   const per = { from: today(F2), to: today(F2), label: dm(today(F2)) };
@@ -57081,7 +57434,7 @@ ${lines.join("\n")}
 Non-performing: ${data.length - perf.length} \xB7 Total: ${data.length}
 
 Truck-by-truck detail attached (Excel).`;
-  return withFile(c2, "transit", {}, per, msg);
+  return withFile(c2, F2, "transit", {}, per, msg);
 }
 var REPORT_INTENTS2 = {
   daily_movement_report: movement,
@@ -57274,8 +57627,8 @@ function alerts({ w: w2 }) {
 }
 function financeSummary({ w: w2, role }) {
   if (role !== "manager") return { status: "unauthorized", type: "text", message: "Finance figures are only shared with managers." };
-  const key2 = (t2) => (t2.delivered || t2.created || "").slice(0, 7);
-  const y2 = w2.db.trips.filter((t2) => t2.fin && key2(t2) >= "2026-01");
+  const key3 = (t2) => (t2.delivered || t2.created || "").slice(0, 7);
+  const y2 = w2.db.trips.filter((t2) => t2.fin && key3(t2) >= "2026-01");
   const r3 = sum(y2, (t2) => t2.revenue), p = sum(y2, (t2) => t2.profit);
   return text(
     `*Trip P&L 2026* (Finance register, ${y2.length} trips)
@@ -57292,9 +57645,9 @@ function canWrite(c2) {
     return text("Nothing was saved: FCL Fleet is running on the demo snapshot, which has no database yet. Creating records from WhatsApp starts working once the Supabase database is connected.");
   return null;
 }
-async function insert(c2, key2, rec) {
-  const { error } = await c2.w.sb.from(TABLES[key2].table).insert(toRow(key2, rec));
-  if (error) throw new Error(TABLES[key2].table + ": " + error.message);
+async function insert(c2, key3, rec) {
+  const { error } = await c2.w.sb.from(TABLES[key3].table).insert(toRow(key3, rec));
+  if (error) throw new Error(TABLES[key3].table + ": " + error.message);
 }
 async function trail2(c2, action, record, notif) {
   const time = (/* @__PURE__ */ new Date()).toISOString();
@@ -57354,12 +57707,12 @@ async function issueFuelLpo(c2, p) {
   const t2 = activeTrip(c2.w.db, v2.plate);
   const id = nextId2(c2.w.db.lpos.map((l2) => l2.id), "#", 2236);
   const status = litres > 400 ? "Pending approval" : "Sent";
-  const valid = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
-  await insert(c2, "lpos", { id, plate: v2.plate, trip: t2?.id || "\u2014", station: st2.name, approved: litres, pumped: null, price: st2.price, load: load2, km: km || null, odo: null, valid, status, issued: (/* @__PURE__ */ new Date()).toISOString(), by: "WhatsApp \xB7 " + maskPhone(c2.phone), driver: t2 ? t2.driver : "" });
+  const valid2 = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
+  await insert(c2, "lpos", { id, plate: v2.plate, trip: t2?.id || "\u2014", station: st2.name, approved: litres, pumped: null, price: st2.price, load: load2, km: km || null, odo: null, valid: valid2, status, issued: (/* @__PURE__ */ new Date()).toISOString(), by: "WhatsApp \xB7 " + maskPhone(c2.phone), driver: t2 ? t2.driver : "" });
   await trail2(c2, "Issued LPO " + id + " \xB7 " + litres + " L from WhatsApp", v2.plate, status === "Pending approval" ? { mod: "fuel", title: "LPO awaiting approval", text: id + " \xB7 " + v2.plate + " \xB7 " + litres + " L", route: "fuel" } : void 0);
   invalidate();
   return text(
-    `LPO *${id}* recorded for *${v2.plate}*: ${litres} L at ${st2.name}${km ? ` (${num2(km)} km \xD7 ${rate} L/km, ${load2.toLowerCase()})` : ""}, valid to ${date(valid)}.
+    `LPO *${id}* recorded for *${v2.plate}*: ${litres} L at ${st2.name}${km ? ` (${num2(km)} km \xD7 ${rate} L/km, ${load2.toLowerCase()})` : ""}, valid to ${date(valid2)}.
 ` + (status === "Pending approval" ? "Above 400 L, so it waits for fleet manager approval in FCL Fleet." : "Status: Sent in FCL Fleet.") + "\nFCL Fleet does not send the LPO to the station by itself yet: share it with the station and the driver as usual."
   );
 }
@@ -57586,10 +57939,10 @@ var hash = (s2) => {
   for (let k2 = 0; k2 < s2.length; k2++) H2 = H2 * 31 + s2.charCodeAt(k2) | 0;
   return (H2 >>> 0).toString(36);
 };
-var title = (s2) => s2.toLowerCase().replace(/\b\w/g, (c2) => c2.toUpperCase()).trim();
+var title2 = (s2) => s2.toLowerCase().replace(/\b\w/g, (c2) => c2.toUpperCase()).trim();
 function payment(m2) {
   const b2 = m2.text.match(/transfer of TZS\s?([\d,]+(?:\.\d+)?)\s+to\s+([A-Z][A-Z .'-]+?)\s+initiated/i);
-  if (b2) return { ref: "NMB transfer", amount: +b2[1].replace(/,/g, ""), to: title(b2[2]), t: m2.t, fee: 0 };
+  if (b2) return { ref: "NMB transfer", amount: +b2[1].replace(/,/g, ""), to: title2(b2[2]), t: m2.t, fee: 0 };
   const x3 = m2.text.match(/^\s*([A-Z0-9]{8,12})\s+Confirmed\.?\s*Tsh\s?([\d,]+(?:\.\d+)?)\s+(sent to|paid to)\s+([\s\S]*?)\s+on\s+\d{1,2}\/\d{1,2}\/\d{2}/i);
   if (!x3) return null;
   const fee = m2.text.match(/(?:Total fee|charged)\s*Tsh\s?([\d,]+(?:\.\d+)?)/i);
@@ -58249,10 +58602,10 @@ async function pdfExpense(sb, m2, fleet) {
   const text2 = await pdfText(bytes);
   const r3 = readPdf(text2, d2.name + "\n" + d2.caption, fleet);
   if (r3.dir === "none" && r3.form !== "scanned") return { rc: null, note: pdfNote(null, r3, d2.name), failed: false };
-  const key2 = "wa-" + tail(m2.id) + ".pdf";
-  const { error } = await sb.storage.from("receipts").upload(key2, bytes, { contentType: "application/pdf", upsert: true });
-  if (error) console.error("receipts bucket", key2, error.message);
-  const rc = pdfReceipt(m2, r3, text2, error ? [] : [{ key: key2, type: "application/pdf", name: d2.name }]);
+  const key3 = "wa-" + tail(m2.id) + ".pdf";
+  const { error } = await sb.storage.from("receipts").upload(key3, bytes, { contentType: "application/pdf", upsert: true });
+  if (error) console.error("receipts bucket", key3, error.message);
+  const rc = pdfReceipt(m2, r3, text2, error ? [] : [{ key: key3, type: "application/pdf", name: d2.name }]);
   if (error) rc.notes += " (The PDF itself could not be kept: " + error.message + ".)";
   return { rc, note: pdfNote(rc, r3, d2.name), failed: false };
 }
@@ -58318,10 +58671,10 @@ async function sendGroupReport(jid, quoted, cmd, originUrl) {
       return "sent";
     }
     const w2 = await workspace(originUrl);
-    const r3 = await answer({ w: w2, role: "ops", phone: "WhatsApp group", origin: originUrl || "" }, cmd.intent, cmd.plate ? { vehicle_plate: cmd.plate } : {});
+    const r3 = await answer({ w: w2, role: "ops", phone: "WhatsApp group", origin: originUrl || "" }, cmd.intent, { ...cmd.plate ? { vehicle_plate: cmd.plate } : {}, incoming_message: cmd.text || "" });
     await sendText(jid, "\u{1F4CA} *FCL Fleet* \xB7 " + r3.message, quoted);
     if (r3.type === "file" && r3.file?.req && w2.F) {
-      const b2 = buildBook(w2.F, w2.db, r3.file.req);
+      const b2 = await bookFor(w2, r3.file.req);
       try {
         await sendDocument(jid, buildXlsx(b2.sheets), b2.file, XLSX);
       } catch (e2) {

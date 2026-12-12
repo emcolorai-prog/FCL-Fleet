@@ -10,7 +10,7 @@ import { REPLY_WINDOW, apply, decide, findTruck, isOwnReply, replyText, type Gro
 import { RECORDING, REPORT_HELP, classify, reportCommand, type Kind, type ReportCmd } from '../../src/lib/groupAgentRules';
 import { buildXlsx } from '../../src/lib/xlsx';
 import { answer } from '../fleet-chat/intents';
-import { buildBook, type FileReq } from '../fleet-chat/reports';
+import { bookFor, type FileReq } from '../fleet-chat/reports';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
 import { GROUPS_READ_ONLY, groupAllowed, messageText, pdfOf, sendDocument, sendText, type WhapiMessage } from './whapi';
 import { expenseNote, expenseOf, fleetPlates, paymentExpense, saveExpenses } from './expense';
@@ -75,10 +75,10 @@ export async function sendGroupReport(jid: string, quoted: string, cmd: ReportCm
   try {
     if (cmd.intent === 'help') { await sendText(jid, REPORT_HELP, quoted); return 'sent'; }
     const w = await workspace(originUrl);
-    const r = await answer({ w, role: 'ops', phone: 'WhatsApp group', origin: originUrl || '' }, cmd.intent, cmd.plate ? { vehicle_plate: cmd.plate } : {});
+    const r = await answer({ w, role: 'ops', phone: 'WhatsApp group', origin: originUrl || '' }, cmd.intent, { ...(cmd.plate ? { vehicle_plate: cmd.plate } : {}), incoming_message: cmd.text || '' });
     await sendText(jid, '📊 *FCL Fleet* · ' + r.message, quoted);
     if (r.type === 'file' && r.file?.req && w.F) {
-      const b = buildBook(w.F, w.db, r.file.req as FileReq);
+      const b = await bookFor(w, r.file.req as FileReq);
       try { await sendDocument(jid, buildXlsx(b.sheets), b.file, XLSX); } catch (e) { return 'summary sent; Excel failed: ' + (e as Error).message; }
     }
     return 'sent';

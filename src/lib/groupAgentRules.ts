@@ -51,11 +51,11 @@ export const REPORTS: [RegExp, string, string][] = [
 ];
 export const REPORT_INTENTS = REPORTS.map((r) => r[1]);
 const REPORT_WORD = /\b(over ?speed(ing)?|speeding|driving|night|movement|mileage|distance|geo ?fences?|drivers?|performance|position|transit|break ?downs?|border|yard|overdue|compliance|insurance|alerts?|status|fleet)\s+reports?\b/;
-export interface ReportCmd { intent: string; name: string; plate: string }
+export interface ReportCmd { intent: string; name: string; plate: string; /** the message, for the day it asks for ("overspeed report yesterday") */ text?: string }
 
 /** A short message asking for a report: "overspeed report", "#overspeed", "/status",
-    "overspeed report T939EQK" (one truck), "#reports" (the list). Any date in it is ignored: the
-    report is always the same, for the latest day in the FCL data. */
+    "overspeed report T939EQK" (one truck), "#reports" (the list). A day or period in it
+    ("overspeed report yesterday", "movement report 5 Dec") is read by the report (lib/dateWords). */
 export function reportCommand(text: string): ReportCmd | null {
   const t = text.trim();
   const low = t.toLowerCase();
@@ -66,10 +66,11 @@ export function reportCommand(text: string): ReportCmd | null {
   const hit = REPORTS.find(([re]) => re.test(low));
   if (!hit) return null;
   const p = t.match(/\bT\s?(\d{3})\s?([A-Z]{3})\b/i);
-  return { intent: hit[1], name: hit[2], plate: p ? 'T ' + p[1] + ' ' + p[2].toUpperCase() : '' };
+  return { intent: hit[1], name: hit[2], plate: p ? 'T ' + p[1] + ' ' + p[2].toUpperCase() : '', text: t };
 }
 
 export const REPORT_HELP = '📊 *FCL Fleet* · Reports you can ask for here (send the words):\n' +
   ['overspeed report', 'night driving report', 'movement report', 'geofence report', 'driver report', 'transit position report', 'transit report', 'breakdown report', 'border report', 'yard report', 'overdue report', 'compliance report', 'alerts report', 'fleet status']
-    .map((x) => '• ' + x).join('\n') + '\nAdd a truck for one truck only, e.g. "overspeed report T939EQK".';
+    .map((x) => '• ' + x).join('\n') + '\nAdd a truck for one truck only, e.g. "overspeed report T939EQK".' +
+  '\nAdd a day or period, e.g. "movement report yesterday", "overspeed report 5 Dec", "night driving report last week". Without one, the report is for yesterday.';
 
