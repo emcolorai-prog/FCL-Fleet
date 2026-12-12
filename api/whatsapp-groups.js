@@ -27,9 +27,9 @@ var __export = (target, all) => {
 };
 var __copyProps = (to2, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to2, key) && key !== except)
-        __defProp(to2, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    for (let key2 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to2, key2) && key2 !== except)
+        __defProp(to2, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
   }
   return to2;
 };
@@ -101,15 +101,15 @@ function __rest(s2, e2) {
     }
   return t2;
 }
-function __decorate(decorators, target, key, desc) {
-  var c2 = arguments.length, r3 = c2 < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d2;
-  if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r3 = Reflect.decorate(decorators, target, key, desc);
-  else for (var i2 = decorators.length - 1; i2 >= 0; i2--) if (d2 = decorators[i2]) r3 = (c2 < 3 ? d2(r3) : c2 > 3 ? d2(target, key, r3) : d2(target, key)) || r3;
-  return c2 > 3 && r3 && Object.defineProperty(target, key, r3), r3;
+function __decorate(decorators, target, key2, desc) {
+  var c2 = arguments.length, r3 = c2 < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key2) : desc, d2;
+  if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r3 = Reflect.decorate(decorators, target, key2, desc);
+  else for (var i2 = decorators.length - 1; i2 >= 0; i2--) if (d2 = decorators[i2]) r3 = (c2 < 3 ? d2(r3) : c2 > 3 ? d2(target, key2, r3) : d2(target, key2)) || r3;
+  return c2 > 3 && r3 && Object.defineProperty(target, key2, r3), r3;
 }
 function __param(paramIndex, decorator) {
-  return function(target, key) {
-    decorator(target, key, paramIndex);
+  return function(target, key2) {
+    decorator(target, key2, paramIndex);
   };
 }
 function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
@@ -117,7 +117,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
     if (f2 !== void 0 && typeof f2 !== "function") throw new TypeError("Function expected");
     return f2;
   }
-  var kind = contextIn.kind, key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
+  var kind = contextIn.kind, key2 = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
   var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
   var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
   var _2, done = false;
@@ -129,7 +129,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
       if (done) throw new TypeError("Cannot add initializers after decoration has completed");
       extraInitializers.push(accept(f2 || null));
     };
-    var result = (0, decorators[i2])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key], context2);
+    var result = (0, decorators[i2])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key2], context2);
     if (kind === "accessor") {
       if (result === void 0) continue;
       if (result === null || typeof result !== "object") throw new TypeError("Object expected");
@@ -138,7 +138,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
       if (_2 = accept(result.init)) initializers.unshift(_2);
     } else if (_2 = accept(result)) {
       if (kind === "field") initializers.unshift(_2);
-      else descriptor[key] = _2;
+      else descriptor[key2] = _2;
     }
   }
   if (target) Object.defineProperty(target, contextIn.name, descriptor);
@@ -844,7 +844,7 @@ var require_FunctionsClient = __commonJS({
               url.searchParams.set("forceFunctionRegion", region);
             }
             let body;
-            const hasContentTypeHeader = !!headers && Object.keys(headers).some((key) => key.toLowerCase() === "content-type");
+            const hasContentTypeHeader = !!headers && Object.keys(headers).some((key2) => key2.toLowerCase() === "content-type");
             if (functionArgs && !hasContentTypeHeader) {
               if (typeof Blob !== "undefined" && functionArgs instanceof Blob || functionArgs instanceof ArrayBuffer) {
                 _headers["Content-Type"] = functionArgs.type || "application/octet-stream";
@@ -1278,7 +1278,7 @@ var require_serializer = __commonJS({
         if (!obj || typeof obj !== "object") {
           return {};
         }
-        return Object.fromEntries(Object.entries(obj).filter(([key]) => keys.includes(key)));
+        return Object.fromEntries(Object.entries(obj).filter(([key2]) => keys.includes(key2)));
       }
     };
     Serializer.DEFAULT_METADATA_KEYS = ["persist"];
@@ -1479,9 +1479,9 @@ var require_phoenix_cjs = __commonJS({
     };
     var __copyProps2 = (to2, from, except, desc) => {
       if (from && typeof from === "object" || typeof from === "function") {
-        for (let key of __getOwnPropNames2(from))
-          if (!__hasOwnProp2.call(to2, key) && key !== except)
-            __defProp2(to2, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+        for (let key2 of __getOwnPropNames2(from))
+          if (!__hasOwnProp2.call(to2, key2) && key2 !== except)
+            __defProp2(to2, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc2(from, key2)) || desc.enumerable });
       }
       return to2;
     };
@@ -2068,8 +2068,8 @@ var require_phoenix_cjs = __commonJS({
       static xhrRequest(req, method, endPoint, headers, body, timeout, ontimeout, callback) {
         req.open(method, endPoint, true);
         req.timeout = timeout;
-        for (let [key, value] of Object.entries(headers)) {
-          req.setRequestHeader(key, value);
+        for (let [key2, value] of Object.entries(headers)) {
+          req.setRequestHeader(key2, value);
         }
         req.onerror = () => callback && callback(null);
         req.onreadystatechange = () => {
@@ -2097,12 +2097,12 @@ var require_phoenix_cjs = __commonJS({
       }
       static serialize(obj, parentKey) {
         let queryStr = [];
-        for (var key in obj) {
-          if (!Object.prototype.hasOwnProperty.call(obj, key)) {
+        for (var key2 in obj) {
+          if (!Object.prototype.hasOwnProperty.call(obj, key2)) {
             continue;
           }
-          let paramKey = parentKey ? `${parentKey}[${key}]` : key;
-          let paramVal = obj[key];
+          let paramKey = parentKey ? `${parentKey}[${key2}]` : key2;
+          let paramVal = obj[key2];
           if (typeof paramVal === "object") {
             queryStr.push(this.serialize(paramVal, paramKey));
           } else {
@@ -2376,28 +2376,28 @@ var require_phoenix_cjs = __commonJS({
         newState = this.toNullProtoObj(newState);
         let joins = /* @__PURE__ */ Object.create(null);
         let leaves = /* @__PURE__ */ Object.create(null);
-        this.map(state, (key, presence) => {
-          if (!newState[key]) {
-            leaves[key] = presence;
+        this.map(state, (key2, presence) => {
+          if (!newState[key2]) {
+            leaves[key2] = presence;
           }
         });
-        this.map(newState, (key, newPresence) => {
-          let currentPresence = state[key];
+        this.map(newState, (key2, newPresence) => {
+          let currentPresence = state[key2];
           if (currentPresence) {
             let newRefs = newPresence.metas.map((m2) => m2.phx_ref);
             let curRefs = currentPresence.metas.map((m2) => m2.phx_ref);
             let joinedMetas = newPresence.metas.filter((m2) => curRefs.indexOf(m2.phx_ref) < 0);
             let leftMetas = currentPresence.metas.filter((m2) => newRefs.indexOf(m2.phx_ref) < 0);
             if (joinedMetas.length > 0) {
-              joins[key] = newPresence;
-              joins[key].metas = joinedMetas;
+              joins[key2] = newPresence;
+              joins[key2].metas = joinedMetas;
             }
             if (leftMetas.length > 0) {
-              leaves[key] = this.clone(currentPresence);
-              leaves[key].metas = leftMetas;
+              leaves[key2] = this.clone(currentPresence);
+              leaves[key2].metas = leftMetas;
             }
           } else {
-            joins[key] = newPresence;
+            joins[key2] = newPresence;
           }
         });
         return this.syncDiff(state, { joins, leaves }, onJoin, onLeave);
@@ -2427,18 +2427,18 @@ var require_phoenix_cjs = __commonJS({
           onLeave = function() {
           };
         }
-        this.map(joins, (key, newPresence) => {
-          let currentPresence = state[key];
-          state[key] = this.clone(newPresence);
+        this.map(joins, (key2, newPresence) => {
+          let currentPresence = state[key2];
+          state[key2] = this.clone(newPresence);
           if (currentPresence) {
-            let joinedRefs = state[key].metas.map((m2) => m2.phx_ref);
+            let joinedRefs = state[key2].metas.map((m2) => m2.phx_ref);
             let curMetas = currentPresence.metas.filter((m2) => joinedRefs.indexOf(m2.phx_ref) < 0);
-            state[key].metas.unshift(...curMetas);
+            state[key2].metas.unshift(...curMetas);
           }
-          onJoin(key, currentPresence, newPresence);
+          onJoin(key2, currentPresence, newPresence);
         });
-        this.map(leaves, (key, leftPresence) => {
-          let currentPresence = state[key];
+        this.map(leaves, (key2, leftPresence) => {
+          let currentPresence = state[key2];
           if (!currentPresence) {
             return;
           }
@@ -2446,9 +2446,9 @@ var require_phoenix_cjs = __commonJS({
           currentPresence.metas = currentPresence.metas.filter((p) => {
             return refsToRemove.indexOf(p.phx_ref) < 0;
           });
-          onLeave(key, currentPresence, leftPresence);
+          onLeave(key2, currentPresence, leftPresence);
           if (currentPresence.metas.length === 0) {
-            delete state[key];
+            delete state[key2];
           }
         });
         return state;
@@ -2464,12 +2464,12 @@ var require_phoenix_cjs = __commonJS({
        */
       static list(presences, chooser) {
         if (!chooser) {
-          chooser = function(key, pres) {
+          chooser = function(key2, pres) {
             return pres;
           };
         }
-        return this.map(presences, (key, presence) => {
-          return chooser(key, presence);
+        return this.map(presences, (key2, presence) => {
+          return chooser(key2, presence);
         });
       }
       // private
@@ -2479,7 +2479,7 @@ var require_phoenix_cjs = __commonJS({
       * @param {(key: string, obj: PresenceState) => T} func
       */
       static map(obj, func) {
-        return Object.getOwnPropertyNames(obj).map((key) => func(key, obj[key]));
+        return Object.getOwnPropertyNames(obj).map((key2) => func(key2, obj[key2]));
       }
       // Presence keys are chosen on the server and may collide with
       // Object.prototype properties ("__proto__", "constructor", ...), so any
@@ -2492,8 +2492,8 @@ var require_phoenix_cjs = __commonJS({
           return obj;
         }
         let cleaned = /* @__PURE__ */ Object.create(null);
-        Object.getOwnPropertyNames(obj).forEach((key) => {
-          cleaned[key] = obj[key];
+        Object.getOwnPropertyNames(obj).forEach((key2) => {
+          cleaned[key2] = obj[key2];
         });
         return cleaned;
       }
@@ -2966,11 +2966,11 @@ var require_phoenix_cjs = __commonJS({
         this.conn.onmessage = (event) => this.onConnMessage(event);
         this.conn.onclose = (event) => this.onConnClose(event);
       }
-      getSession(key) {
-        return this.sessionStore && this.sessionStore.getItem(key);
+      getSession(key2) {
+        return this.sessionStore && this.sessionStore.getItem(key2);
       }
-      storeSession(key, val) {
-        this.sessionStore && this.sessionStore.setItem(key, val);
+      storeSession(key2, val) {
+        this.sessionStore && this.sessionStore.setItem(key2, val);
       }
       connectWithFallback(fallbackTransport, fallbackThreshold = 2500) {
         clearTimeout(this.fallbackTimer);
@@ -3181,8 +3181,8 @@ var require_phoenix_cjs = __commonJS({
        *                 `onOpen`, `onClose`, `onError,` and `onMessage`
        */
       off(refs) {
-        for (let key in this.stateChangeCallbacks) {
-          this.stateChangeCallbacks[key] = this.stateChangeCallbacks[key].filter(([ref2]) => {
+        for (let key2 in this.stateChangeCallbacks) {
+          this.stateChangeCallbacks[key2] = this.stateChangeCallbacks[key2].filter(([ref2]) => {
             return refs.indexOf(ref2) === -1;
           });
         }
@@ -3327,12 +3327,12 @@ var require_presenceAdapter = __commonJS({
       constructor(channel, opts) {
         const phoenixOptions = phoenixPresenceOptions(opts);
         this.presence = new phoenix_1.Presence(channel.getChannel(), phoenixOptions);
-        this.presence.onJoin((key, currentPresence, newPresence) => {
-          const onJoinPayload = _PresenceAdapter.onJoinPayload(key, currentPresence, newPresence);
+        this.presence.onJoin((key2, currentPresence, newPresence) => {
+          const onJoinPayload = _PresenceAdapter.onJoinPayload(key2, currentPresence, newPresence);
           channel.getChannel().trigger("presence", onJoinPayload);
         });
-        this.presence.onLeave((key, currentPresence, leftPresence) => {
-          const onLeavePayload = _PresenceAdapter.onLeavePayload(key, currentPresence, leftPresence);
+        this.presence.onLeave((key2, currentPresence, leftPresence) => {
+          const onLeavePayload = _PresenceAdapter.onLeavePayload(key2, currentPresence, leftPresence);
           channel.getChannel().trigger("presence", onLeavePayload);
         });
         this.presence.onSync(() => {
@@ -3367,28 +3367,28 @@ var require_presenceAdapter = __commonJS({
        */
       static transformState(state) {
         state = cloneState(state);
-        return Object.getOwnPropertyNames(state).reduce((newState, key) => {
-          const presences = state[key];
-          newState[key] = transformState(presences);
+        return Object.getOwnPropertyNames(state).reduce((newState, key2) => {
+          const presences = state[key2];
+          newState[key2] = transformState(presences);
           return newState;
         }, {});
       }
-      static onJoinPayload(key, currentPresence, newPresence) {
+      static onJoinPayload(key2, currentPresence, newPresence) {
         const currentPresences = parseCurrentPresences(currentPresence);
         const newPresences = transformState(newPresence);
         return {
           event: "join",
-          key,
+          key: key2,
           currentPresences,
           newPresences
         };
       }
-      static onLeavePayload(key, currentPresence, leftPresence) {
+      static onLeavePayload(key2, currentPresence, leftPresence) {
         const currentPresences = parseCurrentPresences(currentPresence);
         const leftPresences = transformState(leftPresence);
         return {
           event: "leave",
-          key,
+          key: key2,
           currentPresences,
           leftPresences
         };
@@ -4652,18 +4652,18 @@ var require_RealtimeClient = __commonJS({
         clear() {
           store.clear();
         },
-        getItem(key) {
-          return store.has(key) ? store.get(key) : null;
+        getItem(key2) {
+          return store.has(key2) ? store.get(key2) : null;
         },
         key(index) {
           var _a2;
           return (_a2 = Array.from(store.keys())[index]) !== null && _a2 !== void 0 ? _a2 : null;
         },
-        removeItem(key) {
-          store.delete(key);
+        removeItem(key2) {
+          store.delete(key2);
         },
-        setItem(key, value) {
-          store.set(key, String(value));
+        setItem(key2, value) {
+          store.set(key2, String(value));
         }
       };
     }
@@ -5814,14 +5814,14 @@ var require_helpers = __commonJS({
       if (url.hash && url.hash[0] === "#") {
         try {
           const hashSearchParams = new URLSearchParams(url.hash.substring(1));
-          hashSearchParams.forEach((value, key) => {
-            result[key] = value;
+          hashSearchParams.forEach((value, key2) => {
+            result[key2] = value;
           });
         } catch (_e2) {
         }
       }
-      url.searchParams.forEach((value, key) => {
-        result[key] = value;
+      url.searchParams.forEach((value, key2) => {
+        result[key2] = value;
       });
       return result;
     }
@@ -5836,12 +5836,12 @@ var require_helpers = __commonJS({
       return typeof maybeResponse === "object" && maybeResponse !== null && "status" in maybeResponse && "ok" in maybeResponse && "json" in maybeResponse && typeof maybeResponse.json === "function";
     };
     exports.looksLikeFetchResponse = looksLikeFetchResponse;
-    var setItemAsync = async (storage, key, data) => {
-      await storage.setItem(key, JSON.stringify(data));
+    var setItemAsync = async (storage, key2, data) => {
+      await storage.setItem(key2, JSON.stringify(data));
     };
     exports.setItemAsync = setItemAsync;
-    var getItemAsync = async (storage, key) => {
-      const value = await storage.getItem(key);
+    var getItemAsync = async (storage, key2) => {
+      const value = await storage.getItem(key2);
       if (!value) {
         return null;
       }
@@ -5852,8 +5852,8 @@ var require_helpers = __commonJS({
       }
     };
     exports.getItemAsync = getItemAsync;
-    var removeItemAsync = async (storage, key) => {
-      await storage.removeItem(key);
+    var removeItemAsync = async (storage, key2) => {
+      await storage.removeItem(key2);
     };
     exports.removeItemAsync = removeItemAsync;
     var Deferred = class _Deferred {
@@ -7450,14 +7450,14 @@ var require_local_storage = __commonJS({
     exports.memoryLocalStorageAdapter = memoryLocalStorageAdapter;
     function memoryLocalStorageAdapter(store = {}) {
       return {
-        getItem: (key) => {
-          return store[key] || null;
+        getItem: (key2) => {
+          return store[key2] || null;
         },
-        setItem: (key, value) => {
-          store[key] = value;
+        setItem: (key2, value) => {
+          store[key2] = value;
         },
-        removeItem: (key) => {
-          delete store[key];
+        removeItem: (key2) => {
+          delete store[key2];
         }
       };
     }
@@ -8200,23 +8200,23 @@ var require_webauthn = __commonJS({
       for (const source of sources) {
         if (!source)
           continue;
-        for (const key in source) {
-          const value = source[key];
+        for (const key2 in source) {
+          const value = source[key2];
           if (value === void 0)
             continue;
           if (Array.isArray(value)) {
-            result[key] = value;
+            result[key2] = value;
           } else if (isArrayBufferLike(value)) {
-            result[key] = value;
+            result[key2] = value;
           } else if (isObject(value)) {
-            const existing = result[key];
+            const existing = result[key2];
             if (isObject(existing)) {
-              result[key] = deepMerge(existing, value);
+              result[key2] = deepMerge(existing, value);
             } else {
-              result[key] = deepMerge(value);
+              result[key2] = deepMerge(value);
             }
           } else {
-            result[key] = value;
+            result[key2] = value;
           }
         }
       }
@@ -13449,12 +13449,12 @@ var require_GoTrueClient = __commonJS({
         }
       }
       async fetchJwk(kid, jwks = { keys: [] }) {
-        let jwk = jwks.keys.find((key) => key.kid === kid);
+        let jwk = jwks.keys.find((key2) => key2.kid === kid);
         if (jwk) {
           return jwk;
         }
         const now2 = Date.now();
-        jwk = this.jwks.keys.find((key) => key.kid === kid);
+        jwk = this.jwks.keys.find((key2) => key2.kid === kid);
         if (jwk && this.jwks_cached_at + constants_1.JWKS_TTL > now2) {
           return jwk;
         }
@@ -13469,7 +13469,7 @@ var require_GoTrueClient = __commonJS({
         }
         this.jwks = data;
         this.jwks_cached_at = now2;
-        jwk = data.keys.find((key) => key.kid === kid);
+        jwk = data.keys.find((key2) => key2.kid === kid);
         if (!jwk) {
           return null;
         }
@@ -18441,7 +18441,7 @@ function getDocument(t2 = {}) {
     });
   }).catch(n2._capability.reject).finally(n2._setupCapability.resolve), n2;
 }
-var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x2, S, C2, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H2, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W3, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K2, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs2, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
+var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x2, S, C2, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H3, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W3, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K2, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs2, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
 var init_pdfjs = __esm({
   "node_modules/unpdf/dist/pdfjs.mjs"() {
     if (polyfillDOMMatrix(), globalThis.FinalizationRegistry === void 0 && (globalThis.FinalizationRegistry = class FinalizationRegistry2 {
@@ -26443,7 +26443,7 @@ var init_pdfjs = __esm({
         return this._checkDepth(new PsTernaryNode(e2, t2, n2, t2.valueType === n2.valueType ? t2.valueType : lr.unknown));
       }
     };
-    H2 = { ARG: 0, CONST: 1, STORE: 2, IF: 3, JUMP: 4, ABS: 5, NEG: 6, CEIL: 7, FLOOR: 8, ROUND: 9, TRUNC: 10, NOT_B: 11, NOT_N: 12, SQRT: 13, SIN: 14, COS: 15, LN: 16, LOG10: 17, CVI: 18, SHIFT: 19, ADD: 20, SUB: 21, MUL: 22, DIV: 23, IDIV: 24, MOD: 25, POW: 26, EQ: 27, NE: 28, GT: 29, GE: 30, LT: 31, LE: 32, AND: 33, OR: 34, XOR: 35, ATAN: 36, MIN: 37, MAX: 38, TEE_TMP: 39, LOAD_TMP: 40 };
+    H3 = { ARG: 0, CONST: 1, STORE: 2, IF: 3, JUMP: 4, ABS: 5, NEG: 6, CEIL: 7, FLOOR: 8, ROUND: 9, TRUNC: 10, NOT_B: 11, NOT_N: 12, SQRT: 13, SIN: 14, COS: 15, LN: 16, LOG10: 17, CVI: 18, SHIFT: 19, ADD: 20, SUB: 21, MUL: 22, DIV: 23, IDIV: 24, MOD: 25, POW: 26, EQ: 27, NE: 28, GT: 29, GE: 30, LT: 31, LE: 32, AND: 33, OR: 34, XOR: 35, ATAN: 36, MIN: 37, MAX: 38, TEE_TMP: 39, LOAD_TMP: 40 };
     fr = Math.PI / 180;
     pr = 180 / Math.PI;
     PsJsCompiler = class {
@@ -26455,20 +26455,20 @@ var init_pdfjs = __esm({
       _compileNode(e2) {
         if (e2.shared) {
           let t2 = this._tmpMap.get(e2);
-          if (t2 !== void 0) return this.ir.push(H2.LOAD_TMP, t2), true;
+          if (t2 !== void 0) return this.ir.push(H3.LOAD_TMP, t2), true;
           if (!this._compileNodeImpl(e2)) return false;
           let n2 = this._nextTmp++;
-          return this._tmpMap.set(e2, n2), this.ir.push(H2.TEE_TMP, n2), true;
+          return this._tmpMap.set(e2, n2), this.ir.push(H3.TEE_TMP, n2), true;
         }
         return this._compileNodeImpl(e2);
       }
       _compileNodeImpl(e2) {
         switch (e2.type) {
           case V.arg:
-            return this.ir.push(H2.ARG, e2.index), true;
+            return this.ir.push(H3.ARG, e2.index), true;
           case V.const: {
             let t2 = e2.value;
-            return this.ir.push(H2.CONST, typeof t2 == `boolean` ? Number(t2) : t2), true;
+            return this.ir.push(H3.CONST, typeof t2 == `boolean` ? Number(t2) : t2), true;
           }
           case V.unary:
             return this._compileUnary(e2);
@@ -26486,44 +26486,44 @@ var init_pdfjs = __esm({
         if (!this._compileNode(n2)) return false;
         switch (t2) {
           case z.abs:
-            this.ir.push(H2.ABS);
+            this.ir.push(H3.ABS);
             break;
           case z.neg:
-            this.ir.push(H2.NEG);
+            this.ir.push(H3.NEG);
             break;
           case z.ceiling:
-            this.ir.push(H2.CEIL);
+            this.ir.push(H3.CEIL);
             break;
           case z.floor:
-            this.ir.push(H2.FLOOR);
+            this.ir.push(H3.FLOOR);
             break;
           case z.round:
-            this.ir.push(H2.ROUND);
+            this.ir.push(H3.ROUND);
             break;
           case z.truncate:
-            this.ir.push(H2.TRUNC);
+            this.ir.push(H3.TRUNC);
             break;
           case z.sqrt:
-            this.ir.push(H2.SQRT);
+            this.ir.push(H3.SQRT);
             break;
           case z.sin:
-            this.ir.push(H2.SIN);
+            this.ir.push(H3.SIN);
             break;
           case z.cos:
-            this.ir.push(H2.COS);
+            this.ir.push(H3.COS);
             break;
           case z.ln:
-            this.ir.push(H2.LN);
+            this.ir.push(H3.LN);
             break;
           case z.log:
-            this.ir.push(H2.LOG10);
+            this.ir.push(H3.LOG10);
             break;
           case z.cvi:
-            this.ir.push(H2.CVI);
+            this.ir.push(H3.CVI);
             break;
           case z.not:
-            if (r3 === lr.boolean) this.ir.push(H2.NOT_B);
-            else if (r3 === lr.numeric) this.ir.push(H2.NOT_N);
+            if (r3 === lr.boolean) this.ir.push(H3.NOT_B);
+            else if (r3 === lr.numeric) this.ir.push(H3.NOT_N);
             else return false;
             break;
           default:
@@ -26533,65 +26533,65 @@ var init_pdfjs = __esm({
       }
       _compileBinary(e2) {
         let { op: t2, first: n2, second: r3 } = e2;
-        if (t2 === z.bitshift) return n2.type !== V.const || !Number.isInteger(n2.value) || !this._compileNode(r3) ? false : (this.ir.push(H2.SHIFT, n2.value), true);
+        if (t2 === z.bitshift) return n2.type !== V.const || !Number.isInteger(n2.value) || !this._compileNode(r3) ? false : (this.ir.push(H3.SHIFT, n2.value), true);
         if (!this._compileNode(r3) || !this._compileNode(n2)) return false;
         switch (t2) {
           case z.add:
-            this.ir.push(H2.ADD);
+            this.ir.push(H3.ADD);
             break;
           case z.sub:
-            this.ir.push(H2.SUB);
+            this.ir.push(H3.SUB);
             break;
           case z.mul:
-            this.ir.push(H2.MUL);
+            this.ir.push(H3.MUL);
             break;
           case z.div:
-            this.ir.push(H2.DIV);
+            this.ir.push(H3.DIV);
             break;
           case z.idiv:
-            this.ir.push(H2.IDIV);
+            this.ir.push(H3.IDIV);
             break;
           case z.mod:
-            this.ir.push(H2.MOD);
+            this.ir.push(H3.MOD);
             break;
           case z.exp:
-            this.ir.push(H2.POW);
+            this.ir.push(H3.POW);
             break;
           case z.eq:
-            this.ir.push(H2.EQ);
+            this.ir.push(H3.EQ);
             break;
           case z.ne:
-            this.ir.push(H2.NE);
+            this.ir.push(H3.NE);
             break;
           case z.gt:
-            this.ir.push(H2.GT);
+            this.ir.push(H3.GT);
             break;
           case z.ge:
-            this.ir.push(H2.GE);
+            this.ir.push(H3.GE);
             break;
           case z.lt:
-            this.ir.push(H2.LT);
+            this.ir.push(H3.LT);
             break;
           case z.le:
-            this.ir.push(H2.LE);
+            this.ir.push(H3.LE);
             break;
           case z.and:
-            this.ir.push(H2.AND);
+            this.ir.push(H3.AND);
             break;
           case z.or:
-            this.ir.push(H2.OR);
+            this.ir.push(H3.OR);
             break;
           case z.xor:
-            this.ir.push(H2.XOR);
+            this.ir.push(H3.XOR);
             break;
           case z.atan:
-            this.ir.push(H2.ATAN);
+            this.ir.push(H3.ATAN);
             break;
           case z.min:
-            this.ir.push(H2.MIN);
+            this.ir.push(H3.MIN);
             break;
           case z.max:
-            this.ir.push(H2.MAX);
+            this.ir.push(H3.MAX);
             break;
           default:
             return false;
@@ -26600,10 +26600,10 @@ var init_pdfjs = __esm({
       }
       _compileTernary(e2) {
         if (!this._compileNode(e2.cond)) return false;
-        this.ir.push(H2.IF, 0);
+        this.ir.push(H3.IF, 0);
         let t2 = this.ir.length - 1;
         if (!this._compileNode(e2.then)) return false;
-        this.ir.push(H2.JUMP, 0);
+        this.ir.push(H3.JUMP, 0);
         let n2 = this.ir.length - 1;
         return this.ir[t2] = this.ir.length, this._compileNode(e2.otherwise) ? (this.ir[n2] = this.ir.length, true) : false;
       }
@@ -26613,178 +26613,178 @@ var init_pdfjs = __esm({
         for (let e3 = 0; e3 < this.nOut; e3++) {
           if (!this._compileNode(t2[e3])) return null;
           let n2 = this.range[e3 * 2], r3 = this.range[e3 * 2 + 1];
-          this.ir.push(H2.STORE, e3, n2, r3);
+          this.ir.push(H3.STORE, e3, n2, r3);
         }
         return new Float64Array(this.ir);
       }
       static execute(e2, t2, n2, r3, i2) {
         let a2 = 0, o2 = 0, s2 = e2.length, c2 = this.#e, l2 = this.#t;
         for (; a2 < s2; ) switch (e2[a2++] | 0) {
-          case H2.ARG:
+          case H3.ARG:
             c2[o2++] = t2[n2 + (e2[a2++] | 0)];
             break;
-          case H2.CONST:
+          case H3.CONST:
             c2[o2++] = e2[a2++];
             break;
-          case H2.STORE: {
+          case H3.STORE: {
             let t3 = e2[a2++] | 0, n3 = e2[a2++], s3 = e2[a2++];
             r3[i2 + t3] = MathClamp(c2[--o2], n3, s3);
             break;
           }
-          case H2.IF: {
+          case H3.IF: {
             let t3 = e2[a2++];
             c2[--o2] === 0 && (a2 = t3);
             break;
           }
-          case H2.JUMP:
+          case H3.JUMP:
             a2 = e2[a2];
             break;
-          case H2.ABS:
+          case H3.ABS:
             c2[o2 - 1] = Math.abs(c2[o2 - 1]);
             break;
-          case H2.NEG:
+          case H3.NEG:
             c2[o2 - 1] = -c2[o2 - 1];
             break;
-          case H2.CEIL:
+          case H3.CEIL:
             c2[o2 - 1] = Math.ceil(c2[o2 - 1]);
             break;
-          case H2.FLOOR:
+          case H3.FLOOR:
             c2[o2 - 1] = Math.floor(c2[o2 - 1]);
             break;
-          case H2.ROUND:
+          case H3.ROUND:
             c2[o2 - 1] = Math.floor(c2[o2 - 1] + 0.5);
             break;
-          case H2.TRUNC:
+          case H3.TRUNC:
             c2[o2 - 1] = Math.trunc(c2[o2 - 1]);
             break;
-          case H2.NOT_B:
+          case H3.NOT_B:
             c2[o2 - 1] = +(c2[o2 - 1] === 0);
             break;
-          case H2.NOT_N:
+          case H3.NOT_N:
             c2[o2 - 1] = ~(c2[o2 - 1] | 0);
             break;
-          case H2.SQRT:
+          case H3.SQRT:
             c2[o2 - 1] = Math.sqrt(c2[o2 - 1]);
             break;
-          case H2.SIN:
+          case H3.SIN:
             c2[o2 - 1] = Math.sin(c2[o2 - 1] % 360 * fr);
             break;
-          case H2.COS:
+          case H3.COS:
             c2[o2 - 1] = Math.cos(c2[o2 - 1] % 360 * fr);
             break;
-          case H2.LN:
+          case H3.LN:
             c2[o2 - 1] = Math.log(c2[o2 - 1]);
             break;
-          case H2.LOG10:
+          case H3.LOG10:
             c2[o2 - 1] = Math.log10(c2[o2 - 1]);
             break;
-          case H2.CVI:
+          case H3.CVI:
             c2[o2 - 1] = Math.trunc(c2[o2 - 1]) | 0;
             break;
-          case H2.SHIFT: {
+          case H3.SHIFT: {
             let t3 = e2[a2++], n3 = c2[o2 - 1] | 0;
             t3 > 0 ? c2[o2 - 1] = n3 << t3 : t3 < 0 ? c2[o2 - 1] = n3 >> -t3 : c2[o2 - 1] = n3;
             break;
           }
-          case H2.ADD: {
+          case H3.ADD: {
             let e3 = c2[--o2];
             c2[o2 - 1] += e3;
             break;
           }
-          case H2.SUB: {
+          case H3.SUB: {
             let e3 = c2[--o2];
             c2[o2 - 1] -= e3;
             break;
           }
-          case H2.MUL: {
+          case H3.MUL: {
             let e3 = c2[--o2];
             c2[o2 - 1] *= e3;
             break;
           }
-          case H2.DIV: {
+          case H3.DIV: {
             let e3 = c2[--o2];
             c2[o2 - 1] = e3 === 0 ? 0 : c2[o2 - 1] / e3;
             break;
           }
-          case H2.IDIV: {
+          case H3.IDIV: {
             let e3 = c2[--o2];
             c2[o2 - 1] = e3 === 0 ? 0 : Math.trunc(c2[o2 - 1] / e3);
             break;
           }
-          case H2.MOD: {
+          case H3.MOD: {
             let e3 = c2[--o2];
             c2[o2 - 1] = e3 === 0 ? 0 : c2[o2 - 1] % e3;
             break;
           }
-          case H2.POW: {
+          case H3.POW: {
             let e3 = c2[--o2];
             c2[o2 - 1] **= e3;
             break;
           }
-          case H2.EQ: {
+          case H3.EQ: {
             let e3 = c2[--o2];
             c2[o2 - 1] = +(c2[o2 - 1] === e3);
             break;
           }
-          case H2.NE: {
+          case H3.NE: {
             let e3 = c2[--o2];
             c2[o2 - 1] = c2[o2 - 1] === e3 ? 0 : 1;
             break;
           }
-          case H2.GT: {
+          case H3.GT: {
             let e3 = c2[--o2];
             c2[o2 - 1] = +(c2[o2 - 1] > e3);
             break;
           }
-          case H2.GE: {
+          case H3.GE: {
             let e3 = c2[--o2];
             c2[o2 - 1] = +(c2[o2 - 1] >= e3);
             break;
           }
-          case H2.LT: {
+          case H3.LT: {
             let e3 = c2[--o2];
             c2[o2 - 1] = +(c2[o2 - 1] < e3);
             break;
           }
-          case H2.LE: {
+          case H3.LE: {
             let e3 = c2[--o2];
             c2[o2 - 1] = +(c2[o2 - 1] <= e3);
             break;
           }
-          case H2.AND: {
+          case H3.AND: {
             let e3 = c2[--o2] | 0;
             c2[o2 - 1] = (c2[o2 - 1] | 0) & e3;
             break;
           }
-          case H2.OR: {
+          case H3.OR: {
             let e3 = c2[--o2] | 0;
             c2[o2 - 1] = c2[o2 - 1] | 0 | e3;
             break;
           }
-          case H2.XOR: {
+          case H3.XOR: {
             let e3 = c2[--o2] | 0;
             c2[o2 - 1] = (c2[o2 - 1] | 0) ^ e3;
             break;
           }
-          case H2.ATAN: {
+          case H3.ATAN: {
             let e3 = c2[--o2], t3 = Math.atan2(c2[o2 - 1], e3) * pr;
             c2[o2 - 1] = t3 < 0 ? t3 + 360 : t3;
             break;
           }
-          case H2.MIN: {
+          case H3.MIN: {
             let e3 = c2[--o2];
             c2[o2 - 1] = Math.min(c2[o2 - 1], e3);
             break;
           }
-          case H2.MAX: {
+          case H3.MAX: {
             let e3 = c2[--o2];
             c2[o2 - 1] = Math.max(c2[o2 - 1], e3);
             break;
           }
-          case H2.TEE_TMP:
+          case H3.TEE_TMP:
             l2[e2[a2++] | 0] = c2[o2 - 1];
             break;
-          case H2.LOAD_TMP:
+          case H3.LOAD_TMP:
             c2[o2++] = l2[e2[a2++] | 0];
         }
       }
@@ -46737,8 +46737,8 @@ var PostgrestBuilder = class {
     const _fetch = this.fetch;
     const executeWithRetry = async () => {
       const headers = {};
-      _this.headers.forEach((value, key) => {
-        headers[key] = value;
+      _this.headers.forEach((value, key2) => {
+        headers[key2] = value;
       });
       const res$1 = await fetchWithRetry(_fetch, _this.url.toString(), {
         method: _this.method,
@@ -47234,9 +47234,9 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * ```
   */
   order(column, { ascending = true, nullsFirst, foreignTable, referencedTable = foreignTable } = {}) {
-    const key = referencedTable ? `${referencedTable}.order` : "order";
-    const existingOrder = this.url.searchParams.get(key);
-    this.url.searchParams.set(key, `${existingOrder ? `${existingOrder},` : ""}${column}.${ascending ? "asc" : "desc"}${nullsFirst === void 0 ? "" : nullsFirst ? ".nullsfirst" : ".nullslast"}`);
+    const key2 = referencedTable ? `${referencedTable}.order` : "order";
+    const existingOrder = this.url.searchParams.get(key2);
+    this.url.searchParams.set(key2, `${existingOrder ? `${existingOrder},` : ""}${column}.${ascending ? "asc" : "desc"}${nullsFirst === void 0 ? "" : nullsFirst ? ".nullsfirst" : ".nullslast"}`);
     return this;
   }
   /**
@@ -47340,8 +47340,8 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * ```
   */
   limit(rows, { foreignTable, referencedTable = foreignTable } = {}) {
-    const key = typeof referencedTable === "undefined" ? "limit" : `${referencedTable}.limit`;
-    this.url.searchParams.set(key, `${rows}`);
+    const key2 = typeof referencedTable === "undefined" ? "limit" : `${referencedTable}.limit`;
+    this.url.searchParams.set(key2, `${rows}`);
     return this;
   }
   /**
@@ -48331,8 +48331,8 @@ var PostgrestFilterBuilder = class extends PostgrestTransformBuilder {
   * ```
   */
   or(filters, { foreignTable, referencedTable = foreignTable } = {}) {
-    const key = referencedTable ? `${referencedTable}.or` : "or";
-    this.url.searchParams.append(key, `(${filters})`);
+    const key2 = referencedTable ? `${referencedTable}.or` : "or";
+    this.url.searchParams.append(key2, `(${filters})`);
     return this;
   }
   filter(column, operator, value) {
@@ -50096,8 +50096,8 @@ var PostgrestClient = class PostgrestClient2 {
     headers.set("Accept", "application/openapi+json");
     if (_this.schemaName) headers.set("Accept-Profile", _this.schemaName);
     const requestHeaders = {};
-    headers.forEach((value, key) => {
-      requestHeaders[key] = value;
+    headers.forEach((value, key2) => {
+      requestHeaders[key2] = value;
     });
     const fetchImpl = (_this$fetch = _this.fetch) !== null && _this$fetch !== void 0 ? _this$fetch : globalThis.fetch;
     let res;
@@ -50372,9 +50372,9 @@ var IcebergError = class extends Error {
 function buildUrl(baseUrl, path2, query) {
   const url = new URL(path2, baseUrl);
   if (query) {
-    for (const [key, value] of Object.entries(query)) {
+    for (const [key2, value] of Object.entries(query)) {
       if (value !== void 0) {
-        url.searchParams.set(key, value);
+        url.searchParams.set(key2, value);
       }
     }
   }
@@ -50967,13 +50967,13 @@ var StorageUnknownError = class extends StorageError {
 function setHeader(headers, name, value) {
   const result = _objectSpread22({}, headers);
   const nameLower = name.toLowerCase();
-  for (const key of Object.keys(result)) if (key.toLowerCase() === nameLower) delete result[key];
+  for (const key2 of Object.keys(result)) if (key2.toLowerCase() === nameLower) delete result[key2];
   result[nameLower] = value;
   return result;
 }
 function normalizeHeaders(headers) {
   const result = {};
-  for (const [key, value] of Object.entries(headers)) result[key.toLowerCase()] = value;
+  for (const [key2, value] of Object.entries(headers)) result[key2.toLowerCase()] = value;
   return result;
 }
 var resolveFetch = (customFetch) => {
@@ -50989,8 +50989,8 @@ var recursiveToCamel = (item2) => {
   if (Array.isArray(item2)) return item2.map((el) => recursiveToCamel(el));
   else if (typeof item2 === "function" || item2 !== Object(item2)) return item2;
   const result = {};
-  Object.entries(item2).forEach(([key, value]) => {
-    const newKey = key.replace(/([-_][a-z])/gi, (c2) => c2.toUpperCase().replace(/[-_]/g, ""));
+  Object.entries(item2).forEach(([key2, value]) => {
+    const newKey = key2.replace(/([-_][a-z])/gi, (c2) => c2.toUpperCase().replace(/[-_]/g, ""));
     result[newKey] = recursiveToCamel(value);
   });
   return result;
@@ -51041,7 +51041,7 @@ var _getRequestParams = (method, options, parameters, body) => {
     var _contentType;
     const headers = (options === null || options === void 0 ? void 0 : options.headers) || {};
     let contentType;
-    for (const [key, value] of Object.entries(headers)) if (key.toLowerCase() === "content-type") contentType = value;
+    for (const [key2, value] of Object.entries(headers)) if (key2.toLowerCase() === "content-type") contentType = value;
     params.headers = setHeader(headers, "Content-Type", (_contentType = contentType) !== null && _contentType !== void 0 ? _contentType : "application/json");
     params.body = JSON.stringify(body);
   } else params.body = body;
@@ -51295,7 +51295,7 @@ var StorageFileApi = class extends BaseApiClient {
         if (metadata) headers["x-metadata"] = _this.toBase64(_this.encodeMetadata(metadata));
         if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
       }
-      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key, value);
+      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key2, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key2, value);
       const cleanPath = _this._removeEmptyFolders(path2);
       const data = await (method == "PUT" ? put : post)(_this.fetch, _this._getRequestUrl("object", cleanPath), body, _objectSpread22({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}));
       return {
@@ -51432,7 +51432,7 @@ var StorageFileApi = class extends BaseApiClient {
         if (metadata) headers["x-metadata"] = _this3.toBase64(_this3.encodeMetadata(metadata));
         if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
       }
-      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key, value);
+      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key2, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key2, value);
       return {
         path: cleanPath,
         fullPath: (await put(_this3.fetch, url.toString(), body, _objectSpread22({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}))).Key
@@ -53989,7 +53989,7 @@ function formatClientEnvironment(environment) {
     ["runtime-version", environment.runtimeVersion],
     ["framework", environment.framework],
     ["framework-version", environment.frameworkVersion]
-  ].filter(([, value]) => value).map(([key, value]) => `${key}=${value}`);
+  ].filter(([, value]) => value).map(([key2, value]) => `${key2}=${value}`);
 }
 var CLIENT_INFO_HEADER = "X-Client-Info";
 var DEFAULT_HEADERS2 = { [CLIENT_INFO_HEADER]: [`supabase-js/${version2}`, ...formatClientEnvironment(detectClientEnvironment())].join("; ") };
@@ -54073,13 +54073,13 @@ var resolveFetch2 = (customFetch) => {
 var resolveHeadersConstructor = () => {
   return Headers;
 };
-var isNewApiKey = (key) => key.startsWith("sb_publishable_") || key.startsWith("sb_secret_");
+var isNewApiKey = (key2) => key2.startsWith("sb_publishable_") || key2.startsWith("sb_secret_");
 var TEMP_KEY_PREFIX = "sb_temp_";
 var warnedKeySubtypes = /* @__PURE__ */ new Set();
-var checkApiKeyFormat = (key) => {
+var checkApiKeyFormat = (key2) => {
   var _key$match$, _key$match;
-  if (!key.startsWith("sb_") || isNewApiKey(key) || key.startsWith(TEMP_KEY_PREFIX)) return;
-  const subtype = (_key$match$ = (_key$match = key.match(/^sb_[a-zA-Z0-9]+_/)) === null || _key$match === void 0 ? void 0 : _key$match[0]) !== null && _key$match$ !== void 0 ? _key$match$ : "unknown";
+  if (!key2.startsWith("sb_") || isNewApiKey(key2) || key2.startsWith(TEMP_KEY_PREFIX)) return;
+  const subtype = (_key$match$ = (_key$match = key2.match(/^sb_[a-zA-Z0-9]+_/)) === null || _key$match === void 0 ? void 0 : _key$match[0]) !== null && _key$match$ !== void 0 ? _key$match$ : "unknown";
   if (warnedKeySubtypes.has(subtype)) return;
   warnedKeySubtypes.add(subtype);
   console.warn("@supabase/supabase-js: Unrecognized Supabase API key format. The client will proceed and send this key as-is; if you see authentication errors you may need to upgrade @supabase/supabase-js to a version that recognizes this key type.");
@@ -54172,8 +54172,8 @@ function encodeClientInfoValue(value) {
 function clientInfoKeys(header) {
   const keys = /* @__PURE__ */ new Set();
   for (const segment of header.split(";").slice(1)) {
-    const key = segment.split("=")[0].trim().toLowerCase();
-    if (key) keys.add(key);
+    const key2 = segment.split("=")[0].trim().toLowerCase();
+    if (key2) keys.add(key2);
   }
   return keys;
 }
@@ -54185,13 +54185,13 @@ function appendClientInfo(headers, callerHeaders, clientInfo) {
   const defaultName = Object.keys(headers).reverse().find(isClientInfoHeader);
   let value = String((_ref = (_ref2 = callerName !== void 0 ? callerHeaders === null || callerHeaders === void 0 ? void 0 : callerHeaders[callerName] : void 0) !== null && _ref2 !== void 0 ? _ref2 : defaultName !== void 0 ? headers[defaultName] : void 0) !== null && _ref !== void 0 ? _ref : "");
   const seen = clientInfoKeys(value);
-  for (const [key, raw] of entries) {
-    if (!/^[A-Za-z0-9_-]+$/.test(key)) throw new Error(`Invalid global.clientInfo key "${key}": expected only letters, numbers, underscores or hyphens.`);
-    if (RESERVED_CLIENT_INFO_KEYS.has(key.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key}": this parameter is reserved by the SDK.`);
-    if (seen.has(key.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key}": the X-Client-Info header already has this parameter.`);
-    if (typeof raw !== "string" || raw.trim() === "") throw new Error(`Invalid global.clientInfo value for "${key}": must be a non-empty string.`);
-    seen.add(key.toLowerCase());
-    value += `; ${key}=${encodeClientInfoValue(raw.trim())}`;
+  for (const [key2, raw] of entries) {
+    if (!/^[A-Za-z0-9_-]+$/.test(key2)) throw new Error(`Invalid global.clientInfo key "${key2}": expected only letters, numbers, underscores or hyphens.`);
+    if (RESERVED_CLIENT_INFO_KEYS.has(key2.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key2}": this parameter is reserved by the SDK.`);
+    if (seen.has(key2.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key2}": the X-Client-Info header already has this parameter.`);
+    if (typeof raw !== "string" || raw.trim() === "") throw new Error(`Invalid global.clientInfo value for "${key2}": must be a non-empty string.`);
+    seen.add(key2.toLowerCase());
+    value += `; ${key2}=${encodeClientInfoValue(raw.trim())}`;
   }
   const result = {};
   for (const [name, headerValue] of Object.entries(headers)) if (!isClientInfoHeader(name)) result[name] = headerValue;
@@ -54691,7 +54691,7 @@ var SupabaseClient = class {
       fetch: fetch$1,
       lockAcquireTimeout,
       skipAutoInitialize,
-      hasCustomAuthorizationHeader: Object.keys(this.headers).some((key) => key.toLowerCase() === "authorization")
+      hasCustomAuthorizationHeader: Object.keys(this.headers).some((key2) => key2.toLowerCase() === "authorization")
     });
   }
   _initRealtimeClient(options) {
@@ -55274,8 +55274,8 @@ var b64 = (s2) => Uint8Array.from(atob(s2), (c2) => c2.charCodeAt(0));
 async function decryptSnapshot(enc, password) {
   const subtle = globalThis.crypto.subtle;
   const base2 = await subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-  const key = await subtle.deriveKey({ name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" }, base2, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-  const plain = await subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key, b64(enc.data));
+  const key2 = await subtle.deriveKey({ name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" }, base2, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key2, b64(enc.data));
   const bytes = enc.z === "gzip" ? await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : plain;
   return JSON.parse(new TextDecoder().decode(bytes));
 }
@@ -55385,8 +55385,8 @@ var TABLES = {
 var COLLECTIONS = Object.keys(TABLES);
 var SETTINGS_KEYS = ["company", "fuelRules", "approvals", "metrics", "dailyAlerts", "supervisors", "snap", "build"];
 var snake = (s2) => s2.replace(/[A-Z]/g, (c2) => "_" + c2.toLowerCase());
-function toRow(key, rec) {
-  const def = TABLES[key];
+function toRow(key2, rec) {
+  const def = TABLES[key2];
   const row = { id: rec.id };
   const extra = {};
   for (const [k2, v2] of Object.entries(rec)) {
@@ -55401,8 +55401,8 @@ function toRow(key, rec) {
   row.extra = extra;
   return row;
 }
-function fromRow(key, row) {
-  const def = TABLES[key];
+function fromRow(key2, row) {
+  const def = TABLES[key2];
   const rec = { id: row.id, ...row.extra || {} };
   for (const [k2, type] of Object.entries(def.columns)) {
     let v2 = row[snake(k2)];
@@ -55434,15 +55434,15 @@ async function loadSupabase(sb, me2) {
   db.source = "supabase";
   const [, settings, snap] = await Promise.all([
     Promise.all(
-      COLLECTIONS.map(async (key) => {
-        const rows = await selectAll(sb, TABLES[key].table).catch((e2) => {
-          if (key === "chatUsers") {
+      COLLECTIONS.map(async (key2) => {
+        const rows = await selectAll(sb, TABLES[key2].table).catch((e2) => {
+          if (key2 === "chatUsers") {
             console.warn(e2);
             return [];
           }
           throw e2;
         });
-        db[key] = rows.map((r3) => fromRow(key, r3));
+        db[key2] = rows.map((r3) => fromRow(key2, r3));
       })
     ),
     selectAll(sb, "workspace_settings", "key,value", "key"),
@@ -55465,143 +55465,176 @@ async function loadSupabase(sb, me2) {
   return { db, F: F2 };
 }
 
-// server/fleet-chat/data.ts
-var TTL = { demo: 30 * 6e4, supabase: 6e4 };
-var cache = null;
-var loading = null;
-function supabaseAdmin() {
-  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+// src/lib/gpsTrips.ts
+var TOWNS = Object.keys(FCLMAP.LATLNG);
+var IDX = Object.fromEntries(TOWNS.map((k2, i2) => [k2, i2]));
+var DAR = FCLMAP.LATLNG.dar;
+var GPS_SOURCE = "GPS (Trakzee)";
+
+// src/lib/tripRules.ts
+var ACTIVE = ["Loading", "In transit", "At border"];
+
+// src/lib/liveData.ts
+var H = 36e5;
+var DAY = 864e5;
+var eat = (t2) => Math.floor((t2 + 3 * H) / DAY);
+var eatOf = (s2) => {
+  if (!s2) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s2)) return Math.floor(Date.parse(s2 + "T00:00:00Z") / DAY);
+  const t2 = Date.parse(s2);
+  return isNaN(t2) ? null : eat(t2);
+};
+var healthOf = (day) => day == null ? null : day <= 44 ? "On track" : day <= 60 ? "Watch" : day <= 100 ? "Overdue" : "Urgent";
+var MOVED_KM = 40;
+function kmSince(km, plate, since) {
+  const from = Math.floor(since / H);
+  return (km[plate] || []).filter(([h2]) => h2 >= from).reduce((a2, [, k2]) => a2 + k2, 0);
 }
-async function readEncrypted(origin2) {
-  const candidates = [process.env.FCL_SNAPSHOT_FILE || "", path.join(process.cwd(), "public/data/fcl-data.enc.json"), path.join(process.cwd(), "dist/data/fcl-data.enc.json")];
-  for (const f2 of candidates) if (f2 && fs.existsSync(f2)) return JSON.parse(fs.readFileSync(f2, "utf8"));
-  if (origin2) {
-    const r3 = await fetch(new URL("/data/fcl-data.enc.json", origin2));
-    if (r3.ok) return await r3.json();
-  }
-  throw new Error("The encrypted FCL snapshot was not found on the server");
+var fromDar = (lat, lng) => {
+  const r3 = Math.PI / 180, dLat = (lat + 6.82) * r3, dLng = (lng - 39.27) * r3;
+  const h2 = Math.sin(dLat / 2) ** 2 + Math.cos(lat * r3) * Math.cos(-6.82 * r3) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h2));
+};
+var isReport = (t2) => /^Tracking report/.test(String(t2.source || ""));
+var isGps = (t2) => t2.source === GPS_SOURCE;
+var TRIP_NOTE = /* @__PURE__ */ new Set(["location", "issue", "fixed", "police"]);
+var HELD = /\b(wait\w*|pending|missing|stuck|delay\w*|bado|subiri|hold)\b/i;
+function tstatusOf(remark, moving, atBorder, fallback) {
+  if (/queue|foleni/i.test(remark)) return "In queue at border";
+  if (/licen|new driver|dereva/i.test(remark)) return "Stopped \u2013 driver issue";
+  if (/e ?seal|gate ?pass|docs|documents|clearance/i.test(remark)) return /loaded/i.test(remark) ? "Loaded \u2013 waiting for documents" : "Waiting for clearance";
+  if (/offloading point|offloading|kushusha/i.test(remark) && !/en route/i.test(remark)) return "Waiting to offload";
+  if (/loading|kupakia/i.test(remark) && !moving) return "Loading";
+  if (/breakdown|repair|tyre|tire|pancha|imeharibika/i.test(remark) && !moving) return "Stopped \u2013 repair";
+  if (atBorder) return "Waiting for clearance";
+  return moving ? "Moving" : fallback;
 }
-async function load(origin2) {
-  const sb = supabaseAdmin();
-  if (sb) {
-    const me2 = { name: "WhatsApp assistant", role: "Assistant", email: "" };
-    const [{ db, F: F3 }, wa2] = await Promise.all([loadSupabase(sb, me2), loadWaHistory(sb)]);
-    if (F3 && wa2) F3.whatsapp = wa2;
-    return { mode: "supabase", db, F: F3, sb, loadedAt: Date.now() };
-  }
-  const pw = process.env.FCL_SITE_PASSWORD;
-  if (!pw) throw new Error("Neither Supabase nor FCL_SITE_PASSWORD is configured on the server");
-  const F2 = await decryptSnapshot(await readEncrypted(origin2), pw);
-  return { mode: "demo", db: buildFcl(F2), F: F2, sb: null, loadedAt: Date.now() };
-}
-async function workspace(origin2) {
-  if (cache && Date.now() - cache.loadedAt < TTL[cache.mode]) return cache;
-  if (!loading) loading = load(origin2).then((w2) => cache = w2).finally(() => {
-    loading = null;
+function liveDb(db, I2) {
+  const { now: now2 } = I2;
+  const today2 = eat(now2);
+  const since24 = now2 - 24 * H;
+  const vBy = new Map(db.vehicles.map((v2) => [v2.plate, v2]));
+  const openBd = /* @__PURE__ */ new Map();
+  db.breakdowns.forEach((b2) => {
+    if (b2.status !== "Back on road") {
+      const o2 = openBd.get(b2.plate);
+      if (!o2 || b2.reported > o2.reported) openBd.set(b2.plate, b2);
+    }
   });
-  return loading;
-}
-var invalidate = () => {
-  cache = null;
-};
-
-// src/lib/format.ts
-var TZ_OFFSET = 3 * 36e5;
-var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var p2 = (n2) => String(n2).padStart(2, "0");
-var money = (n2, d2) => {
-  if (n2 == null || isNaN(n2)) return "\u2014";
-  const neg = n2 < 0;
-  const a2 = Math.abs(n2);
-  let s2;
-  if (d2 === "k") s2 = a2 >= 1e6 ? "$" + (a2 / 1e6).toFixed(2) + "M" : a2 >= 1e3 ? "$" + (a2 / 1e3).toFixed(a2 >= 1e5 ? 0 : 1) + "k" : "$" + Math.round(a2);
-  else s2 = "$" + a2.toLocaleString("en-US", { maximumFractionDigits: d2 == null ? 0 : d2, minimumFractionDigits: d2 == null ? 0 : d2 });
-  return (neg ? "\u2212" : "") + s2;
-};
-var num = (n2, d2 = 0) => n2 == null || isNaN(n2) ? "\u2014" : Number(n2).toLocaleString("en-US", { maximumFractionDigits: d2, minimumFractionDigits: d2 });
-var pct = (n2, d2 = 0) => n2 == null || isNaN(n2) ? "\u2014" : (n2 * 100).toFixed(d2) + "%";
-var sum = (arr, f2) => arr.reduce((a2, x3) => a2 + (f2(x3) || 0), 0);
-var eat = (x3) => new Date(new Date(x3).getTime() + TZ_OFFSET);
-var date = (iso4, withTime) => {
-  if (!iso4) return "\u2014";
-  const t2 = new Date(iso4);
-  if (isNaN(t2.getTime())) return String(iso4);
-  const d2 = /^\d{4}-\d{2}-\d{2}$/.test(String(iso4)) ? t2 : eat(t2);
-  return withTime ? d2.getUTCDate() + " " + MON[d2.getUTCMonth()] + ", " + p2(d2.getUTCHours()) + ":" + p2(d2.getUTCMinutes()) : d2.getUTCDate() + " " + MON[d2.getUTCMonth()] + " " + d2.getUTCFullYear();
-};
-var refTime = null;
-var setRefTime = (t2) => {
-  refTime = t2;
-};
-var now = () => refTime != null ? refTime : Date.now();
-var ago = (iso4) => {
-  if (!iso4) return "\u2014";
-  const m2 = Math.round((now() - new Date(iso4).getTime()) / 6e4);
-  if (m2 < 1) return "just now";
-  if (m2 < 60) return m2 + " min ago";
-  const h2 = Math.round(m2 / 60);
-  if (h2 < 24) return h2 + " h ago";
-  return Math.round(h2 / 24) + " d ago";
-};
-var uid = (p) => p + Math.random().toString(36).slice(2, 7).toUpperCase();
-
-// src/lib/xlsxTemplate.ts
-var CRC = (() => {
-  const t2 = new Uint32Array(256);
-  for (let n2 = 0; n2 < 256; n2++) {
-    let c2 = n2;
-    for (let k2 = 0; k2 < 8; k2++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
-    t2[n2] = c2 >>> 0;
-  }
-  return t2;
-})();
-
-// src/lib/fuel.ts
-var isFuel = (l2) => !!l2 && l2.v === 2;
-var fuelRecs = (lpos) => lpos.filter(isFuel);
-var round = (n2, cur) => cur === "USD" ? Math.round(n2 * 100) / 100 : Math.round(n2);
-var lineAmount = (litres, rate, cur) => round(litres * rate, cur);
-function parseFuelMessage(text2) {
-  const t2 = String(text2 || "");
-  const plates = [...new Set([...t2.toUpperCase().matchAll(/\bT\s*(\d{3})\s*([A-Z]{3})\b/g)].map((m2) => "T " + m2[1] + " " + m2[2]))];
-  const n2 = (s2) => s2 ? +s2.replace(/,/g, "") || null : null;
-  const litres = n2(/(\d[\d,]*(?:\.\d+)?)\s*(?:l\b|lt|ltr|ltrs|litre|litres|liter|liters)/i.exec(t2)?.[1]);
-  const rate = n2(/(?:rate|@|price|bei)\s*[:=]?\s*(?:tzs|tsh|tshs|usd|\$)?\s*(\d[\d,]*(?:\.\d+)?)/i.exec(t2)?.[1]);
-  const currency = /\busd\b|\$/i.test(t2) ? "USD" : /\b(tzs|tsh|tshs)\b/i.test(t2) ? "TZS" : null;
-  return { plates, litres, rate, currency };
-}
-var nextFuelId = (lpos) => "FR-" + String(Math.max(0, ...lpos.map((l2) => String(l2.id)).filter((s2) => s2.startsWith("FR-")).map((s2) => +s2.slice(3) || 0)) + 1).padStart(4, "0");
-function blankFuel(p) {
-  const rate = p.rate || 0;
-  return {
-    v: 2,
-    trip: "",
-    driver: "",
-    rate,
-    amount: lineAmount(p.litres, rate, p.currency || "TZS"),
-    currency: "TZS",
-    supplier: "",
-    supplierTin: "",
-    description: "Diesel",
-    note: "",
-    source: "app",
-    waText: "",
-    requested: (/* @__PURE__ */ new Date()).toISOString(),
-    requestedBy: "",
-    status: "Requested",
-    lpoNo: "",
-    lpoDate: "",
-    issued: "",
-    issuedBy: "",
-    vat: 0,
-    invoice: null,
-    diffs: [],
-    cancelled: "",
-    cancelReason: "",
-    ...p
+  const drivingAgain = (plate, from) => {
+    const t2 = from ? Date.parse(from) : NaN;
+    if (!isNaN(t2) && now2 - t2 < 2 * H) return false;
+    return kmSince(I2.km, plate, Math.max(isNaN(t2) ? since24 : t2, since24)) >= MOVED_KM;
   };
+  const trips = db.trips.map((t2) => {
+    if (t2.status === "Delivered" || !(isReport(t2) || isGps(t2))) return t2;
+    let day = t2.day;
+    if (isGps(t2)) {
+      const g2 = t2.gps;
+      const left = eatOf(g2?.stages?.DRV_TUN);
+      day = left != null ? Math.max(0, today2 - left) : null;
+    } else {
+      const d2 = t2.dates || {};
+      const start = eatOf(d2.start || d2.exitPort || d2.loaded || d2.atLoading || null);
+      const base2 = t2.liveBase ?? { day: t2.day, at: eatOf(I2.snap) ?? today2 };
+      day = start != null ? Math.max(0, today2 - start) : base2.day != null ? base2.day + (today2 - base2.at) : null;
+      if (!t2.liveBase) t2 = { ...t2, liveBase: base2 };
+    }
+    const health2 = healthOf(day);
+    const late = day != null && day > 44 ? (day - 44) * 24 : 0;
+    let out = day !== t2.day || health2 !== t2.health || late !== t2.late ? { ...t2, day, health: health2, late } : t2;
+    const note = I2.notes?.get(t2.plate)?.find((n2) => (TRIP_NOTE.has(n2.kind) || n2.kind === "docs" && HELD.test(n2.text)) && !n2.amount && !/^\W*📄|\.pdf\b/i.test(n2.text) && n2.text.trim().length > 2);
+    const after = Date.parse(String(out.waAt || out.trackerAt || out.created || "")) || 0;
+    if (note && note.t > after - 1 && now2 - note.t < 14 * DAY && out.waKey !== note.key) {
+      const v2 = vBy.get(t2.plate);
+      const text2 = (note.place && !note.text.toLowerCase().includes(note.place.toLowerCase()) ? note.place + ": " : "") + note.text;
+      out = {
+        ...out,
+        why: text2,
+        waAt: new Date(note.t).toISOString(),
+        waKey: note.key,
+        waBy: note.who,
+        waGroup: note.g,
+        tstatus: note.kind === "fixed" ? (v2?.speed ?? 0) > 5 ? "Moving" : "Back on road" : tstatusOf(note.text, (v2?.speed ?? 0) > 5, !!v2?.border, out.tstatus ?? null),
+        ...v2?.lat == null && note.place ? { near: note.place } : {}
+      };
+    }
+    return out;
+  });
+  const tripOf = /* @__PURE__ */ new Map();
+  trips.forEach((t2) => {
+    if (ACTIVE.includes(t2.status)) {
+      const o2 = tripOf.get(t2.plate);
+      if (!o2 || String(t2.created) > String(o2.created)) tripOf.set(t2.plate, t2);
+    }
+  });
+  const drvByName = new Map(db.drivers.map((d2) => [d2.name.toUpperCase().replace(/\s+/g, " ").trim(), d2]));
+  const vehicles = db.vehicles.map((v2) => {
+    const patch = {};
+    const end = v2.ins && v2.ins.end || v2.insuranceExp;
+    if (end) {
+      const insDays = Math.floor((Date.parse(end) - now2) / DAY);
+      const docs = v2.ins && v2.ins.status === "expired" ? "Expired" : insDays < 0 ? "Expired" : insDays <= 30 ? "Expiring" : "Valid";
+      if (insDays !== v2.insDays) patch.insDays = insDays;
+      if (docs !== v2.docs) patch.docs = docs;
+    }
+    let status = v2.status;
+    const stopped = status === "Workshop" || status === "Breakdown";
+    if (stopped && !v2.oos && drivingAgain(v2.plate, status === "Breakdown" ? openBd.get(v2.plate)?.reported : null)) {
+      status = "liveFree";
+      patch.liveNote = (v2.status === "Workshop" ? "Out of the workshop" : "Back on the road") + ": GPS shows it driving again";
+    }
+    if (!stopped || status === "liveFree") {
+      const t2 = tripOf.get(v2.plate);
+      if (v2.border) status = "At border";
+      else if (t2) status = t2.status === "Loading" ? "Loading" : t2.status === "At border" ? "At border" : "On trip";
+      else if (v2.lat != null && v2.lng != null && v2.gps === "Online") {
+        const out = fromDar(v2.lat, v2.lng) > 60;
+        status = out ? "On trip" : v2.status === "Loading" ? "Loading" : "Idle";
+        if (out && v2.status !== "On trip" && !patch.liveNote) patch.liveNote = "On the road (GPS) with no trip ticket open";
+      } else if (status === "liveFree") status = "Idle";
+    }
+    if (status !== v2.status) patch.status = status;
+    const dr2 = I2.drivers?.[v2.plate];
+    if (dr2 && now2 - Date.parse(dr2[1]) < 2 * DAY) {
+      const d2 = drvByName.get(dr2[0].toUpperCase().replace(/\s+/g, " ").trim());
+      if (d2 && d2.id !== v2.driverId) patch.driverId = d2.id;
+    }
+    return Object.keys(patch).length ? { ...v2, ...patch } : v2;
+  });
+  const truckOf = /* @__PURE__ */ new Map();
+  vehicles.forEach((v2) => {
+    if (v2.driverId) truckOf.set(v2.driverId, v2);
+  });
+  const drivers2 = db.drivers.map((d2) => {
+    const v2 = truckOf.get(d2.id);
+    const seen = v2 ? I2.drivers?.[v2.plate]?.[1] || v2.lastPing : null;
+    if (!v2 || !seen) return d2;
+    const lastSeen = !d2.lastSeen || seen > d2.lastSeen ? seen : d2.lastSeen;
+    const status = now2 - Date.parse(lastSeen) < 2 * DAY ? "Active (GPS)" : "Not seen 48 h";
+    return lastSeen !== d2.lastSeen || status !== d2.status || d2.plate !== v2.plate ? { ...d2, lastSeen, status, plate: v2.plate, lastTruck: v2.plate } : d2;
+  });
+  const STOP_CARD = /^(WS-|BT-)/;
+  const jobCards = db.jobCards.map((j2) => {
+    if (j2.stage === "Closed") return j2;
+    const ageH = j2.opened ? Math.max(0, Math.round((now2 - Date.parse(j2.opened)) / H)) : j2.ageH;
+    let out = ageH !== j2.ageH ? { ...j2, ageH } : j2;
+    const v2 = vBy.get(j2.plate);
+    const oosCard = j2.type === "Out of service" || !!v2?.oos;
+    if ((STOP_CARD.test(j2.id) || j2.type === "Breakdown") && !oosCard && drivingAgain(j2.plate, j2.type === "Breakdown" ? j2.opened : null)) {
+      out = { ...out, stage: "Closed", liveNote: "GPS shows the truck driving again", fixed: out.fixed || null };
+    }
+    return out;
+  });
+  const breakdowns = db.breakdowns.map((b2) => {
+    if (b2.status === "Back on road") return b2;
+    const downH = Math.max(0, Math.round((now2 - Date.parse(b2.reported)) / H));
+    if (drivingAgain(b2.plate, b2.reported)) return { ...b2, status: "Back on road", resolved: null, downH, via: "GPS shows the truck driving again", liveNote: "GPS shows the truck driving again" };
+    return downH !== b2.downH ? { ...b2, downH } : b2;
+  });
+  const same2 = (a2, b2) => a2.length === b2.length && a2.every((x3, i2) => x3 === b2[i2]);
+  if (same2(trips, db.trips) && same2(vehicles, db.vehicles) && same2(drivers2, db.drivers) && same2(jobCards, db.jobCards) && same2(breakdowns, db.breakdowns)) return db;
+  return { ...db, trips, vehicles, drivers: drivers2, jobCards, breakdowns };
 }
 
 // src/lib/waAgents.ts
@@ -55628,7 +55661,7 @@ var normPlate = (s2) => {
 };
 var LITRES = /(\d[\d,]*(?:\.\d+)?)\s*(?:litres?|liters?|ltrs?|lts|l)\b/gi;
 var MONEY = /(?:(tsh|tzs|usd|zmw|\$|\bk)\s?(\d[\d,]*(?:\.\d+)?))|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?\s?k\b|\d+(?:\.\d+)?(?=\s?(?:\$|tsh|tzs|usd|zmw|\/=)))\s*(tsh|tzs|usd|zmw|\/=|\$)?/gi;
-var num2 = (s2) => parseFloat(s2.replace(/,/g, ""));
+var num = (s2) => parseFloat(s2.replace(/,/g, ""));
 function readValues(text2, kind, plates) {
   if (kind === "none") return [];
   const out = [];
@@ -55640,13 +55673,13 @@ function readValues(text2, kind, plates) {
     if (kind === "litres") {
       if (/\b(oil|coolant|grease|water|adblue)\b/i.test(line) && !/\b(fuel|diesel|mafuta)\b/i.test(line)) return;
       for (const m2 of clean3.matchAll(LITRES)) {
-        const n2 = num2(m2[1]);
+        const n2 = num(m2[1]);
         if (n2 > 0 && n2 <= 5e3) out.push({ n: n2, unit: "L", plate: last, raw: m2[0].trim() });
       }
     } else {
       for (const m2 of clean3.replace(LITRES, " ").matchAll(MONEY)) {
         let cur = (m2[1] || m2[4] || "").toLowerCase();
-        let n2 = num2(m2[2] || m2[3]);
+        let n2 = num(m2[2] || m2[3]);
         const tail2 = (m2[3] || "").trim().slice(-1).toLowerCase();
         if (tail2 === "k" && !m2[1]) n2 *= 1e3;
         if (cur === "k") cur = "zmw";
@@ -55662,56 +55695,6 @@ function readValues(text2, kind, plates) {
 }
 var fmtVal = (v2) => v2.unit === "L" ? v2.n.toLocaleString() + " L" : (v2.unit === "TZS?" ? "TZS " : v2.unit + " ") + v2.n.toLocaleString() + (v2.unit === "TZS?" ? "*" : "");
 
-// src/lib/groupAgentRules.ts
-var W = (id) => BUILTIN.find((b2) => b2.id === id)?.words || [];
-var RULES = [
-  { kind: "fixed", label: "Back on road", does: "Closes the truck's open breakdown; downtime from the two message times", words: ["back on road", "back on the road", "fixed", "repaired", "sorted", "resumed", "moving again", "imetengenezwa", "imepona"], skip: ["not fixed", "be fixed", "get fixed", "being fixed", "not repaired", "be repaired", "not yet", "bado"] },
-  { kind: "accident", label: "Accident", does: "Opens an incident (Collision) and alerts Insurance & fines", words: W("accident") },
-  { kind: "breakdown", label: "Breakdown", does: "Opens a breakdown and a job card, marks the truck Breakdown", words: ["breakdown", "break down", "broke down", "broken down", "haribika", "imeharibika", "imekufa", "overheat", "towing", "tow truck", "stranded", "burst", "puncture", "engine failure", "not starting", "failed to start", "won't start", "hazimi"] },
-  { kind: "job", label: "Repair / job card", does: "Opens a job card (or adds to the repair job card opened from WhatsApp in the last 48 h)", words: ["job card", "jobcard", "service", "servicing", "repair", "mechanic", "fundi", "garage", "workshop", "spare", "replace", "tyre", "tire", "gearbox", "clutch", "brake", "alternator", "starter", "battery", "radiator", "turbo", "oil change", "grease", "welding", "leak", "matengenezo"] },
-  { kind: "fine", label: "Police & fines", does: "Kept with the amounts read; no record", words: W("police"), skip: BUILTIN.find((b2) => b2.id === "police")?.skip, extract: "money" },
-  { kind: "fuel", label: "Fuel", does: "Kept with the litres read; no record", words: W("fuel"), skip: ["fuel price"], extract: "litres" },
-  { kind: "money", label: "Money", does: "Kept with the amounts read; no record", words: W("money"), extract: "money" },
-  { kind: "docs", label: "Documents", does: "Kept; no record", words: W("docs") },
-  { kind: "border", label: "Border", does: "Kept; no record", words: W("border") }
-];
-var RECORDING = ["breakdown", "fixed", "job", "accident"];
-var KIND_LABEL = { ...Object.fromEntries(RULES.map((r3) => [r3.kind, r3.label])), update: "Truck update", report: "Report request", other: "Other" };
-var COMPILED = RULES.map((r3) => ({ ...r3, re: wordsRe(r3.words), skipRe: wordsRe(r3.skip || []) }));
-function classify(text2) {
-  return COMPILED.find((r3) => r3.re.test(text2) && !(r3.skipRe && r3.skipRe.test(text2))) || null;
-}
-var REPORTS = [
-  [/over ?speed|speeding/, "overspeed_report", "Overspeed"],
-  [/night/, "night_driving_report", "Night driving"],
-  [/geo ?fence/, "geofence_report", "Geofence"],
-  [/movement|mileage|distance|\bkm\b/, "daily_movement_report", "Daily movement"],
-  [/driver/, "driver_performance_report", "Driver performance"],
-  [/transit position/, "transit_position_report", "Transit position"],
-  [/transit|on the road/, "transit_report", "Transit"],
-  [/break ?downs?/, "breakdown_report", "Breakdowns"],
-  [/border/, "border_report", "Border"],
-  [/yard/, "yard_report", "Yard"],
-  [/overdue|late/, "overdue_trips", "Overdue trips"],
-  [/compliance|insurance/, "compliance_report", "Compliance"],
-  [/alert/, "alerts", "Alerts"],
-  [/fleet|status/, "fleet_status", "Fleet status"]
-];
-var REPORT_INTENTS = REPORTS.map((r3) => r3[1]);
-var REPORT_WORD = /\b(over ?speed(ing)?|speeding|driving|night|movement|mileage|distance|geo ?fences?|drivers?|performance|position|transit|break ?downs?|border|yard|overdue|compliance|insurance|alerts?|status|fleet)\s+reports?\b/;
-function reportCommand(text2) {
-  const t2 = text2.trim();
-  const low = t2.toLowerCase();
-  if (t2.length > 80) return null;
-  if (/^[#/!]\s*(reports?|help|menu)\s*[.!?]*$/.test(low) || /^reports?\s*[.!?]*$/.test(low)) return { intent: "help", name: "List of reports", plate: "" };
-  if (!/^[#/!]/.test(t2) && !/^fleet status\b/.test(low) && !REPORT_WORD.test(low)) return null;
-  const hit = REPORTS.find(([re2]) => re2.test(low));
-  if (!hit) return null;
-  const p = t2.match(/\bT\s?(\d{3})\s?([A-Z]{3})\b/i);
-  return { intent: hit[1], name: hit[2], plate: p ? "T " + p[1] + " " + p[2].toUpperCase() : "" };
-}
-var REPORT_HELP = "\u{1F4CA} *FCL Fleet* \xB7 Reports you can ask for here (send the words):\n" + ["overspeed report", "night driving report", "movement report", "geofence report", "driver report", "transit position report", "transit report", "breakdown report", "border report", "yard report", "overdue report", "compliance report", "alerts report", "fleet status"].map((x3) => "\u2022 " + x3).join("\n") + '\nAdd a truck for one truck only, e.g. "overspeed report T939EQK".';
-
 // src/lib/truckNotes.ts
 var KIND_META = {
   location: { label: "Location", icon: "pin", tone: "blue" },
@@ -55726,7 +55709,7 @@ var KIND_META = {
   police: { label: "Police / fine", icon: "shield", tone: "red" },
   update: { label: "Update", icon: "message", tone: "gray" }
 };
-var W2 = (words) => new RegExp("(^|[^\\p{L}\\p{N}])(" + words + ")", "iu");
+var W = (words) => new RegExp("(^|[^\\p{L}\\p{N}])(" + words + ")", "iu");
 var SECTIONS = [
   [/^\W*un-?booked\b/i, "unbooked"],
   [/^\W*booked\b/i, "booked"],
@@ -55734,15 +55717,15 @@ var SECTIONS = [
   [/^\W*pending\s+(rcts?|receipts?|risiti)|^\W*(rcts?|receipts?|risiti)\s+pending/i, "receipt"],
   [/^\W*insurance|^\W*claims?\b|^\W*bima\b/i, "insurance"]
 ];
-var FIXED = W2("sorted|fixed|repaired|resolved|done|completed|released|back on (the )?road|imetengenezwa|imepona|tayari|imeachiliwa|imekamilika");
-var NOT_FIXED = W2("not (yet )?(sorted|fixed|done|repaired)|bado|to be fixed|waiting|to fix|will sort|tutatengeneza");
-var INSURANCE = W2("insurance|claim|stolen|missing|theft|bima|imeibiwa|wizi");
-var POLICE = W2("police|polisi|trafiki|traffic|fine|faini|notification|admission of guilt");
-var RECEIPT = W2("rcts?|receipts?|risiti|risit");
-var ISSUE = W2("repairs?|issues?|problems?|tyres?|tires?|pancha|puncture|brake|brakeshoe|battery|fuel system|boya|engine|injini|gear|clutch|leak|fundi|mechanic|service|breakdown|break down|haribika|imeharibika|imekufa|overheat|spring|radiator|alternator|starter|flasher|welding|bearing|hose|kiper|propeller|differential|shock|door|mirror|light|taa|imeungua");
-var REFUND = W2("refund|advance|allowance|posho|lipa|paid|payment");
-var DRIVER = W2("driver|dereva|madereva");
-var DOCS = W2("pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?|exit note|exit notes|staff ?room");
+var FIXED = W("sorted|fixed|repaired|resolved|done|completed|released|back on (the )?road|imetengenezwa|imepona|tayari|imeachiliwa|imekamilika");
+var NOT_FIXED = W("not (yet )?(sorted|fixed|done|repaired)|bado|to be fixed|waiting|to fix|will sort|tutatengeneza");
+var INSURANCE = W("insurance|claim|stolen|missing|theft|bima|imeibiwa|wizi");
+var POLICE = W("police|polisi|trafiki|traffic|fine|faini|notification|admission of guilt");
+var RECEIPT = W("rcts?|receipts?|risiti|risit");
+var ISSUE = W("repairs?|issues?|problems?|tyres?|tires?|pancha|puncture|brake|brakeshoe|battery|fuel system|boya|engine|injini|gear|clutch|leak|fundi|mechanic|service|breakdown|break down|haribika|imeharibika|imekufa|overheat|spring|radiator|alternator|starter|flasher|welding|bearing|hose|kiper|propeller|differential|shock|door|mirror|light|taa|imeungua");
+var REFUND = W("refund|advance|allowance|posho|lipa|paid|payment");
+var DRIVER = W("driver|dereva|madereva");
+var DOCS = W("pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?|exit note|exit notes|staff ?room");
 var MONEY2 = /\b(tsh|tzs|usd|zmw|kwacha)\b|\$\s?\d|\bk\s?\d|\d\s?k\b|\/=|\/-|\d{1,3}(,\d{3})+/i;
 var TOWN = /\b(tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka)\b/i;
 var PLACE = /\b(yard|offloading(?: point)?|loading(?: point)?|loaded|tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|dcg|mine|border|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka|parking|garage|workshop)\b/i;
@@ -55774,7 +55757,7 @@ function trucksIn(line, F2) {
   if (plates.length) rest = rest.replace(/(^|\s)[Tt](?=\s|$)/g, " ");
   return { plates: [...new Set(plates)], rest: rest.replace(/^[\s.\-–—•*_:)(]*(?:\d{1,2}[.)]\s+)?/, "").replace(/\s*[/,&]+\s*(?=[/,&\s]*$)/, "").replace(/\s{2,}/g, " ").replace(/^[-–—_:,.\s/]+|[-–—_:,\s/]+$/g, "").trim() };
 }
-function money2(s2) {
+function money(s2) {
   const m2 = s2.match(/(tsh|tzs|usd|zmw|\$|k)\s?([\d,]+(?:\.\d+)?)|([\d,]{3,}(?:\.\d+)?)\s?(k\b|\/=|\/-|tsh|tzs)?/i);
   if (!m2) return "";
   if (m2[2]) {
@@ -55805,7 +55788,7 @@ function notesOf(m2, F2, paysFor) {
     const lit = line.match(/(\d+(?:\.\d+)?)\s*(ltrs?|litres?|liters?|lts)\b/i);
     const day = line.match(/\b(?:day|siku)\s*(\d{1,3})\b/i);
     const place2 = line.match(TOWN)?.[0] || line.match(PLACE)?.[0] || "";
-    out.push({ key: m2.id + ":" + out.length, plate, kind, t: m2.t, g: m2.g, who: m2.who, text: line.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money2(line), litres: lit ? +lit[1] : 0, days: day ? +day[1] : 0, booking: "", seen: 1, first: m2.t, msg: m2, ...extra });
+    out.push({ key: m2.id + ":" + out.length, plate, kind, t: m2.t, g: m2.g, who: m2.who, text: line.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money(line), litres: lit ? +lit[1] : 0, days: day ? +day[1] : 0, booking: "", seen: 1, first: m2.t, msg: m2, ...extra });
   };
   const pay = text2.match(/confirmed\.?\s*tsh\s?([\d,]+(?:\.\d+)?)\s+(?:sent to|paid to)\s+(.+?)\s+on\s+\d/i);
   if (pay) {
@@ -55901,6 +55884,291 @@ function buildNotes(msgs, fleetPlates2) {
   return by;
 }
 
+// src/lib/liveApply.ts
+var FRESH = 6 * 36e5;
+var key = (s2) => {
+  const m2 = String(s2 || "").toUpperCase().match(/T\s*(\d{3})\s*([A-Z]{3})/);
+  return m2 ? "T" + m2[1] + m2[2] : String(s2 || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+};
+function inside(lat, lng, poly) {
+  let c2 = false;
+  for (let i2 = 0, j2 = poly.length - 1; i2 < poly.length; j2 = i2++) {
+    const [xi2, yi2] = poly[i2], [xj, yj] = poly[j2];
+    if (yi2 > lat !== yj > lat && lng < (xj - xi2) * (lat - yi2) / (yj - yi2) + xi2) c2 = !c2;
+  }
+  return c2;
+}
+function applyLive(vehicles, rows, F2, now2 = Date.now()) {
+  const byKey = new Map(rows.map((r3) => [key(r3.plate), r3]));
+  const fences = F2?.geofences || [];
+  return vehicles.map((v2) => {
+    const r3 = byKey.get(key(v2.plate));
+    if (!r3 || v2.lastPing && r3.at && r3.at <= v2.lastPing && v2.lat === r3.lat && v2.lng === r3.lng) return v2;
+    const fence = fences.find((f2) => Array.isArray(f2.poly) && f2.poly.length > 2 && inside(r3.lat, r3.lng, f2.poly));
+    const border = fence && fence.type === "border" ? fence.name : null;
+    const xy = FCLMAP.proj(r3.lat, r3.lng);
+    const moving = (r3.speed ?? 0) > 5;
+    let status = v2.status;
+    if (border && status !== "Workshop" && status !== "Breakdown") status = "At border";
+    else if (!border && status === "At border") status = "On trip";
+    return {
+      ...v2,
+      lat: r3.lat,
+      lng: r3.lng,
+      x: xy[0],
+      y: xy[1],
+      speed: r3.speed,
+      lastPing: r3.at,
+      ign: r3.ign,
+      liveLocation: r3.location,
+      gps: r3.at && now2 - Date.parse(r3.at) < FRESH ? "Online" : "Offline",
+      near: FCLMAP.nearest(r3.lat, r3.lng),
+      inYard: !!fence && fence.type === "yard",
+      border,
+      borderSince: border ? v2.border === border && v2.borderSince ? v2.borderSince : r3.at : null,
+      lastMove: moving ? r3.at : v2.lastMove,
+      status
+    };
+  });
+}
+async function readLive(sb) {
+  const [live, set] = await Promise.all([
+    sb.from("gps_live").select("plate,lat,lng,speed,ign,location,at,updated_at"),
+    sb.from("workspace_settings").select("key,value").in("key", ["gps_last_poll", "gps_km24", "gps_drivers"])
+  ]);
+  if (live.error) throw new Error(live.error.message);
+  const val = (k2) => (set.data || []).find((r3) => r3.key === k2)?.value;
+  return { rows: live.data || [], meta: val("gps_last_poll") ?? null, km: val("gps_km24") || {}, drivers: val("gps_drivers") || {} };
+}
+async function readNotes(sb, F2) {
+  const since = new Date(Date.now() - 14 * 864e5).toISOString();
+  const { data, error } = await sb.from("wa_messages").select("id,group_name,sender_name,sender,text,sent_at").gte("sent_at", since).order("sent_at", { ascending: false }).limit(3e3);
+  if (error) throw new Error(error.message);
+  const msgs = (data || []).filter((m2) => m2.text).map((m2) => ({ id: "w" + m2.id, g: String(m2.group_name || ""), t: Date.parse(m2.sent_at), who: String(m2.sender_name || m2.sender || ""), text: String(m2.text) }));
+  return buildNotes(msgs, (F2.assets || []).filter((a2) => a2.type === "truck").map((a2) => a2.reg));
+}
+function withLive(db, F2, L2, notes2, now2 = Date.now()) {
+  const { rows, km, drivers: drivers2 } = L2;
+  const hour = Math.floor(now2 / 36e5);
+  const km24 = (plate) => Math.round((km[plate] || []).filter(([h2]) => h2 > hour - 24).reduce((a2, [, k2]) => a2 + k2, 0));
+  const vehicles = applyLive(db.vehicles, rows, F2, now2).map((v2) => km[v2.plate] && v2.km24 !== km24(v2.plate) ? { ...v2, km24: km24(v2.plate) } : v2);
+  const base2 = vehicles.some((v2, i2) => v2 !== db.vehicles[i2]) ? { ...db, vehicles } : db;
+  return db.source === "fcl" ? liveDb(base2, { now: now2, snap: F2?.meta?.snapshot ?? null, km, drivers: drivers2, notes: notes2 }) : base2;
+}
+var newestFix = (rows) => rows.map((r3) => r3.at || "").sort().pop() || null;
+
+// server/fleet-chat/data.ts
+var TTL = { demo: 30 * 6e4, supabase: 6e4 };
+var cache = null;
+var loading = null;
+function supabaseAdmin() {
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key2 = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && key2 ? createClient(url, key2, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+}
+async function readEncrypted(origin2) {
+  const candidates = [process.env.FCL_SNAPSHOT_FILE || "", path.join(process.cwd(), "public/data/fcl-data.enc.json"), path.join(process.cwd(), "dist/data/fcl-data.enc.json")];
+  for (const f2 of candidates) if (f2 && fs.existsSync(f2)) return JSON.parse(fs.readFileSync(f2, "utf8"));
+  if (origin2) {
+    const r3 = await fetch(new URL("/data/fcl-data.enc.json", origin2));
+    if (r3.ok) return await r3.json();
+  }
+  throw new Error("The encrypted FCL snapshot was not found on the server");
+}
+var notes = null;
+async function liveNotes(sb, F2) {
+  if (!F2) return void 0;
+  if (notes && Date.now() - notes.at < 5 * 6e4) return notes.by;
+  try {
+    notes = { at: Date.now(), by: await readNotes(sb, F2) };
+  } catch (e2) {
+    console.warn("fleet-chat: WhatsApp notes", e2.message);
+  }
+  return notes?.by;
+}
+async function goLive(sb, db, F2) {
+  try {
+    const [L2, by] = await Promise.all([readLive(sb), liveNotes(sb, F2)]);
+    if (!L2.rows.length) return { db, live: null };
+    const live = { at: L2.meta?.at || L2.rows[0].updated_at, newest: newestFix(L2.rows), trucks: L2.rows.length };
+    return { db: withLive(db, F2, L2, by), live };
+  } catch (e2) {
+    console.warn("fleet-chat: live GPS", e2.message);
+    return { db, live: null };
+  }
+}
+async function load(origin2) {
+  const sb = supabaseAdmin();
+  if (sb) {
+    const me2 = { name: "WhatsApp assistant", role: "Assistant", email: "" };
+    const [{ db: stored, F: F3 }, wa2] = await Promise.all([loadSupabase(sb, me2), loadWaHistory(sb)]);
+    if (F3 && wa2) F3.whatsapp = wa2;
+    const { db, live } = await goLive(sb, stored, F3);
+    return { mode: "supabase", db, F: F3, sb, loadedAt: Date.now(), live };
+  }
+  const pw = process.env.FCL_SITE_PASSWORD;
+  if (!pw) throw new Error("Neither Supabase nor FCL_SITE_PASSWORD is configured on the server");
+  const F2 = await decryptSnapshot(await readEncrypted(origin2), pw);
+  return { mode: "demo", db: buildFcl(F2), F: F2, sb: null, loadedAt: Date.now(), live: null };
+}
+async function workspace(origin2) {
+  if (cache && Date.now() - cache.loadedAt < TTL[cache.mode]) return cache;
+  if (!loading) loading = load(origin2).then((w2) => cache = w2).finally(() => {
+    loading = null;
+  });
+  return loading;
+}
+var invalidate = () => {
+  cache = null;
+};
+
+// src/lib/format.ts
+var TZ_OFFSET = 3 * 36e5;
+var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var p2 = (n2) => String(n2).padStart(2, "0");
+var money2 = (n2, d2) => {
+  if (n2 == null || isNaN(n2)) return "\u2014";
+  const neg = n2 < 0;
+  const a2 = Math.abs(n2);
+  let s2;
+  if (d2 === "k") s2 = a2 >= 1e6 ? "$" + (a2 / 1e6).toFixed(2) + "M" : a2 >= 1e3 ? "$" + (a2 / 1e3).toFixed(a2 >= 1e5 ? 0 : 1) + "k" : "$" + Math.round(a2);
+  else s2 = "$" + a2.toLocaleString("en-US", { maximumFractionDigits: d2 == null ? 0 : d2, minimumFractionDigits: d2 == null ? 0 : d2 });
+  return (neg ? "\u2212" : "") + s2;
+};
+var num2 = (n2, d2 = 0) => n2 == null || isNaN(n2) ? "\u2014" : Number(n2).toLocaleString("en-US", { maximumFractionDigits: d2, minimumFractionDigits: d2 });
+var pct = (n2, d2 = 0) => n2 == null || isNaN(n2) ? "\u2014" : (n2 * 100).toFixed(d2) + "%";
+var sum = (arr, f2) => arr.reduce((a2, x3) => a2 + (f2(x3) || 0), 0);
+var eat2 = (x3) => new Date(new Date(x3).getTime() + TZ_OFFSET);
+var date = (iso4, withTime) => {
+  if (!iso4) return "\u2014";
+  const t2 = new Date(iso4);
+  if (isNaN(t2.getTime())) return String(iso4);
+  const d2 = /^\d{4}-\d{2}-\d{2}$/.test(String(iso4)) ? t2 : eat2(t2);
+  return withTime ? d2.getUTCDate() + " " + MON[d2.getUTCMonth()] + ", " + p2(d2.getUTCHours()) + ":" + p2(d2.getUTCMinutes()) : d2.getUTCDate() + " " + MON[d2.getUTCMonth()] + " " + d2.getUTCFullYear();
+};
+var refTime = null;
+var setRefTime = (t2) => {
+  refTime = t2;
+};
+var now = () => refTime != null ? refTime : Date.now();
+var ago = (iso4) => {
+  if (!iso4) return "\u2014";
+  const m2 = Math.round((now() - new Date(iso4).getTime()) / 6e4);
+  if (m2 < 1) return "just now";
+  if (m2 < 60) return m2 + " min ago";
+  const h2 = Math.round(m2 / 60);
+  if (h2 < 24) return h2 + " h ago";
+  return Math.round(h2 / 24) + " d ago";
+};
+var uid = (p) => p + Math.random().toString(36).slice(2, 7).toUpperCase();
+
+// src/lib/xlsxTemplate.ts
+var CRC = (() => {
+  const t2 = new Uint32Array(256);
+  for (let n2 = 0; n2 < 256; n2++) {
+    let c2 = n2;
+    for (let k2 = 0; k2 < 8; k2++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
+    t2[n2] = c2 >>> 0;
+  }
+  return t2;
+})();
+
+// src/lib/fuel.ts
+var isFuel = (l2) => !!l2 && l2.v === 2;
+var fuelRecs = (lpos) => lpos.filter(isFuel);
+var round = (n2, cur) => cur === "USD" ? Math.round(n2 * 100) / 100 : Math.round(n2);
+var lineAmount = (litres, rate, cur) => round(litres * rate, cur);
+function parseFuelMessage(text2) {
+  const t2 = String(text2 || "");
+  const plates = [...new Set([...t2.toUpperCase().matchAll(/\bT\s*(\d{3})\s*([A-Z]{3})\b/g)].map((m2) => "T " + m2[1] + " " + m2[2]))];
+  const n2 = (s2) => s2 ? +s2.replace(/,/g, "") || null : null;
+  const litres = n2(/(\d[\d,]*(?:\.\d+)?)\s*(?:l\b|lt|ltr|ltrs|litre|litres|liter|liters)/i.exec(t2)?.[1]);
+  const rate = n2(/(?:rate|@|price|bei)\s*[:=]?\s*(?:tzs|tsh|tshs|usd|\$)?\s*(\d[\d,]*(?:\.\d+)?)/i.exec(t2)?.[1]);
+  const currency = /\busd\b|\$/i.test(t2) ? "USD" : /\b(tzs|tsh|tshs)\b/i.test(t2) ? "TZS" : null;
+  return { plates, litres, rate, currency };
+}
+var nextFuelId = (lpos) => "FR-" + String(Math.max(0, ...lpos.map((l2) => String(l2.id)).filter((s2) => s2.startsWith("FR-")).map((s2) => +s2.slice(3) || 0)) + 1).padStart(4, "0");
+function blankFuel(p) {
+  const rate = p.rate || 0;
+  return {
+    v: 2,
+    trip: "",
+    driver: "",
+    rate,
+    amount: lineAmount(p.litres, rate, p.currency || "TZS"),
+    currency: "TZS",
+    supplier: "",
+    supplierTin: "",
+    description: "Diesel",
+    note: "",
+    source: "app",
+    waText: "",
+    requested: (/* @__PURE__ */ new Date()).toISOString(),
+    requestedBy: "",
+    status: "Requested",
+    lpoNo: "",
+    lpoDate: "",
+    issued: "",
+    issuedBy: "",
+    vat: 0,
+    invoice: null,
+    diffs: [],
+    cancelled: "",
+    cancelReason: "",
+    ...p
+  };
+}
+
+// src/lib/groupAgentRules.ts
+var W2 = (id) => BUILTIN.find((b2) => b2.id === id)?.words || [];
+var RULES = [
+  { kind: "fixed", label: "Back on road", does: "Closes the truck's open breakdown; downtime from the two message times", words: ["back on road", "back on the road", "fixed", "repaired", "sorted", "resumed", "moving again", "imetengenezwa", "imepona"], skip: ["not fixed", "be fixed", "get fixed", "being fixed", "not repaired", "be repaired", "not yet", "bado"] },
+  { kind: "accident", label: "Accident", does: "Opens an incident (Collision) and alerts Insurance & fines", words: W2("accident") },
+  { kind: "breakdown", label: "Breakdown", does: "Opens a breakdown and a job card, marks the truck Breakdown", words: ["breakdown", "break down", "broke down", "broken down", "haribika", "imeharibika", "imekufa", "overheat", "towing", "tow truck", "stranded", "burst", "puncture", "engine failure", "not starting", "failed to start", "won't start", "hazimi"] },
+  { kind: "job", label: "Repair / job card", does: "Opens a job card (or adds to the repair job card opened from WhatsApp in the last 48 h)", words: ["job card", "jobcard", "service", "servicing", "repair", "mechanic", "fundi", "garage", "workshop", "spare", "replace", "tyre", "tire", "gearbox", "clutch", "brake", "alternator", "starter", "battery", "radiator", "turbo", "oil change", "grease", "welding", "leak", "matengenezo"] },
+  { kind: "fine", label: "Police & fines", does: "Kept with the amounts read; no record", words: W2("police"), skip: BUILTIN.find((b2) => b2.id === "police")?.skip, extract: "money" },
+  { kind: "fuel", label: "Fuel", does: "Kept with the litres read; no record", words: W2("fuel"), skip: ["fuel price"], extract: "litres" },
+  { kind: "money", label: "Money", does: "Kept with the amounts read; no record", words: W2("money"), extract: "money" },
+  { kind: "docs", label: "Documents", does: "Kept; no record", words: W2("docs") },
+  { kind: "border", label: "Border", does: "Kept; no record", words: W2("border") }
+];
+var RECORDING = ["breakdown", "fixed", "job", "accident"];
+var KIND_LABEL = { ...Object.fromEntries(RULES.map((r3) => [r3.kind, r3.label])), update: "Truck update", report: "Report request", other: "Other" };
+var COMPILED = RULES.map((r3) => ({ ...r3, re: wordsRe(r3.words), skipRe: wordsRe(r3.skip || []) }));
+function classify(text2) {
+  return COMPILED.find((r3) => r3.re.test(text2) && !(r3.skipRe && r3.skipRe.test(text2))) || null;
+}
+var REPORTS = [
+  [/over ?speed|speeding/, "overspeed_report", "Overspeed"],
+  [/night/, "night_driving_report", "Night driving"],
+  [/geo ?fence/, "geofence_report", "Geofence"],
+  [/movement|mileage|distance|\bkm\b/, "daily_movement_report", "Daily movement"],
+  [/driver/, "driver_performance_report", "Driver performance"],
+  [/transit position/, "transit_position_report", "Transit position"],
+  [/transit|on the road/, "transit_report", "Transit"],
+  [/break ?downs?/, "breakdown_report", "Breakdowns"],
+  [/border/, "border_report", "Border"],
+  [/yard/, "yard_report", "Yard"],
+  [/overdue|late/, "overdue_trips", "Overdue trips"],
+  [/compliance|insurance/, "compliance_report", "Compliance"],
+  [/alert/, "alerts", "Alerts"],
+  [/fleet|status/, "fleet_status", "Fleet status"]
+];
+var REPORT_INTENTS = REPORTS.map((r3) => r3[1]);
+var REPORT_WORD = /\b(over ?speed(ing)?|speeding|driving|night|movement|mileage|distance|geo ?fences?|drivers?|performance|position|transit|break ?downs?|border|yard|overdue|compliance|insurance|alerts?|status|fleet)\s+reports?\b/;
+function reportCommand(text2) {
+  const t2 = text2.trim();
+  const low = t2.toLowerCase();
+  if (t2.length > 80) return null;
+  if (/^[#/!]\s*(reports?|help|menu)\s*[.!?]*$/.test(low) || /^reports?\s*[.!?]*$/.test(low)) return { intent: "help", name: "List of reports", plate: "" };
+  if (!/^[#/!]/.test(t2) && !/^fleet status\b/.test(low) && !REPORT_WORD.test(low)) return null;
+  const hit = REPORTS.find(([re2]) => re2.test(low));
+  if (!hit) return null;
+  const p = t2.match(/\bT\s?(\d{3})\s?([A-Z]{3})\b/i);
+  return { intent: hit[1], name: hit[2], plate: p ? "T " + p[1] + " " + p[2].toUpperCase() : "" };
+}
+var REPORT_HELP = "\u{1F4CA} *FCL Fleet* \xB7 Reports you can ask for here (send the words):\n" + ["overspeed report", "night driving report", "movement report", "geofence report", "driver report", "transit position report", "transit report", "breakdown report", "border report", "yard report", "overdue report", "compliance report", "alerts report", "fleet status"].map((x3) => "\u2022 " + x3).join("\n") + '\nAdd a truck for one truck only, e.g. "overspeed report T939EQK".';
+
 // src/lib/groupAgent.ts
 function truckUpdate(text2, fleetPlates2) {
   const n2 = [...buildNotes([{ id: "m", g: "", t: 0, who: "", text: text2 }], fleetPlates2)].map(([p, ns2]) => [p, ns2.filter((x3) => !/\?\s*$/.test(x3.text) && x3.text.replace(/[^\p{L}]/gu, "").length > 3)]).filter(([, ns2]) => ns2.length);
@@ -55914,7 +56182,7 @@ var BARE = /(?<![\d,.])\d{3}(?!\d)(?:\s*(?:\/|,|&|\bna\b|\band\b)\s*\d{3}(?![\d]
 var UNIT_AFTER = /^\s*(?:l\b|lit|ltr|lts|km|kg|tsh|tzs|usd|\/=|\/-|%|k\b)/i;
 var compact2 = (s2) => String(s2 || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 var iso = (t2) => new Date(t2).toISOString();
-var ACTIVE = ["Loading", "In transit", "At border"];
+var ACTIVE2 = ["Loading", "In transit", "At border"];
 var findTruck = (db, plate) => db.vehicles.find((v2) => compact2(v2.plate) === compact2(plate));
 function trucksIn2(db, text2) {
   const named = [...new Set([...text2.matchAll(PLATE3)].map((x3) => normPlate("T" + x3[1] + x3[2])))];
@@ -55957,17 +56225,17 @@ function placeIn(text2) {
   return m2 ? m2[1] : null;
 }
 var nextId = (ids, prefix, floor, pad = 0) => prefix + String(Math.max(floor, ...ids.filter((i2) => String(i2).startsWith(prefix)).map((i2) => +String(i2).slice(prefix.length) || 0)) + 1).padStart(pad, "0");
-function add(db, ops, key, prefix, floor, pad, rec) {
-  const list = db[key] ??= [];
+function add(db, ops, key2, prefix, floor, pad, rec) {
+  const list = db[key2] ??= [];
   const id = nextId(list.map((x3) => String(x3.id)), prefix, floor, pad);
   const full = { ...rec, id };
   list.unshift(full);
-  ops.push({ op: "insert", key, rec: full });
+  ops.push({ op: "insert", key: key2, rec: full });
   return id;
 }
-function change(ops, key, rec, patch) {
+function change(ops, key2, rec, patch) {
   Object.assign(rec, patch);
-  ops.push({ op: "upsert", key, rec: { ...rec } });
+  ops.push({ op: "upsert", key: key2, rec: { ...rec } });
 }
 function setStatus(ops, v2, status) {
   if (v2.status === status) return;
@@ -55996,7 +56264,7 @@ function apply(db, m2, kind, v2, ops) {
       change(ops, "breakdowns", open, { waUpdates: updates(open, m2) });
       return { ...base2, status: "linked", records: [{ type: "breakdown", id: open.id }], note: "Added to the open breakdown " + open.id };
     }
-    const t2 = db.trips.find((x3) => x3.plate === v2.plate && ACTIVE.includes(x3.status));
+    const t2 = db.trips.find((x3) => x3.plate === v2.plate && ACTIVE2.includes(x3.status));
     const reason = summary(m2.text);
     const location2 = placeIn(m2.text) || (v2.near ? "near " + v2.near.name : "\u2014");
     const jid = add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v2.plate, issue: reason + " \xB7 " + location2, who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "High", type: "Breakdown", opened: iso(m2.t), source: "WhatsApp group", wa: origin(m2) });
@@ -56068,15 +56336,15 @@ function fuelFrom(db, m2, ops) {
   const { items, unsure } = fuelLines(db, m2.text);
   if (!items.length) return null;
   db.lpos ??= [];
-  const records = [], notes = [];
+  const records = [], notes2 = [];
   for (const it2 of items) {
     const dup = fuelRecs(db.lpos).find((r3) => r3.source === "whatsapp" && r3.plate === it2.v.plate && r3.litres === it2.litres && r3.status !== "Cancelled" && Math.abs(Date.parse(r3.requested) - m2.t) < 12 * 36e5);
     if (dup) {
       records.push({ type: "fuel", id: dup.id });
-      notes.push(dup.id + " (already saved): " + it2.v.plate + " " + it2.litres + " L");
+      notes2.push(dup.id + " (already saved): " + it2.v.plate + " " + it2.litres + " L");
       continue;
     }
-    const t2 = db.trips.find((x3) => x3.plate === it2.v.plate && ACTIVE.includes(x3.status));
+    const t2 = db.trips.find((x3) => x3.plate === it2.v.plate && ACTIVE2.includes(x3.status));
     const rec = {
       ...blankFuel({
         id: nextFuelId(db.lpos),
@@ -56098,11 +56366,11 @@ function fuelFrom(db, m2, ops) {
     db.lpos.unshift(rec);
     ops.push({ op: "insert", key: "lpos", rec });
     records.push({ type: "fuel", id: rec.id });
-    notes.push(rec.id + ": " + it2.v.plate + " " + it2.litres + " L" + (it2.rate ? " \xD7 " + it2.rate.toLocaleString("en-US") + " = " + it2.currency + " " + rec.amount.toLocaleString("en-US") : " (no rate written)"));
+    notes2.push(rec.id + ": " + it2.v.plate + " " + it2.litres + " L" + (it2.rate ? " \xD7 " + it2.rate.toLocaleString("en-US") + " = " + it2.currency + " " + rec.amount.toLocaleString("en-US") : " (no rate written)"));
   }
-  const made = records.filter((r3) => !notes.find((n2) => n2.startsWith(r3.id + " (already")));
-  if (made.length) trail(db, ops, m2, "Fuel request read from WhatsApp group", made.map((r3) => r3.id).join(", "), { mod: "fuel", title: "Fuel from WhatsApp", text: notes.join("; "), route: "fuel" });
-  return { kind: "fuel", status: unsure ? "review" : "recorded", plates: [...new Set(items.map((i2) => i2.v.plate))], records, note: notes.join("; ") + (unsure ? " \xB7 some lines give litres with no clear truck: check them" : "") };
+  const made = records.filter((r3) => !notes2.find((n2) => n2.startsWith(r3.id + " (already")));
+  if (made.length) trail(db, ops, m2, "Fuel request read from WhatsApp group", made.map((r3) => r3.id).join(", "), { mod: "fuel", title: "Fuel from WhatsApp", text: notes2.join("; "), route: "fuel" });
+  return { kind: "fuel", status: unsure ? "review" : "recorded", plates: [...new Set(items.map((i2) => i2.v.plate))], records, note: notes2.join("; ") + (unsure ? " \xB7 some lines give litres with no clear truck: check them" : "") };
 }
 function fixedEach(db, m2, ops, all) {
   const parts = m2.text.split(/\n|[.;•](?=\s*[Tt]\s?\d{3})/);
@@ -56219,17 +56487,17 @@ function sheetXml(sh) {
   band(2, COMPANY, 1, 22);
   band(3, sh.title, 2, 18);
   if (sh.sub) band(4, sh.sub, 3);
-  const H3 = 6;
-  rows.push(`<row r="${H3}" ht="44" customHeight="1">${sh.cols.map((c2, i2) => cell(H3, i2 + 1, c2.label, 4)).join("")}</row>`);
+  const H4 = 6;
+  rows.push(`<row r="${H4}" ht="44" customHeight="1">${sh.cols.map((c2, i2) => cell(H4, i2 + 1, c2.label, 4)).join("")}</row>`);
   sh.rows.forEach((row, ri2) => {
-    const r3 = H3 + 1 + ri2;
+    const r3 = H4 + 1 + ri2;
     rows.push(`<row r="${r3}">${row.map((v2, ci2) => {
       const f2 = sh.fill ? sh.fill(ri2, ci2, v2, row) : null;
       const s2 = f2 === "red" ? 7 : f2 === "green" ? 8 : f2 === "amber" ? 9 : sh.cols[ci2].align === "left" ? 6 : 5;
       return cell(r3, ci2 + 1, v2, s2);
     }).join("")}</row>`);
   });
-  let end = H3 + sh.rows.length;
+  let end = H4 + sh.rows.length;
   if (sh.total) {
     end++;
     const e2 = end;
@@ -56242,7 +56510,7 @@ function sheetXml(sh) {
   const merges = [2, 3].concat(sh.sub ? [4] : []).map((r3) => `<mergeCell ref="B${r3}:${lastC}${r3}"/>`);
   const cols = `<cols><col min="1" max="1" width="2.5" customWidth="1"/>${sh.cols.map((c2, i2) => `<col min="${i2 + 2}" max="${i2 + 2}" width="${c2.width || 14}" customWidth="1"/>`).join("")}</cols>`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${H3}" topLeftCell="A${H3 + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join("")}</sheetData><mergeCells count="${merges.length}">${merges.join("")}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${H4}" topLeftCell="A${H4 + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join("")}</sheetData><mergeCells count="${merges.length}">${merges.join("")}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 }
 var CRC2 = (() => {
   const t2 = new Uint32Array(256);
@@ -56330,9 +56598,6 @@ function workbookFiles(sheets) {
   ].concat(sheets.map((s2, i2) => [`xl/worksheets/sheet${i2 + 1}.xml`, sheetXml(s2)]));
 }
 var buildXlsx = (sheets, when) => zip(workbookFiles(sheets), when);
-
-// src/lib/tripRules.ts
-var ACTIVE2 = ["Loading", "In transit", "At border"];
 
 // src/pages/reports/data.ts
 var RP_DEFAULT = { tab: "fleet", sub: "general", preset: "yesterday", scope: "fleet", truck: "", limit: 85, curfew: 21, group: "truck", zone: "all", dgrade: "all" };
@@ -56491,7 +56756,7 @@ var NONPERF = ["In workshop", "Breakdown", "No GPS fix in 24 h", "No active trip
 function transitData(F2, db) {
   const C3 = FCLMAP.CITIES;
   const fT = FCLMAP.along(C3.tun[1], C3.tun[2]), fK = FCLMAP.along(C3.kas[1], C3.kas[2]);
-  const trips = db.trips.filter((t2) => ACTIVE2.includes(t2.status));
+  const trips = db.trips.filter((t2) => ACTIVE.includes(t2.status));
   const tripOf = (p) => trips.find((t2) => t2.plate === p);
   const snap = snapMs(F2);
   return db.vehicles.map((v2) => {
@@ -56757,8 +57022,8 @@ function movement(c2, p) {
   const rows = general(r3.rc, r3.per).sort((a2, b2) => b2.km - a2.km);
   const km = rows.reduce((a2, x3) => a2 + x3.km, 0);
   const msg = `*Daily movement report* \xB7 ${periodText(r3.per)}${scopeText(r3.rc.s)}
-${rows.length} ${rows.length === 1 ? "row" : "rows"} with movement \xB7 ${num(km)} km in total
-` + (rows.length ? "Most distance:\n" + top(rows, 5, (x3) => `\u2022 ${x3.plate} \xB7 ${num(x3.km)} km \xB7 ${x3.startLoc} \u2192 ${x3.endLoc}`) : "No GPS movement in this period.") + "\n\nFull report attached (Excel).";
+${rows.length} ${rows.length === 1 ? "row" : "rows"} with movement \xB7 ${num2(km)} km in total
+` + (rows.length ? "Most distance:\n" + top(rows, 5, (x3) => `\u2022 ${x3.plate} \xB7 ${num2(x3.km)} km \xB7 ${x3.startLoc} \u2192 ${x3.endLoc}`) : "No GPS movement in this period.") + "\n\nFull report attached (Excel).";
   return withFile(c2, "general", r3.rc.s, r3.per, msg);
 }
 function overspeed(c2, p) {
@@ -56787,11 +57052,11 @@ function geofence(c2, p) {
   if ("status" in r3) return r3;
   const all = visits(r3.rc, r3.per);
   const bord = all.filter((v2) => v2.kind === "Border" && v2.exit);
-  const inside = all.filter((v2) => !v2.exit);
+  const inside2 = all.filter((v2) => !v2.exit);
   const msg = `*Geofence report* \xB7 ${periodText(r3.per)}${scopeText(r3.rc.s)}
-${all.length} visits (HQ yard and borders) \xB7 ${bord.length} border crossings completed` + (bord.length ? ` \xB7 average ${num(bord.reduce((a2, v2) => a2 + v2.dur, 0) / bord.length, 1)} h, longest ${Math.max(...bord.map((v2) => v2.dur))} h` : "") + (inside.length ? `
+${all.length} visits (HQ yard and borders) \xB7 ${bord.length} border crossings completed` + (bord.length ? ` \xB7 average ${num2(bord.reduce((a2, v2) => a2 + v2.dur, 0) / bord.length, 1)} h, longest ${Math.max(...bord.map((v2) => v2.dur))} h` : "") + (inside2.length ? `
 Still inside at data time:
-` + top(inside, 8, (v2) => `\u2022 ${v2.plate} \xB7 ${v2.zone} \xB7 ${v2.dur} h`) : "") + "\n\nFull report attached (Excel).";
+` + top(inside2, 8, (v2) => `\u2022 ${v2.plate} \xB7 ${v2.zone} \xB7 ${v2.dur} h`) : "") + "\n\nFull report attached (Excel).";
   return withFile(c2, "geofence", r3.rc.s, r3.per, msg);
 }
 function drivers(c2, p) {
@@ -56844,10 +57109,14 @@ function asOf(w2) {
   if (w2.mode === "demo") return `
 
 _FCL data as of ${snap ? date(snap, true) : "\u2014"} EAT \xB7 demo snapshot, not live_`;
+  if (w2.live) return `
+
+_Live \xB7 GPS updated ${date(w2.live.at, true)} EAT_`;
   return snap ? `
 
-_FCL data as of ${date(snap, true)} EAT_` : "";
+_FCL data as of ${date(snap, true)} EAT \xB7 live GPS not available_` : "";
 }
+var refTime2 = (w2) => !w2.live && w2.F ? Date.parse(w2.F.meta.snapshot) : Date.now();
 function findVehicle(db, q2) {
   const c2 = compact3(q2 || "");
   if (!c2 || c2 === "ALL") return { msg: 'Which truck? Send the plate, e.g. "T 100 KLM".' };
@@ -56861,7 +57130,7 @@ function findVehicle(db, q2) {
 var driverName = (db, v2) => db.drivers.find((d2) => d2.id === v2.driverId)?.name || null;
 var activeTrip = (db, plate) => db.trips.find((t2) => t2.plate === plate && ACTIVE3.includes(t2.status));
 var tripLine = (t2) => `\u2022 *${t2.plate}* \xB7 ${t2.direction} \xB7 ${t2.tstatus || t2.status}${t2.near ? " \xB7 " + t2.near : ""}${t2.day != null ? ` \xB7 day ${t2.day}${t2.health ? " (" + t2.health + ")" : ""}` : ""}`;
-var where = (v2) => v2.border ? `at ${v2.border.replace(/_/g, " ")} border` : v2.inYard ? "in the HQ yard" : v2.near ? `near ${v2.near.name}${v2.near.km ? ` (${num(v2.near.km)} km)` : ""}` : "position unknown";
+var where = (v2) => v2.border ? `at ${v2.border.replace(/_/g, " ")} border` : v2.inYard ? "in the HQ yard" : v2.near ? `near ${v2.near.name}${v2.near.km ? ` (${num2(v2.near.km)} km)` : ""}` : "position unknown";
 var mapLink = (v2) => v2.lat != null && v2.lng != null ? `
 Map: https://maps.google.com/?q=${v2.lat},${v2.lng}` : "";
 function fleetStatus({ w: w2 }) {
@@ -56887,7 +57156,7 @@ function vehicleLocation({ w: w2 }, p) {
   const t2 = activeTrip(w2.db, v2.plate);
   return text(
     `*${v2.plate}* is ${where(v2)}.
-Status: ${v2.status} \xB7 speed ${v2.speed != null ? num(v2.speed) + " km/h" : "\u2014"}
+Status: ${v2.status} \xB7 speed ${v2.speed != null ? num2(v2.speed) + " km/h" : "\u2014"}
 Last GPS fix: ${v2.lastPing ? ago(v2.lastPing) + " (" + date(v2.lastPing, true) + ")" : "none"} \xB7 GPS ${v2.gps}` + (t2 ? `
 Trip: ${t2.direction} \xB7 ${t2.route || ""} \xB7 ${t2.tstatus || t2.status}${t2.day != null ? " \xB7 day " + t2.day : ""}` : "") + mapLink(v2) + asOf(w2)
   );
@@ -56903,7 +57172,7 @@ function vehicleInfo({ w: w2 }, p) {
 Status: ${v2.status} \xB7 ${where(v2)}
 Driver (GPS): ${driverName(w2.db, v2) || "not known"} \xB7 Supervisor: ${v2.supervisor || "not assigned"}
 Insurance: ${v2.docs}${v2.insuranceExp ? " \xB7 to " + date(v2.insuranceExp) : ""}
-Distance: ${num(v2.km24)} km (24 h) \xB7 ${num(v2.km7)} km (7 d) \xB7 ${num(v2.km30)} km (30 d)
+Distance: ${num2(v2.km24)} km (24 h) \xB7 ${num2(v2.km7)} km (7 d) \xB7 ${num2(v2.km30)} km (30 d)
 ` + (t2 ? `Current trip: ${t2.id} \xB7 ${t2.direction} \xB7 ${t2.customer || "customer not stated"} \xB7 day ${t2.day ?? "\u2014"}
 ` : "No active trip\n") + (bd.length ? `Open breakdowns: ${bd.map((b2) => b2.id + " " + b2.reason).join("; ")}
 ` : "") + (jobs.length ? `Open job cards: ${jobs.map((j2) => j2.id + " " + j2.issue).join("; ")}` : "") + asOf(w2)
@@ -56958,7 +57227,7 @@ Last checkpoint: ${cps[cps.length - 1].name} on ${date(cps[cps.length - 1].in, t
 }
 function borderReport({ w: w2 }) {
   const at2 = w2.db.vehicles.filter((v2) => v2.border);
-  const stats = Object.entries(w2.F?.borderStats || {}).map(([b2, s2]) => `\u2022 ${b2}: average ${s2.avg != null ? num(s2.avg, 1) + " h" : "\u2014"} over ${s2.n ?? 0} crossings (longest ${s2.max != null ? num(s2.max) + " h" : "\u2014"})`);
+  const stats = Object.entries(w2.F?.borderStats || {}).map(([b2, s2]) => `\u2022 ${b2}: average ${s2.avg != null ? num2(s2.avg, 1) + " h" : "\u2014"} over ${s2.n ?? 0} crossings (longest ${s2.max != null ? num2(s2.max) + " h" : "\u2014"})`);
   return text(
     `*Trucks at a border now: ${at2.length}*
 ` + (at2.length ? at2.map((v2) => `\u2022 *${v2.plate}* \xB7 ${v2.border.replace(/_/g, " ")}${v2.borderSince ? " \xB7 since " + ago(v2.borderSince) : ""}`).join("\n") : "None") + (stats.length ? "\n\n*Border time (GPS geofences)*\n" + stats.join("\n") : "") + asOf(w2)
@@ -56983,8 +57252,8 @@ function breakdownReport({ w: w2 }) {
   );
 }
 function complianceReport({ w: w2 }) {
-  const snap = Date.parse(w2.F?.meta.snapshot || (/* @__PURE__ */ new Date()).toISOString());
-  const days = (x3) => Math.floor((Date.parse(x3) - snap) / 864e5);
+  const from = refTime2(w2);
+  const days = (x3) => Math.floor((Date.parse(x3) - from) / 864e5);
   const docs = w2.db.documents.filter((x3) => x3.expiry);
   const lapsed = docs.filter((x3) => days(x3.expiry) < 0);
   const soon = docs.filter((x3) => days(x3.expiry) >= 0 && days(x3.expiry) <= 30).sort((a2, b2) => a2.expiry < b2.expiry ? -1 : 1);
@@ -56993,7 +57262,7 @@ function complianceReport({ w: w2 }) {
     `*Compliance*
 Insurance lapsed: ${lapsed.length}` + (lapsed.length ? "\n" + lapsed.slice(0, MAX).map((x3) => `\u2022 ${x3.owner} \xB7 ended ${date(x3.expiry)}`).join("\n") : "") + `
 Insurance ending within 30 days: ${soon.length}` + (soon.length ? "\n" + soon.slice(0, MAX).map((x3) => `\u2022 ${x3.owner} \xB7 ${date(x3.expiry)} (${days(x3.expiry)} d)`).join("\n") : "") + `
-Unpaid Tanzania Police fines: ${fined.length}` + (fined.length ? "\n" + fined.slice(0, MAX).map((a2) => `\u2022 ${a2.reg} \xB7 TZS ${num(a2.fine.amount)}`).join("\n") : "") + "\n\nOnly insurance expiry is held; road licence and permit dates are not in the data yet." + asOf(w2)
+Unpaid Tanzania Police fines: ${fined.length}` + (fined.length ? "\n" + fined.slice(0, MAX).map((a2) => `\u2022 ${a2.reg} \xB7 TZS ${num2(a2.fine.amount)}`).join("\n") : "") + "\n\nOnly insurance expiry is held; road licence and permit dates are not in the data yet." + asOf(w2)
   );
 }
 function alerts({ w: w2 }) {
@@ -57005,13 +57274,13 @@ function alerts({ w: w2 }) {
 }
 function financeSummary({ w: w2, role }) {
   if (role !== "manager") return { status: "unauthorized", type: "text", message: "Finance figures are only shared with managers." };
-  const key = (t2) => (t2.delivered || t2.created || "").slice(0, 7);
-  const y2 = w2.db.trips.filter((t2) => t2.fin && key(t2) >= "2026-01");
+  const key2 = (t2) => (t2.delivered || t2.created || "").slice(0, 7);
+  const y2 = w2.db.trips.filter((t2) => t2.fin && key2(t2) >= "2026-01");
   const r3 = sum(y2, (t2) => t2.revenue), p = sum(y2, (t2) => t2.profit);
   return text(
     `*Trip P&L 2026* (Finance register, ${y2.length} trips)
-Revenue: ${money(r3)}
-Core profit: ${money(p)} (${r3 ? pct(p / r3) : "\u2014"} margin)
+Revenue: ${money2(r3)}
+Core profit: ${money2(p)} (${r3 ? pct(p / r3) : "\u2014"} margin)
 Average round trip: ${y2.filter((t2) => t2.day).length ? Math.round(sum(y2, (t2) => t2.day) / y2.filter((t2) => t2.day).length) + " days" : "\u2014"}
 
 Currency not confirmed by FCL Finance (magnitudes indicate USD).` + (w2.F?.meta.financeLastImport ? ` Last Finance import: ${date(w2.F.meta.financeLastImport)}.` : "") + asOf(w2)
@@ -57023,9 +57292,9 @@ function canWrite(c2) {
     return text("Nothing was saved: FCL Fleet is running on the demo snapshot, which has no database yet. Creating records from WhatsApp starts working once the Supabase database is connected.");
   return null;
 }
-async function insert(c2, key, rec) {
-  const { error } = await c2.w.sb.from(TABLES[key].table).insert(toRow(key, rec));
-  if (error) throw new Error(TABLES[key].table + ": " + error.message);
+async function insert(c2, key2, rec) {
+  const { error } = await c2.w.sb.from(TABLES[key2].table).insert(toRow(key2, rec));
+  if (error) throw new Error(TABLES[key2].table + ": " + error.message);
 }
 async function trail2(c2, action, record, notif) {
   const time = (/* @__PURE__ */ new Date()).toISOString();
@@ -57090,7 +57359,7 @@ async function issueFuelLpo(c2, p) {
   await trail2(c2, "Issued LPO " + id + " \xB7 " + litres + " L from WhatsApp", v2.plate, status === "Pending approval" ? { mod: "fuel", title: "LPO awaiting approval", text: id + " \xB7 " + v2.plate + " \xB7 " + litres + " L", route: "fuel" } : void 0);
   invalidate();
   return text(
-    `LPO *${id}* recorded for *${v2.plate}*: ${litres} L at ${st2.name}${km ? ` (${num(km)} km \xD7 ${rate} L/km, ${load2.toLowerCase()})` : ""}, valid to ${date(valid)}.
+    `LPO *${id}* recorded for *${v2.plate}*: ${litres} L at ${st2.name}${km ? ` (${num2(km)} km \xD7 ${rate} L/km, ${load2.toLowerCase()})` : ""}, valid to ${date(valid)}.
 ` + (status === "Pending approval" ? "Above 400 L, so it waits for fleet manager approval in FCL Fleet." : "Status: Sent in FCL Fleet.") + "\nFCL Fleet does not send the LPO to the station by itself yet: share it with the station and the driver as usual."
   );
 }
@@ -57149,7 +57418,7 @@ async function answer(c2, intent, p) {
   const h2 = name ? INTENTS[name] : void 0;
   if (name && name !== intent) console.log("fleet-chat: intent", JSON.stringify(intent), "->", name);
   if (!h2) return notFound(`I can't answer "${intent}" yet. Ask for fleet status, a truck's location, the transit report, a GPS report (movement, overspeed, night driving, geofence), border or yard, breakdowns, compliance or alerts.`);
-  setRefTime(c2.w.F ? Date.parse(c2.w.F.meta.snapshot) : null);
+  setRefTime(c2.w.live || !c2.w.F ? null : Date.parse(c2.w.F.meta.snapshot));
   return h2(c2, p || {});
 }
 
@@ -57311,11 +57580,11 @@ var tidy = (s2) => {
   const x3 = s2.replace(PLATE4, " ").replace(/\b(tsh|tzs|usd|zmw|kwacha)\b|\/=|\/-|\$/gi, " ").replace(/^[\s.,:;&\-•*>)(\d]+(?=[A-Za-z])/, "").replace(/[\s:=\->,.;(]+$/g, "").replace(/\s+[:,]?\s*[a-z]$/i, "").replace(/[()]\s*[()]/g, "").replace(/\s{2,}/g, " ").trim();
   return x3 ? x3[0].toUpperCase() + x3.slice(1, 70) : "";
 };
-var H = 0;
+var H2 = 0;
 var hash = (s2) => {
-  H = 0;
-  for (let k2 = 0; k2 < s2.length; k2++) H = H * 31 + s2.charCodeAt(k2) | 0;
-  return (H >>> 0).toString(36);
+  H2 = 0;
+  for (let k2 = 0; k2 < s2.length; k2++) H2 = H2 * 31 + s2.charCodeAt(k2) | 0;
+  return (H2 >>> 0).toString(36);
 };
 var title = (s2) => s2.toLowerCase().replace(/\b\w/g, (c2) => c2.toUpperCase()).trim();
 function payment(m2) {
@@ -57931,7 +58200,7 @@ function pdfReceipt(m2, r3, text2, file) {
   const lines = r3.lines.map((l2) => ({ id: rid2(), type: l2.type, plate: l2.plate, amount: l2.amount, currency: r3.currency, litres: 0, description: l2.description, payee: income ? r3.customer : r3.vendor }));
   if (!lines.length) lines.push({ id: rid2(), type: "Other", plate: "", amount: 0, currency: r3.currency, litres: 0, description: m2.doc?.name.replace(/\.pdf$/i, "") || "", payee: "" });
   const sure = !r3.doubt && r3.dir !== "none";
-  const notes = !sure ? "Picked up from a PDF in the WhatsApp group, not counted yet: " + (r3.doubt || "it could not be read") + (/[.]$/.test(r3.doubt) ? "" : ".") + " Check it against the PDF, then save." : income ? "FCL\u2019s own legal receipt" + (r3.customer ? " to " + r3.customer : "") + ", picked up from the WhatsApp group: money in for the truck, not counted as spent." : "Read from the PDF posted in the WhatsApp group (TRA legal receipt; the items add up to the printed total). Saved as posted (FCL rule: no approval).";
+  const notes2 = !sure ? "Picked up from a PDF in the WhatsApp group, not counted yet: " + (r3.doubt || "it could not be read") + (/[.]$/.test(r3.doubt) ? "" : ".") + " Check it against the PDF, then save." : income ? "FCL\u2019s own legal receipt" + (r3.customer ? " to " + r3.customer : "") + ", picked up from the WhatsApp group: money in for the truck, not counted as spent." : "Read from the PDF posted in the WhatsApp group (TRA legal receipt; the items add up to the printed total). Saved as posted (FCL rule: no approval).";
   return {
     id: "RC-WA-" + tail(m2.id),
     created: now2,
@@ -57948,7 +58217,7 @@ function pdfReceipt(m2, r3, text2, file) {
     driver: "",
     lines,
     total: r3.total,
-    notes,
+    notes: notes2,
     ai: "read",
     aiMsg: "",
     confidence: sure ? "high" : "low",
@@ -57980,10 +58249,10 @@ async function pdfExpense(sb, m2, fleet) {
   const text2 = await pdfText(bytes);
   const r3 = readPdf(text2, d2.name + "\n" + d2.caption, fleet);
   if (r3.dir === "none" && r3.form !== "scanned") return { rc: null, note: pdfNote(null, r3, d2.name), failed: false };
-  const key = "wa-" + tail(m2.id) + ".pdf";
-  const { error } = await sb.storage.from("receipts").upload(key, bytes, { contentType: "application/pdf", upsert: true });
-  if (error) console.error("receipts bucket", key, error.message);
-  const rc = pdfReceipt(m2, r3, text2, error ? [] : [{ key, type: "application/pdf", name: d2.name }]);
+  const key2 = "wa-" + tail(m2.id) + ".pdf";
+  const { error } = await sb.storage.from("receipts").upload(key2, bytes, { contentType: "application/pdf", upsert: true });
+  if (error) console.error("receipts bucket", key2, error.message);
+  const rc = pdfReceipt(m2, r3, text2, error ? [] : [{ key: key2, type: "application/pdf", name: d2.name }]);
   if (error) rc.notes += " (The PDF itself could not be kept: " + error.message + ".)";
   return { rc, note: pdfNote(rc, r3, d2.name), failed: false };
 }

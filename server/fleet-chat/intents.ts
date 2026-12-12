@@ -30,8 +30,12 @@ const maskPhone = (p: string) => { const d = p.replace(/\D/g, ''); return d.leng
 function asOf(w: Workspace) {
   const snap = w.F?.meta.snapshot;
   if (w.mode === 'demo') return `\n\n_FCL data as of ${snap ? date(snap, true) : '—'} EAT · demo snapshot, not live_`;
-  return snap ? `\n\n_FCL data as of ${date(snap, true)} EAT_` : '';
+  if (w.live) return `\n\n_Live · GPS updated ${date(w.live.at, true)} EAT_`;
+  return snap ? `\n\n_FCL data as of ${date(snap, true)} EAT · live GPS not available_` : '';
 }
+
+/** The time the answers count from: now with live GPS, else when the FCL export was taken. */
+const refTime = (w: Workspace) => (!w.live && w.F ? Date.parse(w.F.meta.snapshot) : Date.now());
 
 /* ---------------- lookups ---------------- */
 
@@ -183,8 +187,8 @@ function breakdownReport({ w }: Ctx): Reply {
 }
 
 function complianceReport({ w }: Ctx): Reply {
-  const snap = Date.parse(w.F?.meta.snapshot || new Date().toISOString());
-  const days = (x: string) => Math.floor((Date.parse(x) - snap) / 864e5);
+  const from = refTime(w);
+  const days = (x: string) => Math.floor((Date.parse(x) - from) / 864e5);
   const docs = w.db.documents.filter((x) => x.expiry);
   const lapsed = docs.filter((x) => days(x.expiry) < 0);
   const soon = docs.filter((x) => days(x.expiry) >= 0 && days(x.expiry) <= 30).sort((a, b) => (a.expiry < b.expiry ? -1 : 1));
@@ -365,6 +369,6 @@ export async function answer(c: Ctx, intent: string, p: Params): Promise<Reply> 
   const h = name ? INTENTS[name] : undefined;
   if (name && name !== intent) console.log('fleet-chat: intent', JSON.stringify(intent), '->', name);
   if (!h) return notFound(`I can't answer "${intent}" yet. Ask for fleet status, a truck's location, the transit report, a GPS report (movement, overspeed, night driving, geofence), border or yard, breakdowns, compliance or alerts.`);
-  setRefTime(c.w.F ? Date.parse(c.w.F.meta.snapshot) : null);
+  setRefTime(c.w.live || !c.w.F ? null : Date.parse(c.w.F.meta.snapshot));
   return h(c, p || {});
 }

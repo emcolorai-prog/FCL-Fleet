@@ -22533,129 +22533,6 @@ function fromRow(key, row) {
   return rec;
 }
 
-// server/fleet-chat/data.ts
-var TTL = { demo: 30 * 6e4, supabase: 6e4 };
-function supabaseAdmin() {
-  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-}
-
-// server/whatsapp/staff.ts
-async function staffUser(req, sb) {
-  const token2 = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
-  if (!token2) return null;
-  const { data, error } = await sb.auth.getUser(token2);
-  if (error || !data.user) return null;
-  return { id: data.user.id, email: data.user.email || "" };
-}
-
-// server/trakzee/client.ts
-var trakzeeConfigured = () => !!(process.env.TRAKZEE_URL && process.env.TRAKZEE_USER && process.env.TRAKZEE_PASS);
-var user = () => String(process.env.TRAKZEE_USER || "").trim();
-var pass = () => String(process.env.TRAKZEE_PASS || "").replace(/[\r\n]+$/, "");
-function origin() {
-  const u = String(process.env.TRAKZEE_URL || "").trim();
-  return new URL(/^https?:\/\//i.test(u) ? u : "https://" + u).origin;
-}
-var enc = encodeURIComponent;
-async function call(query, init = {}) {
-  let r;
-  try {
-    r = await fetch(origin() + "/webservice?" + query, { method: "POST", headers: init.headers, body: init.body, signal: AbortSignal.timeout(12e3) });
-  } catch (e) {
-    throw new Error("could not reach the Trakzee server (" + (e.name === "TimeoutError" ? "no answer in 12 s" : "network error") + ")");
-  }
-  const text = await r.text();
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error("HTTP " + r.status + ", not JSON: " + text.replace(/\s+/g, " ").slice(0, 140));
-  }
-}
-function errorOf(j) {
-  const root = j.root;
-  if (root && typeof root.error === "string") return root.error;
-  if (j.result === 0 || j.result === "0") return String(j.message || j.Message || "failed (result 0, no message)");
-  if (j.RESULT === "FAIL") return String(j.ERROR_MSG || "failed");
-  return "";
-}
-var isBadLogin = (msg) => /incorrect|invalid user|wrong pass|password/i.test(msg) && !/invalid parameter/i.test(msg);
-var cached = null;
-async function login(fresh2 = false) {
-  if (!fresh2 && cached && Date.now() - cached.at < 6 * 36e5) return { token: cached.token, how: "cached" };
-  const a = await call("token=generateAccessTokenDayWise", { headers: { "content-type": "application/json" }, body: JSON.stringify({ username: user(), password: pass(), token_validity: "1" }) });
-  const ta = a.data?.token ?? a.token;
-  if (typeof ta === "string" && ta) {
-    cached = { token: ta, at: Date.now() };
-    return { token: ta, how: "day-wise login" };
-  }
-  const ea = errorOf(a) || "no token returned";
-  if (!/invalid parameter|not json/i.test(ea)) throw new Error("login: " + ea);
-  const b = await call(`token=generateAccessToken&username=${enc(user())}&password=${enc(pass())}&validity_key=1`);
-  const tb = b.token ?? b.data?.token;
-  if (typeof tb === "string" && tb) {
-    cached = { token: tb, at: Date.now() };
-    return { token: tb, how: "standard login" };
-  }
-  throw new Error('login: day-wise said "' + ea + '"; standard said "' + (errorOf(b) || "no token returned") + '"');
-}
-var num = (v) => {
-  const n = parseFloat(String(v ?? "").replace(/,/g, ""));
-  return Number.isFinite(n) ? n : null;
-};
-function isoOf(s) {
-  const t = s.trim();
-  let m = /^(\d{1,2})-(\d{1,2})-(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
-  if (m) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4] - 3, +m[5], +(m[6] || 0))).toISOString();
-  m = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
-  if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 3, +m[5], +(m[6] || 0))).toISOString();
-  const p = Date.parse(t);
-  return Number.isFinite(p) ? new Date(p).toISOString() : null;
-}
-function toFix(v) {
-  const g = v.gps && typeof v.gps === "object" ? v.gps : v;
-  const lat = num(g.latitude ?? g.Latitude), lng = num(g.longitude ?? g.Longitude);
-  if (lat == null || lng == null || lat === 0 && lng === 0) return null;
-  const ign = String(g.ignition ?? g.IGN ?? "").toUpperCase();
-  const rawTime = String(g.gps_actual_date_time ?? g.GPSActualTime ?? g.Datetime ?? g.gps_received_date_time ?? "");
-  const obd = Array.isArray(v.can_or_obd_parameters) ? Object.assign({}, ...v.can_or_obd_parameters) : {};
-  const dist = num(obd["Total Vehicle Distance"]);
-  return {
-    plate: String(v.plate_no ?? v.Vehicle_No ?? v.Vehicle_Name ?? "").trim(),
-    name: String(v.Vehicle_Name ?? v.plate_no ?? "").trim(),
-    imei: String(v.imei_no ?? v.Imeino ?? "").trim(),
-    lat,
-    lng,
-    speed: num(g.speed ?? g.Speed) ?? 0,
-    ign: /^(ON|1|TRUE)$/.test(ign) ? true : /^(OFF|0|FALSE)$/.test(ign) ? false : null,
-    rawTime,
-    at: rawTime ? isoOf(rawTime) : null,
-    odometer: num(v.Odometer) ?? (dist != null ? Math.round(dist / 1e3) : null),
-    driver: [v.Driver_First_Name, v.Driver_Middle_Name, v.Driver_Last_Name].map((x) => String(x ?? "").trim()).filter((x) => x && x !== "--" && x.toLowerCase() !== "null").join(" "),
-    location: String(g.location ?? g.Location ?? "").trim(),
-    status: String(v.Status ?? "").trim()
-  };
-}
-function vehiclesOf(j) {
-  if (Array.isArray(j.data)) return j.data;
-  const list = j.root?.VehicleData;
-  return Array.isArray(list) ? list : list && typeof list === "object" ? [list] : [];
-}
-var DATA = {
-  "user-vehicle": "token=getUserVehicleLiveData&ProjectId=37",
-  "token-base": "token=getTokenBaseLiveData",
-  "token-base-37": "token=getTokenBaseLiveData&ProjectId=37"
-};
-async function readLive(method, token2) {
-  const j = await call(DATA[method], { headers: { "auth-code": token2, "content-type": "application/json" }, body: JSON.stringify(method === "user-vehicle" ? {} : { format: "json" }) });
-  const err = errorOf(j);
-  if (err) throw new Error(err);
-  const list = vehiclesOf(j);
-  return { method, raw: list.length, fixes: list.map(toFix).filter((x) => !!x), fields: list[0] ? Object.keys(list[0]).concat(list[0].gps && typeof list[0].gps === "object" ? Object.keys(list[0].gps).map((k) => "gps." + k) : []) : [] };
-}
-var METHODS = ["user-vehicle", "token-base", "token-base-37"];
-
 // src/lib/gpsTrips.ts
 var TOWNS = Object.keys(FCLMAP.LATLNG);
 var IDX = Object.fromEntries(TOWNS.map((k, i) => [k, i]));
@@ -22879,6 +22756,144 @@ function carryRecord(old, g, here, at, done) {
   };
 }
 
+// src/lib/truckNotes.ts
+var W = (words) => new RegExp("(^|[^\\p{L}\\p{N}])(" + words + ")", "iu");
+var FIXED = W("sorted|fixed|repaired|resolved|done|completed|released|back on (the )?road|imetengenezwa|imepona|tayari|imeachiliwa|imekamilika");
+var NOT_FIXED = W("not (yet )?(sorted|fixed|done|repaired)|bado|to be fixed|waiting|to fix|will sort|tutatengeneza");
+var INSURANCE = W("insurance|claim|stolen|missing|theft|bima|imeibiwa|wizi");
+var POLICE = W("police|polisi|trafiki|traffic|fine|faini|notification|admission of guilt");
+var RECEIPT = W("rcts?|receipts?|risiti|risit");
+var ISSUE = W("repairs?|issues?|problems?|tyres?|tires?|pancha|puncture|brake|brakeshoe|battery|fuel system|boya|engine|injini|gear|clutch|leak|fundi|mechanic|service|breakdown|break down|haribika|imeharibika|imekufa|overheat|spring|radiator|alternator|starter|flasher|welding|bearing|hose|kiper|propeller|differential|shock|door|mirror|light|taa|imeungua");
+var REFUND = W("refund|advance|allowance|posho|lipa|paid|payment");
+var DRIVER = W("driver|dereva|madereva");
+var DOCS = W("pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?|exit note|exit notes|staff ?room");
+
+// src/lib/liveApply.ts
+var FRESH = 6 * 36e5;
+
+// server/fleet-chat/data.ts
+var TTL = { demo: 30 * 6e4, supabase: 6e4 };
+function supabaseAdmin() {
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+}
+
+// server/whatsapp/staff.ts
+async function staffUser(req, sb) {
+  const token2 = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!token2) return null;
+  const { data, error } = await sb.auth.getUser(token2);
+  if (error || !data.user) return null;
+  return { id: data.user.id, email: data.user.email || "" };
+}
+
+// server/trakzee/client.ts
+var trakzeeConfigured = () => !!(process.env.TRAKZEE_URL && process.env.TRAKZEE_USER && process.env.TRAKZEE_PASS);
+var user = () => String(process.env.TRAKZEE_USER || "").trim();
+var pass = () => String(process.env.TRAKZEE_PASS || "").replace(/[\r\n]+$/, "");
+function origin() {
+  const u = String(process.env.TRAKZEE_URL || "").trim();
+  return new URL(/^https?:\/\//i.test(u) ? u : "https://" + u).origin;
+}
+var enc = encodeURIComponent;
+async function call(query, init = {}) {
+  let r;
+  try {
+    r = await fetch(origin() + "/webservice?" + query, { method: "POST", headers: init.headers, body: init.body, signal: AbortSignal.timeout(12e3) });
+  } catch (e) {
+    throw new Error("could not reach the Trakzee server (" + (e.name === "TimeoutError" ? "no answer in 12 s" : "network error") + ")");
+  }
+  const text = await r.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("HTTP " + r.status + ", not JSON: " + text.replace(/\s+/g, " ").slice(0, 140));
+  }
+}
+function errorOf(j) {
+  const root = j.root;
+  if (root && typeof root.error === "string") return root.error;
+  if (j.result === 0 || j.result === "0") return String(j.message || j.Message || "failed (result 0, no message)");
+  if (j.RESULT === "FAIL") return String(j.ERROR_MSG || "failed");
+  return "";
+}
+var isBadLogin = (msg) => /incorrect|invalid user|wrong pass|password/i.test(msg) && !/invalid parameter/i.test(msg);
+var cached = null;
+async function login(fresh2 = false) {
+  if (!fresh2 && cached && Date.now() - cached.at < 6 * 36e5) return { token: cached.token, how: "cached" };
+  const a = await call("token=generateAccessTokenDayWise", { headers: { "content-type": "application/json" }, body: JSON.stringify({ username: user(), password: pass(), token_validity: "1" }) });
+  const ta = a.data?.token ?? a.token;
+  if (typeof ta === "string" && ta) {
+    cached = { token: ta, at: Date.now() };
+    return { token: ta, how: "day-wise login" };
+  }
+  const ea = errorOf(a) || "no token returned";
+  if (!/invalid parameter|not json/i.test(ea)) throw new Error("login: " + ea);
+  const b = await call(`token=generateAccessToken&username=${enc(user())}&password=${enc(pass())}&validity_key=1`);
+  const tb = b.token ?? b.data?.token;
+  if (typeof tb === "string" && tb) {
+    cached = { token: tb, at: Date.now() };
+    return { token: tb, how: "standard login" };
+  }
+  throw new Error('login: day-wise said "' + ea + '"; standard said "' + (errorOf(b) || "no token returned") + '"');
+}
+var num = (v) => {
+  const n = parseFloat(String(v ?? "").replace(/,/g, ""));
+  return Number.isFinite(n) ? n : null;
+};
+function isoOf(s) {
+  const t = s.trim();
+  let m = /^(\d{1,2})-(\d{1,2})-(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
+  if (m) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4] - 3, +m[5], +(m[6] || 0))).toISOString();
+  m = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
+  if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 3, +m[5], +(m[6] || 0))).toISOString();
+  const p = Date.parse(t);
+  return Number.isFinite(p) ? new Date(p).toISOString() : null;
+}
+function toFix(v) {
+  const g = v.gps && typeof v.gps === "object" ? v.gps : v;
+  const lat = num(g.latitude ?? g.Latitude), lng = num(g.longitude ?? g.Longitude);
+  if (lat == null || lng == null || lat === 0 && lng === 0) return null;
+  const ign = String(g.ignition ?? g.IGN ?? "").toUpperCase();
+  const rawTime = String(g.gps_actual_date_time ?? g.GPSActualTime ?? g.Datetime ?? g.gps_received_date_time ?? "");
+  const obd = Array.isArray(v.can_or_obd_parameters) ? Object.assign({}, ...v.can_or_obd_parameters) : {};
+  const dist = num(obd["Total Vehicle Distance"]);
+  return {
+    plate: String(v.plate_no ?? v.Vehicle_No ?? v.Vehicle_Name ?? "").trim(),
+    name: String(v.Vehicle_Name ?? v.plate_no ?? "").trim(),
+    imei: String(v.imei_no ?? v.Imeino ?? "").trim(),
+    lat,
+    lng,
+    speed: num(g.speed ?? g.Speed) ?? 0,
+    ign: /^(ON|1|TRUE)$/.test(ign) ? true : /^(OFF|0|FALSE)$/.test(ign) ? false : null,
+    rawTime,
+    at: rawTime ? isoOf(rawTime) : null,
+    odometer: num(v.Odometer) ?? (dist != null ? Math.round(dist / 1e3) : null),
+    driver: [v.Driver_First_Name, v.Driver_Middle_Name, v.Driver_Last_Name].map((x) => String(x ?? "").trim()).filter((x) => x && x !== "--" && x.toLowerCase() !== "null").join(" "),
+    location: String(g.location ?? g.Location ?? "").trim(),
+    status: String(v.Status ?? "").trim()
+  };
+}
+function vehiclesOf(j) {
+  if (Array.isArray(j.data)) return j.data;
+  const list = j.root?.VehicleData;
+  return Array.isArray(list) ? list : list && typeof list === "object" ? [list] : [];
+}
+var DATA = {
+  "user-vehicle": "token=getUserVehicleLiveData&ProjectId=37",
+  "token-base": "token=getTokenBaseLiveData",
+  "token-base-37": "token=getTokenBaseLiveData&ProjectId=37"
+};
+async function readLive2(method, token2) {
+  const j = await call(DATA[method], { headers: { "auth-code": token2, "content-type": "application/json" }, body: JSON.stringify(method === "user-vehicle" ? {} : { format: "json" }) });
+  const err = errorOf(j);
+  if (err) throw new Error(err);
+  const list = vehiclesOf(j);
+  return { method, raw: list.length, fixes: list.map(toFix).filter((x) => !!x), fields: list[0] ? Object.keys(list[0]).concat(list[0].gps && typeof list[0].gps === "object" ? Object.keys(list[0].gps).map((k) => "gps." + k) : []) : [] };
+}
+var METHODS = ["user-vehicle", "token-base", "token-base-37"];
+
 // server/trakzee/places.ts
 var ENTER_KM2 = 6;
 var LEAVE_KM2 = 10;
@@ -22966,10 +22981,10 @@ async function poll(sb, force = false) {
   try {
     let t = await token(sb, false);
     try {
-      fixes = (await readLive("user-vehicle", t)).fixes;
+      fixes = (await readLive2("user-vehicle", t)).fixes;
     } catch {
       t = await token(sb, true);
-      fixes = (await readLive("user-vehicle", t)).fixes;
+      fixes = (await readLive2("user-vehicle", t)).fixes;
     }
   } catch (e) {
     const msg = e.message.slice(0, 200);
@@ -23172,7 +23187,7 @@ async function GET(req) {
   const tried = [{ method: "login", ok: true, message: how }];
   for (const method of METHODS) {
     try {
-      const r = await readLive(method, token2);
+      const r = await readLive2(method, token2);
       if (!r.raw) {
         tried.push({ method, ok: false, message: "answered, but with no trucks" });
         continue;

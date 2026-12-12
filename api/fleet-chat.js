@@ -27,9 +27,9 @@ var __export = (target, all) => {
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    for (let key2 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key2) && key2 !== except)
+        __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
   }
   return to;
 };
@@ -101,15 +101,15 @@ function __rest(s, e) {
     }
   return t;
 }
-function __decorate(decorators, target, key, desc) {
-  var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
-  if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
-  else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
-  return c > 3 && r && Object.defineProperty(target, key, r), r;
+function __decorate(decorators, target, key2, desc) {
+  var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key2) : desc, d;
+  if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key2, desc);
+  else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key2, r) : d(target, key2)) || r;
+  return c > 3 && r && Object.defineProperty(target, key2, r), r;
 }
 function __param(paramIndex, decorator) {
-  return function(target, key) {
-    decorator(target, key, paramIndex);
+  return function(target, key2) {
+    decorator(target, key2, paramIndex);
   };
 }
 function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
@@ -117,7 +117,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
     if (f !== void 0 && typeof f !== "function") throw new TypeError("Function expected");
     return f;
   }
-  var kind = contextIn.kind, key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
+  var kind = contextIn.kind, key2 = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
   var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
   var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
   var _, done = false;
@@ -129,7 +129,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
       if (done) throw new TypeError("Cannot add initializers after decoration has completed");
       extraInitializers.push(accept(f || null));
     };
-    var result = (0, decorators[i])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key], context);
+    var result = (0, decorators[i])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key2], context);
     if (kind === "accessor") {
       if (result === void 0) continue;
       if (result === null || typeof result !== "object") throw new TypeError("Object expected");
@@ -138,7 +138,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
       if (_ = accept(result.init)) initializers.unshift(_);
     } else if (_ = accept(result)) {
       if (kind === "field") initializers.unshift(_);
-      else descriptor[key] = _;
+      else descriptor[key2] = _;
     }
   }
   if (target) Object.defineProperty(target, contextIn.name, descriptor);
@@ -844,7 +844,7 @@ var require_FunctionsClient = __commonJS({
               url.searchParams.set("forceFunctionRegion", region);
             }
             let body;
-            const hasContentTypeHeader = !!headers && Object.keys(headers).some((key) => key.toLowerCase() === "content-type");
+            const hasContentTypeHeader = !!headers && Object.keys(headers).some((key2) => key2.toLowerCase() === "content-type");
             if (functionArgs && !hasContentTypeHeader) {
               if (typeof Blob !== "undefined" && functionArgs instanceof Blob || functionArgs instanceof ArrayBuffer) {
                 _headers["Content-Type"] = functionArgs.type || "application/octet-stream";
@@ -1278,7 +1278,7 @@ var require_serializer = __commonJS({
         if (!obj || typeof obj !== "object") {
           return {};
         }
-        return Object.fromEntries(Object.entries(obj).filter(([key]) => keys.includes(key)));
+        return Object.fromEntries(Object.entries(obj).filter(([key2]) => keys.includes(key2)));
       }
     };
     Serializer.DEFAULT_METADATA_KEYS = ["persist"];
@@ -1479,9 +1479,9 @@ var require_phoenix_cjs = __commonJS({
     };
     var __copyProps2 = (to, from, except, desc) => {
       if (from && typeof from === "object" || typeof from === "function") {
-        for (let key of __getOwnPropNames2(from))
-          if (!__hasOwnProp2.call(to, key) && key !== except)
-            __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+        for (let key2 of __getOwnPropNames2(from))
+          if (!__hasOwnProp2.call(to, key2) && key2 !== except)
+            __defProp2(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc2(from, key2)) || desc.enumerable });
       }
       return to;
     };
@@ -2068,8 +2068,8 @@ var require_phoenix_cjs = __commonJS({
       static xhrRequest(req, method, endPoint, headers, body, timeout, ontimeout, callback) {
         req.open(method, endPoint, true);
         req.timeout = timeout;
-        for (let [key, value] of Object.entries(headers)) {
-          req.setRequestHeader(key, value);
+        for (let [key2, value] of Object.entries(headers)) {
+          req.setRequestHeader(key2, value);
         }
         req.onerror = () => callback && callback(null);
         req.onreadystatechange = () => {
@@ -2097,12 +2097,12 @@ var require_phoenix_cjs = __commonJS({
       }
       static serialize(obj, parentKey) {
         let queryStr = [];
-        for (var key in obj) {
-          if (!Object.prototype.hasOwnProperty.call(obj, key)) {
+        for (var key2 in obj) {
+          if (!Object.prototype.hasOwnProperty.call(obj, key2)) {
             continue;
           }
-          let paramKey = parentKey ? `${parentKey}[${key}]` : key;
-          let paramVal = obj[key];
+          let paramKey = parentKey ? `${parentKey}[${key2}]` : key2;
+          let paramVal = obj[key2];
           if (typeof paramVal === "object") {
             queryStr.push(this.serialize(paramVal, paramKey));
           } else {
@@ -2376,28 +2376,28 @@ var require_phoenix_cjs = __commonJS({
         newState = this.toNullProtoObj(newState);
         let joins = /* @__PURE__ */ Object.create(null);
         let leaves = /* @__PURE__ */ Object.create(null);
-        this.map(state, (key, presence) => {
-          if (!newState[key]) {
-            leaves[key] = presence;
+        this.map(state, (key2, presence) => {
+          if (!newState[key2]) {
+            leaves[key2] = presence;
           }
         });
-        this.map(newState, (key, newPresence) => {
-          let currentPresence = state[key];
+        this.map(newState, (key2, newPresence) => {
+          let currentPresence = state[key2];
           if (currentPresence) {
             let newRefs = newPresence.metas.map((m) => m.phx_ref);
             let curRefs = currentPresence.metas.map((m) => m.phx_ref);
             let joinedMetas = newPresence.metas.filter((m) => curRefs.indexOf(m.phx_ref) < 0);
             let leftMetas = currentPresence.metas.filter((m) => newRefs.indexOf(m.phx_ref) < 0);
             if (joinedMetas.length > 0) {
-              joins[key] = newPresence;
-              joins[key].metas = joinedMetas;
+              joins[key2] = newPresence;
+              joins[key2].metas = joinedMetas;
             }
             if (leftMetas.length > 0) {
-              leaves[key] = this.clone(currentPresence);
-              leaves[key].metas = leftMetas;
+              leaves[key2] = this.clone(currentPresence);
+              leaves[key2].metas = leftMetas;
             }
           } else {
-            joins[key] = newPresence;
+            joins[key2] = newPresence;
           }
         });
         return this.syncDiff(state, { joins, leaves }, onJoin, onLeave);
@@ -2427,18 +2427,18 @@ var require_phoenix_cjs = __commonJS({
           onLeave = function() {
           };
         }
-        this.map(joins, (key, newPresence) => {
-          let currentPresence = state[key];
-          state[key] = this.clone(newPresence);
+        this.map(joins, (key2, newPresence) => {
+          let currentPresence = state[key2];
+          state[key2] = this.clone(newPresence);
           if (currentPresence) {
-            let joinedRefs = state[key].metas.map((m) => m.phx_ref);
+            let joinedRefs = state[key2].metas.map((m) => m.phx_ref);
             let curMetas = currentPresence.metas.filter((m) => joinedRefs.indexOf(m.phx_ref) < 0);
-            state[key].metas.unshift(...curMetas);
+            state[key2].metas.unshift(...curMetas);
           }
-          onJoin(key, currentPresence, newPresence);
+          onJoin(key2, currentPresence, newPresence);
         });
-        this.map(leaves, (key, leftPresence) => {
-          let currentPresence = state[key];
+        this.map(leaves, (key2, leftPresence) => {
+          let currentPresence = state[key2];
           if (!currentPresence) {
             return;
           }
@@ -2446,9 +2446,9 @@ var require_phoenix_cjs = __commonJS({
           currentPresence.metas = currentPresence.metas.filter((p) => {
             return refsToRemove.indexOf(p.phx_ref) < 0;
           });
-          onLeave(key, currentPresence, leftPresence);
+          onLeave(key2, currentPresence, leftPresence);
           if (currentPresence.metas.length === 0) {
-            delete state[key];
+            delete state[key2];
           }
         });
         return state;
@@ -2464,12 +2464,12 @@ var require_phoenix_cjs = __commonJS({
        */
       static list(presences, chooser) {
         if (!chooser) {
-          chooser = function(key, pres) {
+          chooser = function(key2, pres) {
             return pres;
           };
         }
-        return this.map(presences, (key, presence) => {
-          return chooser(key, presence);
+        return this.map(presences, (key2, presence) => {
+          return chooser(key2, presence);
         });
       }
       // private
@@ -2479,7 +2479,7 @@ var require_phoenix_cjs = __commonJS({
       * @param {(key: string, obj: PresenceState) => T} func
       */
       static map(obj, func) {
-        return Object.getOwnPropertyNames(obj).map((key) => func(key, obj[key]));
+        return Object.getOwnPropertyNames(obj).map((key2) => func(key2, obj[key2]));
       }
       // Presence keys are chosen on the server and may collide with
       // Object.prototype properties ("__proto__", "constructor", ...), so any
@@ -2492,8 +2492,8 @@ var require_phoenix_cjs = __commonJS({
           return obj;
         }
         let cleaned = /* @__PURE__ */ Object.create(null);
-        Object.getOwnPropertyNames(obj).forEach((key) => {
-          cleaned[key] = obj[key];
+        Object.getOwnPropertyNames(obj).forEach((key2) => {
+          cleaned[key2] = obj[key2];
         });
         return cleaned;
       }
@@ -2966,11 +2966,11 @@ var require_phoenix_cjs = __commonJS({
         this.conn.onmessage = (event) => this.onConnMessage(event);
         this.conn.onclose = (event) => this.onConnClose(event);
       }
-      getSession(key) {
-        return this.sessionStore && this.sessionStore.getItem(key);
+      getSession(key2) {
+        return this.sessionStore && this.sessionStore.getItem(key2);
       }
-      storeSession(key, val) {
-        this.sessionStore && this.sessionStore.setItem(key, val);
+      storeSession(key2, val) {
+        this.sessionStore && this.sessionStore.setItem(key2, val);
       }
       connectWithFallback(fallbackTransport, fallbackThreshold = 2500) {
         clearTimeout(this.fallbackTimer);
@@ -3181,8 +3181,8 @@ var require_phoenix_cjs = __commonJS({
        *                 `onOpen`, `onClose`, `onError,` and `onMessage`
        */
       off(refs) {
-        for (let key in this.stateChangeCallbacks) {
-          this.stateChangeCallbacks[key] = this.stateChangeCallbacks[key].filter(([ref]) => {
+        for (let key2 in this.stateChangeCallbacks) {
+          this.stateChangeCallbacks[key2] = this.stateChangeCallbacks[key2].filter(([ref]) => {
             return refs.indexOf(ref) === -1;
           });
         }
@@ -3327,12 +3327,12 @@ var require_presenceAdapter = __commonJS({
       constructor(channel, opts) {
         const phoenixOptions = phoenixPresenceOptions(opts);
         this.presence = new phoenix_1.Presence(channel.getChannel(), phoenixOptions);
-        this.presence.onJoin((key, currentPresence, newPresence) => {
-          const onJoinPayload = _PresenceAdapter.onJoinPayload(key, currentPresence, newPresence);
+        this.presence.onJoin((key2, currentPresence, newPresence) => {
+          const onJoinPayload = _PresenceAdapter.onJoinPayload(key2, currentPresence, newPresence);
           channel.getChannel().trigger("presence", onJoinPayload);
         });
-        this.presence.onLeave((key, currentPresence, leftPresence) => {
-          const onLeavePayload = _PresenceAdapter.onLeavePayload(key, currentPresence, leftPresence);
+        this.presence.onLeave((key2, currentPresence, leftPresence) => {
+          const onLeavePayload = _PresenceAdapter.onLeavePayload(key2, currentPresence, leftPresence);
           channel.getChannel().trigger("presence", onLeavePayload);
         });
         this.presence.onSync(() => {
@@ -3367,28 +3367,28 @@ var require_presenceAdapter = __commonJS({
        */
       static transformState(state) {
         state = cloneState(state);
-        return Object.getOwnPropertyNames(state).reduce((newState, key) => {
-          const presences = state[key];
-          newState[key] = transformState(presences);
+        return Object.getOwnPropertyNames(state).reduce((newState, key2) => {
+          const presences = state[key2];
+          newState[key2] = transformState(presences);
           return newState;
         }, {});
       }
-      static onJoinPayload(key, currentPresence, newPresence) {
+      static onJoinPayload(key2, currentPresence, newPresence) {
         const currentPresences = parseCurrentPresences(currentPresence);
         const newPresences = transformState(newPresence);
         return {
           event: "join",
-          key,
+          key: key2,
           currentPresences,
           newPresences
         };
       }
-      static onLeavePayload(key, currentPresence, leftPresence) {
+      static onLeavePayload(key2, currentPresence, leftPresence) {
         const currentPresences = parseCurrentPresences(currentPresence);
         const leftPresences = transformState(leftPresence);
         return {
           event: "leave",
-          key,
+          key: key2,
           currentPresences,
           leftPresences
         };
@@ -4652,18 +4652,18 @@ var require_RealtimeClient = __commonJS({
         clear() {
           store.clear();
         },
-        getItem(key) {
-          return store.has(key) ? store.get(key) : null;
+        getItem(key2) {
+          return store.has(key2) ? store.get(key2) : null;
         },
         key(index) {
           var _a;
           return (_a = Array.from(store.keys())[index]) !== null && _a !== void 0 ? _a : null;
         },
-        removeItem(key) {
-          store.delete(key);
+        removeItem(key2) {
+          store.delete(key2);
         },
-        setItem(key, value) {
-          store.set(key, String(value));
+        setItem(key2, value) {
+          store.set(key2, String(value));
         }
       };
     }
@@ -5814,14 +5814,14 @@ var require_helpers = __commonJS({
       if (url.hash && url.hash[0] === "#") {
         try {
           const hashSearchParams = new URLSearchParams(url.hash.substring(1));
-          hashSearchParams.forEach((value, key) => {
-            result[key] = value;
+          hashSearchParams.forEach((value, key2) => {
+            result[key2] = value;
           });
         } catch (_e) {
         }
       }
-      url.searchParams.forEach((value, key) => {
-        result[key] = value;
+      url.searchParams.forEach((value, key2) => {
+        result[key2] = value;
       });
       return result;
     }
@@ -5836,12 +5836,12 @@ var require_helpers = __commonJS({
       return typeof maybeResponse === "object" && maybeResponse !== null && "status" in maybeResponse && "ok" in maybeResponse && "json" in maybeResponse && typeof maybeResponse.json === "function";
     };
     exports.looksLikeFetchResponse = looksLikeFetchResponse;
-    var setItemAsync = async (storage, key, data) => {
-      await storage.setItem(key, JSON.stringify(data));
+    var setItemAsync = async (storage, key2, data) => {
+      await storage.setItem(key2, JSON.stringify(data));
     };
     exports.setItemAsync = setItemAsync;
-    var getItemAsync = async (storage, key) => {
-      const value = await storage.getItem(key);
+    var getItemAsync = async (storage, key2) => {
+      const value = await storage.getItem(key2);
       if (!value) {
         return null;
       }
@@ -5852,8 +5852,8 @@ var require_helpers = __commonJS({
       }
     };
     exports.getItemAsync = getItemAsync;
-    var removeItemAsync = async (storage, key) => {
-      await storage.removeItem(key);
+    var removeItemAsync = async (storage, key2) => {
+      await storage.removeItem(key2);
     };
     exports.removeItemAsync = removeItemAsync;
     var Deferred = class _Deferred {
@@ -7450,14 +7450,14 @@ var require_local_storage = __commonJS({
     exports.memoryLocalStorageAdapter = memoryLocalStorageAdapter;
     function memoryLocalStorageAdapter(store = {}) {
       return {
-        getItem: (key) => {
-          return store[key] || null;
+        getItem: (key2) => {
+          return store[key2] || null;
         },
-        setItem: (key, value) => {
-          store[key] = value;
+        setItem: (key2, value) => {
+          store[key2] = value;
         },
-        removeItem: (key) => {
-          delete store[key];
+        removeItem: (key2) => {
+          delete store[key2];
         }
       };
     }
@@ -8200,23 +8200,23 @@ var require_webauthn = __commonJS({
       for (const source of sources) {
         if (!source)
           continue;
-        for (const key in source) {
-          const value = source[key];
+        for (const key2 in source) {
+          const value = source[key2];
           if (value === void 0)
             continue;
           if (Array.isArray(value)) {
-            result[key] = value;
+            result[key2] = value;
           } else if (isArrayBufferLike(value)) {
-            result[key] = value;
+            result[key2] = value;
           } else if (isObject(value)) {
-            const existing = result[key];
+            const existing = result[key2];
             if (isObject(existing)) {
-              result[key] = deepMerge(existing, value);
+              result[key2] = deepMerge(existing, value);
             } else {
-              result[key] = deepMerge(value);
+              result[key2] = deepMerge(value);
             }
           } else {
-            result[key] = value;
+            result[key2] = value;
           }
         }
       }
@@ -13449,12 +13449,12 @@ var require_GoTrueClient = __commonJS({
         }
       }
       async fetchJwk(kid, jwks = { keys: [] }) {
-        let jwk = jwks.keys.find((key) => key.kid === kid);
+        let jwk = jwks.keys.find((key2) => key2.kid === kid);
         if (jwk) {
           return jwk;
         }
         const now2 = Date.now();
-        jwk = this.jwks.keys.find((key) => key.kid === kid);
+        jwk = this.jwks.keys.find((key2) => key2.kid === kid);
         if (jwk && this.jwks_cached_at + constants_1.JWKS_TTL > now2) {
           return jwk;
         }
@@ -13469,7 +13469,7 @@ var require_GoTrueClient = __commonJS({
         }
         this.jwks = data;
         this.jwks_cached_at = now2;
-        jwk = data.keys.find((key) => key.kid === kid);
+        jwk = data.keys.find((key2) => key2.kid === kid);
         if (!jwk) {
           return null;
         }
@@ -14379,8 +14379,8 @@ var PostgrestBuilder = class {
     const _fetch = this.fetch;
     const executeWithRetry = async () => {
       const headers = {};
-      _this.headers.forEach((value, key) => {
-        headers[key] = value;
+      _this.headers.forEach((value, key2) => {
+        headers[key2] = value;
       });
       const res$1 = await fetchWithRetry(_fetch, _this.url.toString(), {
         method: _this.method,
@@ -14876,9 +14876,9 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * ```
   */
   order(column, { ascending = true, nullsFirst, foreignTable, referencedTable = foreignTable } = {}) {
-    const key = referencedTable ? `${referencedTable}.order` : "order";
-    const existingOrder = this.url.searchParams.get(key);
-    this.url.searchParams.set(key, `${existingOrder ? `${existingOrder},` : ""}${column}.${ascending ? "asc" : "desc"}${nullsFirst === void 0 ? "" : nullsFirst ? ".nullsfirst" : ".nullslast"}`);
+    const key2 = referencedTable ? `${referencedTable}.order` : "order";
+    const existingOrder = this.url.searchParams.get(key2);
+    this.url.searchParams.set(key2, `${existingOrder ? `${existingOrder},` : ""}${column}.${ascending ? "asc" : "desc"}${nullsFirst === void 0 ? "" : nullsFirst ? ".nullsfirst" : ".nullslast"}`);
     return this;
   }
   /**
@@ -14982,8 +14982,8 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * ```
   */
   limit(rows, { foreignTable, referencedTable = foreignTable } = {}) {
-    const key = typeof referencedTable === "undefined" ? "limit" : `${referencedTable}.limit`;
-    this.url.searchParams.set(key, `${rows}`);
+    const key2 = typeof referencedTable === "undefined" ? "limit" : `${referencedTable}.limit`;
+    this.url.searchParams.set(key2, `${rows}`);
     return this;
   }
   /**
@@ -15973,8 +15973,8 @@ var PostgrestFilterBuilder = class extends PostgrestTransformBuilder {
   * ```
   */
   or(filters, { foreignTable, referencedTable = foreignTable } = {}) {
-    const key = referencedTable ? `${referencedTable}.or` : "or";
-    this.url.searchParams.append(key, `(${filters})`);
+    const key2 = referencedTable ? `${referencedTable}.or` : "or";
+    this.url.searchParams.append(key2, `(${filters})`);
     return this;
   }
   filter(column, operator, value) {
@@ -17738,8 +17738,8 @@ var PostgrestClient = class PostgrestClient2 {
     headers.set("Accept", "application/openapi+json");
     if (_this.schemaName) headers.set("Accept-Profile", _this.schemaName);
     const requestHeaders = {};
-    headers.forEach((value, key) => {
-      requestHeaders[key] = value;
+    headers.forEach((value, key2) => {
+      requestHeaders[key2] = value;
     });
     const fetchImpl = (_this$fetch = _this.fetch) !== null && _this$fetch !== void 0 ? _this$fetch : globalThis.fetch;
     let res;
@@ -18014,9 +18014,9 @@ var IcebergError = class extends Error {
 function buildUrl(baseUrl, path2, query) {
   const url = new URL(path2, baseUrl);
   if (query) {
-    for (const [key, value] of Object.entries(query)) {
+    for (const [key2, value] of Object.entries(query)) {
       if (value !== void 0) {
-        url.searchParams.set(key, value);
+        url.searchParams.set(key2, value);
       }
     }
   }
@@ -18609,13 +18609,13 @@ var StorageUnknownError = class extends StorageError {
 function setHeader(headers, name, value) {
   const result = _objectSpread22({}, headers);
   const nameLower = name.toLowerCase();
-  for (const key of Object.keys(result)) if (key.toLowerCase() === nameLower) delete result[key];
+  for (const key2 of Object.keys(result)) if (key2.toLowerCase() === nameLower) delete result[key2];
   result[nameLower] = value;
   return result;
 }
 function normalizeHeaders(headers) {
   const result = {};
-  for (const [key, value] of Object.entries(headers)) result[key.toLowerCase()] = value;
+  for (const [key2, value] of Object.entries(headers)) result[key2.toLowerCase()] = value;
   return result;
 }
 var resolveFetch = (customFetch) => {
@@ -18631,8 +18631,8 @@ var recursiveToCamel = (item) => {
   if (Array.isArray(item)) return item.map((el) => recursiveToCamel(el));
   else if (typeof item === "function" || item !== Object(item)) return item;
   const result = {};
-  Object.entries(item).forEach(([key, value]) => {
-    const newKey = key.replace(/([-_][a-z])/gi, (c) => c.toUpperCase().replace(/[-_]/g, ""));
+  Object.entries(item).forEach(([key2, value]) => {
+    const newKey = key2.replace(/([-_][a-z])/gi, (c) => c.toUpperCase().replace(/[-_]/g, ""));
     result[newKey] = recursiveToCamel(value);
   });
   return result;
@@ -18683,7 +18683,7 @@ var _getRequestParams = (method, options, parameters, body) => {
     var _contentType;
     const headers = (options === null || options === void 0 ? void 0 : options.headers) || {};
     let contentType;
-    for (const [key, value] of Object.entries(headers)) if (key.toLowerCase() === "content-type") contentType = value;
+    for (const [key2, value] of Object.entries(headers)) if (key2.toLowerCase() === "content-type") contentType = value;
     params.headers = setHeader(headers, "Content-Type", (_contentType = contentType) !== null && _contentType !== void 0 ? _contentType : "application/json");
     params.body = JSON.stringify(body);
   } else params.body = body;
@@ -18937,7 +18937,7 @@ var StorageFileApi = class extends BaseApiClient {
         if (metadata) headers["x-metadata"] = _this.toBase64(_this.encodeMetadata(metadata));
         if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
       }
-      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key, value);
+      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key2, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key2, value);
       const cleanPath = _this._removeEmptyFolders(path2);
       const data = await (method == "PUT" ? put : post)(_this.fetch, _this._getRequestUrl("object", cleanPath), body, _objectSpread22({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}));
       return {
@@ -19074,7 +19074,7 @@ var StorageFileApi = class extends BaseApiClient {
         if (metadata) headers["x-metadata"] = _this3.toBase64(_this3.encodeMetadata(metadata));
         if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
       }
-      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key, value);
+      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key2, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key2, value);
       return {
         path: cleanPath,
         fullPath: (await put(_this3.fetch, url.toString(), body, _objectSpread22({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}))).Key
@@ -21631,7 +21631,7 @@ function formatClientEnvironment(environment) {
     ["runtime-version", environment.runtimeVersion],
     ["framework", environment.framework],
     ["framework-version", environment.frameworkVersion]
-  ].filter(([, value]) => value).map(([key, value]) => `${key}=${value}`);
+  ].filter(([, value]) => value).map(([key2, value]) => `${key2}=${value}`);
 }
 var CLIENT_INFO_HEADER = "X-Client-Info";
 var DEFAULT_HEADERS2 = { [CLIENT_INFO_HEADER]: [`supabase-js/${version2}`, ...formatClientEnvironment(detectClientEnvironment())].join("; ") };
@@ -21715,13 +21715,13 @@ var resolveFetch2 = (customFetch) => {
 var resolveHeadersConstructor = () => {
   return Headers;
 };
-var isNewApiKey = (key) => key.startsWith("sb_publishable_") || key.startsWith("sb_secret_");
+var isNewApiKey = (key2) => key2.startsWith("sb_publishable_") || key2.startsWith("sb_secret_");
 var TEMP_KEY_PREFIX = "sb_temp_";
 var warnedKeySubtypes = /* @__PURE__ */ new Set();
-var checkApiKeyFormat = (key) => {
+var checkApiKeyFormat = (key2) => {
   var _key$match$, _key$match;
-  if (!key.startsWith("sb_") || isNewApiKey(key) || key.startsWith(TEMP_KEY_PREFIX)) return;
-  const subtype = (_key$match$ = (_key$match = key.match(/^sb_[a-zA-Z0-9]+_/)) === null || _key$match === void 0 ? void 0 : _key$match[0]) !== null && _key$match$ !== void 0 ? _key$match$ : "unknown";
+  if (!key2.startsWith("sb_") || isNewApiKey(key2) || key2.startsWith(TEMP_KEY_PREFIX)) return;
+  const subtype = (_key$match$ = (_key$match = key2.match(/^sb_[a-zA-Z0-9]+_/)) === null || _key$match === void 0 ? void 0 : _key$match[0]) !== null && _key$match$ !== void 0 ? _key$match$ : "unknown";
   if (warnedKeySubtypes.has(subtype)) return;
   warnedKeySubtypes.add(subtype);
   console.warn("@supabase/supabase-js: Unrecognized Supabase API key format. The client will proceed and send this key as-is; if you see authentication errors you may need to upgrade @supabase/supabase-js to a version that recognizes this key type.");
@@ -21814,8 +21814,8 @@ function encodeClientInfoValue(value) {
 function clientInfoKeys(header) {
   const keys = /* @__PURE__ */ new Set();
   for (const segment of header.split(";").slice(1)) {
-    const key = segment.split("=")[0].trim().toLowerCase();
-    if (key) keys.add(key);
+    const key2 = segment.split("=")[0].trim().toLowerCase();
+    if (key2) keys.add(key2);
   }
   return keys;
 }
@@ -21827,13 +21827,13 @@ function appendClientInfo(headers, callerHeaders, clientInfo) {
   const defaultName = Object.keys(headers).reverse().find(isClientInfoHeader);
   let value = String((_ref = (_ref2 = callerName !== void 0 ? callerHeaders === null || callerHeaders === void 0 ? void 0 : callerHeaders[callerName] : void 0) !== null && _ref2 !== void 0 ? _ref2 : defaultName !== void 0 ? headers[defaultName] : void 0) !== null && _ref !== void 0 ? _ref : "");
   const seen = clientInfoKeys(value);
-  for (const [key, raw] of entries) {
-    if (!/^[A-Za-z0-9_-]+$/.test(key)) throw new Error(`Invalid global.clientInfo key "${key}": expected only letters, numbers, underscores or hyphens.`);
-    if (RESERVED_CLIENT_INFO_KEYS.has(key.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key}": this parameter is reserved by the SDK.`);
-    if (seen.has(key.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key}": the X-Client-Info header already has this parameter.`);
-    if (typeof raw !== "string" || raw.trim() === "") throw new Error(`Invalid global.clientInfo value for "${key}": must be a non-empty string.`);
-    seen.add(key.toLowerCase());
-    value += `; ${key}=${encodeClientInfoValue(raw.trim())}`;
+  for (const [key2, raw] of entries) {
+    if (!/^[A-Za-z0-9_-]+$/.test(key2)) throw new Error(`Invalid global.clientInfo key "${key2}": expected only letters, numbers, underscores or hyphens.`);
+    if (RESERVED_CLIENT_INFO_KEYS.has(key2.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key2}": this parameter is reserved by the SDK.`);
+    if (seen.has(key2.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key2}": the X-Client-Info header already has this parameter.`);
+    if (typeof raw !== "string" || raw.trim() === "") throw new Error(`Invalid global.clientInfo value for "${key2}": must be a non-empty string.`);
+    seen.add(key2.toLowerCase());
+    value += `; ${key2}=${encodeClientInfoValue(raw.trim())}`;
   }
   const result = {};
   for (const [name, headerValue] of Object.entries(headers)) if (!isClientInfoHeader(name)) result[name] = headerValue;
@@ -22333,7 +22333,7 @@ var SupabaseClient = class {
       fetch: fetch$1,
       lockAcquireTimeout,
       skipAutoInitialize,
-      hasCustomAuthorizationHeader: Object.keys(this.headers).some((key) => key.toLowerCase() === "authorization")
+      hasCustomAuthorizationHeader: Object.keys(this.headers).some((key2) => key2.toLowerCase() === "authorization")
     });
   }
   _initRealtimeClient(options) {
@@ -22916,8 +22916,8 @@ var b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function decryptSnapshot(enc, password) {
   const subtle = globalThis.crypto.subtle;
   const base = await subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-  const key = await subtle.deriveKey({ name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-  const plain = await subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key, b64(enc.data));
+  const key2 = await subtle.deriveKey({ name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key2, b64(enc.data));
   const bytes = enc.z === "gzip" ? await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : plain;
   return JSON.parse(new TextDecoder().decode(bytes));
 }
@@ -23027,8 +23027,8 @@ var TABLES = {
 var COLLECTIONS = Object.keys(TABLES);
 var SETTINGS_KEYS = ["company", "fuelRules", "approvals", "metrics", "dailyAlerts", "supervisors", "snap", "build"];
 var snake = (s) => s.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
-function toRow(key, rec) {
-  const def = TABLES[key];
+function toRow(key2, rec) {
+  const def = TABLES[key2];
   const row = { id: rec.id };
   const extra = {};
   for (const [k, v] of Object.entries(rec)) {
@@ -23043,8 +23043,8 @@ function toRow(key, rec) {
   row.extra = extra;
   return row;
 }
-function fromRow(key, row) {
-  const def = TABLES[key];
+function fromRow(key2, row) {
+  const def = TABLES[key2];
   const rec = { id: row.id, ...row.extra || {} };
   for (const [k, type] of Object.entries(def.columns)) {
     let v = row[snake(k)];
@@ -23076,15 +23076,15 @@ async function loadSupabase(sb, me) {
   db.source = "supabase";
   const [, settings, snap] = await Promise.all([
     Promise.all(
-      COLLECTIONS.map(async (key) => {
-        const rows = await selectAll(sb, TABLES[key].table).catch((e) => {
-          if (key === "chatUsers") {
+      COLLECTIONS.map(async (key2) => {
+        const rows = await selectAll(sb, TABLES[key2].table).catch((e) => {
+          if (key2 === "chatUsers") {
             console.warn(e);
             return [];
           }
           throw e;
         });
-        db[key] = rows.map((r) => fromRow(key, r));
+        db[key2] = rows.map((r) => fromRow(key2, r));
       })
     ),
     selectAll(sb, "workspace_settings", "key,value", "key"),
@@ -23107,14 +23107,441 @@ async function loadSupabase(sb, me) {
   return { db, F };
 }
 
+// src/lib/gpsTrips.ts
+var TOWNS = Object.keys(FCLMAP.LATLNG);
+var IDX = Object.fromEntries(TOWNS.map((k, i) => [k, i]));
+var DAR = FCLMAP.LATLNG.dar;
+var GPS_SOURCE = "GPS (Trakzee)";
+
+// src/lib/tripRules.ts
+var ACTIVE = ["Loading", "In transit", "At border"];
+
+// src/lib/liveData.ts
+var H = 36e5;
+var DAY = 864e5;
+var eat = (t) => Math.floor((t + 3 * H) / DAY);
+var eatOf = (s) => {
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return Math.floor(Date.parse(s + "T00:00:00Z") / DAY);
+  const t = Date.parse(s);
+  return isNaN(t) ? null : eat(t);
+};
+var healthOf = (day) => day == null ? null : day <= 44 ? "On track" : day <= 60 ? "Watch" : day <= 100 ? "Overdue" : "Urgent";
+var MOVED_KM = 40;
+function kmSince(km, plate, since) {
+  const from = Math.floor(since / H);
+  return (km[plate] || []).filter(([h]) => h >= from).reduce((a, [, k]) => a + k, 0);
+}
+var fromDar = (lat, lng) => {
+  const r = Math.PI / 180, dLat = (lat + 6.82) * r, dLng = (lng - 39.27) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat * r) * Math.cos(-6.82 * r) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+var isReport = (t) => /^Tracking report/.test(String(t.source || ""));
+var isGps = (t) => t.source === GPS_SOURCE;
+var TRIP_NOTE = /* @__PURE__ */ new Set(["location", "issue", "fixed", "police"]);
+var HELD = /\b(wait\w*|pending|missing|stuck|delay\w*|bado|subiri|hold)\b/i;
+function tstatusOf(remark, moving, atBorder, fallback) {
+  if (/queue|foleni/i.test(remark)) return "In queue at border";
+  if (/licen|new driver|dereva/i.test(remark)) return "Stopped \u2013 driver issue";
+  if (/e ?seal|gate ?pass|docs|documents|clearance/i.test(remark)) return /loaded/i.test(remark) ? "Loaded \u2013 waiting for documents" : "Waiting for clearance";
+  if (/offloading point|offloading|kushusha/i.test(remark) && !/en route/i.test(remark)) return "Waiting to offload";
+  if (/loading|kupakia/i.test(remark) && !moving) return "Loading";
+  if (/breakdown|repair|tyre|tire|pancha|imeharibika/i.test(remark) && !moving) return "Stopped \u2013 repair";
+  if (atBorder) return "Waiting for clearance";
+  return moving ? "Moving" : fallback;
+}
+function liveDb(db, I) {
+  const { now: now2 } = I;
+  const today2 = eat(now2);
+  const since24 = now2 - 24 * H;
+  const vBy = new Map(db.vehicles.map((v) => [v.plate, v]));
+  const openBd = /* @__PURE__ */ new Map();
+  db.breakdowns.forEach((b) => {
+    if (b.status !== "Back on road") {
+      const o = openBd.get(b.plate);
+      if (!o || b.reported > o.reported) openBd.set(b.plate, b);
+    }
+  });
+  const drivingAgain = (plate, from) => {
+    const t = from ? Date.parse(from) : NaN;
+    if (!isNaN(t) && now2 - t < 2 * H) return false;
+    return kmSince(I.km, plate, Math.max(isNaN(t) ? since24 : t, since24)) >= MOVED_KM;
+  };
+  const trips = db.trips.map((t) => {
+    if (t.status === "Delivered" || !(isReport(t) || isGps(t))) return t;
+    let day = t.day;
+    if (isGps(t)) {
+      const g = t.gps;
+      const left = eatOf(g?.stages?.DRV_TUN);
+      day = left != null ? Math.max(0, today2 - left) : null;
+    } else {
+      const d = t.dates || {};
+      const start = eatOf(d.start || d.exitPort || d.loaded || d.atLoading || null);
+      const base = t.liveBase ?? { day: t.day, at: eatOf(I.snap) ?? today2 };
+      day = start != null ? Math.max(0, today2 - start) : base.day != null ? base.day + (today2 - base.at) : null;
+      if (!t.liveBase) t = { ...t, liveBase: base };
+    }
+    const health2 = healthOf(day);
+    const late = day != null && day > 44 ? (day - 44) * 24 : 0;
+    let out = day !== t.day || health2 !== t.health || late !== t.late ? { ...t, day, health: health2, late } : t;
+    const note = I.notes?.get(t.plate)?.find((n) => (TRIP_NOTE.has(n.kind) || n.kind === "docs" && HELD.test(n.text)) && !n.amount && !/^\W*📄|\.pdf\b/i.test(n.text) && n.text.trim().length > 2);
+    const after = Date.parse(String(out.waAt || out.trackerAt || out.created || "")) || 0;
+    if (note && note.t > after - 1 && now2 - note.t < 14 * DAY && out.waKey !== note.key) {
+      const v = vBy.get(t.plate);
+      const text2 = (note.place && !note.text.toLowerCase().includes(note.place.toLowerCase()) ? note.place + ": " : "") + note.text;
+      out = {
+        ...out,
+        why: text2,
+        waAt: new Date(note.t).toISOString(),
+        waKey: note.key,
+        waBy: note.who,
+        waGroup: note.g,
+        tstatus: note.kind === "fixed" ? (v?.speed ?? 0) > 5 ? "Moving" : "Back on road" : tstatusOf(note.text, (v?.speed ?? 0) > 5, !!v?.border, out.tstatus ?? null),
+        ...v?.lat == null && note.place ? { near: note.place } : {}
+      };
+    }
+    return out;
+  });
+  const tripOf = /* @__PURE__ */ new Map();
+  trips.forEach((t) => {
+    if (ACTIVE.includes(t.status)) {
+      const o = tripOf.get(t.plate);
+      if (!o || String(t.created) > String(o.created)) tripOf.set(t.plate, t);
+    }
+  });
+  const drvByName = new Map(db.drivers.map((d) => [d.name.toUpperCase().replace(/\s+/g, " ").trim(), d]));
+  const vehicles = db.vehicles.map((v) => {
+    const patch = {};
+    const end = v.ins && v.ins.end || v.insuranceExp;
+    if (end) {
+      const insDays = Math.floor((Date.parse(end) - now2) / DAY);
+      const docs = v.ins && v.ins.status === "expired" ? "Expired" : insDays < 0 ? "Expired" : insDays <= 30 ? "Expiring" : "Valid";
+      if (insDays !== v.insDays) patch.insDays = insDays;
+      if (docs !== v.docs) patch.docs = docs;
+    }
+    let status = v.status;
+    const stopped = status === "Workshop" || status === "Breakdown";
+    if (stopped && !v.oos && drivingAgain(v.plate, status === "Breakdown" ? openBd.get(v.plate)?.reported : null)) {
+      status = "liveFree";
+      patch.liveNote = (v.status === "Workshop" ? "Out of the workshop" : "Back on the road") + ": GPS shows it driving again";
+    }
+    if (!stopped || status === "liveFree") {
+      const t = tripOf.get(v.plate);
+      if (v.border) status = "At border";
+      else if (t) status = t.status === "Loading" ? "Loading" : t.status === "At border" ? "At border" : "On trip";
+      else if (v.lat != null && v.lng != null && v.gps === "Online") {
+        const out = fromDar(v.lat, v.lng) > 60;
+        status = out ? "On trip" : v.status === "Loading" ? "Loading" : "Idle";
+        if (out && v.status !== "On trip" && !patch.liveNote) patch.liveNote = "On the road (GPS) with no trip ticket open";
+      } else if (status === "liveFree") status = "Idle";
+    }
+    if (status !== v.status) patch.status = status;
+    const dr = I.drivers?.[v.plate];
+    if (dr && now2 - Date.parse(dr[1]) < 2 * DAY) {
+      const d = drvByName.get(dr[0].toUpperCase().replace(/\s+/g, " ").trim());
+      if (d && d.id !== v.driverId) patch.driverId = d.id;
+    }
+    return Object.keys(patch).length ? { ...v, ...patch } : v;
+  });
+  const truckOf = /* @__PURE__ */ new Map();
+  vehicles.forEach((v) => {
+    if (v.driverId) truckOf.set(v.driverId, v);
+  });
+  const drivers2 = db.drivers.map((d) => {
+    const v = truckOf.get(d.id);
+    const seen = v ? I.drivers?.[v.plate]?.[1] || v.lastPing : null;
+    if (!v || !seen) return d;
+    const lastSeen = !d.lastSeen || seen > d.lastSeen ? seen : d.lastSeen;
+    const status = now2 - Date.parse(lastSeen) < 2 * DAY ? "Active (GPS)" : "Not seen 48 h";
+    return lastSeen !== d.lastSeen || status !== d.status || d.plate !== v.plate ? { ...d, lastSeen, status, plate: v.plate, lastTruck: v.plate } : d;
+  });
+  const STOP_CARD = /^(WS-|BT-)/;
+  const jobCards = db.jobCards.map((j) => {
+    if (j.stage === "Closed") return j;
+    const ageH = j.opened ? Math.max(0, Math.round((now2 - Date.parse(j.opened)) / H)) : j.ageH;
+    let out = ageH !== j.ageH ? { ...j, ageH } : j;
+    const v = vBy.get(j.plate);
+    const oosCard = j.type === "Out of service" || !!v?.oos;
+    if ((STOP_CARD.test(j.id) || j.type === "Breakdown") && !oosCard && drivingAgain(j.plate, j.type === "Breakdown" ? j.opened : null)) {
+      out = { ...out, stage: "Closed", liveNote: "GPS shows the truck driving again", fixed: out.fixed || null };
+    }
+    return out;
+  });
+  const breakdowns = db.breakdowns.map((b) => {
+    if (b.status === "Back on road") return b;
+    const downH = Math.max(0, Math.round((now2 - Date.parse(b.reported)) / H));
+    if (drivingAgain(b.plate, b.reported)) return { ...b, status: "Back on road", resolved: null, downH, via: "GPS shows the truck driving again", liveNote: "GPS shows the truck driving again" };
+    return downH !== b.downH ? { ...b, downH } : b;
+  });
+  const same2 = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  if (same2(trips, db.trips) && same2(vehicles, db.vehicles) && same2(drivers2, db.drivers) && same2(jobCards, db.jobCards) && same2(breakdowns, db.breakdowns)) return db;
+  return { ...db, trips, vehicles, drivers: drivers2, jobCards, breakdowns };
+}
+
+// src/lib/waAgents.ts
+var normPlate = (s) => {
+  const c = String(s || "").replace(/\s+/g, "").toUpperCase();
+  return /^T\d{3}[A-Z]{3}$/.test(c) ? "T " + c.slice(1, 4) + " " + c.slice(4) : c;
+};
+
+// src/lib/truckNotes.ts
+var W = (words) => new RegExp("(^|[^\\p{L}\\p{N}])(" + words + ")", "iu");
+var SECTIONS = [
+  [/^\W*un-?booked\b/i, "unbooked"],
+  [/^\W*booked\b/i, "booked"],
+  [/^\W*(repairs?|matengenezo|workshop|breakdowns?)\W*$/i, "issue"],
+  [/^\W*pending\s+(rcts?|receipts?|risiti)|^\W*(rcts?|receipts?|risiti)\s+pending/i, "receipt"],
+  [/^\W*insurance|^\W*claims?\b|^\W*bima\b/i, "insurance"]
+];
+var FIXED = W("sorted|fixed|repaired|resolved|done|completed|released|back on (the )?road|imetengenezwa|imepona|tayari|imeachiliwa|imekamilika");
+var NOT_FIXED = W("not (yet )?(sorted|fixed|done|repaired)|bado|to be fixed|waiting|to fix|will sort|tutatengeneza");
+var INSURANCE = W("insurance|claim|stolen|missing|theft|bima|imeibiwa|wizi");
+var POLICE = W("police|polisi|trafiki|traffic|fine|faini|notification|admission of guilt");
+var RECEIPT = W("rcts?|receipts?|risiti|risit");
+var ISSUE = W("repairs?|issues?|problems?|tyres?|tires?|pancha|puncture|brake|brakeshoe|battery|fuel system|boya|engine|injini|gear|clutch|leak|fundi|mechanic|service|breakdown|break down|haribika|imeharibika|imekufa|overheat|spring|radiator|alternator|starter|flasher|welding|bearing|hose|kiper|propeller|differential|shock|door|mirror|light|taa|imeungua");
+var REFUND = W("refund|advance|allowance|posho|lipa|paid|payment");
+var DRIVER = W("driver|dereva|madereva");
+var DOCS = W("pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?|exit note|exit notes|staff ?room");
+var MONEY = /\b(tsh|tzs|usd|zmw|kwacha)\b|\$\s?\d|\bk\s?\d|\d\s?k\b|\/=|\/-|\d{1,3}(,\d{3})+/i;
+var TOWN = /\b(tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka)\b/i;
+var PLACE = /\b(yard|offloading(?: point)?|loading(?: point)?|loaded|tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|dcg|mine|border|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka|parking|garage|workshop)\b/i;
+var PLATE = /\bT\s?(\d{3})\s?([A-Z]{3})\b/gi;
+var clean = (t) => t.replace(/\+?\d{3}\s?•+[\s•]*\d*/g, " ").replace(/•+[\s•]*\d*/g, " ").replace(/\b0\d{3}\s?\d{3}\s?\d{3}\b/g, " ").replace(/\b255\d{9}\b/g, " ").replace(/@[\p{L}\p{N}_]+(\s+user)?/gu, " ").replace(/^your next ride could be[^\n]*?win\.\s*/i, "");
+function fleetOf(plates) {
+  const count = /* @__PURE__ */ new Map();
+  for (const p of plates) {
+    const n = normPlate(p);
+    if (!/^T \d{3} [A-Z]{3}$/.test(n)) continue;
+    const d = n.slice(2, 5);
+    count.set(d, [.../* @__PURE__ */ new Set([...count.get(d) || [], n])]);
+  }
+  return { byDigits: new Map([...count].filter(([, v]) => v.length === 1).map(([d, v]) => [d, v[0]])) };
+}
+function trucksIn(line, F) {
+  const plates = [];
+  let rest = line.replace(PLATE, (_m, d, l) => {
+    plates.push("T " + d + " " + l.toUpperCase());
+    return " ";
+  });
+  rest = rest.replace(/(^|[^\d,.:/\\$])(\d{3})(?![\d,.:]|\s?(?:k\b|kg|km|tons?|ltrs?|litres?|liters?|lts|l\b|\/=|\/-|000|pcs|hrs?|days?|mins?))/gi, (m, pre, d) => {
+    if (/(day|siku|tsh|tzs|usd|zmw|rct of|of)\s*$/i.test(line.slice(0, line.indexOf(m) + pre.length))) return m;
+    const p = F.byDigits.get(d);
+    if (!p) return m;
+    plates.push(p);
+    return pre + " ";
+  });
+  if (plates.length) rest = rest.replace(/(^|\s)[Tt](?=\s|$)/g, " ");
+  return { plates: [...new Set(plates)], rest: rest.replace(/^[\s.\-–—•*_:)(]*(?:\d{1,2}[.)]\s+)?/, "").replace(/\s*[/,&]+\s*(?=[/,&\s]*$)/, "").replace(/\s{2,}/g, " ").replace(/^[-–—_:,.\s/]+|[-–—_:,\s/]+$/g, "").trim() };
+}
+function money(s) {
+  const m = s.match(/(tsh|tzs|usd|zmw|\$|k)\s?([\d,]+(?:\.\d+)?)|([\d,]{3,}(?:\.\d+)?)\s?(k\b|\/=|\/-|tsh|tzs)?/i);
+  if (!m) return "";
+  if (m[2]) {
+    const c = m[1].toLowerCase();
+    return (c === "k" || c === "zmw" ? "ZMW" : c === "$" || c === "usd" ? "USD" : "TZS") + " " + m[2].replace(/\.00$/, "");
+  }
+  if (m[4] && /^k$/i.test(m[4])) return "TZS " + m[3] + "k";
+  return /,\d{3}/.test(m[3]) ? "TZS " + m[3].replace(/\.00$/, "").replace(/\/[=-]$/, "") : "";
+}
+function kindOf(rest, section) {
+  if (section && section !== "update") return section;
+  if (FIXED.test(rest) && !NOT_FIXED.test(rest)) return "fixed";
+  if (INSURANCE.test(rest)) return DOCS.test(rest) && !/insurance|claim|bima|stolen|theft|imeibiwa|wizi/i.test(rest) ? "docs" : "insurance";
+  if (RECEIPT.test(rest)) return "receipt";
+  if (POLICE.test(rest)) return "police";
+  if (REFUND.test(rest)) return "money";
+  if (DRIVER.test(rest)) return "driver";
+  if (ISSUE.test(rest)) return "issue";
+  if (DOCS.test(rest)) return "docs";
+  if (MONEY.test(rest)) return "money";
+  if (PLACE.test(rest)) return "location";
+  return "update";
+}
+function notesOf(m, F, paysFor) {
+  const text2 = clean(m.text);
+  const out = [];
+  const add = (plate, kind, line, extra = {}) => {
+    const lit = line.match(/(\d+(?:\.\d+)?)\s*(ltrs?|litres?|liters?|lts)\b/i);
+    const day = line.match(/\b(?:day|siku)\s*(\d{1,3})\b/i);
+    const place2 = line.match(TOWN)?.[0] || line.match(PLACE)?.[0] || "";
+    out.push({ key: m.id + ":" + out.length, plate, kind, t: m.t, g: m.g, who: m.who, text: line.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money(line), litres: lit ? +lit[1] : 0, days: day ? +day[1] : 0, booking: "", seen: 1, first: m.t, msg: m, ...extra });
+  };
+  const pay = text2.match(/confirmed\.?\s*tsh\s?([\d,]+(?:\.\d+)?)\s+(?:sent to|paid to)\s+(.+?)\s+on\s+\d/i);
+  if (pay) {
+    const trucks = /* @__PURE__ */ new Set();
+    text2.split("\n").forEach((l) => trucksIn(l, F).plates.forEach((p) => trucks.add(p)));
+    const linked = !trucks.size && paysFor ? paysFor : null;
+    if (linked) linked.plates.forEach((p) => trucks.add(p));
+    const to = pay[2].replace(/[-–\s]+$/, "").replace(/^\W+/, "").trim();
+    trucks.forEach((p) => add(p, "payment", "M-Pesa TZS " + pay[1].replace(/\.00$/, "") + " sent to " + to + (linked ? " \xB7 for \u201C" + linked.line.slice(0, 60) + "\u201D" : "") + (trucks.size > 1 ? " (for " + trucks.size + " trucks)" : ""), { amount: "TZS " + pay[1].replace(/\.00$/, "") }));
+    return out;
+  }
+  let section = "";
+  let booking = "";
+  let ctx = [];
+  let bare = false;
+  let head2 = "";
+  for (const raw of text2.split(/\n/)) {
+    const line = raw.replace(/\s+/g, " ").trim();
+    if (!line || /^[*\-_=~.\s]+$/.test(line)) {
+      if (/^[*\-_=~]{3,}/.test(line)) ctx = [];
+      continue;
+    }
+    const { plates, rest } = trucksIn(line, F);
+    if (!plates.length) {
+      const sec = SECTIONS.find(([re]) => re.test(line));
+      if (sec) {
+        const k2 = sec[1];
+        if (k2 === "booked" || k2 === "unbooked") {
+          booking = k2;
+          section = "location";
+        } else {
+          section = k2;
+          booking = "";
+        }
+        ctx = [];
+        continue;
+      }
+      bare = false;
+      const k0 = kindOf(line, "");
+      const nameOnly = k0 === "update" && /^[\p{L}'. ]+$/u.test(line) && line.split(" ").length <= 3;
+      head2 = !nameOnly && line.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line) ? line : "";
+      if (ctx.length && line.length > 2 && !nameOnly) ctx.forEach((p) => add(p, k0, line));
+      continue;
+    }
+    if (rest.replace(/\W/g, "").length <= 2 || rest.length < 40 && PLACE.test(rest) && !/\s\w+\s\w+\s\w+\s\w+/.test(rest)) {
+      const only = rest.replace(/\W/g, "").length <= 2;
+      ctx = bare && only ? [.../* @__PURE__ */ new Set([...ctx, ...plates])] : plates;
+      bare = only;
+      if (rest.replace(/\W/g, "").length > 2) plates.forEach((p) => add(p, booking ? "location" : kindOf(rest, section), rest, { booking }));
+      else if (head2 && !section && !booking) plates.forEach((p) => add(p, kindOf(head2, ""), head2));
+      continue;
+    }
+    ctx = [];
+    bare = false;
+    head2 = "";
+    const k = booking ? "location" : kindOf(rest, section);
+    plates.forEach((p) => add(p, k, rest, { booking }));
+  }
+  return out;
+}
+var norm = (s) => s.toLowerCase().replace(/\bday\s*\d+\b/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function buildNotes(msgs, fleetPlates) {
+  const F = fleetOf(fleetPlates);
+  const last = /* @__PURE__ */ new Map();
+  const all = [];
+  for (const m of [...msgs].sort((a, b) => a.t - b.t)) {
+    const prev = last.get(m.g);
+    const open = prev && !prev.paid && m.t - prev.t <= 3 * 36e5 ? prev : void 0;
+    const ns = notesOf(m, F, open);
+    all.push(...ns);
+    if (ns.some((n) => n.kind === "payment")) {
+      if (open && ns.some((n) => n.text.includes(" \xB7 for \u201C"))) open.paid = true;
+      continue;
+    }
+    const asks = ns.filter((n) => n.kind === "money" || n.amount && n.kind !== "insurance");
+    if (asks.length) last.set(m.g, { plates: [...new Set(asks.map((n) => n.plate))], line: ns.map((n) => n.text).find((x) => !/^\W*(tsh|tzs|k|usd)?\s?[\d,.]+\W*$/i.test(x)) || asks[0].text, t: m.t, paid: false });
+  }
+  all.sort((a, b) => b.t - a.t);
+  const by = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Map();
+  for (const n of all) {
+    const claim = n.kind === "insurance" ? n.text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b/) : null;
+    const k = n.plate + "|" + n.kind + "|" + (claim ? "claim " + +claim[1] + "." + +claim[2] + "." + claim[3].slice(-2) : norm(n.text));
+    const newer = seen.get(k);
+    if (newer) {
+      newer.seen++;
+      newer.first = n.t;
+      continue;
+    }
+    seen.set(k, n);
+    (by.get(n.plate) || by.set(n.plate, []).get(n.plate)).push(n);
+  }
+  return by;
+}
+
+// src/lib/liveApply.ts
+var FRESH = 6 * 36e5;
+var key = (s) => {
+  const m = String(s || "").toUpperCase().match(/T\s*(\d{3})\s*([A-Z]{3})/);
+  return m ? "T" + m[1] + m[2] : String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+};
+function inside(lat, lng, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (yi > lat !== yj > lat && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function applyLive(vehicles, rows, F, now2 = Date.now()) {
+  const byKey = new Map(rows.map((r) => [key(r.plate), r]));
+  const fences = F?.geofences || [];
+  return vehicles.map((v) => {
+    const r = byKey.get(key(v.plate));
+    if (!r || v.lastPing && r.at && r.at <= v.lastPing && v.lat === r.lat && v.lng === r.lng) return v;
+    const fence = fences.find((f) => Array.isArray(f.poly) && f.poly.length > 2 && inside(r.lat, r.lng, f.poly));
+    const border = fence && fence.type === "border" ? fence.name : null;
+    const xy = FCLMAP.proj(r.lat, r.lng);
+    const moving = (r.speed ?? 0) > 5;
+    let status = v.status;
+    if (border && status !== "Workshop" && status !== "Breakdown") status = "At border";
+    else if (!border && status === "At border") status = "On trip";
+    return {
+      ...v,
+      lat: r.lat,
+      lng: r.lng,
+      x: xy[0],
+      y: xy[1],
+      speed: r.speed,
+      lastPing: r.at,
+      ign: r.ign,
+      liveLocation: r.location,
+      gps: r.at && now2 - Date.parse(r.at) < FRESH ? "Online" : "Offline",
+      near: FCLMAP.nearest(r.lat, r.lng),
+      inYard: !!fence && fence.type === "yard",
+      border,
+      borderSince: border ? v.border === border && v.borderSince ? v.borderSince : r.at : null,
+      lastMove: moving ? r.at : v.lastMove,
+      status
+    };
+  });
+}
+async function readLive(sb) {
+  const [live, set] = await Promise.all([
+    sb.from("gps_live").select("plate,lat,lng,speed,ign,location,at,updated_at"),
+    sb.from("workspace_settings").select("key,value").in("key", ["gps_last_poll", "gps_km24", "gps_drivers"])
+  ]);
+  if (live.error) throw new Error(live.error.message);
+  const val = (k) => (set.data || []).find((r) => r.key === k)?.value;
+  return { rows: live.data || [], meta: val("gps_last_poll") ?? null, km: val("gps_km24") || {}, drivers: val("gps_drivers") || {} };
+}
+async function readNotes(sb, F) {
+  const since = new Date(Date.now() - 14 * 864e5).toISOString();
+  const { data, error } = await sb.from("wa_messages").select("id,group_name,sender_name,sender,text,sent_at").gte("sent_at", since).order("sent_at", { ascending: false }).limit(3e3);
+  if (error) throw new Error(error.message);
+  const msgs = (data || []).filter((m) => m.text).map((m) => ({ id: "w" + m.id, g: String(m.group_name || ""), t: Date.parse(m.sent_at), who: String(m.sender_name || m.sender || ""), text: String(m.text) }));
+  return buildNotes(msgs, (F.assets || []).filter((a) => a.type === "truck").map((a) => a.reg));
+}
+function withLive(db, F, L, notes2, now2 = Date.now()) {
+  const { rows, km, drivers: drivers2 } = L;
+  const hour = Math.floor(now2 / 36e5);
+  const km24 = (plate) => Math.round((km[plate] || []).filter(([h]) => h > hour - 24).reduce((a, [, k]) => a + k, 0));
+  const vehicles = applyLive(db.vehicles, rows, F, now2).map((v) => km[v.plate] && v.km24 !== km24(v.plate) ? { ...v, km24: km24(v.plate) } : v);
+  const base = vehicles.some((v, i) => v !== db.vehicles[i]) ? { ...db, vehicles } : db;
+  return db.source === "fcl" ? liveDb(base, { now: now2, snap: F?.meta?.snapshot ?? null, km, drivers: drivers2, notes: notes2 }) : base;
+}
+var newestFix = (rows) => rows.map((r) => r.at || "").sort().pop() || null;
+
 // server/fleet-chat/data.ts
 var TTL = { demo: 30 * 6e4, supabase: 6e4 };
 var cache = null;
 var loading = null;
 function supabaseAdmin() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+  const key2 = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && key2 ? createClient(url, key2, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 }
 async function readEncrypted(origin) {
   const candidates = [process.env.FCL_SNAPSHOT_FILE || "", path.join(process.cwd(), "public/data/fcl-data.enc.json"), path.join(process.cwd(), "dist/data/fcl-data.enc.json")];
@@ -23125,18 +23552,41 @@ async function readEncrypted(origin) {
   }
   throw new Error("The encrypted FCL snapshot was not found on the server");
 }
+var notes = null;
+async function liveNotes(sb, F) {
+  if (!F) return void 0;
+  if (notes && Date.now() - notes.at < 5 * 6e4) return notes.by;
+  try {
+    notes = { at: Date.now(), by: await readNotes(sb, F) };
+  } catch (e) {
+    console.warn("fleet-chat: WhatsApp notes", e.message);
+  }
+  return notes?.by;
+}
+async function goLive(sb, db, F) {
+  try {
+    const [L, by] = await Promise.all([readLive(sb), liveNotes(sb, F)]);
+    if (!L.rows.length) return { db, live: null };
+    const live = { at: L.meta?.at || L.rows[0].updated_at, newest: newestFix(L.rows), trucks: L.rows.length };
+    return { db: withLive(db, F, L, by), live };
+  } catch (e) {
+    console.warn("fleet-chat: live GPS", e.message);
+    return { db, live: null };
+  }
+}
 async function load(origin) {
   const sb = supabaseAdmin();
   if (sb) {
     const me = { name: "WhatsApp assistant", role: "Assistant", email: "" };
-    const [{ db, F: F2 }, wa] = await Promise.all([loadSupabase(sb, me), loadWaHistory(sb)]);
+    const [{ db: stored, F: F2 }, wa] = await Promise.all([loadSupabase(sb, me), loadWaHistory(sb)]);
     if (F2 && wa) F2.whatsapp = wa;
-    return { mode: "supabase", db, F: F2, sb, loadedAt: Date.now() };
+    const { db, live } = await goLive(sb, stored, F2);
+    return { mode: "supabase", db, F: F2, sb, loadedAt: Date.now(), live };
   }
   const pw = process.env.FCL_SITE_PASSWORD;
   if (!pw) throw new Error("Neither Supabase nor FCL_SITE_PASSWORD is configured on the server");
   const F = await decryptSnapshot(await readEncrypted(origin), pw);
-  return { mode: "demo", db: buildFcl(F), F, sb: null, loadedAt: Date.now() };
+  return { mode: "demo", db: buildFcl(F), F, sb: null, loadedAt: Date.now(), live: null };
 }
 async function workspace(origin) {
   if (cache && Date.now() - cache.loadedAt < TTL[cache.mode]) return cache;
@@ -23153,7 +23603,7 @@ var invalidate = () => {
 var TZ_OFFSET = 3 * 36e5;
 var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var p2 = (n) => String(n).padStart(2, "0");
-var money = (n, d) => {
+var money2 = (n, d) => {
   if (n == null || isNaN(n)) return "\u2014";
   const neg = n < 0;
   const a = Math.abs(n);
@@ -23165,12 +23615,12 @@ var money = (n, d) => {
 var num = (n, d = 0) => n == null || isNaN(n) ? "\u2014" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
 var pct = (n, d = 0) => n == null || isNaN(n) ? "\u2014" : (n * 100).toFixed(d) + "%";
 var sum = (arr, f) => arr.reduce((a, x) => a + (f(x) || 0), 0);
-var eat = (x) => new Date(new Date(x).getTime() + TZ_OFFSET);
+var eat2 = (x) => new Date(new Date(x).getTime() + TZ_OFFSET);
 var date = (iso, withTime) => {
   if (!iso) return "\u2014";
   const t = new Date(iso);
   if (isNaN(t.getTime())) return String(iso);
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(iso)) ? t : eat(t);
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(iso)) ? t : eat2(t);
   return withTime ? d.getUTCDate() + " " + MON[d.getUTCMonth()] + ", " + p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()) : d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear();
 };
 var refTime = null;
@@ -23188,9 +23638,6 @@ var ago = (iso) => {
   return Math.round(h / 24) + " d ago";
 };
 var uid = (p) => p + Math.random().toString(36).slice(2, 7).toUpperCase();
-
-// src/lib/tripRules.ts
-var ACTIVE = ["Loading", "In transit", "At border"];
 
 // src/pages/reports/data.ts
 var RP_DEFAULT = { tab: "fleet", sub: "general", preset: "yesterday", scope: "fleet", truck: "", limit: 85, curfew: 21, group: "truck", zone: "all", dgrade: "all" };
@@ -23637,11 +24084,11 @@ function geofence(c, p) {
   if ("status" in r) return r;
   const all = visits(r.rc, r.per);
   const bord = all.filter((v) => v.kind === "Border" && v.exit);
-  const inside = all.filter((v) => !v.exit);
+  const inside2 = all.filter((v) => !v.exit);
   const msg = `*Geofence report* \xB7 ${periodText(r.per)}${scopeText(r.rc.s)}
-${all.length} visits (HQ yard and borders) \xB7 ${bord.length} border crossings completed` + (bord.length ? ` \xB7 average ${num(bord.reduce((a, v) => a + v.dur, 0) / bord.length, 1)} h, longest ${Math.max(...bord.map((v) => v.dur))} h` : "") + (inside.length ? `
+${all.length} visits (HQ yard and borders) \xB7 ${bord.length} border crossings completed` + (bord.length ? ` \xB7 average ${num(bord.reduce((a, v) => a + v.dur, 0) / bord.length, 1)} h, longest ${Math.max(...bord.map((v) => v.dur))} h` : "") + (inside2.length ? `
 Still inside at data time:
-` + top(inside, 8, (v) => `\u2022 ${v.plate} \xB7 ${v.zone} \xB7 ${v.dur} h`) : "") + "\n\nFull report attached (Excel).";
+` + top(inside2, 8, (v) => `\u2022 ${v.plate} \xB7 ${v.zone} \xB7 ${v.dur} h`) : "") + "\n\nFull report attached (Excel).";
   return withFile(c, "geofence", r.rc.s, r.per, msg);
 }
 function drivers(c, p) {
@@ -23694,10 +24141,14 @@ function asOf(w) {
   if (w.mode === "demo") return `
 
 _FCL data as of ${snap ? date(snap, true) : "\u2014"} EAT \xB7 demo snapshot, not live_`;
+  if (w.live) return `
+
+_Live \xB7 GPS updated ${date(w.live.at, true)} EAT_`;
   return snap ? `
 
-_FCL data as of ${date(snap, true)} EAT_` : "";
+_FCL data as of ${date(snap, true)} EAT \xB7 live GPS not available_` : "";
 }
+var refTime2 = (w) => !w.live && w.F ? Date.parse(w.F.meta.snapshot) : Date.now();
 function findVehicle(db, q) {
   const c = compact2(q || "");
   if (!c || c === "ALL") return { msg: 'Which truck? Send the plate, e.g. "T 100 KLM".' };
@@ -23833,8 +24284,8 @@ function breakdownReport({ w }) {
   );
 }
 function complianceReport({ w }) {
-  const snap = Date.parse(w.F?.meta.snapshot || (/* @__PURE__ */ new Date()).toISOString());
-  const days = (x) => Math.floor((Date.parse(x) - snap) / 864e5);
+  const from = refTime2(w);
+  const days = (x) => Math.floor((Date.parse(x) - from) / 864e5);
   const docs = w.db.documents.filter((x) => x.expiry);
   const lapsed = docs.filter((x) => days(x.expiry) < 0);
   const soon = docs.filter((x) => days(x.expiry) >= 0 && days(x.expiry) <= 30).sort((a, b) => a.expiry < b.expiry ? -1 : 1);
@@ -23855,13 +24306,13 @@ function alerts({ w }) {
 }
 function financeSummary({ w, role }) {
   if (role !== "manager") return { status: "unauthorized", type: "text", message: "Finance figures are only shared with managers." };
-  const key = (t) => (t.delivered || t.created || "").slice(0, 7);
-  const y = w.db.trips.filter((t) => t.fin && key(t) >= "2026-01");
+  const key2 = (t) => (t.delivered || t.created || "").slice(0, 7);
+  const y = w.db.trips.filter((t) => t.fin && key2(t) >= "2026-01");
   const r = sum(y, (t) => t.revenue), p = sum(y, (t) => t.profit);
   return text(
     `*Trip P&L 2026* (Finance register, ${y.length} trips)
-Revenue: ${money(r)}
-Core profit: ${money(p)} (${r ? pct(p / r) : "\u2014"} margin)
+Revenue: ${money2(r)}
+Core profit: ${money2(p)} (${r ? pct(p / r) : "\u2014"} margin)
 Average round trip: ${y.filter((t) => t.day).length ? Math.round(sum(y, (t) => t.day) / y.filter((t) => t.day).length) + " days" : "\u2014"}
 
 Currency not confirmed by FCL Finance (magnitudes indicate USD).` + (w.F?.meta.financeLastImport ? ` Last Finance import: ${date(w.F.meta.financeLastImport)}.` : "") + asOf(w)
@@ -23873,9 +24324,9 @@ function canWrite(c) {
     return text("Nothing was saved: FCL Fleet is running on the demo snapshot, which has no database yet. Creating records from WhatsApp starts working once the Supabase database is connected.");
   return null;
 }
-async function insert(c, key, rec) {
-  const { error } = await c.w.sb.from(TABLES[key].table).insert(toRow(key, rec));
-  if (error) throw new Error(TABLES[key].table + ": " + error.message);
+async function insert(c, key2, rec) {
+  const { error } = await c.w.sb.from(TABLES[key2].table).insert(toRow(key2, rec));
+  if (error) throw new Error(TABLES[key2].table + ": " + error.message);
 }
 async function trail(c, action, record, notif) {
   const time = (/* @__PURE__ */ new Date()).toISOString();
@@ -23999,7 +24450,7 @@ async function answer(c, intent, p) {
   const h = name ? INTENTS[name] : void 0;
   if (name && name !== intent) console.log("fleet-chat: intent", JSON.stringify(intent), "->", name);
   if (!h) return notFound(`I can't answer "${intent}" yet. Ask for fleet status, a truck's location, the transit report, a GPS report (movement, overspeed, night driving, geofence), border or yard, breakdowns, compliance or alerts.`);
-  setRefTime(c.w.F ? Date.parse(c.w.F.meta.snapshot) : null);
+  setRefTime(c.w.live || !c.w.F ? null : Date.parse(c.w.F.meta.snapshot));
   return h(c, p || {});
 }
 
