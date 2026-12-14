@@ -17653,9 +17653,9 @@ var require_decoder = __commonJS({
             quantizeAndInverse2(component.blocks[blockRow][blockCol], r3, R2);
             var offset = 0, sample = blockCol << 3;
             for (j2 = 0; j2 < 8; j2++) {
-              var line = lines[scanLine + j2];
+              var line2 = lines[scanLine + j2];
               for (i2 = 0; i2 < 8; i2++)
-                line[sample + i2] = r3[offset++];
+                line2[sample + i2] = r3[offset++];
             }
           }
         }
@@ -50892,12 +50892,12 @@ function readValues(text2, kind, plates) {
   if (kind === "none") return [];
   const out = [];
   let last = plates.length === 1 ? plates[0] : null;
-  text2.split(/\n/).forEach((line) => {
-    const lp = [...new Set([...line.matchAll(PLATE)].map((x3) => "T " + x3[1] + " " + x3[2]))];
+  text2.split(/\n/).forEach((line2) => {
+    const lp = [...new Set([...line2.matchAll(PLATE)].map((x3) => "T " + x3[1] + " " + x3[2]))];
     if (lp.length) last = lp.length === 1 ? lp[0] : null;
-    const clean3 = line.replace(PLATE, " ").replace(/\+?\d[\d•\s]{8,}\d/g, " ").replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, " ").replace(/\b\d{1,2}[:.]\d{2}\s?(am|pm)?\b/gi, " ");
+    const clean3 = line2.replace(PLATE, " ").replace(/\+?\d[\d•\s]{8,}\d/g, " ").replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, " ").replace(/\b\d{1,2}[:.]\d{2}\s?(am|pm)?\b/gi, " ");
     if (kind === "litres") {
-      if (/\b(oil|coolant|grease|water|adblue)\b/i.test(line) && !/\b(fuel|diesel|mafuta)\b/i.test(line)) return;
+      if (/\b(oil|coolant|grease|water|adblue)\b/i.test(line2) && !/\b(fuel|diesel|mafuta)\b/i.test(line2)) return;
       for (const m2 of clean3.matchAll(LITRES)) {
         const n2 = num2(m2[1]);
         if (n2 > 0 && n2 <= 5e3) out.push({ n: n2, unit: "L", plate: last, raw: m2[0].trim() });
@@ -51017,14 +51017,14 @@ function fleetOf(plates) {
   }
   return { byDigits: new Map([...count].filter(([, v2]) => v2.length === 1).map(([d2, v2]) => [d2, v2[0]])) };
 }
-function trucksIn(line, F2) {
+function trucksIn(line2, F2) {
   const plates = [];
-  let rest = line.replace(PLATE2, (_m, d2, l2) => {
+  let rest = line2.replace(PLATE2, (_m, d2, l2) => {
     plates.push("T " + d2 + " " + l2.toUpperCase());
     return " ";
   });
   rest = rest.replace(/(^|[^\d,.:/\\$])(\d{3})(?![\d,.:]|\s?(?:k\b|kg|km|tons?|ltrs?|litres?|liters?|lts|l\b|\/=|\/-|000|pcs|hrs?|days?|mins?))/gi, (m2, pre, d2) => {
-    if (/(day|siku|tsh|tzs|usd|zmw|rct of|of)\s*$/i.test(line.slice(0, line.indexOf(m2) + pre.length))) return m2;
+    if (/(day|siku|tsh|tzs|usd|zmw|rct of|of)\s*$/i.test(line2.slice(0, line2.indexOf(m2) + pre.length))) return m2;
     const p = F2.byDigits.get(d2);
     if (!p) return m2;
     plates.push(p);
@@ -51060,11 +51060,11 @@ function kindOf(rest, section2) {
 function notesOf(m2, F2, paysFor) {
   const text2 = clean(m2.text);
   const out = [];
-  const add2 = (plate, kind, line, extra = {}) => {
-    const lit = line.match(/(\d+(?:\.\d+)?)\s*(ltrs?|litres?|liters?|lts)\b/i);
-    const day = line.match(/\b(?:day|siku)\s*(\d{1,3})\b/i);
-    const place2 = line.match(TOWN)?.[0] || line.match(PLACE)?.[0] || "";
-    out.push({ key: m2.id + ":" + out.length, plate, kind, t: m2.t, g: m2.g, who: m2.who, text: line.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money2(line), litres: lit ? +lit[1] : 0, days: day ? +day[1] : 0, booking: "", seen: 1, first: m2.t, msg: m2, ...extra });
+  const add2 = (plate, kind, line2, extra = {}) => {
+    const lit = line2.match(/(\d+(?:\.\d+)?)\s*(ltrs?|litres?|liters?|lts)\b/i);
+    const day = line2.match(/\b(?:day|siku)\s*(\d{1,3})\b/i);
+    const place2 = line2.match(TOWN)?.[0] || line2.match(PLACE)?.[0] || "";
+    out.push({ key: m2.id + ":" + out.length, plate, kind, t: m2.t, g: m2.g, who: m2.who, text: line2.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money2(line2), litres: lit ? +lit[1] : 0, days: day ? +day[1] : 0, booking: "", seen: 1, first: m2.t, msg: m2, ...extra });
   };
   const pay = text2.match(/confirmed\.?\s*tsh\s?([\d,]+(?:\.\d+)?)\s+(?:sent to|paid to)\s+(.+?)\s+on\s+\d/i);
   if (pay) {
@@ -51082,14 +51082,14 @@ function notesOf(m2, F2, paysFor) {
   let bare = false;
   let head2 = "";
   for (const raw of text2.split(/\n/)) {
-    const line = raw.replace(/\s+/g, " ").trim();
-    if (!line || /^[*\-_=~.\s]+$/.test(line)) {
-      if (/^[*\-_=~]{3,}/.test(line)) ctx = [];
+    const line2 = raw.replace(/\s+/g, " ").trim();
+    if (!line2 || /^[*\-_=~.\s]+$/.test(line2)) {
+      if (/^[*\-_=~]{3,}/.test(line2)) ctx = [];
       continue;
     }
-    const { plates, rest } = trucksIn(line, F2);
+    const { plates, rest } = trucksIn(line2, F2);
     if (!plates.length) {
-      const sec = SECTIONS.find(([re2]) => re2.test(line));
+      const sec = SECTIONS.find(([re2]) => re2.test(line2));
       if (sec) {
         const k3 = sec[1];
         if (k3 === "booked" || k3 === "unbooked") {
@@ -51103,10 +51103,10 @@ function notesOf(m2, F2, paysFor) {
         continue;
       }
       bare = false;
-      const k0 = kindOf(line, "");
-      const nameOnly = k0 === "update" && /^[\p{L}'. ]+$/u.test(line) && line.split(" ").length <= 3;
-      head2 = !nameOnly && line.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line) ? line : "";
-      if (ctx.length && line.length > 2 && !nameOnly) ctx.forEach((p) => add2(p, k0, line));
+      const k0 = kindOf(line2, "");
+      const nameOnly = k0 === "update" && /^[\p{L}'. ]+$/u.test(line2) && line2.split(" ").length <= 3;
+      head2 = !nameOnly && line2.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line2) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line2) ? line2 : "";
+      if (ctx.length && line2.length > 2 && !nameOnly) ctx.forEach((p) => add2(p, k0, line2));
       continue;
     }
     if (rest.replace(/\W/g, "").length <= 2 || rest.length < 40 && PLACE.test(rest) && !/\s\w+\s\w+\s\w+\s\w+/.test(rest)) {
@@ -51307,7 +51307,7 @@ function fuelLines(db, text2) {
   const rateOf = (r3, c2) => r3 && r3 >= RATE_BAND[c2][0] && r3 <= RATE_BAND[c2][1] ? r3 : 0;
   const items = [];
   let unsure = false;
-  const pieces = text2.split(/\n/).flatMap((line) => trucksIn2(db, line).fleet.length > 1 ? line.split(/(?=\b[Tt]\s?\d{3}\s?[A-Za-z]{3}\b)/) : [line]);
+  const pieces = text2.split(/\n/).flatMap((line2) => trucksIn2(db, line2).fleet.length > 1 ? line2.split(/(?=\b[Tt]\s?\d{3}\s?[A-Za-z]{3}\b)/) : [line2]);
   for (const piece of pieces) {
     if (!LITRES_RE.test(piece) || NOT_FUEL.test(piece)) continue;
     const p = parseFuelMessage(piece);
@@ -60856,268 +60856,6 @@ _Live \xB7 GPS updated ${date(w2.live.at, true)} EAT_`;
 _FCL data as of ${date(snap, true)} EAT \xB7 live GPS not available_` : "";
 }
 
-// src/lib/mapStyle.ts
-var MAP_COLORS = { Moving: "#22C55E", Stopped: "#EF4444", Loading: "#EAB308", "At border": "#8B5CF6", Workshop: "#F97316", Breakdown: "#3B82F6", "GPS silent": "#9CA3AF" };
-function mapStatus(v2) {
-  return v2.status === "Workshop" ? "Workshop" : v2.status === "Breakdown" ? "Breakdown" : v2.gps !== "Online" ? "GPS silent" : v2.status === "At border" ? "At border" : (v2.speed || 0) > 5 ? "Moving" : v2.status === "Loading" ? "Loading" : "Stopped";
-}
-var SPEED_BANDS = [[80, "#12B76A", ">80 km/h"], [40, "#84CC16", "40\u201380 km/h"], [10, "#FDB022", "10\u201340 km/h"], [-1, "#98A2B3", "<10 km/h"]];
-var speedColor = (sp) => sp == null ? "#F76707" : SPEED_BANDS.find((b2) => sp > b2[0])[1];
-var clock = (min) => min == null ? "" : new Date(min * 6e4).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Dar_es_Salaam" });
-var bearing = (a2, b2) => {
-  const r3 = Math.PI / 180, y2 = Math.sin((b2[1] - a2[1]) * r3) * Math.cos(b2[0] * r3);
-  const x3 = Math.cos(a2[0] * r3) * Math.sin(b2[0] * r3) - Math.sin(a2[0] * r3) * Math.cos(b2[0] * r3) * Math.cos((b2[1] - a2[1]) * r3);
-  return (Math.atan2(y2, x3) / r3 + 360) % 360;
-};
-var kmBetween = (a2, b2) => {
-  const r3 = Math.PI / 180, dLat = (b2[0] - a2[0]) * r3, dLng = (b2[1] - a2[1]) * r3;
-  const h2 = Math.sin(dLat / 2) ** 2 + Math.cos(a2[0] * r3) * Math.cos(b2[0] * r3) * Math.sin(dLng / 2) ** 2;
-  return 12742 * Math.asin(Math.min(1, Math.sqrt(h2)));
-};
-var segSpeed = (a2, b2) => {
-  const h2 = a2[3] != null && b2[3] != null ? (b2[3] - a2[3]) / 60 : 0;
-  return Math.min(140, Math.round(Math.max(h2 > 0 ? kmBetween(a2, b2) / h2 : 0, b2[2] ?? 0)));
-};
-function routeStops(trail3) {
-  const out = [];
-  let s2 = -1;
-  trail3.forEach((p, i2) => {
-    const slow = (p[2] ?? 99) < 10;
-    if (slow && s2 < 0) s2 = i2;
-    if ((!slow || i2 === trail3.length - 1) && s2 >= 0) {
-      const e2 = slow ? i2 : i2 - 1;
-      if ((trail3[e2][3] ?? 0) - (trail3[s2][3] ?? 0) >= 30) out.push({ i: Math.round((s2 + e2) / 2), from: trail3[s2][3], to: trail3[e2][3] });
-      s2 = -1;
-    }
-  });
-  return out;
-}
-
-// server/fleet-chat/ask.ts
-var MODEL = () => (process.env.GEMINI_MODEL || "gemini-3.6-flash").trim();
-var FALLBACK = () => (process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest").trim();
-var WAIT = { first: 3e4, fallback: 2e4 };
-var GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
-var MAX_CHARS = 3800;
-var ACTIVE3 = ["Loading", "In transit", "At border"];
-var aiConfigured = () => !!process.env.GEMINI_API_KEY;
-var SYSTEM = `You are the FCL Fleet assistant on WhatsApp. FCL is a trucking company in Tanzania; its staff ask you about trucks, trips, drivers, borders, breakdowns, fuel and compliance. Times are East Africa Time (EAT).
-
-The FLEET DATA below is everything FCL Fleet knows right now, built from live GPS and the company's records. Answer from it:
-- Use only what the FLEET DATA says. Never invent a figure, plate, name, place or time. When something is not in the data, say so plainly and give what the data does show instead.
-- Give the full picture the person needs in one message: the relevant figures, truck plates, places, drivers, trip day, how long ago the GPS last reported, and the latest WhatsApp remark when it matters. When you list trucks, list each one (up to about 40 lines), then give the rest as a count.
-- Count carefully: when the question asks "how many", count the matching lines in the data and give the number with the list.
-- For a truck's position, add a Google Maps link from its coordinates: https://maps.google.com/?q=<lat>,<lng>
-- Write for WhatsApp: *bold* for key figures and plates, \u2022 for bullets, short lines. No markdown headings, no tables, no code blocks. Stay under 3,500 characters.
-- Reply in the language of the question (English or Swahili).
-- A message that is only a greeting, thanks or "what can you do" (no question about the fleet in it): answer in one friendly line, give a three-line snapshot of the fleet now, and three example questions. A message with a question in it gets the answer straight away, with no greeting, snapshot or examples.
-- You cannot change anything. To open a job card, issue a fuel LPO or report a breakdown in a direct chat, give the exact words to send, e.g. "Job card for T 123 ABC \u2014 work: check brakes", "LPO for T 123 ABC, 300 litres", "Breakdown T 123 ABC at Mbeya \u2014 tyre burst". In a group, breakdowns, repairs and accidents posted in the group are recorded automatically.
-- GPS-history reports with an Excel file (daily movement, overspeed, night driving, geofence, driver performance, transit position) come from asking for them by name, e.g. "overspeed report yesterday". Point to these when the question is about a past day's driving.
-- Finance figures (revenue, profit, customers): give them whenever a FINANCE section is in the data. Without it, say finance figures are shared with managers only.
-- Do not add a note on how fresh the data is: one is added after your answer.`;
-var clip = (s2, n2) => {
-  const t2 = String(s2 ?? "").replace(/\s+/g, " ").trim();
-  return t2.length > n2 ? t2.slice(0, n2 - 1) + "\u2026" : t2;
-};
-function whereOf(v2) {
-  if (v2.border) return "at " + v2.border.replace(/_/g, " ") + " border" + (v2.borderSince ? " since " + date(v2.borderSince, true) : "");
-  if (v2.inYard) return "in the HQ yard";
-  if (v2.near) return "near " + v2.near.name + (v2.near.km ? " (" + num(v2.near.km) + " km)" : "");
-  return "position unknown";
-}
-var tripMoney = (t2) => [t2.revenue != null ? "revenue " + money(t2.revenue) : "", t2.profit != null ? "profit " + money(t2.profit) : ""].filter(Boolean).join(", ");
-function truckLine(w2, v2, trip, driver, finance) {
-  const parts = [
-    v2.plate,
-    v2.status,
-    whereOf(v2),
-    v2.lat != null && v2.lng != null ? `coords ${v2.lat.toFixed(5)},${v2.lng.toFixed(5)}` : "",
-    v2.speed != null ? `speed ${num(v2.speed)} km/h` : "",
-    `GPS ${v2.gps}${v2.lastPing ? ", last fix " + ago(v2.lastPing) : ""}`,
-    `driver ${driver || "not known"}`,
-    v2.supervisor ? `supervisor ${v2.supervisor}` : "",
-    v2.km24 != null ? `${num(v2.km24)} km in 24 h` : "",
-    v2.owner ? `owner ${v2.owner}` : "",
-    trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ""} for ${trip.customer || "customer not stated"}, cargo ${trip.cargo || "\u2014"}, ${trip.tstatus || trip.status}${trip.near ? " (" + trip.near + ")" : ""}, day ${trip.day ?? "\u2014"}${trip.health ? " " + trip.health : ""}${finance && tripMoney(trip) ? ", " + tripMoney(trip) : ""}` : "no active trip",
-    trip?.why ? `latest remark${trip.waAt ? " " + ago(trip.waAt) : ""}${trip.waBy ? " by " + trip.waBy : ""}: "${clip(trip.why, 160)}"` : ""
-  ];
-  return "- " + parts.filter(Boolean).join(" | ");
-}
-function fleetBrief(w2, finance) {
-  const { db } = w2;
-  const now2 = Date.now();
-  const drv = new Map(db.drivers.map((d2) => [d2.id, d2.name]));
-  const tripOf = /* @__PURE__ */ new Map();
-  db.trips.filter((t2) => ACTIVE3.includes(t2.status)).forEach((t2) => {
-    const o2 = tripOf.get(t2.plate);
-    if (!o2 || String(t2.created) > String(o2.created)) tripOf.set(t2.plate, t2);
-  });
-  const by = {};
-  db.vehicles.forEach((v2) => by[v2.status] = (by[v2.status] || 0) + 1);
-  const act = [...tripOf.values()];
-  const out = [];
-  const section2 = (title3, lines, empty = "none") => out.push("", `## ${title3}`, ...lines.length ? lines : [empty]);
-  out.push(
-    `FLEET DATA \xB7 now ${date(new Date(now2).toISOString(), true)} EAT \xB7 ` + (w2.mode === "demo" ? `demo snapshot of ${date(w2.F?.meta.snapshot, true)}, not live` : w2.live ? `live GPS updated ${date(w2.live.at, true)}` : `records as of ${date(w2.F?.meta.snapshot, true)}, live GPS not available`),
-    `Trucks: ${db.vehicles.length} \xB7 ` + Object.entries(by).sort((a2, b2) => b2[1] - a2[1]).map(([s2, n2]) => `${s2} ${n2}`).join(", "),
-    `Moving (over 5 km/h): ${db.vehicles.filter((v2) => (v2.speed || 0) > 5).length} \xB7 GPS online: ${db.vehicles.filter((v2) => v2.gps === "Online").length} \xB7 at a border: ${db.vehicles.filter((v2) => v2.border).length} \xB7 in HQ yard: ${db.vehicles.filter((v2) => v2.inYard).length}`,
-    `Active trips: ${act.length} (going ${act.filter((t2) => t2.direction === "Going").length}, return ${act.filter((t2) => t2.direction === "Return").length}) \xB7 past day ${FCL_RULE.allowed} (FCL allows ${FCL_RULE.allowed} days a round trip): ${act.filter((t2) => (t2.day || 0) > FCL_RULE.allowed).length}`
-  );
-  section2("TRUCKS (one line each)", db.vehicles.slice().sort((a2, b2) => a2.plate.localeCompare(b2.plate)).map((v2) => truckLine(w2, v2, tripOf.get(v2.plate), v2.driverId ? drv.get(v2.driverId) || null : null, finance)));
-  const done = db.trips.filter((t2) => t2.delivered && now2 - Date.parse(t2.delivered) < 30 * 864e5).sort((a2, b2) => String(b2.delivered).localeCompare(String(a2.delivered)));
-  section2("TRIPS DELIVERED IN THE LAST 30 DAYS", done.slice(0, 60).map((t2) => `- ${t2.id} | ${t2.plate} | ${t2.direction} ${t2.route || ""} | ${t2.customer || "\u2014"} | delivered ${date(t2.delivered)} | ${t2.day ?? "\u2014"} days${finance && tripMoney(t2) ? " | " + tripMoney(t2) : ""}`));
-  const bd = (db.breakdowns || []).filter((b2) => b2.status !== "Back on road").sort((a2, b2) => String(b2.reported).localeCompare(String(a2.reported)));
-  section2("OPEN BREAKDOWNS", bd.map((b2) => `- ${b2.id} | ${b2.plate} | ${clip(b2.reason, 100)} | ${b2.location || "\u2014"} | reported ${date(b2.reported, true)} (${ago(b2.reported)}) | ${b2.status} | mechanic ${b2.mechanic || "\u2014"}`));
-  const fixed = (db.breakdowns || []).filter((b2) => b2.status === "Back on road" && b2.resolved && now2 - Date.parse(b2.resolved) < 14 * 864e5);
-  section2("BREAKDOWNS CLOSED IN THE LAST 14 DAYS", fixed.map((b2) => `- ${b2.id} | ${b2.plate} | ${clip(b2.reason, 80)} | back on road ${date(b2.resolved, true)} | down ${num(b2.downH)} h`));
-  const jobs = db.jobCards.filter((j2) => j2.stage !== "Closed").sort((a2, b2) => String(b2.opened).localeCompare(String(a2.opened)));
-  section2("OPEN JOB CARDS", jobs.slice(0, 80).map((j2) => `- ${j2.id} | ${j2.plate} | ${clip(j2.issue, 120)} | ${j2.stage} | ${j2.prio} | opened ${date(j2.opened)}`).concat(jobs.length > 80 ? [`\u2026and ${jobs.length - 80} more`] : []));
-  const inc = (db.incidents || []).filter((i2) => !/settled|closed|resolved|paid/i.test(i2.status) || now2 - Date.parse(i2.date) < 30 * 864e5).sort((a2, b2) => String(b2.date).localeCompare(String(a2.date)));
-  section2("INCIDENTS AND CHARGES (accidents, mizani, traffic\u2026): unsettled, and all of the last 30 days", inc.slice(0, 60).map((i2) => `- ${i2.id} | ${i2.plate} | ${clip(i2.title, 80)}${i2.detail ? " \xB7 " + clip(i2.detail, 80) : ""} | ${i2.status} | ${date(i2.date)}${i2.amount ? " | " + (i2.cur || "") + " " + num(i2.amount) : ""}`).concat(inc.length > 60 ? [`\u2026and ${inc.length - 60} more`] : []));
-  const alerts2 = db.notifications.filter((n2) => !n2.resolved).sort((a2, b2) => String(b2.time).localeCompare(String(a2.time)));
-  section2("OPEN ALERTS", alerts2.slice(0, 40).map((n2) => `- ${n2.title}: ${clip(n2.text, 140)} (${ago(n2.time)})`).concat(alerts2.length > 40 ? [`\u2026and ${alerts2.length - 40} more`] : []));
-  const days = (x3) => Math.floor((Date.parse(x3) - now2) / 864e5);
-  const docs = db.documents.filter((x3) => x3.expiry);
-  const fines = (w2.F?.assets || []).filter((a2) => a2.fine && a2.fine.has);
-  section2("COMPLIANCE", [
-    ...docs.filter((x3) => days(x3.expiry) < 0).map((x3) => `- insurance LAPSED: ${x3.owner} \xB7 ended ${date(x3.expiry)}`),
-    ...docs.filter((x3) => days(x3.expiry) >= 0 && days(x3.expiry) <= 30).map((x3) => `- insurance ends in ${days(x3.expiry)} days: ${x3.owner} \xB7 ${date(x3.expiry)}`),
-    ...fines.map((a2) => `- unpaid Tanzania Police fine: ${a2.reg} \xB7 TZS ${num(a2.fine.amount)}`),
-    "(Only insurance expiry is held; road licence and permit dates are not in the data.)"
-  ]);
-  const gate = (db.gateLog || []).slice().sort((a2, b2) => String(b2.time).localeCompare(String(a2.time))).slice(0, 15);
-  section2("LATEST HQ YARD GATE MOVEMENTS", gate.map((g2) => `- ${date(g2.time, true)} | ${g2.plate || "\u2014"} | ${g2.type}${g2.driver ? " | " + g2.driver : ""}${g2.reason ? " | " + clip(g2.reason, 60) : ""}`));
-  const stats = Object.entries(w2.F?.borderStats || {});
-  section2("BORDER TIMES (GPS geofences, history)", stats.map(([b2, s2]) => `- ${b2}: average ${s2.avg != null ? num(s2.avg, 1) + " h" : "\u2014"} over ${s2.n ?? 0} crossings, longest ${s2.max != null ? num(s2.max) + " h" : "\u2014"}`));
-  const lpos = db.lpos.slice().sort((a2, b2) => String(b2.issued || "").localeCompare(String(a2.issued || ""))).slice(0, 30);
-  section2("LATEST FUEL LPOs", lpos.map((l2) => `- ${l2.id} | ${l2.plate} | ${l2.station || "\u2014"} | ${l2.approved ?? "\u2014"} L approved${l2.pumped != null ? ", " + l2.pumped + " L pumped" : ""} | ${l2.status} | issued ${date(l2.issued)}`));
-  if (finance) {
-    const key3 = (t2) => (t2.delivered || t2.created || "").slice(0, 7);
-    const y2 = db.trips.filter((t2) => t2.fin && key3(t2) >= "2026-01");
-    const r3 = sum(y2, (t2) => t2.revenue), p = sum(y2, (t2) => t2.profit);
-    const cust = db.customers.slice().sort((a2, b2) => (b2.rev26 || 0) - (a2.rev26 || 0)).slice(0, 15);
-    const months = /* @__PURE__ */ new Map();
-    y2.forEach((t2) => {
-      const k2 = key3(t2);
-      months.set(k2, [...months.get(k2) || [], t2]);
-    });
-    section2("FINANCE", [
-      `Trip P&L 2026 (Finance register, ${y2.length} trips): revenue ${money(r3)}, core profit ${money(p)} (${r3 ? pct(p / r3) : "\u2014"} margin). Currency not confirmed by FCL Finance (magnitudes indicate USD).`,
-      ...[...months.entries()].sort().map(([m2, ts2]) => {
-        const rv = sum(ts2, (t2) => t2.revenue), pf = sum(ts2, (t2) => t2.profit);
-        return `- ${m2}: ${ts2.length} trips, revenue ${money(rv)}, profit ${money(pf)} (${rv ? pct(pf / rv) : "\u2014"})`;
-      }),
-      ...cust.map((c2) => `- customer ${c2.name}: ${c2.trips} trips, 2026 revenue ${money(c2.rev26)}, last trip ${date(c2.last)}`),
-      "(Per-trip revenue and profit are on the truck and trip lines above, where the Finance register has them.)"
-    ]);
-  }
-  return out.join("\n");
-}
-var hm = (t2) => new Date(t2 + 3 * 36e5).toISOString().slice(11, 16);
-var AskError = class extends Error {
-  constructor(message, say, retry = false) {
-    super(message);
-    this.say = say;
-    this.retry = retry;
-  }
-  say;
-  retry;
-};
-async function askFleet(c2, question, extra = {}) {
-  if (!aiConfigured()) return null;
-  const q2 = clip(question, 1500);
-  const contents = [];
-  if (extra.previous?.question && extra.previous.answer) {
-    contents.push({ role: "user", parts: [{ text: clip(extra.previous.question, 1500) }] }, { role: "model", parts: [{ text: clip(extra.previous.answer, 3e3) }] });
-  }
-  const g2 = extra.group;
-  const ask = g2 ? `This question was asked in the WhatsApp group "${g2.name}" by ${g2.sender || "a member"}.` + (g2.recent.length ? `
-The group's latest messages, oldest first (for context only):
-${g2.recent.map((m2) => `[${hm(m2.t)}] ${m2.who || "?"}: ${clip(m2.text, 300)}`).join("\n")}` : "") + `
-
-Question: ${q2}` : q2;
-  contents.push({ role: "user", parts: [{ text: ask }] });
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: SYSTEM + "\n\n" + fleetBrief(c2.w, c2.role === "manager") }] },
-    contents,
-    generationConfig: { maxOutputTokens: 8192 }
-  });
-  let j2;
-  try {
-    j2 = await callGemini(MODEL(), body, WAIT.first);
-  } catch (e2) {
-    if (!(e2 instanceof AskError) || !e2.retry || FALLBACK() === MODEL()) throw e2;
-    console.warn("fleet-chat ask: " + e2.message + "; asking " + FALLBACK());
-    j2 = await callGemini(FALLBACK(), body, WAIT.fallback);
-  }
-  const cand = j2.candidates?.[0];
-  const blocked = j2.promptFeedback?.blockReason || (cand && /SAFETY|BLOCKLIST|PROHIBITED|SPII/.test(cand.finishReason || "") ? cand.finishReason : "");
-  if (blocked) return { status: "ok", type: "text", message: "I can't answer that one. Ask me about the trucks, trips, drivers, borders, breakdowns, fuel or compliance." };
-  let text2 = forWhatsApp(answerText(j2));
-  if (text2.length > MAX_CHARS) text2 = text2.slice(0, MAX_CHARS).replace(/\n[^\n]*$/, "") + "\n\u2026(shortened: ask about fewer trucks for the full list)";
-  const map = oneTruck(c2.w, q2, text2);
-  return { status: "ok", type: "text", message: text2 + asOf(c2.w), ...map ? { map } : {} };
-}
-function truckMap(w2, v2) {
-  if (v2.lat == null || v2.lng == null) return void 0;
-  const trip = w2.db.trips.filter((t2) => t2.plate === v2.plate && ACTIVE3.includes(t2.status)).sort((a2, b2) => String(b2.created).localeCompare(String(a2.created)))[0];
-  const driver = (v2.driverId ? w2.db.drivers.find((d2) => d2.id === v2.driverId)?.name : "") || trip?.driver || "";
-  return {
-    lat: v2.lat,
-    lng: v2.lng,
-    plate: v2.plate,
-    where: whereOf(v2),
-    status: mapStatus(v2),
-    speed: v2.speed,
-    fix: v2.lastPing,
-    km24: v2.km24,
-    ...driver ? { driver } : {},
-    ...trip ? { route: [trip.direction, trip.route].filter(Boolean).join(" \xB7 "), trip: [trip.id, trip.day != null ? "day " + trip.day : "", trip.health || ""].filter(Boolean).join(" \xB7 ") } : {}
-  };
-}
-var SMALL_TALK = /^[\s\p{P}\p{S}]*(hi|hey|hello|hallo|helo|habari\w*|mambo|vipi|salam\w*|shikamoo|asante\w*|thanks?|thank you|thx|ok(ay)?|good (morning|afternoon|evening|night)|what can you do|help|msaada)[\s\p{P}\p{S}]*$/iu;
-function oneTruck(w2, question, text2) {
-  if (SMALL_TALK.test(question)) return void 0;
-  const key3 = (p3) => p3.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const said = new Set([...text2.matchAll(/\bT\s?\d{3}\s?[A-Z]{3}\b/gi)].map((m2) => key3(m2[0])));
-  if (said.size !== 1) return void 0;
-  const [p] = said;
-  const v2 = w2.db.vehicles.find((x3) => key3(x3.plate) === p);
-  if (!v2) return void 0;
-  const asked = question.match(/\d{3}/g);
-  return !asked || asked.includes(p.slice(1, 4)) ? truckMap(w2, v2) : void 0;
-}
-var answerText = (j2) => (j2.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
-var forWhatsApp = (t2) => t2.replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/__(.+?)__/g, "_$1_").replace(/^#{1,6}\s+(.+)$/gm, "*$1*").replace(/^(\s*)[-*]\s+/gm, "$1\u2022 ");
-async function callGemini(model, body, ms2) {
-  let r3;
-  try {
-    r3 = await fetch(GEMINI + encodeURIComponent(model) + ":generateContent", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-      body,
-      signal: AbortSignal.timeout(ms2)
-    });
-  } catch (e2) {
-    const timeout = e2.name === "TimeoutError" || e2.name === "AbortError";
-    throw new AskError(model + ": " + (timeout ? "no answer within " + ms2 / 1e3 + " s" : e2.message), timeout ? "it took too long" : "Gemini could not be reached", true);
-  }
-  const j2 = await r3.json().catch(() => ({}));
-  if (!r3.ok) {
-    const msg = model + " " + r3.status + ": " + (j2.error?.message || "").slice(0, 200);
-    if (r3.status === 400 && /api key/i.test(j2.error?.message || "") || r3.status === 401 || r3.status === 403) throw new AskError(msg, "the Gemini key on the server is not valid");
-    if (r3.status === 429) throw new AskError(msg, "too many questions at once", true);
-    if (r3.status === 404) throw new AskError(msg, 'the Gemini model "' + model + '" was not found', true);
-    throw new AskError(msg, "Gemini answered " + r3.status, r3.status >= 500);
-  }
-  const cand = j2.candidates?.[0];
-  const blocked = j2.promptFeedback?.blockReason || /SAFETY|BLOCKLIST|PROHIBITED|SPII/.test(cand?.finishReason || "");
-  if (!blocked && !answerText(j2)) throw new AskError(model + ": empty answer (" + (cand?.finishReason || "no candidate") + ")", "the answer came back empty", true);
-  return j2;
-}
-var askError = (e2) => e2 instanceof AskError ? e2.say : e2.message;
-var questionOf = (p) => String(p.incoming_message || p.question || "").trim();
-
 // src/pages/reports/data.ts
 var RP_DEFAULT = { tab: "fleet", sub: "general", preset: "yesterday", scope: "fleet", truck: "", limit: 85, curfew: 21, group: "truck", zone: "all", dgrade: "all" };
 var gpsDays = (F2) => F2.gpsDays || {};
@@ -61132,12 +60870,12 @@ var dayStartMs = (d2) => Date.parse(d2 + "T00:00:00Z") - EAT;
 var dots = (d2) => d2 ? d2.slice(8, 10) + "." + d2.slice(5, 7) + "." + d2.slice(0, 4) : "";
 var MON2 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var dm = (d2) => +d2.slice(8, 10) + " " + MON2[+d2.slice(5, 7) - 1];
-var hm2 = (m2) => String(Math.floor(m2 / 60)).padStart(2, "0") + ":" + String(Math.round(m2) % 60).padStart(2, "0");
+var hm = (m2) => String(Math.floor(m2 / 60)).padStart(2, "0") + ":" + String(Math.round(m2) % 60).padStart(2, "0");
 var minOfDay = (ms2) => Math.floor((ms2 + EAT) % DAYMS / 6e4);
-var fmtMs = (ms2) => dm(eatDate(ms2)) + " " + hm2(minOfDay(ms2));
+var fmtMs = (ms2) => dm(eatDate(ms2)) + " " + hm(minOfDay(ms2));
 var hrs = (min) => Math.round(min / 60 * 10) / 10;
 var snapLabel = (F2) => fmtMs(snapMs(F2)) + " EAT";
-var snapHm = (F2) => hm2(minOfDay(snapMs(F2)));
+var snapHm = (F2) => hm(minOfDay(snapMs(F2)));
 var single = (p) => p.from === p.to;
 var periodText = (p) => single(p) ? dots(p.from) : dots(p.from) + " \u2013 " + dots(p.to);
 var regCache = /* @__PURE__ */ new WeakMap();
@@ -61200,11 +60938,11 @@ function general(c2, p) {
       dateTo: l2.date,
       days: list.length,
       driver: drvName(F2, mode(list.map((r3) => r3.drv))),
-      start: (byDay ? "" : dm(f2.date) + " ") + hm2(f2.sMin),
+      start: (byDay ? "" : dm(f2.date) + " ") + hm(f2.sMin),
       startLoc: place(f2.sLat, f2.sLng),
       sLat: f2.sLat,
       sLng: f2.sLng,
-      end: (byDay ? "" : dm(l2.date) + " ") + hm2(l2.eMin),
+      end: (byDay ? "" : dm(l2.date) + " ") + hm(l2.eMin),
       endLoc: place(l2.eLat, l2.eLng),
       eLat: l2.eLat,
       eLng: l2.eLng,
@@ -61299,6 +61037,452 @@ function transitData(F2, db) {
   });
 }
 
+// src/lib/receiptTypes.ts
+var TYPES = ["Fuel", "Police fine", "Border & permits", "Parking", "Weighbridge", "Loading & offloading", "Repairs & parts", "Tyres", "Driver & allowances", "Road toll", "Other"];
+
+// src/lib/spend.ts
+var isIncome = (r3) => r3.kind === "income";
+var fromGroups = (r3) => !!r3.wa;
+var dayOfReceipt = (r3) => r3.date || eatDay(Date.parse(r3.created));
+var eatDay = (t2 = Date.now()) => new Date(t2).toLocaleDateString("en-CA", { timeZone: "Africa/Dar_es_Salaam" });
+function periodRange(p, today2 = eatDay()) {
+  if (p === "day") return [today2, today2];
+  if (p === "month") return [today2.slice(0, 8) + "01", today2];
+  const d2 = /* @__PURE__ */ new Date(today2 + "T00:00:00Z");
+  const back = (d2.getUTCDay() + 6) % 7;
+  return [new Date(d2.getTime() - back * 864e5).toISOString().slice(0, 10), today2];
+}
+function byCurrency(lines) {
+  const t2 = {};
+  lines.filter((l2) => +l2.amount > 0).forEach((l2) => {
+    const k2 = l2.currency || "?";
+    t2[k2] = (t2[k2] || 0) + (+l2.amount || 0);
+  });
+  return Object.entries(t2).sort((a2, b2) => +(b2[0] === "TZS") - +(a2[0] === "TZS") || b2[1] - a2[1]);
+}
+function spendIn(all, from, to2, only) {
+  const inside2 = all.filter((r3) => {
+    const d2 = dayOfReceipt(r3);
+    return d2 >= from && d2 <= to2 && (!only || fromGroups(r3));
+  });
+  const saved = inside2.filter((r3) => r3.checked && !isIncome(r3));
+  const lines = saved.flatMap((r3) => r3.lines);
+  const income = inside2.filter((r3) => r3.checked && isIncome(r3));
+  const byType = TYPES.map((type) => ({ type, total: byCurrency(lines.filter((l2) => l2.type === type)) })).filter((x3) => x3.total.length);
+  const plates = [...new Set(lines.map((l2) => l2.plate).filter(Boolean))];
+  const byTruck = plates.map((plate) => ({ plate, total: byCurrency(lines.filter((l2) => l2.plate === plate)) }));
+  const main = byCurrency(lines)[0]?.[0];
+  const mainOf = (t2) => t2.find(([c2]) => c2 === main)?.[1] || 0;
+  byType.sort((a2, b2) => mainOf(b2.total) - mainOf(a2.total));
+  byTruck.sort((a2, b2) => mainOf(b2.total) - mainOf(a2.total));
+  const g2 = saved.filter(fromGroups);
+  return {
+    from,
+    to: to2,
+    n: saved.length,
+    total: byCurrency(lines),
+    groupsN: g2.length,
+    groups: byCurrency(g2.flatMap((r3) => r3.lines)),
+    byType,
+    byTruck,
+    incomeN: income.length,
+    income: byCurrency(income.flatMap((r3) => r3.lines)),
+    waiting: inside2.filter((r3) => !r3.checked).length
+  };
+}
+function spentByTruck(all, from, to2) {
+  const by = /* @__PURE__ */ new Map();
+  all.forEach((r3) => {
+    if (!r3.checked || isIncome(r3)) return;
+    const d2 = dayOfReceipt(r3);
+    if (d2 < from || d2 > to2) return;
+    r3.lines.forEach((l2) => {
+      if (l2.plate && +l2.amount > 0) by.set(l2.plate, [...by.get(l2.plate) || [], l2]);
+    });
+  });
+  return new Map([...by].map(([p, ls2]) => [p, { total: byCurrency(ls2), n: ls2.length }]));
+}
+var fmtCur = (t2, none = "\u2014") => t2.map(([c2, v2]) => (c2 === "?" ? "no currency " : c2 + " ") + Math.round(v2).toLocaleString("en-US")).join(" \xB7 ") || none;
+
+// src/lib/mapStyle.ts
+var MAP_COLORS = { Moving: "#22C55E", Stopped: "#EF4444", Loading: "#EAB308", "At border": "#8B5CF6", Workshop: "#F97316", Breakdown: "#3B82F6", "GPS silent": "#9CA3AF" };
+function mapStatus(v2) {
+  return v2.status === "Workshop" ? "Workshop" : v2.status === "Breakdown" ? "Breakdown" : v2.gps !== "Online" ? "GPS silent" : v2.status === "At border" ? "At border" : (v2.speed || 0) > 5 ? "Moving" : v2.status === "Loading" ? "Loading" : "Stopped";
+}
+var SPEED_BANDS = [[80, "#12B76A", ">80 km/h"], [40, "#84CC16", "40\u201380 km/h"], [10, "#FDB022", "10\u201340 km/h"], [-1, "#98A2B3", "<10 km/h"]];
+var speedColor = (sp) => sp == null ? "#F76707" : SPEED_BANDS.find((b2) => sp > b2[0])[1];
+var clock = (min) => min == null ? "" : new Date(min * 6e4).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Dar_es_Salaam" });
+var bearing = (a2, b2) => {
+  const r3 = Math.PI / 180, y2 = Math.sin((b2[1] - a2[1]) * r3) * Math.cos(b2[0] * r3);
+  const x3 = Math.cos(a2[0] * r3) * Math.sin(b2[0] * r3) - Math.sin(a2[0] * r3) * Math.cos(b2[0] * r3) * Math.cos((b2[1] - a2[1]) * r3);
+  return (Math.atan2(y2, x3) / r3 + 360) % 360;
+};
+var kmBetween = (a2, b2) => {
+  const r3 = Math.PI / 180, dLat = (b2[0] - a2[0]) * r3, dLng = (b2[1] - a2[1]) * r3;
+  const h2 = Math.sin(dLat / 2) ** 2 + Math.cos(a2[0] * r3) * Math.cos(b2[0] * r3) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h2)));
+};
+var segSpeed = (a2, b2) => {
+  const h2 = a2[3] != null && b2[3] != null ? (b2[3] - a2[3]) / 60 : 0;
+  return Math.min(140, Math.round(Math.max(h2 > 0 ? kmBetween(a2, b2) / h2 : 0, b2[2] ?? 0)));
+};
+function routeStops(trail3) {
+  const out = [];
+  let s2 = -1;
+  trail3.forEach((p, i2) => {
+    const slow = (p[2] ?? 99) < 10;
+    if (slow && s2 < 0) s2 = i2;
+    if ((!slow || i2 === trail3.length - 1) && s2 >= 0) {
+      const e2 = slow ? i2 : i2 - 1;
+      if ((trail3[e2][3] ?? 0) - (trail3[s2][3] ?? 0) >= 30) out.push({ i: Math.round((s2 + e2) / 2), from: trail3[s2][3], to: trail3[e2][3] });
+      s2 = -1;
+    }
+  });
+  return out;
+}
+
+// server/fleet-chat/ask.ts
+var MODEL = () => (process.env.GEMINI_MODEL || "gemini-3.6-flash").trim();
+var FALLBACK = () => (process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest").trim();
+var WAIT = { first: 3e4, fallback: 2e4 };
+var GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
+var MAX_CHARS = 3800;
+var ACTIVE3 = ["Loading", "In transit", "At border"];
+var aiConfigured = () => !!process.env.GEMINI_API_KEY;
+var BASE = `You are the FCL Fleet assistant on WhatsApp. FCL is a trucking company in Tanzania; its staff ask you about trucks, trips, drivers, borders, breakdowns, fuel and compliance. Times are East Africa Time (EAT).
+
+The FLEET DATA below is everything FCL Fleet knows right now, built from live GPS and the company's records. Answer from it:
+- Use only what the FLEET DATA says. Never invent a figure, plate, name, place or time. When something is not in the data, say so plainly and give what the data does show instead.
+- Give the full picture the person needs in one message: the relevant figures, truck plates, places, drivers, trip day, how long ago the GPS last reported, and the latest WhatsApp remark when it matters. When you list trucks, list each one (up to about 40 lines), then give the rest as a count.
+- Count carefully: when the question asks "how many", count the matching lines in the data and give the number with the list.
+- For a truck's position, add a Google Maps link from its coordinates: https://maps.google.com/?q=<lat>,<lng>
+- Write for WhatsApp: *bold* for key figures and plates, \u2022 for bullets, short lines. No markdown headings, no tables, no code blocks. Stay under 3,500 characters.
+- Reply in the language of the question (English or Swahili).
+- A message that is only a greeting, thanks or "what can you do" (no question about the fleet in it): answer in one friendly line, give a three-line snapshot of the fleet now, and three example questions. A message with a question in it gets the answer straight away, with no greeting, snapshot or examples.
+- You cannot change anything. To open a job card, issue a fuel LPO or report a breakdown in a direct chat, give the exact words to send, e.g. "Job card for T 123 ABC \u2014 work: check brakes", "LPO for T 123 ABC, 300 litres", "Breakdown T 123 ABC at Mbeya \u2014 tyre burst". In a group, breakdowns, repairs and accidents posted in the group are recorded automatically.
+- GPS-history reports with an Excel file (daily movement, overspeed, night driving, geofence, driver performance, transit position) come from asking for them by name, e.g. "overspeed report yesterday". Point to these when the question is about a past day's driving.
+- Do not add a note on how fresh the data is: one is added after your answer.`;
+var systemFor = (finance) => BASE + "\n" + (finance ? "- Money is all in the data (revenue, profit, customers, and every expense and payment posted on a truck's file under TRUCK MONEY): give it whenever it is asked for. When a figure the question needs is not in the data, say only that it is not recorded, never that it is kept from anyone." : "- Revenue, profit, customer and expense figures are not in this data: say finance figures are shared with managers only.");
+var clip = (s2, n2) => {
+  const t2 = String(s2 ?? "").replace(/\s+/g, " ").trim();
+  return t2.length > n2 ? t2.slice(0, n2 - 1) + "\u2026" : t2;
+};
+var known = (s2) => {
+  const t2 = String(s2 ?? "").trim();
+  return t2 && t2 !== "\u2014" && !/not on file/i.test(t2) ? t2 : "";
+};
+var line = (...parts) => "- " + parts.filter((p) => p !== false && p != null && p !== "" && p !== 0).map(String).join(" | ");
+function whereOf(v2) {
+  if (v2.border) return "at " + v2.border.replace(/_/g, " ") + " border" + (v2.borderSince ? " since " + date(v2.borderSince, true) : "");
+  if (v2.inYard) return "in the HQ yard";
+  if (v2.near) return "near " + v2.near.name + (v2.near.km ? " (" + num(v2.near.km) + " km)" : "");
+  return "position unknown";
+}
+var tripMoney = (t2) => [t2.revenue != null ? "revenue " + money(t2.revenue) : "", t2.profit != null ? "profit " + money(t2.profit) : ""].filter(Boolean).join(", ");
+function truckLine(w2, v2, trip, driver, finance) {
+  const parts = [
+    v2.plate,
+    v2.status,
+    whereOf(v2),
+    v2.lat != null && v2.lng != null ? `coords ${v2.lat.toFixed(5)},${v2.lng.toFixed(5)}` : "",
+    v2.speed != null ? `speed ${num(v2.speed)} km/h` : "",
+    `GPS ${v2.gps}${v2.lastPing ? ", last fix " + ago(v2.lastPing) : ""}`,
+    `driver ${driver || "not known"}`,
+    v2.supervisor ? `supervisor ${v2.supervisor}` : "",
+    v2.km24 != null ? `${num(v2.km24)} km in 24 h` : "",
+    v2.owner ? `owner ${v2.owner}` : "",
+    trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ""} for ${trip.customer || "customer not stated"}, cargo ${trip.cargo || "\u2014"}, ${trip.tstatus || trip.status}${trip.near ? " (" + trip.near + ")" : ""}, day ${trip.day ?? "\u2014"}${trip.health ? " " + trip.health : ""}${finance && tripMoney(trip) ? ", " + tripMoney(trip) : ""}` : "no active trip",
+    trip?.why ? `latest remark${trip.waAt ? " " + ago(trip.waAt) : ""}${trip.waBy ? " by " + trip.waBy : ""}: "${clip(trip.why, 160)}"` : ""
+  ];
+  return "- " + parts.filter(Boolean).join(" | ");
+}
+function fleetBrief(w2, finance, onFile = []) {
+  const { db } = w2;
+  const now2 = Date.now();
+  const drv = new Map(db.drivers.map((d2) => [d2.id, d2.name]));
+  const tripOf = /* @__PURE__ */ new Map();
+  db.trips.filter((t2) => ACTIVE3.includes(t2.status)).forEach((t2) => {
+    const o2 = tripOf.get(t2.plate);
+    if (!o2 || String(t2.created) > String(o2.created)) tripOf.set(t2.plate, t2);
+  });
+  const by = {};
+  db.vehicles.forEach((v2) => by[v2.status] = (by[v2.status] || 0) + 1);
+  const act = [...tripOf.values()];
+  const out = [];
+  const section2 = (title3, lines, empty = "none") => out.push("", `## ${title3}`, ...lines.length ? lines : [empty]);
+  out.push(
+    `FLEET DATA \xB7 now ${date(new Date(now2).toISOString(), true)} EAT \xB7 ` + (w2.mode === "demo" ? `demo snapshot of ${date(w2.F?.meta.snapshot, true)}, not live` : w2.live ? `live GPS updated ${date(w2.live.at, true)}` : `records as of ${date(w2.F?.meta.snapshot, true)}, live GPS not available`),
+    `Trucks: ${db.vehicles.length} \xB7 ` + Object.entries(by).sort((a2, b2) => b2[1] - a2[1]).map(([s2, n2]) => `${s2} ${n2}`).join(", "),
+    `Moving (over 5 km/h): ${db.vehicles.filter((v2) => (v2.speed || 0) > 5).length} \xB7 GPS online: ${db.vehicles.filter((v2) => v2.gps === "Online").length} \xB7 at a border: ${db.vehicles.filter((v2) => v2.border).length} \xB7 in HQ yard: ${db.vehicles.filter((v2) => v2.inYard).length}`,
+    `Active trips: ${act.length} (going ${act.filter((t2) => t2.direction === "Going").length}, return ${act.filter((t2) => t2.direction === "Return").length}) \xB7 past day ${FCL_RULE.allowed} (FCL allows ${FCL_RULE.allowed} days a round trip): ${act.filter((t2) => (t2.day || 0) > FCL_RULE.allowed).length}`
+  );
+  const byPlate = (a2, b2) => a2.plate.localeCompare(b2.plate);
+  const newest = (f2) => (a2, b2) => String(f2(b2) || "").localeCompare(String(f2(a2) || ""));
+  section2("TRUCKS (one line each)", db.vehicles.slice().sort(byPlate).map((v2) => truckLine(w2, v2, tripOf.get(v2.plate), v2.driverId ? drv.get(v2.driverId) || null : null, finance)));
+  section2("TRUCK DETAILS", db.vehicles.slice().sort(byPlate).map((v2) => line(
+    v2.plate,
+    known([v2.make, v2.model, v2.year].filter(known).join(" ")),
+    v2.owner && "owner " + v2.owner,
+    v2.branch && "branch " + v2.branch,
+    v2.trailer && "trailer " + v2.trailer,
+    v2.chassis && "chassis " + v2.chassis,
+    v2.odometer != null && "odometer " + num(v2.odometer) + " km",
+    v2.nextService && "next service " + v2.nextService,
+    v2.tank && "tank " + v2.tank + " L",
+    v2.kpl && num(v2.kpl, 1) + " km/L",
+    v2.km7 != null && num(v2.km7) + " km in 7 days",
+    v2.km30 != null && num(v2.km30) + " km in 30 days",
+    v2.trips30 != null && v2.trips30 + " trips in 30 days",
+    v2.ins && `insurance ${v2.ins.status || ""} ${v2.ins.insurer || ""}${v2.ins.end ? " to " + date(v2.ins.end) : ""}${v2.ins.premium ? ", premium " + (v2.ins.cur || "") + " " + num(v2.ins.premium) : ""}`,
+    v2.oos && "OUT OF SERVICE",
+    v2.fine?.has && `unpaid police fines ${v2.fine.count || ""} (TZS ${num(v2.fine.amount)})`,
+    finance && (v2.revenueMtd || v2.costMtd) && `this month revenue ${money(v2.revenueMtd)}, cost ${money(v2.costMtd)}, profit ${money(v2.profitMtd)}`
+  )));
+  section2(`DRIVERS (${db.drivers.length})`, db.drivers.slice().sort((a2, b2) => a2.name.localeCompare(b2.name)).map((d2) => line(
+    d2.name,
+    d2.status,
+    (d2.plate || d2.lastTruck) && "truck " + (d2.plate || d2.lastTruck),
+    d2.phone && "phone " + d2.phone,
+    known(d2.nat) && "nationality " + d2.nat,
+    known(d2.licClass) && "licence " + d2.licClass,
+    d2.licNo && "no. " + d2.licNo,
+    d2.licExpiry && "licence expires " + date(d2.licExpiry),
+    d2.medExpiry && "medical expires " + date(d2.medExpiry),
+    d2.score != null && "score " + d2.score,
+    d2.ontime != null && "on time " + d2.ontime + "%",
+    d2.kpl && num(d2.kpl, 1) + " km/L",
+    d2.harsh != null && "harsh events " + d2.harsh,
+    d2.trips30 != null && d2.trips30 + " trips in 30 days",
+    d2.daysDriven != null && d2.daysDriven + " days driven",
+    d2.joined && "since " + date(d2.joined),
+    d2.lastSeen && "last seen " + ago(d2.lastSeen),
+    finance && d2.advance ? "advance " + money(d2.advance) : ""
+  )));
+  section2("CUSTOMERS", db.customers.slice().sort((a2, b2) => (b2.trips || 0) - (a2.trips || 0)).map((c2) => line(
+    c2.name,
+    known(c2.industry),
+    c2.status,
+    `${c2.trips} trips` + (c2.legs ? " (" + Object.entries(c2.legs).map(([k2, n2]) => `${k2} ${n2}`).join(", ") + ")" : ""),
+    c2.last && "last trip " + date(c2.last),
+    c2.since && "customer since " + date(c2.since),
+    c2.ontime != null && "on time " + c2.ontime + "%",
+    c2.contact && "contact " + c2.contact,
+    c2.phone && "phone " + c2.phone,
+    c2.email && "email " + c2.email,
+    known(c2.city) && "city " + c2.city,
+    finance && `revenue all years ${money(c2.revenue)}, 2026 ${money(c2.rev26)}`,
+    finance && c2.outstanding != null && "outstanding " + money(c2.outstanding),
+    finance && c2.limit != null && "credit limit " + money(c2.limit),
+    finance && c2.dso != null && "DSO " + c2.dso + " days"
+  )));
+  const past = db.trips.filter((t2) => !ACTIVE3.includes(t2.status)).sort(newest((t2) => t2.delivered || t2.created));
+  section2(`TRIP HISTORY (${past.length} trips, newest first)`, past.map((t2) => line(
+    t2.id,
+    t2.plate,
+    `${t2.direction} ${t2.route || ""}`.trim(),
+    t2.customer || "customer not stated",
+    t2.cargo && "cargo " + t2.cargo,
+    t2.driver && "driver " + t2.driver,
+    t2.created && "started " + date(t2.created),
+    t2.delivered ? "delivered " + date(t2.delivered) : t2.status,
+    t2.day != null && t2.day + " days",
+    finance && tripMoney(t2)
+  )));
+  const bd = (db.breakdowns || []).filter((b2) => b2.status !== "Back on road").sort(newest((b2) => b2.reported));
+  section2("OPEN BREAKDOWNS", bd.map((b2) => `- ${b2.id} | ${b2.plate} | ${clip(b2.reason, 100)} | ${b2.location || "\u2014"} | reported ${date(b2.reported, true)} (${ago(b2.reported)}) | ${b2.status} | mechanic ${b2.mechanic || "\u2014"}`));
+  const fixed = (db.breakdowns || []).filter((b2) => b2.status === "Back on road").sort(newest((b2) => b2.resolved || b2.reported));
+  section2(`BREAKDOWN HISTORY (${fixed.length} back on road, newest first)`, fixed.map((b2) => line(b2.id, b2.plate, clip(b2.reason, 70), known(b2.location), "reported " + date(b2.reported), b2.resolved && "back on road " + date(b2.resolved), b2.downH != null && "down " + num(b2.downH) + " h")));
+  const jobs = db.jobCards.filter((j2) => j2.stage !== "Closed").sort(newest((j2) => j2.opened));
+  section2("OPEN JOB CARDS", jobs.map((j2) => `- ${j2.id} | ${j2.plate} | ${clip(j2.issue, 120)} | ${j2.stage} | ${j2.prio} | opened ${date(j2.opened)}`));
+  const closedJobs = db.jobCards.filter((j2) => j2.stage === "Closed").sort(newest((j2) => j2.opened));
+  section2(`CLOSED JOB CARDS (${closedJobs.length})`, closedJobs.map((j2) => line(j2.id, j2.plate, clip(j2.issue, 80), j2.type, known(j2.loc), "opened " + date(j2.opened), j2.fixed && "fixed " + date(j2.fixed), j2.daysDown != null && j2.daysDown + " days down", finance && j2.cost && "cost " + money(j2.cost))));
+  const inc = (db.incidents || []).slice().sort(newest((i2) => i2.date));
+  section2(`INCIDENTS AND CHARGES (accidents, mizani, traffic\u2026; all ${inc.length}, newest first)`, inc.map((i2) => `- ${i2.id} | ${i2.plate} | ${clip(i2.title, 80)}${i2.detail ? " \xB7 " + clip(i2.detail, 80) : ""} | ${i2.status} | ${date(i2.date)}${i2.amount ? " | " + (i2.cur || "") + " " + num(i2.native ?? i2.amount) : ""}${i2.downDays ? " | " + i2.downDays + " days down" : ""}`));
+  const alerts2 = db.notifications.filter((n2) => !n2.resolved).sort(newest((n2) => n2.time));
+  section2("OPEN ALERTS", alerts2.slice(0, 160).map((n2) => `- ${n2.title}: ${clip(n2.text, 140)} (${ago(n2.time)})`).concat(alerts2.length > 160 ? [`\u2026and ${alerts2.length - 160} more`] : []));
+  const days = (x3) => Math.floor((Date.parse(x3) - now2) / 864e5);
+  const docs = db.documents.filter((x3) => x3.expiry);
+  const fines = (w2.F?.assets || []).filter((a2) => a2.fine && a2.fine.has);
+  section2("COMPLIANCE", [
+    ...docs.filter((x3) => days(x3.expiry) < 0).map((x3) => `- insurance LAPSED: ${x3.owner} \xB7 ended ${date(x3.expiry)}`),
+    ...docs.filter((x3) => days(x3.expiry) >= 0 && days(x3.expiry) <= 30).map((x3) => `- insurance ends in ${days(x3.expiry)} days: ${x3.owner} \xB7 ${date(x3.expiry)}`),
+    ...fines.map((a2) => `- unpaid Tanzania Police fine: ${a2.reg} \xB7 TZS ${num(a2.fine.amount)}`),
+    "(Only insurance expiry is held; road licence and permit dates are not in the data.)"
+  ]);
+  section2(`INSURANCE POLICIES (${docs.length}, trucks and trailers)`, docs.slice().sort((a2, b2) => String(a2.owner).localeCompare(String(b2.owner))).map((x3) => line(
+    x3.owner,
+    x3.kind,
+    x3.name,
+    "ends " + date(x3.expiry),
+    x3.renewal,
+    x3.note && "policy " + x3.note,
+    x3.premium && "premium " + (x3.cur || "") + " " + num(x3.premium),
+    x3.oos && "out of service"
+  )));
+  const gate = (db.gateLog || []).slice().sort(newest((g2) => g2.time));
+  section2("HQ YARD GATE MOVEMENTS (newest first)", gate.map((g2) => `- ${date(g2.time, true)} | ${g2.plate || "\u2014"} | ${g2.type}${g2.driver ? " | " + g2.driver : ""}${g2.reason ? " | " + clip(g2.reason, 60) : ""}${g2.mins != null ? " | " + num(g2.mins) + " min" : ""}`));
+  const stats = Object.entries(w2.F?.borderStats || {});
+  section2("BORDER TIMES (GPS geofences, history)", stats.map(([b2, s2]) => `- ${b2}: average ${s2.avg != null ? num(s2.avg, 1) + " h" : "\u2014"} over ${s2.n ?? 0} crossings, longest ${s2.max != null ? num(s2.max) + " h" : "\u2014"}`));
+  const lpos = db.lpos.slice().sort(newest((l2) => l2.issued));
+  section2("FUEL LPOs (newest first)", lpos.map((l2) => `- ${l2.id} | ${l2.plate} | ${l2.station || "\u2014"} | ${l2.approved ?? "\u2014"} L approved${l2.pumped != null ? ", " + l2.pumped + " L pumped" : ""} | ${l2.status} | issued ${date(l2.issued)}`));
+  if (finance) {
+    const key3 = (t2) => (t2.delivered || t2.created || "").slice(0, 7);
+    const y2 = db.trips.filter((t2) => t2.fin && key3(t2) >= "2026-01");
+    const r3 = sum(y2, (t2) => t2.revenue), p = sum(y2, (t2) => t2.profit);
+    const months = /* @__PURE__ */ new Map();
+    y2.forEach((t2) => {
+      const k2 = key3(t2);
+      months.set(k2, [...months.get(k2) || [], t2]);
+    });
+    section2("FINANCE", [
+      `Trip P&L 2026 (Finance register, ${y2.length} trips): revenue ${money(r3)}, core profit ${money(p)} (${r3 ? pct(p / r3) : "\u2014"} margin). Currency not confirmed by FCL Finance (magnitudes indicate USD).`,
+      ...[...months.entries()].sort().map(([m2, ts2]) => {
+        const rv = sum(ts2, (t2) => t2.revenue), pf = sum(ts2, (t2) => t2.profit);
+        return `- ${m2}: ${ts2.length} trips, revenue ${money(rv)}, profit ${money(pf)} (${rv ? pct(pf / rv) : "\u2014"})`;
+      }),
+      "(Per-trip revenue and profit are on the truck and trip-history lines, per-customer revenue under CUSTOMERS, where the Finance register has them.)"
+    ]);
+  }
+  if (finance) moneySection(onFile, section2);
+  return out.join("\n");
+}
+var MONEY_DAYS = 31;
+function moneySection(all, section2) {
+  const today2 = eatDay();
+  const [w0] = periodRange("week", today2), [m0] = periodRange("month", today2);
+  const day = spentByTruck(all, today2, today2), week = spentByTruck(all, w0, today2), month = spentByTruck(all, m0, today2);
+  const sum2 = (t2, label) => `${label}: ${fmtCur(t2.total, "nothing")} spent on ${t2.n} expenses` + (t2.income.length ? `, money in ${fmtCur(t2.income)}` : "") + (t2.waiting ? ` (${t2.waiting} more waiting to be checked, not counted)` : "");
+  section2(`TRUCK MONEY: totals (EAT days; today is ${today2}; amounts in their own currency, no exchange rate)`, [
+    sum2(spendIn(all, today2, today2), "Today"),
+    sum2(spendIn(all, w0, today2), "This week (from Monday " + w0 + ")"),
+    sum2(spendIn(all, m0, today2), "This month (from " + m0 + ")"),
+    ...[...month.keys()].sort().map((p) => `- ${p}: today ${fmtCur(day.get(p)?.total || [], "0")} | this week ${fmtCur(week.get(p)?.total || [], "0")} | this month ${fmtCur(month.get(p).total)}`)
+  ]);
+  const recent = all.filter((r3) => dayOfReceipt(r3) >= addDays(today2, -MONEY_DAYS)).sort((a2, b2) => dayOfReceipt(b2).localeCompare(dayOfReceipt(a2)));
+  section2(`TRUCK MONEY: every expense and payment of the last ${MONEY_DAYS} days, newest first (month-day | truck | type | what | amount | posted by)`, recent.flatMap((r3) => {
+    const flag = isIncome(r3) ? "MONEY IN" : r3.checked ? "" : "not checked yet";
+    const by = r3.wa ? "by " + (r3.wa.who || "?") : clip(known(r3.vendor) || "receipt", 30);
+    return (r3.lines.length ? r3.lines : [null]).map((l2) => line(dayOfReceipt(r3).slice(5), l2 && (l2.plate || "no truck"), flag, l2 && l2.type, l2 && clip(l2.description, 45), l2 && `${l2.currency || ""} ${num(l2.amount)}`.trim(), l2?.litres ? l2.litres + " L" : "", by));
+  }));
+}
+async function moneyOf(w2) {
+  const sb = w2.mode === "supabase" ? supabaseAdmin() : null;
+  if (!sb) return [];
+  const since = addDays(eatDay(), -MONEY_DAYS - 1);
+  const { data, error } = await sb.from("receipts").select("data").or(`receipt_date.gte.${since},updated_at.gte.${since}`).limit(3e3);
+  if (error) {
+    console.error("fleet-chat ask: receipts", error.message);
+    return [];
+  }
+  return (data || []).map((r3) => r3.data).filter((r3) => r3 && Array.isArray(r3.lines));
+}
+var hm2 = (t2) => new Date(t2 + 3 * 36e5).toISOString().slice(11, 16);
+var AskError = class extends Error {
+  constructor(message, say, retry = false) {
+    super(message);
+    this.say = say;
+    this.retry = retry;
+  }
+  say;
+  retry;
+};
+async function askFleet(c2, question, extra = {}) {
+  if (!aiConfigured()) return null;
+  const q2 = clip(question, 1500);
+  const contents = [];
+  if (extra.previous?.question && extra.previous.answer) {
+    contents.push({ role: "user", parts: [{ text: clip(extra.previous.question, 1500) }] }, { role: "model", parts: [{ text: clip(extra.previous.answer, 3e3) }] });
+  }
+  const g2 = extra.group;
+  const ask = g2 ? `This question was asked in the WhatsApp group "${g2.name}" by ${g2.sender || "a member"}.` + (g2.recent.length ? `
+The group's latest messages, oldest first (for context only):
+${g2.recent.map((m2) => `[${hm2(m2.t)}] ${m2.who || "?"}: ${clip(m2.text, 300)}`).join("\n")}` : "") + `
+
+Question: ${q2}` : q2;
+  contents.push({ role: "user", parts: [{ text: ask }] });
+  const finance = c2.role === "manager";
+  const onFile = finance ? await moneyOf(c2.w) : [];
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: systemFor(finance) + "\n\n" + fleetBrief(c2.w, finance, onFile) }] },
+    contents,
+    generationConfig: { maxOutputTokens: 8192 }
+  });
+  let j2;
+  try {
+    j2 = await callGemini(MODEL(), body, WAIT.first);
+  } catch (e2) {
+    if (!(e2 instanceof AskError) || !e2.retry || FALLBACK() === MODEL()) throw e2;
+    console.warn("fleet-chat ask: " + e2.message + "; asking " + FALLBACK());
+    j2 = await callGemini(FALLBACK(), body, WAIT.fallback);
+  }
+  const cand = j2.candidates?.[0];
+  const blocked = j2.promptFeedback?.blockReason || (cand && /SAFETY|BLOCKLIST|PROHIBITED|SPII/.test(cand.finishReason || "") ? cand.finishReason : "");
+  if (blocked) return { status: "ok", type: "text", message: "I can't answer that one. Ask me about the trucks, trips, drivers, borders, breakdowns, fuel or compliance." };
+  let text2 = forWhatsApp(answerText(j2));
+  if (text2.length > MAX_CHARS) text2 = text2.slice(0, MAX_CHARS).replace(/\n[^\n]*$/, "") + "\n\u2026(shortened: ask about fewer trucks for the full list)";
+  const map = oneTruck(c2.w, q2, text2);
+  return { status: "ok", type: "text", message: text2 + asOf(c2.w), ...map ? { map } : {} };
+}
+function truckMap(w2, v2) {
+  if (v2.lat == null || v2.lng == null) return void 0;
+  const trip = w2.db.trips.filter((t2) => t2.plate === v2.plate && ACTIVE3.includes(t2.status)).sort((a2, b2) => String(b2.created).localeCompare(String(a2.created)))[0];
+  const driver = (v2.driverId ? w2.db.drivers.find((d2) => d2.id === v2.driverId)?.name : "") || trip?.driver || "";
+  return {
+    lat: v2.lat,
+    lng: v2.lng,
+    plate: v2.plate,
+    where: whereOf(v2),
+    status: mapStatus(v2),
+    speed: v2.speed,
+    fix: v2.lastPing,
+    km24: v2.km24,
+    ...driver ? { driver } : {},
+    ...trip ? { route: [trip.direction, trip.route].filter(Boolean).join(" \xB7 "), trip: [trip.id, trip.day != null ? "day " + trip.day : "", trip.health || ""].filter(Boolean).join(" \xB7 ") } : {}
+  };
+}
+var SMALL_TALK = /^[\s\p{P}\p{S}]*(hi|hey|hello|hallo|helo|habari\w*|mambo|vipi|salam\w*|shikamoo|asante\w*|thanks?|thank you|thx|ok(ay)?|good (morning|afternoon|evening|night)|what can you do|help|msaada)[\s\p{P}\p{S}]*$/iu;
+function oneTruck(w2, question, text2) {
+  if (SMALL_TALK.test(question)) return void 0;
+  const key3 = (p3) => p3.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const said = new Set([...text2.matchAll(/\bT\s?\d{3}\s?[A-Z]{3}\b/gi)].map((m2) => key3(m2[0])));
+  if (said.size !== 1) return void 0;
+  const [p] = said;
+  const v2 = w2.db.vehicles.find((x3) => key3(x3.plate) === p);
+  if (!v2) return void 0;
+  const asked = question.match(/\d{3}/g);
+  return !asked || asked.includes(p.slice(1, 4)) ? truckMap(w2, v2) : void 0;
+}
+var answerText = (j2) => (j2.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
+var forWhatsApp = (t2) => t2.replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/__(.+?)__/g, "_$1_").replace(/^#{1,6}\s+(.+)$/gm, "*$1*").replace(/^(\s*)[-*]\s+/gm, "$1\u2022 ");
+async function callGemini(model, body, ms2) {
+  let r3;
+  try {
+    r3 = await fetch(GEMINI + encodeURIComponent(model) + ":generateContent", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+      body,
+      signal: AbortSignal.timeout(ms2)
+    });
+  } catch (e2) {
+    const timeout = e2.name === "TimeoutError" || e2.name === "AbortError";
+    throw new AskError(model + ": " + (timeout ? "no answer within " + ms2 / 1e3 + " s" : e2.message), timeout ? "it took too long" : "Gemini could not be reached", true);
+  }
+  const j2 = await r3.json().catch(() => ({}));
+  if (!r3.ok) {
+    const msg = model + " " + r3.status + ": " + (j2.error?.message || "").slice(0, 200);
+    if (r3.status === 400 && /api key/i.test(j2.error?.message || "") || r3.status === 401 || r3.status === 403) throw new AskError(msg, "the Gemini key on the server is not valid");
+    if (r3.status === 429) throw new AskError(msg, "too many questions at once", true);
+    if (r3.status === 404) throw new AskError(msg, 'the Gemini model "' + model + '" was not found', true);
+    throw new AskError(msg, "Gemini answered " + r3.status, r3.status >= 500);
+  }
+  const cand = j2.candidates?.[0];
+  const blocked = j2.promptFeedback?.blockReason || /SAFETY|BLOCKLIST|PROHIBITED|SPII/.test(cand?.finishReason || "");
+  if (!blocked && !answerText(j2)) throw new AskError(model + ": empty answer (" + (cand?.finishReason || "no candidate") + ")", "the answer came back empty", true);
+  return j2;
+}
+var askError = (e2) => e2 instanceof AskError ? e2.say : e2.message;
+var questionOf = (p) => String(p.incoming_message || p.question || "").trim();
+
 // src/pages/reports/books.ts
 var truckSuffix = (s2) => s2.scope === "truck" && s2.truck ? s2.truck : "";
 var titleOf = (s2, name, p) => name.toUpperCase() + " - " + periodText(p) + (truckSuffix(s2) ? " \xB7 " + s2.truck : "");
@@ -61348,7 +61532,7 @@ function overspeedBook(c2, p) {
       name: "Incidents",
       title: titleOf(s2, "Overspeed incidents", p),
       cols: [{ label: "Truck No.", width: 12 }, { label: "Incident No.", width: 10 }, { label: "Date", width: 11 }, { label: "Started", width: 9 }, { label: "Ended", width: 9 }, { label: "Duration (min)", width: 11 }, { label: "Max Speed", width: 10 }],
-      rows: sorted.flatMap((r3) => r3.osList.map((x3, i2) => [r3.plate, i2 + 1, dots(x3.d), hm2(x3.o[0]), hm2(x3.o[1]), Math.max(1, x3.o[1] - x3.o[0]), x3.o[2]])),
+      rows: sorted.flatMap((r3) => r3.osList.map((x3, i2) => [r3.plate, i2 + 1, dots(x3.d), hm(x3.o[0]), hm(x3.o[1]), Math.max(1, x3.o[1] - x3.o[0]), x3.o[2]])),
       fill: (_ri, ci2) => ci2 === 6 ? "red" : null,
       note: NOTE(F2)
     }
@@ -61363,7 +61547,7 @@ function nightBook(c2, p) {
     title: titleOf(s2, "Night driving", p),
     sub: "Movement after " + cf + ":00 EAT \xB7 moves under 1 km ignored",
     cols: [{ label: "S/No.", width: 6 }, { label: "Date", width: 11 }, { label: "Truck No.", width: 12 }, { label: "Driver (GPS)", width: 22, align: "left" }, { label: "First Move", width: 10 }, { label: "Last Move", width: 10 }, { label: "KM after curfew", width: 11 }, { label: "Max Speed", width: 10 }, { label: "Day KM", width: 9 }, { label: "Curfew Breach", width: 12 }],
-    rows: [...rows].sort((a2, b2) => a2.date < b2.date ? 1 : -1).map((r3, i2) => [i2 + 1, dots(r3.date), r3.plate, r3.driver || "\u2014", hm2(r3.first), hm2(r3.last), r3.km, r3.mx, r3.dayKm, r3.breach ? "Yes" : "Short move"]),
+    rows: [...rows].sort((a2, b2) => a2.date < b2.date ? 1 : -1).map((r3, i2) => [i2 + 1, dots(r3.date), r3.plate, r3.driver || "\u2014", hm(r3.first), hm(r3.last), r3.km, r3.mx, r3.dayKm, r3.breach ? "Yes" : "Short move"]),
     fill: (_ri, ci2, v2) => ci2 === 5 ? "red" : ci2 === 9 && v2 === "Yes" ? "red" : null,
     note: NOTE(F2)
   }] };
@@ -61461,7 +61645,7 @@ function signToken(payload, ttlMin = 15) {
 // src/lib/trackDays.ts
 var EAT2 = 3 * 36e5;
 var DAY2 = 864e5;
-var eatDay = (t2) => new Date(t2 + EAT2).toISOString().slice(0, 10);
+var eatDay2 = (t2) => new Date(t2 + EAT2).toISOString().slice(0, 10);
 var minOfDay2 = (t2) => Math.floor((t2 + EAT2) % DAY2 / 6e4);
 var r5 = (x3) => Math.round(x3 * 1e5) / 1e5;
 var key2 = (s2) => {
@@ -61542,7 +61726,7 @@ function trackDays(F2, pts, from, to2, truckDrivers = {}) {
       const { t: t2, lat, lng } = p;
       const sp = p.sp || 0;
       if (!isFinite(lat) || !isFinite(lng) || lat === 0 && lng === 0) continue;
-      const dayK = eatDay(t2), mod = minOfDay2(t2);
+      const dayK = eatDay2(t2), mod = minOfDay2(t2);
       if (!R2 || R2.d !== dayK) {
         if (R2) push(R2);
         R2 = { d: dayK, s: [mod, r5(lat), r5(lng)], e: [mod, r5(lat), r5(lng)], km: 0, mot: 0, mx: 0, stops: 0, parks: 0, os: [], nt: {} };
@@ -61857,7 +62041,7 @@ async function periodOf(w2, p) {
   if (missing.length === days.length) return `There is no GPS history for ${label}${F2.meta.gpsTo && to2 > eatDate(Date.parse(F2.meta.gpsTo)) ? ": live tracking was not running then" : ""}. GPS history: ${cov.text}.`;
   const per = { from, to: to2, label };
   if (missing.length) per.note = `No GPS for ${dayRanges(missing)}: ${missing.length === 1 ? "that day is" : "those days are"} not in the report.`;
-  if (w2.live && to2 === t2) per.note = [per.note, `Today is counted to ${hm2(minuteNow())} EAT.`].filter(Boolean).join(" ");
+  if (w2.live && to2 === t2) per.note = [per.note, `Today is counted to ${hm(minuteNow())} EAT.`].filter(Boolean).join(" ");
   return per;
 }
 var minuteNow = () => Math.floor((Date.now() + 3 * 36e5) % 864e5 / 6e4);
@@ -61886,7 +62070,7 @@ $1`);
   const token = signToken(req);
   return { status: "ok", type: "file", message, file: { url: c2.origin + "/api/fleet-chat-file?t=" + token, filename: b2.file, req } };
 }
-var top = (rows, n2, line) => rows.slice(0, n2).map(line).join("\n");
+var top = (rows, n2, line2) => rows.slice(0, n2).map(line2).join("\n");
 var scopeText = (s2) => s2.scope === "truck" ? " \xB7 " + s2.truck : " \xB7 all trucks";
 async function movement(c2, p) {
   const r3 = await setup(c2, p);
@@ -61916,7 +62100,7 @@ async function night(c2, p) {
   const br2 = rows.filter((x3) => x3.breach);
   const msg = `*Night driving report* \xB7 ${periodText(r3.per)}${scopeText(r3.rc.s)} \xB7 after ${r3.rc.s.curfew}:00 EAT
 ` + (rows.length ? `${br2.length} curfew breach${br2.length === 1 ? "" : "es"} \xB7 ${rows.length - br2.length} short moves
-` + top(br2, 6, (x3) => `\u2022 ${x3.plate} \xB7 ${dm(x3.date)} \xB7 drove until ${hm2(x3.last)} \xB7 ${x3.km} km`) : "No night driving.") + "\n\nFull report attached (Excel).";
+` + top(br2, 6, (x3) => `\u2022 ${x3.plate} \xB7 ${dm(x3.date)} \xB7 drove until ${hm(x3.last)} \xB7 ${x3.km} km`) : "No night driving.") + "\n\nFull report attached (Excel).";
   return withFile(c2, r3.rc.F, "night", r3.rc.s, r3.per, msg);
 }
 async function geofence(c2, p) {
@@ -63275,7 +63459,7 @@ var LABEL_ONLY = /^[\s•*_~\-–·|📍🗺️]*(?:(?:google\s*)?maps?|location
 function withoutMapLinks(text2) {
   return text2.split("\n").flatMap((l2) => {
     if (!l2.match(MAPS_LINK)) return [l2];
-    const rest = l2.replace(MAPS_LINK, "").replace(/\s+([.,;])/g, "$1").replace(/[\s:·|,–-]+$/u, "");
+    const rest = l2.replace(MAPS_LINK, "").replace(/ {2,}/g, " ").replace(/\s+([.,;)])/g, "$1").replace(/\(\s+/g, "(").replace(/[\s:·|,–-]+$/u, "");
     return LABEL_ONLY.test(rest) ? [] : [rest];
   }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
@@ -63859,8 +64043,8 @@ function readPdf(text2, extra, fleet) {
   const blank = { dir: "none", form: "other", vendor: "", customer: "", docNo: "", date: "", currency: "", lines: [], total: 0, doubt: "" };
   if (L2.join("").replace(/\W/g, "").length < 20) return { ...blank, form: "scanned", doubt: "The PDF has no text the app can read (a scan or photo, or a damaged file). Fill in the amount and truck from the file" };
   const all = L2.join("\n");
-  const known = (ps2) => ps2.filter((p) => fleet.has(p));
-  const docPlates = known(platesIn(all + "\n" + extra));
+  const known2 = (ps2) => ps2.filter((p) => fleet.has(p));
+  const docPlates = known2(platesIn(all + "\n" + extra));
   const currency = /\b(USD|US\$)\b|\$\s?\d/i.test(all) ? "USD" : /\b(ZMW|kwacha)\b/i.test(all) ? "ZMW" : /\b(TZS|TSH|shillings?)\b/i.test(all) ? "TZS" : "";
   const typeOf = (vendor2) => (d2) => {
     const t2 = guessType(d2);

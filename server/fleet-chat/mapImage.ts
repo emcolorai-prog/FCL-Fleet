@@ -316,7 +316,7 @@ const LABEL_ONLY = /^[\s•*_~\-–·|📍🗺️]*(?:(?:google\s*)?maps?|locati
 export function withoutMapLinks(text: string): string {
   return text.split('\n').flatMap((l) => {
     if (!l.match(MAPS_LINK)) return [l];
-    const rest = l.replace(MAPS_LINK, '').replace(/\s+([.,;])/g, '$1').replace(/[\s:·|,–-]+$/u, '');
+    const rest = l.replace(MAPS_LINK, '').replace(/ {2,}/g, ' ').replace(/\s+([.,;)])/g, '$1').replace(/\(\s+/g, '(').replace(/[\s:·|,–-]+$/u, '');
     return LABEL_ONLY.test(rest) ? [] : [rest];
   }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }

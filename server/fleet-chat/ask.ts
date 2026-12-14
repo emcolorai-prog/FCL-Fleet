@@ -14,7 +14,10 @@
 import { FCL_RULE } from '../../src/data/buildFcl';
 import type { Trip, Vehicle } from '../../src/data/types';
 import { ago, date, money, num, pct, sum } from '../../src/lib/format';
-import { asOf, type Workspace } from './data';
+import { asOf, supabaseAdmin, type Workspace } from './data';
+import type { Receipt } from '../../src/lib/receiptTypes';
+import { addDays } from '../../src/pages/reports/data';
+import { dayOfReceipt, eatDay, fmtCur, isIncome, periodRange, spendIn, spentByTruck, type Spend } from '../../src/lib/spend';
 import type { Ctx, Params, Reply } from './intents';
 import type { TruckMap } from './mapImage';
 import { mapStatus } from '../../src/lib/mapStyle';
@@ -30,7 +33,7 @@ const ACTIVE = ['Loading', 'In transit', 'At border'];
 
 export const aiConfigured = () => !!process.env.GEMINI_API_KEY;
 
-const SYSTEM = `You are the FCL Fleet assistant on WhatsApp. FCL is a trucking company in Tanzania; its staff ask you about trucks, trips, drivers, borders, breakdowns, fuel and compliance. Times are East Africa Time (EAT).
+const BASE = `You are the FCL Fleet assistant on WhatsApp. FCL is a trucking company in Tanzania; its staff ask you about trucks, trips, drivers, borders, breakdowns, fuel and compliance. Times are East Africa Time (EAT).
 
 The FLEET DATA below is everything FCL Fleet knows right now, built from live GPS and the company's records. Answer from it:
 - Use only what the FLEET DATA says. Never invent a figure, plate, name, place or time. When something is not in the data, say so plainly and give what the data does show instead.
@@ -42,8 +45,13 @@ The FLEET DATA below is everything FCL Fleet knows right now, built from live GP
 - A message that is only a greeting, thanks or "what can you do" (no question about the fleet in it): answer in one friendly line, give a three-line snapshot of the fleet now, and three example questions. A message with a question in it gets the answer straight away, with no greeting, snapshot or examples.
 - You cannot change anything. To open a job card, issue a fuel LPO or report a breakdown in a direct chat, give the exact words to send, e.g. "Job card for T 123 ABC — work: check brakes", "LPO for T 123 ABC, 300 litres", "Breakdown T 123 ABC at Mbeya — tyre burst". In a group, breakdowns, repairs and accidents posted in the group are recorded automatically.
 - GPS-history reports with an Excel file (daily movement, overspeed, night driving, geofence, driver performance, transit position) come from asking for them by name, e.g. "overspeed report yesterday". Point to these when the question is about a past day's driving.
-- Finance figures (revenue, profit, customers): give them whenever a FINANCE section is in the data. Without it, say finance figures are shared with managers only.
 - Do not add a note on how fresh the data is: one is added after your answer.`;
+
+/** The rules, with what this person may be told about money. A manager (administrator) and a group the bot
+    answers in get everything, so they are never told figures are kept from them. */
+const systemFor = (finance: boolean) => BASE + '\n' + (finance
+  ? '- Money is all in the data (revenue, profit, customers, and every expense and payment posted on a truck\'s file under TRUCK MONEY): give it whenever it is asked for. When a figure the question needs is not in the data, say only that it is not recorded, never that it is kept from anyone.'
+  : '- Revenue, profit, customer and expense figures are not in this data: say finance figures are shared with managers only.');
 
 /* ---------------- the brief ---------------- */
 
@@ -80,7 +88,7 @@ function truckLine(w: Workspace, v: Vehicle, trip: Trip | undefined, driver: str
 }
 
 /** The workspace as plain text, for the model. */
-export function fleetBrief(w: Workspace, finance: boolean): string {
+export function fleetBrief(w: Workspace, finance: boolean, onFile: Receipt[] = []): string {
   const { db } = w;
   const now = Date.now();
   const drv = new Map(db.drivers.map((d) => [d.id, d.name]));
@@ -188,7 +196,42 @@ export function fleetBrief(w: Workspace, finance: boolean): string {
       '(Per-trip revenue and profit are on the truck and trip-history lines, per-customer revenue under CUSTOMERS, where the Finance register has them.)',
     ]);
   }
+  if (finance) moneySection(onFile, section);
   return out.join('\n');
+}
+
+/** How far back the expenses on the trucks' files go in the brief. */
+const MONEY_DAYS = 31;
+
+/** The expenses and payments posted on the trucks' files (Receipts & expenses: picked up from the WhatsApp
+    groups or read from receipts) of the last MONEY_DAYS days, with each truck's totals today, this week and
+    this month. Amounts stay in their own currency. */
+function moneySection(all: Receipt[], section: (title: string, lines: string[], empty?: string) => void) {
+  const today = eatDay();
+  const [w0] = periodRange('week', today), [m0] = periodRange('month', today);
+  const day = spentByTruck(all, today, today), week = spentByTruck(all, w0, today), month = spentByTruck(all, m0, today);
+  const sum = (t: Spend, label: string) => `${label}: ${fmtCur(t.total, 'nothing')} spent on ${t.n} expenses` + (t.income.length ? `, money in ${fmtCur(t.income)}` : '') + (t.waiting ? ` (${t.waiting} more waiting to be checked, not counted)` : '');
+  section(`TRUCK MONEY: totals (EAT days; today is ${today}; amounts in their own currency, no exchange rate)`, [
+    sum(spendIn(all, today, today), 'Today'), sum(spendIn(all, w0, today), 'This week (from Monday ' + w0 + ')'), sum(spendIn(all, m0, today), 'This month (from ' + m0 + ')'),
+    ...[...month.keys()].sort().map((p) => `- ${p}: today ${fmtCur(day.get(p)?.total || [], '0')} | this week ${fmtCur(week.get(p)?.total || [], '0')} | this month ${fmtCur(month.get(p)!.total)}`),
+  ]);
+  const recent = all.filter((r) => dayOfReceipt(r) >= addDays(today, -MONEY_DAYS)).sort((a, b) => dayOfReceipt(b).localeCompare(dayOfReceipt(a)));
+  section(`TRUCK MONEY: every expense and payment of the last ${MONEY_DAYS} days, newest first (month-day | truck | type | what | amount | posted by)`, recent.flatMap((r) => {
+    const flag = isIncome(r) ? 'MONEY IN' : r.checked ? '' : 'not checked yet';
+    const by = r.wa ? 'by ' + (r.wa.who || '?') : clip(known(r.vendor) || 'receipt', 30);
+    return (r.lines.length ? r.lines : [null]).map((l) => line(dayOfReceipt(r).slice(5), l && (l.plate || 'no truck'), flag, l && l.type, l && clip(l.description, 45), l && `${l.currency || ''} ${num(l.amount)}`.trim(), l?.litres ? l.litres + ' L' : '', by));
+  }));
+}
+
+/** The expenses and payments on the trucks' files of the last MONEY_DAYS days (Supabase only; none in demo
+    mode or when they cannot be read: the answer goes on without them). */
+async function moneyOf(w: Workspace): Promise<Receipt[]> {
+  const sb = w.mode === 'supabase' ? supabaseAdmin() : null;
+  if (!sb) return [];
+  const since = addDays(eatDay(), -MONEY_DAYS - 1);
+  const { data, error } = await sb.from('receipts').select('data').or(`receipt_date.gte.${since},updated_at.gte.${since}`).limit(3000);
+  if (error) { console.error('fleet-chat ask: receipts', error.message); return []; }
+  return (data || []).map((r) => r.data as Receipt).filter((r) => r && Array.isArray(r.lines));
 }
 
 /* ---------------- the answer ---------------- */
@@ -231,9 +274,12 @@ export async function askFleet(c: Ctx, question: string, extra: AskExtra = {}): 
     : q;
   contents.push({ role: 'user', parts: [{ text: ask }] });
 
+  // money on the trucks' files, for those who may see finance
+  const finance = c.role === 'manager';
+  const onFile = finance ? await moneyOf(c.w) : [];
   // the rules, then the data: the same long start on every question, which Gemini can reuse
   const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: SYSTEM + '\n\n' + fleetBrief(c.w, c.role === 'manager') }] },
+    systemInstruction: { parts: [{ text: systemFor(finance) + '\n\n' + fleetBrief(c.w, finance, onFile) }] },
     contents,
     generationConfig: { maxOutputTokens: 8192 },
   });
