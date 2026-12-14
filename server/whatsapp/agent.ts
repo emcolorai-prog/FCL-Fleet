@@ -107,8 +107,8 @@ async function sendAnswer(jid: string, text: string, map: TruckMap | undefined, 
     return 'sent';
   } catch (e) { console.error('group-agent location', jid, e); }
   try {
-    const png = await mapSnapshot(map);
-    if (png) { await sendImage(jid, png, 'image/png', body, quoted); return 'sent; as a picture'; }
+    const pic = await mapSnapshot(map);
+    if (pic) { await sendImage(jid, pic.data, pic.mime, body, quoted); return 'sent; as a picture'; }
   } catch (e) { console.error('group-agent picture', jid, e); }
   await sendText(jid, text, quoted);
   return 'sent; without the map';

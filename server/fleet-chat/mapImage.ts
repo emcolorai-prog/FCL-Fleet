@@ -1,12 +1,12 @@
-/* A picture of one truck on the Live map, for WhatsApp: the same OpenStreetMap base the app's Live map
-   uses, the truck's last-24 h GPS trail coloured by speed with direction arrows, stops (P) and its start,
+/* A picture of one truck on the Live map, for WhatsApp: the satellite view of the app's Live map (Esri
+   World Imagery with Esri's roads and place names on top), the truck's last-24 h GPS trail coloured by speed with direction arrows, stops (P) and its start,
    the truck as the map shows a selected truck (status colour, plate label), a card with its details and
    the speed legend. Colours and rules come from lib/mapStyle, shared with the app's Live map.
    Sent after the bot's answer when it is about one truck: as an image in the groups
    (server/whatsapp/agent.ts), and from /api/fleet-chat-map in the direct chat (n8n sends it as an image).
    Drawn as SVG and turned into a PNG with resvg (WebAssembly; the app's fonts, Inter and JetBrains Mono,
    are in server/fleet-chat/fonts). If that fails, a plain map with a pin is sent instead.
-   The caption must credit "© OpenStreetMap contributors" (OSM tile licence). Tiles are kept in memory
+   The picture credits Esri and its sources on its bottom edge (as the Live map does). Tiles are kept in memory
    for the life of the function, so repeated questions do not fetch them again. */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,21 +29,32 @@ export interface TruckMap {
 
 const TILE = 256;
 const UA = 'FCL-Fleet-WhatsApp-bot/1.0';
-const tiles = new Map<string, Buffer | null>();
+/** A tile layer: where its tiles come from. */
+interface Layer { id: string; url: (z: number, x: number, y: number) => string }
+const ESRI = (svc: string): Layer => ({ id: svc, url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/${z}/${y}/${x}` });
+/** The Live map's satellite view: imagery, then the roads and the place names over it. */
+const SATELLITE: Layer[] = [ESRI('World_Imagery'), ESRI('Reference/World_Transportation'), ESRI('Reference/World_Boundaries_and_Places')];
+const SAT_CREDIT = 'Imagery © Esri, Maxar, Earthstar Geographics · Esri, HERE, Garmin';
+/** OpenStreetMap, for the plain map with a pin (its PNG tiles can be read without the renderer). */
+const OSM: Layer = { id: 'osm', url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png` };
 
-/** One OpenStreetMap tile, as PNG bytes (null when it cannot be had). */
-async function tile(z: number, x: number, y: number): Promise<Buffer | null> {
-  const n = 2 ** z;
-  const key = `${z}/${((x % n) + n) % n}/${y}`;
+interface Img { data: Buffer; mime: string }
+const tiles = new Map<string, Img | null>();
+
+/** One tile of a layer (null when it cannot be had). */
+async function tile(layer: Layer, z: number, x: number, y: number): Promise<Img | null> {
+  const n = 2 ** z, xx = ((x % n) + n) % n;
+  const key = `${layer.id}/${z}/${xx}/${y}`;
   if (tiles.has(key)) return tiles.get(key)!;
-  let img: Buffer | null = null;
+  let img: Img | null = null;
   if (y >= 0 && y < n) {
     try {
-      const r = await fetch(`https://tile.openstreetmap.org/${key}.png`, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(8000) });
-      if (r.ok) img = Buffer.from(await r.arrayBuffer());
+      const r = await fetch(layer.url(z, xx, y), { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(8000) });
+      const mime = (r.headers.get('content-type') || '').split(';')[0].trim();
+      if (r.ok && mime.startsWith('image/')) img = { data: Buffer.from(await r.arrayBuffer()), mime };
     } catch (e) { console.warn('map tile', key, (e as Error).message); }
   }
-  if (tiles.size > 400) tiles.delete(tiles.keys().next().value!);
+  if (tiles.size > 600) tiles.delete(tiles.keys().next().value!);
   tiles.set(key, img);
   return img;
 }
@@ -55,13 +66,14 @@ function worldPx(lat: number, lng: number, z: number) {
   return { x: ((lng + 180) / 360) * s, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * s };
 }
 
-/** The tiles that cover a w×h view whose top-left world pixel is (left, top). */
-async function tilesFor(z: number, left: number, top: number, w: number, h: number) {
+/** The tiles that cover a w×h view whose top-left world pixel is (left, top), each with its layers' images
+    (bottom first; null where a layer has none). */
+async function tilesFor(z: number, left: number, top: number, w: number, h: number, layers: Layer[]) {
   const want: { x: number; y: number; ox: number; oy: number }[] = [];
   for (let ty = Math.floor(top / TILE); ty <= Math.floor((top + h - 1) / TILE); ty++)
     for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + w - 1) / TILE); tx++) want.push({ x: tx, y: ty, ox: tx * TILE - left, oy: ty * TILE - top });
-  const got = await Promise.all(want.map((t) => tile(z, t.x, t.y)));
-  return want.map((t, i) => ({ ...t, png: got[i] }));
+  const got = await Promise.all(want.map((t) => Promise.all(layers.map((l) => tile(l, z, t.x, t.y)))));
+  return want.map((t, i) => ({ ...t, imgs: got[i] }));
 }
 
 /* ---------------- the trail ---------------- */
@@ -124,19 +136,26 @@ function view(m: TruckMap, trail: TrailPt[], L: Layout) {
   return { z, left: Math.round((b.x0 + b.x1) / 2 - (FIT.x + FIT.w / 2)), top: Math.round((b.y0 + b.y1) / 2 - (FIT.y + FIT.h / 2)) };
 }
 
+/** The imagery's credit on the bottom-right edge. */
+const credit = (W: number, H: number, fs: number) => {
+  const w = Math.round(SAT_CREDIT.length * fs * 0.52 + 16), h = fs + 10;
+  return `<rect x="${W - w}" y="${H - h}" width="${w}" height="${h}" fill="#fff" fill-opacity="0.75"/><text x="${W - 8}" y="${H - h / 2 + fs * 0.36}" text-anchor="end" font-size="${fs}" font-weight="500" fill="#344054">${esc(SAT_CREDIT)}</text>`;
+};
+
 /** The picture as SVG (tiles embedded). Null when no tile could be fetched. */
 async function pictureSvg(m: TruckMap, trail: TrailPt[], L: Layout): Promise<string | null> {
   const W = L.w, H = L.h;
   const { z, left, top } = view(m, trail, L);
-  const tl = await tilesFor(z, left, top, W, H);
-  if (!tl.some((t) => t.png)) return null;
+  const tl = await tilesFor(z, left, top, W, H, SATELLITE);
+  // no picture without the imagery itself
+  if (!tl.some((t) => t.imgs[0])) return null;
   const at = (lat: number, lng: number) => { const p = worldPx(lat, lng, z); return { x: +(p.x - left).toFixed(1), y: +(p.y - top).toFixed(1) }; };
   const o: string[] = [];
   o.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter">`,
     '<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#101828" flood-opacity="0.18"/></filter>',
     '<filter id="sh2" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000" flood-opacity="0.4"/></filter></defs>',
-    `<rect width="${W}" height="${H}" fill="#E5E3DF"/>`);
-  for (const t of tl) if (t.png) o.push(`<image x="${t.ox}" y="${t.oy}" width="${TILE}" height="${TILE}" xlink:href="data:image/png;base64,${t.png.toString('base64')}"/>`);
+    `<rect width="${W}" height="${H}" fill="#1D2939"/>`);
+  for (const t of tl) for (const img of t.imgs) if (img) o.push(`<image x="${t.ox}" y="${t.oy}" width="${TILE}" height="${TILE}" xlink:href="data:${img.mime};base64,${img.data.toString('base64')}"/>`);
 
   /* the trail: a dark casing, then each stretch in its speed's colour (as on the Live map) */
   if (trail.length > 1) {
@@ -178,7 +197,8 @@ async function pictureSvg(m: TruckMap, trail: TrailPt[], L: Layout): Promise<str
     `<circle r="11" fill="${color}" stroke="#fff" stroke-width="3.5" filter="url(#sh2)"/>`,
     `<g transform="translate(20 ${-plateH / 2})"><rect width="${plateW}" height="${plateH}" rx="${Math.round(ps / 2.8)}" fill="#fff" fill-opacity="0.95" stroke="#101828" stroke-opacity="0.15" filter="url(#sh2)"/><text x="${ps / 2}" y="${(plateH + ps * 0.72) / 2}" font-family="JetBrains Mono" font-size="${ps}" font-weight="700" fill="#101828">${esc(m.plate)}</text></g></g>`);
   if (!L.card) {
-    o.push(`<rect x="${W - 180}" y="${H - 20}" width="180" height="20" fill="#fff" fill-opacity="0.8"/><text x="${W - 7}" y="${H - 6}" text-anchor="end" font-size="10.5" font-weight="500" fill="#475467">© OpenStreetMap contributors</text></svg>`);
+    o.push(credit(W, H, 10));
+    o.push('</svg>');
     return o.join('');
   }
 
@@ -228,7 +248,7 @@ async function pictureSvg(m: TruckMap, trail: TrailPt[], L: Layout): Promise<str
   const when = 'Live · ' + date(new Date().toISOString(), true) + ' EAT';
   const ww = Math.round(when.length * 7.2 + 26);
   o.push(`<g transform="translate(${W - 20 - ww} 20)"><rect width="${ww}" height="30" rx="15" fill="#fff" fill-opacity="0.95" filter="url(#sh)"/><circle cx="15" cy="15" r="4.5" fill="#12B76A"/><text x="26" y="19.5" font-size="12.5" font-weight="700" fill="#344054">${esc(when)}</text></g>`);
-  o.push(`<rect x="${W - 196}" y="${H - 22}" width="196" height="22" fill="#fff" fill-opacity="0.8"/><text x="${W - 8}" y="${H - 7}" text-anchor="end" font-size="11" font-weight="500" fill="#475467">© OpenStreetMap contributors</text>`);
+  o.push(credit(W, H, 11));
   o.push('</svg>');
   return o.join('');
 }
@@ -254,13 +274,13 @@ async function draw<T>(svg: string, out: (img: ReturnType<InstanceType<typeof Re
 async function plainPin(lat: number, lng: number): Promise<Uint8Array | null> {
   const w = 640, h = 400, z = 13, c = worldPx(lat, lng, z);
   const left = Math.round(c.x - w / 2), top = Math.round(c.y - h / 2);
-  const tl = await tilesFor(z, left, top, w, h);
-  if (!tl.some((t) => t.png)) return null;
+  const tl = await tilesFor(z, left, top, w, h, [OSM]);
+  if (!tl.some((t) => t.imgs[0])) return null;
   const out = new PNG({ width: w, height: h });
   for (let i = 0; i < w * h; i++) out.data.set([229, 227, 223, 255], i * 4);
   for (const t of tl) {
-    if (!t.png) continue;
-    const img = PNG.sync.read(t.png);
+    if (!t.imgs[0]) continue;
+    const img = PNG.sync.read(t.imgs[0].data);
     for (let y = Math.max(0, t.oy); y < Math.min(h, t.oy + TILE); y++)
       for (let x = Math.max(0, t.ox); x < Math.min(w, t.ox + TILE); x++) {
         const si = ((y - t.oy) * img.width + (x - t.ox)) * 4, di = (y * w + x) * 4;
@@ -283,14 +303,19 @@ async function plainPin(lat: number, lng: number): Promise<Uint8Array | null> {
   return new Uint8Array(PNG.sync.write(out));
 }
 
-/** The truck's picture on the Live map with its card, as a PNG. Null when no map tile could be fetched. */
-export async function mapSnapshot(m: TruckMap): Promise<Uint8Array | null> {
+/** A rendered picture as JPEG (satellite imagery is a photo: far smaller than PNG). */
+const toJpeg = (img: { pixels: Uint8Array; width: number; height: number }, q: number) => new Uint8Array(jpeg.encode({ data: Buffer.from(img.pixels), width: img.width, height: img.height }, q).data);
+
+/** The truck's picture on the Live map with its card (JPEG; the plain map with a pin is a PNG). Null when
+    no map tile could be fetched. */
+export async function mapSnapshot(m: TruckMap): Promise<{ data: Uint8Array; mime: string } | null> {
   try {
     const svg = await pictureSvg(m, await trailOf(m).catch(() => []), FULL);
-    return svg ? await draw(svg, (img) => img.asPng()) : null;
+    return svg ? { data: await draw(svg, (img) => toJpeg(img, 86)), mime: 'image/jpeg' } : null;
   } catch (e) {
     console.error('map picture (sending the plain map)', m.plate, e);
-    return plainPin(m.lat, m.lng);
+    const png = await plainPin(m.lat, m.lng);
+    return png ? { data: png, mime: 'image/png' } : null;
   }
 }
 
@@ -299,8 +324,7 @@ export async function mapSnapshot(m: TruckMap): Promise<Uint8Array | null> {
 export async function mapPreview(m: TruckMap): Promise<string> {
   const svg = await pictureSvg(m, await trailOf(m).catch(() => []), PREVIEW);
   if (!svg) throw new Error('no map tiles');
-  const jpg = await draw(svg, (img) => jpeg.encode({ data: Buffer.from(img.pixels), width: img.width, height: img.height }, 82).data);
-  return Buffer.from(jpg).toString('base64');
+  return Buffer.from(await draw(svg, (img) => toJpeg(img, 80))).toString('base64');
 }
 
 /** A location message's name and address: the plate, then status, speed and place. */

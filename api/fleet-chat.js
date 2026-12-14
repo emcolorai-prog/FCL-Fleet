@@ -29490,6 +29490,8 @@ async function answer(c, intent, p) {
 // server/fleet-chat/mapImage.ts
 var import_pngjs = __toESM(require_png(), 1);
 var import_jpeg_js = __toESM(require_jpeg_js(), 1);
+var ESRI = (svc) => ({ id: svc, url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/${z}/${y}/${x}` });
+var SATELLITE = [ESRI("World_Imagery"), ESRI("Reference/World_Transportation"), ESRI("Reference/World_Boundaries_and_Places")];
 var CARD = { x: 20, y: 20, w: 350 };
 var FULL = { w: 1e3, h: 640, card: true, plate: 14, fit: { x: CARD.x + CARD.w + 50, y: 70, w: 1e3 - (CARD.x + CARD.w + 50) - 50, h: 640 - 70 - 60 } };
 var PREVIEW = { w: 800, h: 400, card: false, plate: 22, fit: { x: 90, y: 95, w: 800 - 270, h: 400 - 190 } };

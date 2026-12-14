@@ -7,7 +7,7 @@ import { mapSnapshot, type TruckMap } from '../fleet-chat/mapImage';
 export async function GET(req: Request): Promise<Response> {
   const r = readToken<TruckMap>(new URL(req.url).searchParams.get('t') || '');
   if (!r || typeof r.lat !== 'number' || typeof r.lng !== 'number') return new Response('This map link is invalid or has expired. Ask the FCL assistant again.', { status: 403 });
-  const png = await mapSnapshot({ ...r, plate: r.plate || '', where: r.where || '' });
-  if (!png) return new Response('The map could not be drawn right now', { status: 502 });
-  return new Response(png as BodyInit, { headers: { 'content-type': 'image/png', 'cache-control': 'private, max-age=900' } });
+  const pic = await mapSnapshot({ ...r, plate: r.plate || '', where: r.where || '' });
+  if (!pic) return new Response('The map could not be drawn right now', { status: 502 });
+  return new Response(pic.data as BodyInit, { headers: { 'content-type': pic.mime, 'cache-control': 'private, max-age=900' } });
 }

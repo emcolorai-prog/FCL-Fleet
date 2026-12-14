@@ -27439,21 +27439,26 @@ function supabaseAdmin() {
 // server/fleet-chat/mapImage.ts
 var TILE = 256;
 var UA = "FCL-Fleet-WhatsApp-bot/1.0";
+var ESRI = (svc) => ({ id: svc, url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/${z}/${y}/${x}` });
+var SATELLITE = [ESRI("World_Imagery"), ESRI("Reference/World_Transportation"), ESRI("Reference/World_Boundaries_and_Places")];
+var SAT_CREDIT = "Imagery \xA9 Esri, Maxar, Earthstar Geographics \xB7 Esri, HERE, Garmin";
+var OSM = { id: "osm", url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png` };
 var tiles = /* @__PURE__ */ new Map();
-async function tile(z, x, y) {
-  const n = 2 ** z;
-  const key = `${z}/${(x % n + n) % n}/${y}`;
+async function tile(layer, z, x, y) {
+  const n = 2 ** z, xx = (x % n + n) % n;
+  const key = `${layer.id}/${z}/${xx}/${y}`;
   if (tiles.has(key)) return tiles.get(key);
   let img = null;
   if (y >= 0 && y < n) {
     try {
-      const r = await fetch(`https://tile.openstreetmap.org/${key}.png`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(8e3) });
-      if (r.ok) img = Buffer.from(await r.arrayBuffer());
+      const r = await fetch(layer.url(z, xx, y), { headers: { "user-agent": UA }, signal: AbortSignal.timeout(8e3) });
+      const mime = (r.headers.get("content-type") || "").split(";")[0].trim();
+      if (r.ok && mime.startsWith("image/")) img = { data: Buffer.from(await r.arrayBuffer()), mime };
     } catch (e) {
       console.warn("map tile", key, e.message);
     }
   }
-  if (tiles.size > 400) tiles.delete(tiles.keys().next().value);
+  if (tiles.size > 600) tiles.delete(tiles.keys().next().value);
   tiles.set(key, img);
   return img;
 }
@@ -27462,12 +27467,12 @@ function worldPx(lat, lng, z) {
   const sin = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180);
   return { x: (lng + 180) / 360 * s, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * s };
 }
-async function tilesFor(z, left, top, w, h) {
+async function tilesFor(z, left, top, w, h, layers) {
   const want = [];
   for (let ty = Math.floor(top / TILE); ty <= Math.floor((top + h - 1) / TILE); ty++)
     for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + w - 1) / TILE); tx++) want.push({ x: tx, y: ty, ox: tx * TILE - left, oy: ty * TILE - top });
-  const got = await Promise.all(want.map((t) => tile(z, t.x, t.y)));
-  return want.map((t, i) => ({ ...t, png: got[i] }));
+  const got = await Promise.all(want.map((t) => Promise.all(layers.map((l) => tile(l, z, t.x, t.y)))));
+  return want.map((t, i) => ({ ...t, imgs: got[i] }));
 }
 async function trailOf(m) {
   const sb = supabaseAdmin();
@@ -27520,11 +27525,15 @@ function view(m, trail, L) {
   const b = box(z);
   return { z, left: Math.round((b.x0 + b.x1) / 2 - (FIT.x + FIT.w / 2)), top: Math.round((b.y0 + b.y1) / 2 - (FIT.y + FIT.h / 2)) };
 }
+var credit = (W2, H, fs2) => {
+  const w = Math.round(SAT_CREDIT.length * fs2 * 0.52 + 16), h = fs2 + 10;
+  return `<rect x="${W2 - w}" y="${H - h}" width="${w}" height="${h}" fill="#fff" fill-opacity="0.75"/><text x="${W2 - 8}" y="${H - h / 2 + fs2 * 0.36}" text-anchor="end" font-size="${fs2}" font-weight="500" fill="#344054">${esc(SAT_CREDIT)}</text>`;
+};
 async function pictureSvg(m, trail, L) {
   const W2 = L.w, H = L.h;
   const { z, left, top } = view(m, trail, L);
-  const tl = await tilesFor(z, left, top, W2, H);
-  if (!tl.some((t2) => t2.png)) return null;
+  const tl = await tilesFor(z, left, top, W2, H, SATELLITE);
+  if (!tl.some((t2) => t2.imgs[0])) return null;
   const at = (lat, lng) => {
     const p = worldPx(lat, lng, z);
     return { x: +(p.x - left).toFixed(1), y: +(p.y - top).toFixed(1) };
@@ -27534,9 +27543,9 @@ async function pictureSvg(m, trail, L) {
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W2}" height="${H}" viewBox="0 0 ${W2} ${H}" font-family="Inter">`,
     '<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#101828" flood-opacity="0.18"/></filter>',
     '<filter id="sh2" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000" flood-opacity="0.4"/></filter></defs>',
-    `<rect width="${W2}" height="${H}" fill="#E5E3DF"/>`
+    `<rect width="${W2}" height="${H}" fill="#1D2939"/>`
   );
-  for (const t2 of tl) if (t2.png) o.push(`<image x="${t2.ox}" y="${t2.oy}" width="${TILE}" height="${TILE}" xlink:href="data:image/png;base64,${t2.png.toString("base64")}"/>`);
+  for (const t2 of tl) for (const img of t2.imgs) if (img) o.push(`<image x="${t2.ox}" y="${t2.oy}" width="${TILE}" height="${TILE}" xlink:href="data:${img.mime};base64,${img.data.toString("base64")}"/>`);
   if (trail.length > 1) {
     const xy = trail.map((p) => at(p[0], p[1]));
     o.push(`<polyline points="${xy.map((p) => p.x + "," + p.y).join(" ")}" fill="none" stroke="#0B1220" stroke-width="9" stroke-opacity="0.55" stroke-linejoin="round" stroke-linecap="round"/>`);
@@ -27579,7 +27588,8 @@ async function pictureSvg(m, trail, L) {
     `<g transform="translate(20 ${-plateH / 2})"><rect width="${plateW}" height="${plateH}" rx="${Math.round(ps / 2.8)}" fill="#fff" fill-opacity="0.95" stroke="#101828" stroke-opacity="0.15" filter="url(#sh2)"/><text x="${ps / 2}" y="${(plateH + ps * 0.72) / 2}" font-family="JetBrains Mono" font-size="${ps}" font-weight="700" fill="#101828">${esc(m.plate)}</text></g></g>`
   );
   if (!L.card) {
-    o.push(`<rect x="${W2 - 180}" y="${H - 20}" width="180" height="20" fill="#fff" fill-opacity="0.8"/><text x="${W2 - 7}" y="${H - 6}" text-anchor="end" font-size="10.5" font-weight="500" fill="#475467">\xA9 OpenStreetMap contributors</text></svg>`);
+    o.push(credit(W2, H, 10));
+    o.push("</svg>");
     return o.join("");
   }
   const rows = [
@@ -27630,7 +27640,7 @@ async function pictureSvg(m, trail, L) {
   const when = "Live \xB7 " + date((/* @__PURE__ */ new Date()).toISOString(), true) + " EAT";
   const ww = Math.round(when.length * 7.2 + 26);
   o.push(`<g transform="translate(${W2 - 20 - ww} 20)"><rect width="${ww}" height="30" rx="15" fill="#fff" fill-opacity="0.95" filter="url(#sh)"/><circle cx="15" cy="15" r="4.5" fill="#12B76A"/><text x="26" y="19.5" font-size="12.5" font-weight="700" fill="#344054">${esc(when)}</text></g>`);
-  o.push(`<rect x="${W2 - 196}" y="${H - 22}" width="196" height="22" fill="#fff" fill-opacity="0.8"/><text x="${W2 - 8}" y="${H - 7}" text-anchor="end" font-size="11" font-weight="500" fill="#475467">\xA9 OpenStreetMap contributors</text>`);
+  o.push(credit(W2, H, 11));
   o.push("</svg>");
   return o.join("");
 }
@@ -27657,13 +27667,13 @@ async function draw(svg, out) {
 async function plainPin(lat, lng) {
   const w = 640, h = 400, z = 13, c = worldPx(lat, lng, z);
   const left = Math.round(c.x - w / 2), top = Math.round(c.y - h / 2);
-  const tl = await tilesFor(z, left, top, w, h);
-  if (!tl.some((t) => t.png)) return null;
+  const tl = await tilesFor(z, left, top, w, h, [OSM]);
+  if (!tl.some((t) => t.imgs[0])) return null;
   const out = new import_pngjs.PNG({ width: w, height: h });
   for (let i = 0; i < w * h; i++) out.data.set([229, 227, 223, 255], i * 4);
   for (const t of tl) {
-    if (!t.png) continue;
-    const img = import_pngjs.PNG.sync.read(t.png);
+    if (!t.imgs[0]) continue;
+    const img = import_pngjs.PNG.sync.read(t.imgs[0].data);
     for (let y = Math.max(0, t.oy); y < Math.min(h, t.oy + TILE); y++)
       for (let x = Math.max(0, t.ox); x < Math.min(w, t.ox + TILE); x++) {
         const si = ((y - t.oy) * img.width + (x - t.ox)) * 4, di = (y * w + x) * 4;
@@ -27688,13 +27698,15 @@ async function plainPin(lat, lng) {
     }
   return new Uint8Array(import_pngjs.PNG.sync.write(out));
 }
+var toJpeg = (img, q) => new Uint8Array(import_jpeg_js.default.encode({ data: Buffer.from(img.pixels), width: img.width, height: img.height }, q).data);
 async function mapSnapshot(m) {
   try {
     const svg = await pictureSvg(m, await trailOf(m).catch(() => []), FULL);
-    return svg ? await draw(svg, (img) => img.asPng()) : null;
+    return svg ? { data: await draw(svg, (img) => toJpeg(img, 86)), mime: "image/jpeg" } : null;
   } catch (e) {
     console.error("map picture (sending the plain map)", m.plate, e);
-    return plainPin(m.lat, m.lng);
+    const png = await plainPin(m.lat, m.lng);
+    return png ? { data: png, mime: "image/png" } : null;
   }
 }
 
@@ -27702,9 +27714,9 @@ async function mapSnapshot(m) {
 async function GET(req) {
   const r = readToken(new URL(req.url).searchParams.get("t") || "");
   if (!r || typeof r.lat !== "number" || typeof r.lng !== "number") return new Response("This map link is invalid or has expired. Ask the FCL assistant again.", { status: 403 });
-  const png = await mapSnapshot({ ...r, plate: r.plate || "", where: r.where || "" });
-  if (!png) return new Response("The map could not be drawn right now", { status: 502 });
-  return new Response(png, { headers: { "content-type": "image/png", "cache-control": "private, max-age=900" } });
+  const pic = await mapSnapshot({ ...r, plate: r.plate || "", where: r.where || "" });
+  if (!pic) return new Response("The map could not be drawn right now", { status: 502 });
+  return new Response(pic.data, { headers: { "content-type": pic.mime, "cache-control": "private, max-age=900" } });
 }
 export {
   GET
