@@ -62414,9 +62414,8 @@ async function askAnything(c2, p) {
   let why = "";
   if (q2) {
     try {
-      const previous = p.previous_message && p.previous_reply ? { question: String(p.previous_message), answer: String(p.previous_reply) } : void 0;
       const group = p.group_context;
-      const r3 = await askFleet(c2, q2, { previous, group });
+      const r3 = await askFleet(c2, q2, { previous: previousOf(p), group });
       if (r3) return r3;
     } catch (e2) {
       console.error("fleet-chat ask", e2);
@@ -62483,8 +62482,32 @@ async function answer(c2, intent, p) {
   if (name && name !== intent) console.log("fleet-chat: intent", JSON.stringify(intent), "->", name);
   setRefTime(c2.w.live || !c2.w.F ? null : Date.parse(c2.w.F.meta.snapshot));
   if (!h2) return askAnything(c2, p || {});
+  if (name && LOOKUPS.has(name) && aiConfigured() && questionOf(p || {})) {
+    try {
+      const r3 = await askFleet(c2, questionOf(p), { previous: previousOf(p) });
+      if (r3) return r3;
+    } catch (e2) {
+      console.error("fleet-chat ask (" + name + ")", e2);
+    }
+  }
   return h2(c2, p || {});
 }
+var LOOKUPS = /* @__PURE__ */ new Set([
+  "fleet_status",
+  "current_vehicle_location",
+  "vehicle_information",
+  "driver_information",
+  "transit_report",
+  "overdue_trips",
+  "trip_information",
+  "border_report",
+  "yard_report",
+  "breakdown_report",
+  "compliance_report",
+  "alerts",
+  "finance_summary"
+]);
+var previousOf = (p) => p.previous_message && p.previous_reply ? { question: String(p.previous_message), answer: String(p.previous_reply) } : void 0;
 
 // src/lib/waBot.ts
 var BOT_KEY = "wa_bot";

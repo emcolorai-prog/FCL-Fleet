@@ -315,9 +315,8 @@ async function askAnything(c: Ctx, p: Params): Promise<Reply> {
   let why = '';
   if (q) {
     try {
-      const previous = p.previous_message && p.previous_reply ? { question: String(p.previous_message), answer: String(p.previous_reply) } : undefined;
       const group = p.group_context as AskExtra['group'];
-      const r = await askFleet(c, q, { previous, group });
+      const r = await askFleet(c, q, { previous: previousOf(p), group });
       if (r) return r;
     } catch (e) {
       console.error('fleet-chat ask', e);
@@ -398,5 +397,25 @@ export async function answer(c: Ctx, intent: string, p: Params): Promise<Reply> 
   setRefTime(c.w.live || !c.w.F ? null : Date.parse(c.w.F.meta.snapshot));
   // an intent the AI made up, "unknown" or a greeting: answered from all the data all the same
   if (!h) return askAnything(c, p || {});
+  // with Gemini on, a question (where is…, driver of…, fleet status, alerts…) is answered from all
+  // the data like in the WhatsApp groups; the fixed template is only the fallback. Excel reports
+  // and the forms that create records (job card, LPO, breakdown) keep their own handlers.
+  if (name && LOOKUPS.has(name) && aiConfigured() && questionOf(p || {})) {
+    try {
+      const r = await askFleet(c, questionOf(p), { previous: previousOf(p) });
+      if (r) return r;
+    } catch (e) {
+      console.error('fleet-chat ask (' + name + ')', e);
+    }
+  }
   return h(c, p || {});
 }
+
+const LOOKUPS = new Set([
+  'fleet_status', 'current_vehicle_location', 'vehicle_information', 'driver_information',
+  'transit_report', 'overdue_trips', 'trip_information', 'border_report', 'yard_report',
+  'breakdown_report', 'compliance_report', 'alerts', 'finance_summary',
+]);
+
+const previousOf = (p: Params) =>
+  p.previous_message && p.previous_reply ? { question: String(p.previous_message), answer: String(p.previous_reply) } : undefined;

@@ -29416,9 +29416,8 @@ async function askAnything(c, p) {
   let why = "";
   if (q) {
     try {
-      const previous = p.previous_message && p.previous_reply ? { question: String(p.previous_message), answer: String(p.previous_reply) } : void 0;
       const group = p.group_context;
-      const r = await askFleet(c, q, { previous, group });
+      const r = await askFleet(c, q, { previous: previousOf(p), group });
       if (r) return r;
     } catch (e) {
       console.error("fleet-chat ask", e);
@@ -29485,8 +29484,32 @@ async function answer(c, intent, p) {
   if (name && name !== intent) console.log("fleet-chat: intent", JSON.stringify(intent), "->", name);
   setRefTime(c.w.live || !c.w.F ? null : Date.parse(c.w.F.meta.snapshot));
   if (!h) return askAnything(c, p || {});
+  if (name && LOOKUPS.has(name) && aiConfigured() && questionOf(p || {})) {
+    try {
+      const r = await askFleet(c, questionOf(p), { previous: previousOf(p) });
+      if (r) return r;
+    } catch (e) {
+      console.error("fleet-chat ask (" + name + ")", e);
+    }
+  }
   return h(c, p || {});
 }
+var LOOKUPS = /* @__PURE__ */ new Set([
+  "fleet_status",
+  "current_vehicle_location",
+  "vehicle_information",
+  "driver_information",
+  "transit_report",
+  "overdue_trips",
+  "trip_information",
+  "border_report",
+  "yard_report",
+  "breakdown_report",
+  "compliance_report",
+  "alerts",
+  "finance_summary"
+]);
+var previousOf = (p) => p.previous_message && p.previous_reply ? { question: String(p.previous_message), answer: String(p.previous_reply) } : void 0;
 
 // server/fleet-chat/mapImage.ts
 var import_pngjs = __toESM(require_png(), 1);

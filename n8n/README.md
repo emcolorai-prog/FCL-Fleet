@@ -18,8 +18,8 @@ WhatsApp Trigger → Parse & Extract → Check Duplicate → Load Session → AI
 | Ask | Intent | Reply |
 |---|---|---|
 | How many trucks are moving? | `fleet_status` | text |
-| Where is T 100 KLM? | `current_vehicle_location` | text + Google Maps link, then a map image |
-| Details for T 100 KLM | `vehicle_information` | text, then a map image |
+| Where is T 100 KLM? | `current_vehicle_location` | one picture of the truck on the map, the answer as its caption |
+| Details for T 100 KLM | `vehicle_information` | text |
 | Who is driving T 100 KLM? | `driver_information` | text |
 | Status of trip … / trip for T 100 KLM | `trip_information` | text |
 | Transit report (going / return) | `transit_report` | text |
@@ -30,6 +30,14 @@ WhatsApp Trigger → Parse & Extract → Check Duplicate → Load Session → AI
 | Insurance expiring / police fines | `compliance_report` | text |
 | Any alerts? | `alerts` | text |
 | Revenue and profit this year | `finance_summary` | text, **managers only** |
+
+With `GEMINI_API_KEY` set, every question in the table down to here (fleet status to finance) is
+answered by Gemini from all the live data, the same way as in the WhatsApp groups. The intent only
+names the topic, and the fixed text above is used only if Gemini fails. The Excel reports and the
+three forms below keep their own handlers. The AI parser asks a clarifying question ("which truck?")
+only before a report or a form; any other question goes straight to the backend, which uses the
+earlier message to work out which truck is meant.
+
 | Daily movement / overspeed / night driving / geofence report for a day or range | `daily_movement_report`, `overspeed_report`, `night_driving_report`, `geofence_report` | summary + Excel |
 | Driver performance | `driver_performance_report` | summary + Excel |
 | Transit position | `transit_position_report` | summary + Excel |
