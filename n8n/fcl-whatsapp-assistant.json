@@ -230,7 +230,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const r = $json || {};\nconst plan = $(\"Build Plan\").item.json || {};\nconst status = String(r.status || \"ok\").toLowerCase();\n\nlet text = \"\";\nlet replyType = \"text\";\nlet mediaLink = \"\";\nlet mediaFilename = \"\";\n\nif (status === \"unauthorized\") {\n  text = r.message && !/x-fleet-chat-key/i.test(r.message) ? \"Sorry: \" + r.message + \".\" : \"Sorry, your number is not allowed to use the FCL fleet assistant. Please contact the fleet administrator.\";\n} else if (status === \"not_found\") {\n  text = r.message || \"I could not find anything matching your request.\";\n} else if (status === \"error\") {\n  text = \"Sorry, something went wrong while fetching that from FCL Fleet. Please try again shortly.\";\n} else {\n  const rt = String(r.type || \"text\").toLowerCase();\n  const fileUrl = (r.file && r.file.url) || \"\";\n  const fileName = (r.file && r.file.filename) || \"FCL report.xlsx\";\n  if (rt === \"file\" && fileUrl) {\n    replyType = \"document\";\n    mediaLink = fileUrl;\n    mediaFilename = fileName;\n  }\n  text = r.message || \"Done.\";\n}\n\nreturn [{ json: Object.assign({}, plan, {\n  reply_type: replyType,\n  text_body: text,\n  media_link: mediaLink,\n  media_filename: mediaFilename,\n  backend_status: status,\n  error_info: status === \"error\" ? String(r.message || \"\") : \"\"\n}) }];"
+        "jsCode": "const r = $json || {};\nconst plan = $(\"Build Plan\").item.json || {};\nconst status = String(r.status || \"ok\").toLowerCase();\n\nlet text = \"\";\nlet replyType = \"text\";\nlet mediaLink = \"\";\nlet mediaFilename = \"\";\n// a map snapshot when the answer is about one truck (sent as an image after the text)\nconst mapUrl = status === \"ok\" && r.image && r.image.url ? String(r.image.url) : \"\";\nconst mapCaption = mapUrl ? String(r.image.caption || \"\") : \"\";\n\nif (status === \"unauthorized\") {\n  text = r.message && !/x-fleet-chat-key/i.test(r.message) ? \"Sorry: \" + r.message + \".\" : \"Sorry, your number is not allowed to use the FCL fleet assistant. Please contact the fleet administrator.\";\n} else if (status === \"not_found\") {\n  text = r.message || \"I could not find anything matching your request.\";\n} else if (status === \"error\") {\n  text = \"Sorry, something went wrong while fetching that from FCL Fleet. Please try again shortly.\";\n} else {\n  const rt = String(r.type || \"text\").toLowerCase();\n  const fileUrl = (r.file && r.file.url) || \"\";\n  const fileName = (r.file && r.file.filename) || \"FCL report.xlsx\";\n  if (rt === \"file\" && fileUrl) {\n    replyType = \"document\";\n    mediaLink = fileUrl;\n    mediaFilename = fileName;\n  }\n  text = r.message || \"Done.\";\n}\n\nreturn [{ json: Object.assign({}, plan, {\n  reply_type: replyType,\n  text_body: text,\n  media_link: mediaLink,\n  media_filename: mediaFilename,\n  map_url: mapUrl,\n  map_caption: mapCaption,\n  backend_status: status,\n  error_info: status === \"error\" ? String(r.message || \"\") : \"\"\n}) }];"
       },
       "id": "0ab46200-631a-47d5-a02d-b713ea3fcd9e",
       "name": "Format Backend Reply",
@@ -243,7 +243,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const j = $json || {};\nreturn [{ json: {\n  phone: j.phone || \"\",\n  message_id: j.message_id || \"\",\n  contact_name: j.contact_name || \"\",\n  incoming_message: j.incoming_message || \"\",\n  intent: j.intent || \"unknown\",\n  reply_type: j.reply_type || \"text\",\n  text_body: String(j.text_body || \"\").slice(0, 4096),\n  media_link: j.media_link || \"\",\n  media_filename: j.media_filename || \"fleet_report.pdf\",\n  structured_request_json: j.structured_request_json || \"{}\",\n  session_collected_params: j.structured_request_json || \"{}\",\n  session_missing_params: j.missing_params_json || \"[]\",\n  session_status: j.session_status || \"active\",\n  backend_status: j.backend_status || \"none\",\n  error_info: j.error_info || \"\"\n} }];"
+        "jsCode": "const j = $json || {};\nreturn [{ json: {\n  phone: j.phone || \"\",\n  message_id: j.message_id || \"\",\n  contact_name: j.contact_name || \"\",\n  incoming_message: j.incoming_message || \"\",\n  intent: j.intent || \"unknown\",\n  reply_type: j.reply_type || \"text\",\n  text_body: String(j.text_body || \"\").slice(0, 4096),\n  media_link: j.media_link || \"\",\n  media_filename: j.media_filename || \"fleet_report.pdf\",\n  map_url: j.map_url || \"\",\n  map_caption: String(j.map_caption || \"\").slice(0, 1024),\n  structured_request_json: j.structured_request_json || \"{}\",\n  session_collected_params: j.structured_request_json || \"{}\",\n  session_missing_params: j.missing_params_json || \"[]\",\n  session_status: j.session_status || \"active\",\n  backend_status: j.backend_status || \"none\",\n  error_info: j.error_info || \"\"\n} }];"
       },
       "id": "3c093449-0a67-40d4-9bb8-2d41d60966f7",
       "name": "Finalize",
@@ -447,7 +447,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        896,
+        1344,
         192
       ]
     },
@@ -563,7 +563,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1120,
+        1568,
         192
       ]
     },
@@ -619,7 +619,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1344,
+        1792,
         192
       ]
     },
@@ -653,6 +653,62 @@
         0,
         384
       ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "has-map",
+              "leftValue": "={{ $('Finalize').item.json.map_url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a991d603-af49-492b-b597-7ff058c488aa",
+      "name": "Map?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('Parse & Extract').item.json.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('Finalize').item.json.phone }}",
+        "messageType": "image",
+        "mediaLink": "={{ $('Finalize').item.json.map_url }}",
+        "additionalFields": {
+          "mediaCaption": "={{ $('Finalize').item.json.map_caption }}"
+        }
+      },
+      "id": "d56991dc-1f57-433c-954f-f1531815c24b",
+      "name": "Send Map Image",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        384
+      ],
+      "webhookId": "8c436432-2ea8-4e0c-a5ce-5bead61a324d",
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -868,7 +924,7 @@
       "main": [
         [
           {
-            "node": "Update Session",
+            "node": "Map?",
             "type": "main",
             "index": 0
           }
@@ -880,6 +936,35 @@
         [
           {
             "node": "Finalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map?": {
+      "main": [
+        [
+          {
+            "node": "Send Map Image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Map Image": {
+      "main": [
+        [
+          {
+            "node": "Update Session",
             "type": "main",
             "index": 0
           }

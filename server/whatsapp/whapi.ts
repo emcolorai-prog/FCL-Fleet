@@ -127,6 +127,14 @@ export async function sendDocument(to: string, data: Uint8Array, filename: strin
   await call('/messages/document', { to, media, filename, ...(quoted ? { quoted } : {}) });
 }
 
+/** Sends an image (PNG/JPEG) to a group with a caption (POST /messages/image; the file goes inline as base64). */
+export async function sendImage(to: string, data: Uint8Array, mime: string, caption: string, quoted?: string): Promise<void> {
+  if (!to.endsWith('@g.us') || !groupAllowed(to)) throw new Error('Images go to the allowed groups only');
+  if (!(await canPost(to))) throw new Error(READ_ONLY_MSG);
+  const media = 'data:' + mime + ';base64,' + Buffer.from(data).toString('base64');
+  await call('/messages/image', { to, media, caption, ...(quoted ? { quoted } : {}) });
+}
+
 /** Sends a text message to a group, as a reply to message `quoted` when given (POST /messages/text). */
 export async function sendText(to: string, body: string, quoted?: string): Promise<void> {
   if (!to.endsWith('@g.us')) throw new Error('Replies go to groups only');

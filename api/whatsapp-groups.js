@@ -6,6 +6,12 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __require = /* @__PURE__ */ ((x3) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x3, {
+  get: (a2, b2) => (typeof require !== "undefined" ? require : a2)[b2]
+}) : x3)(function(x3) {
+  if (typeof require !== "undefined") return require.apply(this, arguments);
+  throw Error('Dynamic require of "' + x3 + '" is not supported');
+});
 var __esm = (fn2, res, err) => function __init() {
   if (err) throw err[0];
   try {
@@ -14,7 +20,7 @@ var __esm = (fn2, res, err) => function __init() {
     throw err = [e2], e2;
   }
 };
-var __commonJS = (cb, mod) => function __require() {
+var __commonJS = (cb, mod) => function __require2() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   } catch (e2) {
@@ -13988,6 +13994,2094 @@ var require_main3 = __commonJS({
   }
 });
 
+// node_modules/pngjs/lib/chunkstream.js
+var require_chunkstream = __commonJS({
+  "node_modules/pngjs/lib/chunkstream.js"(exports, module) {
+    "use strict";
+    var util = __require("util");
+    var Stream2 = __require("stream");
+    var ChunkStream = module.exports = function() {
+      Stream2.call(this);
+      this._buffers = [];
+      this._buffered = 0;
+      this._reads = [];
+      this._paused = false;
+      this._encoding = "utf8";
+      this.writable = true;
+    };
+    util.inherits(ChunkStream, Stream2);
+    ChunkStream.prototype.read = function(length, callback) {
+      this._reads.push({
+        length: Math.abs(length),
+        // if length < 0 then at most this length
+        allowLess: length < 0,
+        func: callback
+      });
+      process.nextTick(
+        function() {
+          this._process();
+          if (this._paused && this._reads && this._reads.length > 0) {
+            this._paused = false;
+            this.emit("drain");
+          }
+        }.bind(this)
+      );
+    };
+    ChunkStream.prototype.write = function(data, encoding) {
+      if (!this.writable) {
+        this.emit("error", new Error("Stream not writable"));
+        return false;
+      }
+      let dataBuffer;
+      if (Buffer.isBuffer(data)) {
+        dataBuffer = data;
+      } else {
+        dataBuffer = Buffer.from(data, encoding || this._encoding);
+      }
+      this._buffers.push(dataBuffer);
+      this._buffered += dataBuffer.length;
+      this._process();
+      if (this._reads && this._reads.length === 0) {
+        this._paused = true;
+      }
+      return this.writable && !this._paused;
+    };
+    ChunkStream.prototype.end = function(data, encoding) {
+      if (data) {
+        this.write(data, encoding);
+      }
+      this.writable = false;
+      if (!this._buffers) {
+        return;
+      }
+      if (this._buffers.length === 0) {
+        this._end();
+      } else {
+        this._buffers.push(null);
+        this._process();
+      }
+    };
+    ChunkStream.prototype.destroySoon = ChunkStream.prototype.end;
+    ChunkStream.prototype._end = function() {
+      if (this._reads.length > 0) {
+        this.emit("error", new Error("Unexpected end of input"));
+      }
+      this.destroy();
+    };
+    ChunkStream.prototype.destroy = function() {
+      if (!this._buffers) {
+        return;
+      }
+      this.writable = false;
+      this._reads = null;
+      this._buffers = null;
+      this.emit("close");
+    };
+    ChunkStream.prototype._processReadAllowingLess = function(read) {
+      this._reads.shift();
+      let smallerBuf = this._buffers[0];
+      if (smallerBuf.length > read.length) {
+        this._buffered -= read.length;
+        this._buffers[0] = smallerBuf.slice(read.length);
+        read.func.call(this, smallerBuf.slice(0, read.length));
+      } else {
+        this._buffered -= smallerBuf.length;
+        this._buffers.shift();
+        read.func.call(this, smallerBuf);
+      }
+    };
+    ChunkStream.prototype._processRead = function(read) {
+      this._reads.shift();
+      let pos = 0;
+      let count = 0;
+      let data = Buffer.alloc(read.length);
+      while (pos < read.length) {
+        let buf = this._buffers[count++];
+        let len = Math.min(buf.length, read.length - pos);
+        buf.copy(data, pos, 0, len);
+        pos += len;
+        if (len !== buf.length) {
+          this._buffers[--count] = buf.slice(len);
+        }
+      }
+      if (count > 0) {
+        this._buffers.splice(0, count);
+      }
+      this._buffered -= read.length;
+      read.func.call(this, data);
+    };
+    ChunkStream.prototype._process = function() {
+      try {
+        while (this._buffered > 0 && this._reads && this._reads.length > 0) {
+          let read = this._reads[0];
+          if (read.allowLess) {
+            this._processReadAllowingLess(read);
+          } else if (this._buffered >= read.length) {
+            this._processRead(read);
+          } else {
+            break;
+          }
+        }
+        if (this._buffers && !this.writable) {
+          this._end();
+        }
+      } catch (ex) {
+        this.emit("error", ex);
+      }
+    };
+  }
+});
+
+// node_modules/pngjs/lib/interlace.js
+var require_interlace = __commonJS({
+  "node_modules/pngjs/lib/interlace.js"(exports) {
+    "use strict";
+    var imagePasses = [
+      {
+        // pass 1 - 1px
+        x: [0],
+        y: [0]
+      },
+      {
+        // pass 2 - 1px
+        x: [4],
+        y: [0]
+      },
+      {
+        // pass 3 - 2px
+        x: [0, 4],
+        y: [4]
+      },
+      {
+        // pass 4 - 4px
+        x: [2, 6],
+        y: [0, 4]
+      },
+      {
+        // pass 5 - 8px
+        x: [0, 2, 4, 6],
+        y: [2, 6]
+      },
+      {
+        // pass 6 - 16px
+        x: [1, 3, 5, 7],
+        y: [0, 2, 4, 6]
+      },
+      {
+        // pass 7 - 32px
+        x: [0, 1, 2, 3, 4, 5, 6, 7],
+        y: [1, 3, 5, 7]
+      }
+    ];
+    exports.getImagePasses = function(width, height) {
+      let images = [];
+      let xLeftOver = width % 8;
+      let yLeftOver = height % 8;
+      let xRepeats = (width - xLeftOver) / 8;
+      let yRepeats = (height - yLeftOver) / 8;
+      for (let i2 = 0; i2 < imagePasses.length; i2++) {
+        let pass = imagePasses[i2];
+        let passWidth = xRepeats * pass.x.length;
+        let passHeight = yRepeats * pass.y.length;
+        for (let j2 = 0; j2 < pass.x.length; j2++) {
+          if (pass.x[j2] < xLeftOver) {
+            passWidth++;
+          } else {
+            break;
+          }
+        }
+        for (let j2 = 0; j2 < pass.y.length; j2++) {
+          if (pass.y[j2] < yLeftOver) {
+            passHeight++;
+          } else {
+            break;
+          }
+        }
+        if (passWidth > 0 && passHeight > 0) {
+          images.push({ width: passWidth, height: passHeight, index: i2 });
+        }
+      }
+      return images;
+    };
+    exports.getInterlaceIterator = function(width) {
+      return function(x3, y2, pass) {
+        let outerXLeftOver = x3 % imagePasses[pass].x.length;
+        let outerX = (x3 - outerXLeftOver) / imagePasses[pass].x.length * 8 + imagePasses[pass].x[outerXLeftOver];
+        let outerYLeftOver = y2 % imagePasses[pass].y.length;
+        let outerY = (y2 - outerYLeftOver) / imagePasses[pass].y.length * 8 + imagePasses[pass].y[outerYLeftOver];
+        return outerX * 4 + outerY * width * 4;
+      };
+    };
+  }
+});
+
+// node_modules/pngjs/lib/paeth-predictor.js
+var require_paeth_predictor = __commonJS({
+  "node_modules/pngjs/lib/paeth-predictor.js"(exports, module) {
+    "use strict";
+    module.exports = function paethPredictor2(left, above, upLeft) {
+      let paeth = left + above - upLeft;
+      let pLeft = Math.abs(paeth - left);
+      let pAbove = Math.abs(paeth - above);
+      let pUpLeft = Math.abs(paeth - upLeft);
+      if (pLeft <= pAbove && pLeft <= pUpLeft) {
+        return left;
+      }
+      if (pAbove <= pUpLeft) {
+        return above;
+      }
+      return upLeft;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/filter-parse.js
+var require_filter_parse = __commonJS({
+  "node_modules/pngjs/lib/filter-parse.js"(exports, module) {
+    "use strict";
+    var interlaceUtils = require_interlace();
+    var paethPredictor2 = require_paeth_predictor();
+    function getByteWidth(width, bpp, depth) {
+      let byteWidth = width * bpp;
+      if (depth !== 8) {
+        byteWidth = Math.ceil(byteWidth / (8 / depth));
+      }
+      return byteWidth;
+    }
+    var Filter2 = module.exports = function(bitmapInfo, dependencies) {
+      let width = bitmapInfo.width;
+      let height = bitmapInfo.height;
+      let interlace = bitmapInfo.interlace;
+      let bpp = bitmapInfo.bpp;
+      let depth = bitmapInfo.depth;
+      this.read = dependencies.read;
+      this.write = dependencies.write;
+      this.complete = dependencies.complete;
+      this._imageIndex = 0;
+      this._images = [];
+      if (interlace) {
+        let passes = interlaceUtils.getImagePasses(width, height);
+        for (let i2 = 0; i2 < passes.length; i2++) {
+          this._images.push({
+            byteWidth: getByteWidth(passes[i2].width, bpp, depth),
+            height: passes[i2].height,
+            lineIndex: 0
+          });
+        }
+      } else {
+        this._images.push({
+          byteWidth: getByteWidth(width, bpp, depth),
+          height,
+          lineIndex: 0
+        });
+      }
+      if (depth === 8) {
+        this._xComparison = bpp;
+      } else if (depth === 16) {
+        this._xComparison = bpp * 2;
+      } else {
+        this._xComparison = 1;
+      }
+    };
+    Filter2.prototype.start = function() {
+      this.read(
+        this._images[this._imageIndex].byteWidth + 1,
+        this._reverseFilterLine.bind(this)
+      );
+    };
+    Filter2.prototype._unFilterType1 = function(rawData, unfilteredLine, byteWidth) {
+      let xComparison = this._xComparison;
+      let xBiggerThan = xComparison - 1;
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let rawByte = rawData[1 + x3];
+        let f1Left = x3 > xBiggerThan ? unfilteredLine[x3 - xComparison] : 0;
+        unfilteredLine[x3] = rawByte + f1Left;
+      }
+    };
+    Filter2.prototype._unFilterType2 = function(rawData, unfilteredLine, byteWidth) {
+      let lastLine = this._lastLine;
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let rawByte = rawData[1 + x3];
+        let f2Up = lastLine ? lastLine[x3] : 0;
+        unfilteredLine[x3] = rawByte + f2Up;
+      }
+    };
+    Filter2.prototype._unFilterType3 = function(rawData, unfilteredLine, byteWidth) {
+      let xComparison = this._xComparison;
+      let xBiggerThan = xComparison - 1;
+      let lastLine = this._lastLine;
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let rawByte = rawData[1 + x3];
+        let f3Up = lastLine ? lastLine[x3] : 0;
+        let f3Left = x3 > xBiggerThan ? unfilteredLine[x3 - xComparison] : 0;
+        let f3Add = Math.floor((f3Left + f3Up) / 2);
+        unfilteredLine[x3] = rawByte + f3Add;
+      }
+    };
+    Filter2.prototype._unFilterType4 = function(rawData, unfilteredLine, byteWidth) {
+      let xComparison = this._xComparison;
+      let xBiggerThan = xComparison - 1;
+      let lastLine = this._lastLine;
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let rawByte = rawData[1 + x3];
+        let f4Up = lastLine ? lastLine[x3] : 0;
+        let f4Left = x3 > xBiggerThan ? unfilteredLine[x3 - xComparison] : 0;
+        let f4UpLeft = x3 > xBiggerThan && lastLine ? lastLine[x3 - xComparison] : 0;
+        let f4Add = paethPredictor2(f4Left, f4Up, f4UpLeft);
+        unfilteredLine[x3] = rawByte + f4Add;
+      }
+    };
+    Filter2.prototype._reverseFilterLine = function(rawData) {
+      let filter = rawData[0];
+      let unfilteredLine;
+      let currentImage = this._images[this._imageIndex];
+      let byteWidth = currentImage.byteWidth;
+      if (filter === 0) {
+        unfilteredLine = rawData.slice(1, byteWidth + 1);
+      } else {
+        unfilteredLine = Buffer.alloc(byteWidth);
+        switch (filter) {
+          case 1:
+            this._unFilterType1(rawData, unfilteredLine, byteWidth);
+            break;
+          case 2:
+            this._unFilterType2(rawData, unfilteredLine, byteWidth);
+            break;
+          case 3:
+            this._unFilterType3(rawData, unfilteredLine, byteWidth);
+            break;
+          case 4:
+            this._unFilterType4(rawData, unfilteredLine, byteWidth);
+            break;
+          default:
+            throw new Error("Unrecognised filter type - " + filter);
+        }
+      }
+      this.write(unfilteredLine);
+      currentImage.lineIndex++;
+      if (currentImage.lineIndex >= currentImage.height) {
+        this._lastLine = null;
+        this._imageIndex++;
+        currentImage = this._images[this._imageIndex];
+      } else {
+        this._lastLine = unfilteredLine;
+      }
+      if (currentImage) {
+        this.read(currentImage.byteWidth + 1, this._reverseFilterLine.bind(this));
+      } else {
+        this._lastLine = null;
+        this.complete();
+      }
+    };
+  }
+});
+
+// node_modules/pngjs/lib/filter-parse-async.js
+var require_filter_parse_async = __commonJS({
+  "node_modules/pngjs/lib/filter-parse-async.js"(exports, module) {
+    "use strict";
+    var util = __require("util");
+    var ChunkStream = require_chunkstream();
+    var Filter2 = require_filter_parse();
+    var FilterAsync = module.exports = function(bitmapInfo) {
+      ChunkStream.call(this);
+      let buffers = [];
+      let that = this;
+      this._filter = new Filter2(bitmapInfo, {
+        read: this.read.bind(this),
+        write: function(buffer) {
+          buffers.push(buffer);
+        },
+        complete: function() {
+          that.emit("complete", Buffer.concat(buffers));
+        }
+      });
+      this._filter.start();
+    };
+    util.inherits(FilterAsync, ChunkStream);
+  }
+});
+
+// node_modules/pngjs/lib/constants.js
+var require_constants3 = __commonJS({
+  "node_modules/pngjs/lib/constants.js"(exports, module) {
+    "use strict";
+    module.exports = {
+      PNG_SIGNATURE: [137, 80, 78, 71, 13, 10, 26, 10],
+      TYPE_IHDR: 1229472850,
+      TYPE_IEND: 1229278788,
+      TYPE_IDAT: 1229209940,
+      TYPE_PLTE: 1347179589,
+      TYPE_tRNS: 1951551059,
+      // eslint-disable-line camelcase
+      TYPE_gAMA: 1732332865,
+      // eslint-disable-line camelcase
+      // color-type bits
+      COLORTYPE_GRAYSCALE: 0,
+      COLORTYPE_PALETTE: 1,
+      COLORTYPE_COLOR: 2,
+      COLORTYPE_ALPHA: 4,
+      // e.g. grayscale and alpha
+      // color-type combinations
+      COLORTYPE_PALETTE_COLOR: 3,
+      COLORTYPE_COLOR_ALPHA: 6,
+      COLORTYPE_TO_BPP_MAP: {
+        0: 1,
+        2: 3,
+        3: 1,
+        4: 2,
+        6: 4
+      },
+      GAMMA_DIVISION: 1e5
+    };
+  }
+});
+
+// node_modules/pngjs/lib/crc.js
+var require_crc = __commonJS({
+  "node_modules/pngjs/lib/crc.js"(exports, module) {
+    "use strict";
+    var crcTable = [];
+    (function() {
+      for (let i2 = 0; i2 < 256; i2++) {
+        let currentCrc = i2;
+        for (let j2 = 0; j2 < 8; j2++) {
+          if (currentCrc & 1) {
+            currentCrc = 3988292384 ^ currentCrc >>> 1;
+          } else {
+            currentCrc = currentCrc >>> 1;
+          }
+        }
+        crcTable[i2] = currentCrc;
+      }
+    })();
+    var CrcCalculator = module.exports = function() {
+      this._crc = -1;
+    };
+    CrcCalculator.prototype.write = function(data) {
+      for (let i2 = 0; i2 < data.length; i2++) {
+        this._crc = crcTable[(this._crc ^ data[i2]) & 255] ^ this._crc >>> 8;
+      }
+      return true;
+    };
+    CrcCalculator.prototype.crc32 = function() {
+      return this._crc ^ -1;
+    };
+    CrcCalculator.crc32 = function(buf) {
+      let crc = -1;
+      for (let i2 = 0; i2 < buf.length; i2++) {
+        crc = crcTable[(crc ^ buf[i2]) & 255] ^ crc >>> 8;
+      }
+      return crc ^ -1;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/parser.js
+var require_parser = __commonJS({
+  "node_modules/pngjs/lib/parser.js"(exports, module) {
+    "use strict";
+    var constants = require_constants3();
+    var CrcCalculator = require_crc();
+    var Parser2 = module.exports = function(options, dependencies) {
+      this._options = options;
+      options.checkCRC = options.checkCRC !== false;
+      this._hasIHDR = false;
+      this._hasIEND = false;
+      this._emittedHeadersFinished = false;
+      this._palette = [];
+      this._colorType = 0;
+      this._chunks = {};
+      this._chunks[constants.TYPE_IHDR] = this._handleIHDR.bind(this);
+      this._chunks[constants.TYPE_IEND] = this._handleIEND.bind(this);
+      this._chunks[constants.TYPE_IDAT] = this._handleIDAT.bind(this);
+      this._chunks[constants.TYPE_PLTE] = this._handlePLTE.bind(this);
+      this._chunks[constants.TYPE_tRNS] = this._handleTRNS.bind(this);
+      this._chunks[constants.TYPE_gAMA] = this._handleGAMA.bind(this);
+      this.read = dependencies.read;
+      this.error = dependencies.error;
+      this.metadata = dependencies.metadata;
+      this.gamma = dependencies.gamma;
+      this.transColor = dependencies.transColor;
+      this.palette = dependencies.palette;
+      this.parsed = dependencies.parsed;
+      this.inflateData = dependencies.inflateData;
+      this.finished = dependencies.finished;
+      this.simpleTransparency = dependencies.simpleTransparency;
+      this.headersFinished = dependencies.headersFinished || function() {
+      };
+    };
+    Parser2.prototype.start = function() {
+      this.read(constants.PNG_SIGNATURE.length, this._parseSignature.bind(this));
+    };
+    Parser2.prototype._parseSignature = function(data) {
+      let signature = constants.PNG_SIGNATURE;
+      for (let i2 = 0; i2 < signature.length; i2++) {
+        if (data[i2] !== signature[i2]) {
+          this.error(new Error("Invalid file signature"));
+          return;
+        }
+      }
+      this.read(8, this._parseChunkBegin.bind(this));
+    };
+    Parser2.prototype._parseChunkBegin = function(data) {
+      let length = data.readUInt32BE(0);
+      let type = data.readUInt32BE(4);
+      let name = "";
+      for (let i2 = 4; i2 < 8; i2++) {
+        name += String.fromCharCode(data[i2]);
+      }
+      let ancillary = Boolean(data[4] & 32);
+      if (!this._hasIHDR && type !== constants.TYPE_IHDR) {
+        this.error(new Error("Expected IHDR on beggining"));
+        return;
+      }
+      this._crc = new CrcCalculator();
+      this._crc.write(Buffer.from(name));
+      if (this._chunks[type]) {
+        return this._chunks[type](length);
+      }
+      if (!ancillary) {
+        this.error(new Error("Unsupported critical chunk type " + name));
+        return;
+      }
+      this.read(length + 4, this._skipChunk.bind(this));
+    };
+    Parser2.prototype._skipChunk = function() {
+      this.read(8, this._parseChunkBegin.bind(this));
+    };
+    Parser2.prototype._handleChunkEnd = function() {
+      this.read(4, this._parseChunkEnd.bind(this));
+    };
+    Parser2.prototype._parseChunkEnd = function(data) {
+      let fileCrc = data.readInt32BE(0);
+      let calcCrc = this._crc.crc32();
+      if (this._options.checkCRC && calcCrc !== fileCrc) {
+        this.error(new Error("Crc error - " + fileCrc + " - " + calcCrc));
+        return;
+      }
+      if (!this._hasIEND) {
+        this.read(8, this._parseChunkBegin.bind(this));
+      }
+    };
+    Parser2.prototype._handleIHDR = function(length) {
+      this.read(length, this._parseIHDR.bind(this));
+    };
+    Parser2.prototype._parseIHDR = function(data) {
+      this._crc.write(data);
+      let width = data.readUInt32BE(0);
+      let height = data.readUInt32BE(4);
+      let depth = data[8];
+      let colorType = data[9];
+      let compr = data[10];
+      let filter = data[11];
+      let interlace = data[12];
+      if (depth !== 8 && depth !== 4 && depth !== 2 && depth !== 1 && depth !== 16) {
+        this.error(new Error("Unsupported bit depth " + depth));
+        return;
+      }
+      if (!(colorType in constants.COLORTYPE_TO_BPP_MAP)) {
+        this.error(new Error("Unsupported color type"));
+        return;
+      }
+      if (compr !== 0) {
+        this.error(new Error("Unsupported compression method"));
+        return;
+      }
+      if (filter !== 0) {
+        this.error(new Error("Unsupported filter method"));
+        return;
+      }
+      if (interlace !== 0 && interlace !== 1) {
+        this.error(new Error("Unsupported interlace method"));
+        return;
+      }
+      this._colorType = colorType;
+      let bpp = constants.COLORTYPE_TO_BPP_MAP[this._colorType];
+      this._hasIHDR = true;
+      this.metadata({
+        width,
+        height,
+        depth,
+        interlace: Boolean(interlace),
+        palette: Boolean(colorType & constants.COLORTYPE_PALETTE),
+        color: Boolean(colorType & constants.COLORTYPE_COLOR),
+        alpha: Boolean(colorType & constants.COLORTYPE_ALPHA),
+        bpp,
+        colorType
+      });
+      this._handleChunkEnd();
+    };
+    Parser2.prototype._handlePLTE = function(length) {
+      this.read(length, this._parsePLTE.bind(this));
+    };
+    Parser2.prototype._parsePLTE = function(data) {
+      this._crc.write(data);
+      let entries = Math.floor(data.length / 3);
+      for (let i2 = 0; i2 < entries; i2++) {
+        this._palette.push([data[i2 * 3], data[i2 * 3 + 1], data[i2 * 3 + 2], 255]);
+      }
+      this.palette(this._palette);
+      this._handleChunkEnd();
+    };
+    Parser2.prototype._handleTRNS = function(length) {
+      this.simpleTransparency();
+      this.read(length, this._parseTRNS.bind(this));
+    };
+    Parser2.prototype._parseTRNS = function(data) {
+      this._crc.write(data);
+      if (this._colorType === constants.COLORTYPE_PALETTE_COLOR) {
+        if (this._palette.length === 0) {
+          this.error(new Error("Transparency chunk must be after palette"));
+          return;
+        }
+        if (data.length > this._palette.length) {
+          this.error(new Error("More transparent colors than palette size"));
+          return;
+        }
+        for (let i2 = 0; i2 < data.length; i2++) {
+          this._palette[i2][3] = data[i2];
+        }
+        this.palette(this._palette);
+      }
+      if (this._colorType === constants.COLORTYPE_GRAYSCALE) {
+        this.transColor([data.readUInt16BE(0)]);
+      }
+      if (this._colorType === constants.COLORTYPE_COLOR) {
+        this.transColor([
+          data.readUInt16BE(0),
+          data.readUInt16BE(2),
+          data.readUInt16BE(4)
+        ]);
+      }
+      this._handleChunkEnd();
+    };
+    Parser2.prototype._handleGAMA = function(length) {
+      this.read(length, this._parseGAMA.bind(this));
+    };
+    Parser2.prototype._parseGAMA = function(data) {
+      this._crc.write(data);
+      this.gamma(data.readUInt32BE(0) / constants.GAMMA_DIVISION);
+      this._handleChunkEnd();
+    };
+    Parser2.prototype._handleIDAT = function(length) {
+      if (!this._emittedHeadersFinished) {
+        this._emittedHeadersFinished = true;
+        this.headersFinished();
+      }
+      this.read(-length, this._parseIDAT.bind(this, length));
+    };
+    Parser2.prototype._parseIDAT = function(length, data) {
+      this._crc.write(data);
+      if (this._colorType === constants.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
+        throw new Error("Expected palette not found");
+      }
+      this.inflateData(data);
+      let leftOverLength = length - data.length;
+      if (leftOverLength > 0) {
+        this._handleIDAT(leftOverLength);
+      } else {
+        this._handleChunkEnd();
+      }
+    };
+    Parser2.prototype._handleIEND = function(length) {
+      this.read(length, this._parseIEND.bind(this));
+    };
+    Parser2.prototype._parseIEND = function(data) {
+      this._crc.write(data);
+      this._hasIEND = true;
+      this._handleChunkEnd();
+      if (this.finished) {
+        this.finished();
+      }
+    };
+  }
+});
+
+// node_modules/pngjs/lib/bitmapper.js
+var require_bitmapper = __commonJS({
+  "node_modules/pngjs/lib/bitmapper.js"(exports) {
+    "use strict";
+    var interlaceUtils = require_interlace();
+    var pixelBppMapper = [
+      // 0 - dummy entry
+      function() {
+      },
+      // 1 - L
+      // 0: 0, 1: 0, 2: 0, 3: 0xff
+      function(pxData, data, pxPos, rawPos) {
+        if (rawPos === data.length) {
+          throw new Error("Ran out of data");
+        }
+        let pixel = data[rawPos];
+        pxData[pxPos] = pixel;
+        pxData[pxPos + 1] = pixel;
+        pxData[pxPos + 2] = pixel;
+        pxData[pxPos + 3] = 255;
+      },
+      // 2 - LA
+      // 0: 0, 1: 0, 2: 0, 3: 1
+      function(pxData, data, pxPos, rawPos) {
+        if (rawPos + 1 >= data.length) {
+          throw new Error("Ran out of data");
+        }
+        let pixel = data[rawPos];
+        pxData[pxPos] = pixel;
+        pxData[pxPos + 1] = pixel;
+        pxData[pxPos + 2] = pixel;
+        pxData[pxPos + 3] = data[rawPos + 1];
+      },
+      // 3 - RGB
+      // 0: 0, 1: 1, 2: 2, 3: 0xff
+      function(pxData, data, pxPos, rawPos) {
+        if (rawPos + 2 >= data.length) {
+          throw new Error("Ran out of data");
+        }
+        pxData[pxPos] = data[rawPos];
+        pxData[pxPos + 1] = data[rawPos + 1];
+        pxData[pxPos + 2] = data[rawPos + 2];
+        pxData[pxPos + 3] = 255;
+      },
+      // 4 - RGBA
+      // 0: 0, 1: 1, 2: 2, 3: 3
+      function(pxData, data, pxPos, rawPos) {
+        if (rawPos + 3 >= data.length) {
+          throw new Error("Ran out of data");
+        }
+        pxData[pxPos] = data[rawPos];
+        pxData[pxPos + 1] = data[rawPos + 1];
+        pxData[pxPos + 2] = data[rawPos + 2];
+        pxData[pxPos + 3] = data[rawPos + 3];
+      }
+    ];
+    var pixelBppCustomMapper = [
+      // 0 - dummy entry
+      function() {
+      },
+      // 1 - L
+      // 0: 0, 1: 0, 2: 0, 3: 0xff
+      function(pxData, pixelData, pxPos, maxBit) {
+        let pixel = pixelData[0];
+        pxData[pxPos] = pixel;
+        pxData[pxPos + 1] = pixel;
+        pxData[pxPos + 2] = pixel;
+        pxData[pxPos + 3] = maxBit;
+      },
+      // 2 - LA
+      // 0: 0, 1: 0, 2: 0, 3: 1
+      function(pxData, pixelData, pxPos) {
+        let pixel = pixelData[0];
+        pxData[pxPos] = pixel;
+        pxData[pxPos + 1] = pixel;
+        pxData[pxPos + 2] = pixel;
+        pxData[pxPos + 3] = pixelData[1];
+      },
+      // 3 - RGB
+      // 0: 0, 1: 1, 2: 2, 3: 0xff
+      function(pxData, pixelData, pxPos, maxBit) {
+        pxData[pxPos] = pixelData[0];
+        pxData[pxPos + 1] = pixelData[1];
+        pxData[pxPos + 2] = pixelData[2];
+        pxData[pxPos + 3] = maxBit;
+      },
+      // 4 - RGBA
+      // 0: 0, 1: 1, 2: 2, 3: 3
+      function(pxData, pixelData, pxPos) {
+        pxData[pxPos] = pixelData[0];
+        pxData[pxPos + 1] = pixelData[1];
+        pxData[pxPos + 2] = pixelData[2];
+        pxData[pxPos + 3] = pixelData[3];
+      }
+    ];
+    function bitRetriever(data, depth) {
+      let leftOver = [];
+      let i2 = 0;
+      function split() {
+        if (i2 === data.length) {
+          throw new Error("Ran out of data");
+        }
+        let byte = data[i2];
+        i2++;
+        let byte8, byte7, byte6, byte5, byte4, byte3, byte2, byte1;
+        switch (depth) {
+          default:
+            throw new Error("unrecognised depth");
+          case 16:
+            byte2 = data[i2];
+            i2++;
+            leftOver.push((byte << 8) + byte2);
+            break;
+          case 4:
+            byte2 = byte & 15;
+            byte1 = byte >> 4;
+            leftOver.push(byte1, byte2);
+            break;
+          case 2:
+            byte4 = byte & 3;
+            byte3 = byte >> 2 & 3;
+            byte2 = byte >> 4 & 3;
+            byte1 = byte >> 6 & 3;
+            leftOver.push(byte1, byte2, byte3, byte4);
+            break;
+          case 1:
+            byte8 = byte & 1;
+            byte7 = byte >> 1 & 1;
+            byte6 = byte >> 2 & 1;
+            byte5 = byte >> 3 & 1;
+            byte4 = byte >> 4 & 1;
+            byte3 = byte >> 5 & 1;
+            byte2 = byte >> 6 & 1;
+            byte1 = byte >> 7 & 1;
+            leftOver.push(byte1, byte2, byte3, byte4, byte5, byte6, byte7, byte8);
+            break;
+        }
+      }
+      return {
+        get: function(count) {
+          while (leftOver.length < count) {
+            split();
+          }
+          let returner = leftOver.slice(0, count);
+          leftOver = leftOver.slice(count);
+          return returner;
+        },
+        resetAfterLine: function() {
+          leftOver.length = 0;
+        },
+        end: function() {
+          if (i2 !== data.length) {
+            throw new Error("extra data found");
+          }
+        }
+      };
+    }
+    function mapImage8Bit(image, pxData, getPxPos, bpp, data, rawPos) {
+      let imageWidth = image.width;
+      let imageHeight = image.height;
+      let imagePass = image.index;
+      for (let y2 = 0; y2 < imageHeight; y2++) {
+        for (let x3 = 0; x3 < imageWidth; x3++) {
+          let pxPos = getPxPos(x3, y2, imagePass);
+          pixelBppMapper[bpp](pxData, data, pxPos, rawPos);
+          rawPos += bpp;
+        }
+      }
+      return rawPos;
+    }
+    function mapImageCustomBit(image, pxData, getPxPos, bpp, bits, maxBit) {
+      let imageWidth = image.width;
+      let imageHeight = image.height;
+      let imagePass = image.index;
+      for (let y2 = 0; y2 < imageHeight; y2++) {
+        for (let x3 = 0; x3 < imageWidth; x3++) {
+          let pixelData = bits.get(bpp);
+          let pxPos = getPxPos(x3, y2, imagePass);
+          pixelBppCustomMapper[bpp](pxData, pixelData, pxPos, maxBit);
+        }
+        bits.resetAfterLine();
+      }
+    }
+    exports.dataToBitMap = function(data, bitmapInfo) {
+      let width = bitmapInfo.width;
+      let height = bitmapInfo.height;
+      let depth = bitmapInfo.depth;
+      let bpp = bitmapInfo.bpp;
+      let interlace = bitmapInfo.interlace;
+      let bits;
+      if (depth !== 8) {
+        bits = bitRetriever(data, depth);
+      }
+      let pxData;
+      if (depth <= 8) {
+        pxData = Buffer.alloc(width * height * 4);
+      } else {
+        pxData = new Uint16Array(width * height * 4);
+      }
+      let maxBit = Math.pow(2, depth) - 1;
+      let rawPos = 0;
+      let images;
+      let getPxPos;
+      if (interlace) {
+        images = interlaceUtils.getImagePasses(width, height);
+        getPxPos = interlaceUtils.getInterlaceIterator(width, height);
+      } else {
+        let nonInterlacedPxPos = 0;
+        getPxPos = function() {
+          let returner = nonInterlacedPxPos;
+          nonInterlacedPxPos += 4;
+          return returner;
+        };
+        images = [{ width, height }];
+      }
+      for (let imageIndex = 0; imageIndex < images.length; imageIndex++) {
+        if (depth === 8) {
+          rawPos = mapImage8Bit(
+            images[imageIndex],
+            pxData,
+            getPxPos,
+            bpp,
+            data,
+            rawPos
+          );
+        } else {
+          mapImageCustomBit(
+            images[imageIndex],
+            pxData,
+            getPxPos,
+            bpp,
+            bits,
+            maxBit
+          );
+        }
+      }
+      if (depth === 8) {
+        if (rawPos !== data.length) {
+          throw new Error("extra data found");
+        }
+      } else {
+        bits.end();
+      }
+      return pxData;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/format-normaliser.js
+var require_format_normaliser = __commonJS({
+  "node_modules/pngjs/lib/format-normaliser.js"(exports, module) {
+    "use strict";
+    function dePalette(indata, outdata, width, height, palette) {
+      let pxPos = 0;
+      for (let y2 = 0; y2 < height; y2++) {
+        for (let x3 = 0; x3 < width; x3++) {
+          let color = palette[indata[pxPos]];
+          if (!color) {
+            throw new Error("index " + indata[pxPos] + " not in palette");
+          }
+          for (let i2 = 0; i2 < 4; i2++) {
+            outdata[pxPos + i2] = color[i2];
+          }
+          pxPos += 4;
+        }
+      }
+    }
+    function replaceTransparentColor(indata, outdata, width, height, transColor) {
+      let pxPos = 0;
+      for (let y2 = 0; y2 < height; y2++) {
+        for (let x3 = 0; x3 < width; x3++) {
+          let makeTrans = false;
+          if (transColor.length === 1) {
+            if (transColor[0] === indata[pxPos]) {
+              makeTrans = true;
+            }
+          } else if (transColor[0] === indata[pxPos] && transColor[1] === indata[pxPos + 1] && transColor[2] === indata[pxPos + 2]) {
+            makeTrans = true;
+          }
+          if (makeTrans) {
+            for (let i2 = 0; i2 < 4; i2++) {
+              outdata[pxPos + i2] = 0;
+            }
+          }
+          pxPos += 4;
+        }
+      }
+    }
+    function scaleDepth(indata, outdata, width, height, depth) {
+      let maxOutSample = 255;
+      let maxInSample = Math.pow(2, depth) - 1;
+      let pxPos = 0;
+      for (let y2 = 0; y2 < height; y2++) {
+        for (let x3 = 0; x3 < width; x3++) {
+          for (let i2 = 0; i2 < 4; i2++) {
+            outdata[pxPos + i2] = Math.floor(
+              indata[pxPos + i2] * maxOutSample / maxInSample + 0.5
+            );
+          }
+          pxPos += 4;
+        }
+      }
+    }
+    module.exports = function(indata, imageData, skipRescale = false) {
+      let depth = imageData.depth;
+      let width = imageData.width;
+      let height = imageData.height;
+      let colorType = imageData.colorType;
+      let transColor = imageData.transColor;
+      let palette = imageData.palette;
+      let outdata = indata;
+      if (colorType === 3) {
+        dePalette(indata, outdata, width, height, palette);
+      } else {
+        if (transColor) {
+          replaceTransparentColor(indata, outdata, width, height, transColor);
+        }
+        if (depth !== 8 && !skipRescale) {
+          if (depth === 16) {
+            outdata = Buffer.alloc(width * height * 4);
+          }
+          scaleDepth(indata, outdata, width, height, depth);
+        }
+      }
+      return outdata;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/parser-async.js
+var require_parser_async = __commonJS({
+  "node_modules/pngjs/lib/parser-async.js"(exports, module) {
+    "use strict";
+    var util = __require("util");
+    var zlib = __require("zlib");
+    var ChunkStream = require_chunkstream();
+    var FilterAsync = require_filter_parse_async();
+    var Parser2 = require_parser();
+    var bitmapper = require_bitmapper();
+    var formatNormaliser = require_format_normaliser();
+    var ParserAsync = module.exports = function(options) {
+      ChunkStream.call(this);
+      this._parser = new Parser2(options, {
+        read: this.read.bind(this),
+        error: this._handleError.bind(this),
+        metadata: this._handleMetaData.bind(this),
+        gamma: this.emit.bind(this, "gamma"),
+        palette: this._handlePalette.bind(this),
+        transColor: this._handleTransColor.bind(this),
+        finished: this._finished.bind(this),
+        inflateData: this._inflateData.bind(this),
+        simpleTransparency: this._simpleTransparency.bind(this),
+        headersFinished: this._headersFinished.bind(this)
+      });
+      this._options = options;
+      this.writable = true;
+      this._parser.start();
+    };
+    util.inherits(ParserAsync, ChunkStream);
+    ParserAsync.prototype._handleError = function(err) {
+      this.emit("error", err);
+      this.writable = false;
+      this.destroy();
+      if (this._inflate && this._inflate.destroy) {
+        this._inflate.destroy();
+      }
+      if (this._filter) {
+        this._filter.destroy();
+        this._filter.on("error", function() {
+        });
+      }
+      this.errord = true;
+    };
+    ParserAsync.prototype._inflateData = function(data) {
+      if (!this._inflate) {
+        if (this._bitmapInfo.interlace) {
+          this._inflate = zlib.createInflate();
+          this._inflate.on("error", this.emit.bind(this, "error"));
+          this._filter.on("complete", this._complete.bind(this));
+          this._inflate.pipe(this._filter);
+        } else {
+          let rowSize = (this._bitmapInfo.width * this._bitmapInfo.bpp * this._bitmapInfo.depth + 7 >> 3) + 1;
+          let imageSize = rowSize * this._bitmapInfo.height;
+          let chunkSize = Math.max(imageSize, zlib.Z_MIN_CHUNK);
+          this._inflate = zlib.createInflate({ chunkSize });
+          let leftToInflate = imageSize;
+          let emitError = this.emit.bind(this, "error");
+          this._inflate.on("error", function(err) {
+            if (!leftToInflate) {
+              return;
+            }
+            emitError(err);
+          });
+          this._filter.on("complete", this._complete.bind(this));
+          let filterWrite = this._filter.write.bind(this._filter);
+          this._inflate.on("data", function(chunk) {
+            if (!leftToInflate) {
+              return;
+            }
+            if (chunk.length > leftToInflate) {
+              chunk = chunk.slice(0, leftToInflate);
+            }
+            leftToInflate -= chunk.length;
+            filterWrite(chunk);
+          });
+          this._inflate.on("end", this._filter.end.bind(this._filter));
+        }
+      }
+      this._inflate.write(data);
+    };
+    ParserAsync.prototype._handleMetaData = function(metaData) {
+      this._metaData = metaData;
+      this._bitmapInfo = Object.create(metaData);
+      this._filter = new FilterAsync(this._bitmapInfo);
+    };
+    ParserAsync.prototype._handleTransColor = function(transColor) {
+      this._bitmapInfo.transColor = transColor;
+    };
+    ParserAsync.prototype._handlePalette = function(palette) {
+      this._bitmapInfo.palette = palette;
+    };
+    ParserAsync.prototype._simpleTransparency = function() {
+      this._metaData.alpha = true;
+    };
+    ParserAsync.prototype._headersFinished = function() {
+      this.emit("metadata", this._metaData);
+    };
+    ParserAsync.prototype._finished = function() {
+      if (this.errord) {
+        return;
+      }
+      if (!this._inflate) {
+        this.emit("error", "No Inflate block");
+      } else {
+        this._inflate.end();
+      }
+    };
+    ParserAsync.prototype._complete = function(filteredData) {
+      if (this.errord) {
+        return;
+      }
+      let normalisedBitmapData;
+      try {
+        let bitmapData = bitmapper.dataToBitMap(filteredData, this._bitmapInfo);
+        normalisedBitmapData = formatNormaliser(
+          bitmapData,
+          this._bitmapInfo,
+          this._options.skipRescale
+        );
+        bitmapData = null;
+      } catch (ex) {
+        this._handleError(ex);
+        return;
+      }
+      this.emit("parsed", normalisedBitmapData);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/bitpacker.js
+var require_bitpacker = __commonJS({
+  "node_modules/pngjs/lib/bitpacker.js"(exports, module) {
+    "use strict";
+    var constants = require_constants3();
+    module.exports = function(dataIn, width, height, options) {
+      let outHasAlpha = [constants.COLORTYPE_COLOR_ALPHA, constants.COLORTYPE_ALPHA].indexOf(
+        options.colorType
+      ) !== -1;
+      if (options.colorType === options.inputColorType) {
+        let bigEndian = (function() {
+          let buffer = new ArrayBuffer(2);
+          new DataView(buffer).setInt16(
+            0,
+            256,
+            true
+            /* littleEndian */
+          );
+          return new Int16Array(buffer)[0] !== 256;
+        })();
+        if (options.bitDepth === 8 || options.bitDepth === 16 && bigEndian) {
+          return dataIn;
+        }
+      }
+      let data = options.bitDepth !== 16 ? dataIn : new Uint16Array(dataIn.buffer);
+      let maxValue = 255;
+      let inBpp = constants.COLORTYPE_TO_BPP_MAP[options.inputColorType];
+      if (inBpp === 4 && !options.inputHasAlpha) {
+        inBpp = 3;
+      }
+      let outBpp = constants.COLORTYPE_TO_BPP_MAP[options.colorType];
+      if (options.bitDepth === 16) {
+        maxValue = 65535;
+        outBpp *= 2;
+      }
+      let outData = Buffer.alloc(width * height * outBpp);
+      let inIndex = 0;
+      let outIndex = 0;
+      let bgColor = options.bgColor || {};
+      if (bgColor.red === void 0) {
+        bgColor.red = maxValue;
+      }
+      if (bgColor.green === void 0) {
+        bgColor.green = maxValue;
+      }
+      if (bgColor.blue === void 0) {
+        bgColor.blue = maxValue;
+      }
+      function getRGBA2() {
+        let red;
+        let green;
+        let blue;
+        let alpha = maxValue;
+        switch (options.inputColorType) {
+          case constants.COLORTYPE_COLOR_ALPHA:
+            alpha = data[inIndex + 3];
+            red = data[inIndex];
+            green = data[inIndex + 1];
+            blue = data[inIndex + 2];
+            break;
+          case constants.COLORTYPE_COLOR:
+            red = data[inIndex];
+            green = data[inIndex + 1];
+            blue = data[inIndex + 2];
+            break;
+          case constants.COLORTYPE_ALPHA:
+            alpha = data[inIndex + 1];
+            red = data[inIndex];
+            green = red;
+            blue = red;
+            break;
+          case constants.COLORTYPE_GRAYSCALE:
+            red = data[inIndex];
+            green = red;
+            blue = red;
+            break;
+          default:
+            throw new Error(
+              "input color type:" + options.inputColorType + " is not supported at present"
+            );
+        }
+        if (options.inputHasAlpha) {
+          if (!outHasAlpha) {
+            alpha /= maxValue;
+            red = Math.min(
+              Math.max(Math.round((1 - alpha) * bgColor.red + alpha * red), 0),
+              maxValue
+            );
+            green = Math.min(
+              Math.max(Math.round((1 - alpha) * bgColor.green + alpha * green), 0),
+              maxValue
+            );
+            blue = Math.min(
+              Math.max(Math.round((1 - alpha) * bgColor.blue + alpha * blue), 0),
+              maxValue
+            );
+          }
+        }
+        return { red, green, blue, alpha };
+      }
+      for (let y2 = 0; y2 < height; y2++) {
+        for (let x3 = 0; x3 < width; x3++) {
+          let rgba = getRGBA2(data, inIndex);
+          switch (options.colorType) {
+            case constants.COLORTYPE_COLOR_ALPHA:
+            case constants.COLORTYPE_COLOR:
+              if (options.bitDepth === 8) {
+                outData[outIndex] = rgba.red;
+                outData[outIndex + 1] = rgba.green;
+                outData[outIndex + 2] = rgba.blue;
+                if (outHasAlpha) {
+                  outData[outIndex + 3] = rgba.alpha;
+                }
+              } else {
+                outData.writeUInt16BE(rgba.red, outIndex);
+                outData.writeUInt16BE(rgba.green, outIndex + 2);
+                outData.writeUInt16BE(rgba.blue, outIndex + 4);
+                if (outHasAlpha) {
+                  outData.writeUInt16BE(rgba.alpha, outIndex + 6);
+                }
+              }
+              break;
+            case constants.COLORTYPE_ALPHA:
+            case constants.COLORTYPE_GRAYSCALE: {
+              let grayscale = (rgba.red + rgba.green + rgba.blue) / 3;
+              if (options.bitDepth === 8) {
+                outData[outIndex] = grayscale;
+                if (outHasAlpha) {
+                  outData[outIndex + 1] = rgba.alpha;
+                }
+              } else {
+                outData.writeUInt16BE(grayscale, outIndex);
+                if (outHasAlpha) {
+                  outData.writeUInt16BE(rgba.alpha, outIndex + 2);
+                }
+              }
+              break;
+            }
+            default:
+              throw new Error("unrecognised color Type " + options.colorType);
+          }
+          inIndex += inBpp;
+          outIndex += outBpp;
+        }
+      }
+      return outData;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/filter-pack.js
+var require_filter_pack = __commonJS({
+  "node_modules/pngjs/lib/filter-pack.js"(exports, module) {
+    "use strict";
+    var paethPredictor2 = require_paeth_predictor();
+    function filterNone(pxData, pxPos, byteWidth, rawData, rawPos) {
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        rawData[rawPos + x3] = pxData[pxPos + x3];
+      }
+    }
+    function filterSumNone(pxData, pxPos, byteWidth) {
+      let sum2 = 0;
+      let length = pxPos + byteWidth;
+      for (let i2 = pxPos; i2 < length; i2++) {
+        sum2 += Math.abs(pxData[i2]);
+      }
+      return sum2;
+    }
+    function filterSub(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let left = x3 >= bpp ? pxData[pxPos + x3 - bpp] : 0;
+        let val = pxData[pxPos + x3] - left;
+        rawData[rawPos + x3] = val;
+      }
+    }
+    function filterSumSub(pxData, pxPos, byteWidth, bpp) {
+      let sum2 = 0;
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let left = x3 >= bpp ? pxData[pxPos + x3 - bpp] : 0;
+        let val = pxData[pxPos + x3] - left;
+        sum2 += Math.abs(val);
+      }
+      return sum2;
+    }
+    function filterUp(pxData, pxPos, byteWidth, rawData, rawPos) {
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let up = pxPos > 0 ? pxData[pxPos + x3 - byteWidth] : 0;
+        let val = pxData[pxPos + x3] - up;
+        rawData[rawPos + x3] = val;
+      }
+    }
+    function filterSumUp(pxData, pxPos, byteWidth) {
+      let sum2 = 0;
+      let length = pxPos + byteWidth;
+      for (let x3 = pxPos; x3 < length; x3++) {
+        let up = pxPos > 0 ? pxData[x3 - byteWidth] : 0;
+        let val = pxData[x3] - up;
+        sum2 += Math.abs(val);
+      }
+      return sum2;
+    }
+    function filterAvg(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let left = x3 >= bpp ? pxData[pxPos + x3 - bpp] : 0;
+        let up = pxPos > 0 ? pxData[pxPos + x3 - byteWidth] : 0;
+        let val = pxData[pxPos + x3] - (left + up >> 1);
+        rawData[rawPos + x3] = val;
+      }
+    }
+    function filterSumAvg(pxData, pxPos, byteWidth, bpp) {
+      let sum2 = 0;
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let left = x3 >= bpp ? pxData[pxPos + x3 - bpp] : 0;
+        let up = pxPos > 0 ? pxData[pxPos + x3 - byteWidth] : 0;
+        let val = pxData[pxPos + x3] - (left + up >> 1);
+        sum2 += Math.abs(val);
+      }
+      return sum2;
+    }
+    function filterPaeth(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let left = x3 >= bpp ? pxData[pxPos + x3 - bpp] : 0;
+        let up = pxPos > 0 ? pxData[pxPos + x3 - byteWidth] : 0;
+        let upleft = pxPos > 0 && x3 >= bpp ? pxData[pxPos + x3 - (byteWidth + bpp)] : 0;
+        let val = pxData[pxPos + x3] - paethPredictor2(left, up, upleft);
+        rawData[rawPos + x3] = val;
+      }
+    }
+    function filterSumPaeth(pxData, pxPos, byteWidth, bpp) {
+      let sum2 = 0;
+      for (let x3 = 0; x3 < byteWidth; x3++) {
+        let left = x3 >= bpp ? pxData[pxPos + x3 - bpp] : 0;
+        let up = pxPos > 0 ? pxData[pxPos + x3 - byteWidth] : 0;
+        let upleft = pxPos > 0 && x3 >= bpp ? pxData[pxPos + x3 - (byteWidth + bpp)] : 0;
+        let val = pxData[pxPos + x3] - paethPredictor2(left, up, upleft);
+        sum2 += Math.abs(val);
+      }
+      return sum2;
+    }
+    var filters = {
+      0: filterNone,
+      1: filterSub,
+      2: filterUp,
+      3: filterAvg,
+      4: filterPaeth
+    };
+    var filterSums = {
+      0: filterSumNone,
+      1: filterSumSub,
+      2: filterSumUp,
+      3: filterSumAvg,
+      4: filterSumPaeth
+    };
+    module.exports = function(pxData, width, height, options, bpp) {
+      let filterTypes;
+      if (!("filterType" in options) || options.filterType === -1) {
+        filterTypes = [0, 1, 2, 3, 4];
+      } else if (typeof options.filterType === "number") {
+        filterTypes = [options.filterType];
+      } else {
+        throw new Error("unrecognised filter types");
+      }
+      if (options.bitDepth === 16) {
+        bpp *= 2;
+      }
+      let byteWidth = width * bpp;
+      let rawPos = 0;
+      let pxPos = 0;
+      let rawData = Buffer.alloc((byteWidth + 1) * height);
+      let sel = filterTypes[0];
+      for (let y2 = 0; y2 < height; y2++) {
+        if (filterTypes.length > 1) {
+          let min = Infinity;
+          for (let i2 = 0; i2 < filterTypes.length; i2++) {
+            let sum2 = filterSums[filterTypes[i2]](pxData, pxPos, byteWidth, bpp);
+            if (sum2 < min) {
+              sel = filterTypes[i2];
+              min = sum2;
+            }
+          }
+        }
+        rawData[rawPos] = sel;
+        rawPos++;
+        filters[sel](pxData, pxPos, byteWidth, rawData, rawPos, bpp);
+        rawPos += byteWidth;
+        pxPos += byteWidth;
+      }
+      return rawData;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/packer.js
+var require_packer = __commonJS({
+  "node_modules/pngjs/lib/packer.js"(exports, module) {
+    "use strict";
+    var constants = require_constants3();
+    var CrcStream = require_crc();
+    var bitPacker = require_bitpacker();
+    var filter = require_filter_pack();
+    var zlib = __require("zlib");
+    var Packer = module.exports = function(options) {
+      this._options = options;
+      options.deflateChunkSize = options.deflateChunkSize || 32 * 1024;
+      options.deflateLevel = options.deflateLevel != null ? options.deflateLevel : 9;
+      options.deflateStrategy = options.deflateStrategy != null ? options.deflateStrategy : 3;
+      options.inputHasAlpha = options.inputHasAlpha != null ? options.inputHasAlpha : true;
+      options.deflateFactory = options.deflateFactory || zlib.createDeflate;
+      options.bitDepth = options.bitDepth || 8;
+      options.colorType = typeof options.colorType === "number" ? options.colorType : constants.COLORTYPE_COLOR_ALPHA;
+      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants.COLORTYPE_COLOR_ALPHA;
+      if ([
+        constants.COLORTYPE_GRAYSCALE,
+        constants.COLORTYPE_COLOR,
+        constants.COLORTYPE_COLOR_ALPHA,
+        constants.COLORTYPE_ALPHA
+      ].indexOf(options.colorType) === -1) {
+        throw new Error(
+          "option color type:" + options.colorType + " is not supported at present"
+        );
+      }
+      if ([
+        constants.COLORTYPE_GRAYSCALE,
+        constants.COLORTYPE_COLOR,
+        constants.COLORTYPE_COLOR_ALPHA,
+        constants.COLORTYPE_ALPHA
+      ].indexOf(options.inputColorType) === -1) {
+        throw new Error(
+          "option input color type:" + options.inputColorType + " is not supported at present"
+        );
+      }
+      if (options.bitDepth !== 8 && options.bitDepth !== 16) {
+        throw new Error(
+          "option bit depth:" + options.bitDepth + " is not supported at present"
+        );
+      }
+    };
+    Packer.prototype.getDeflateOptions = function() {
+      return {
+        chunkSize: this._options.deflateChunkSize,
+        level: this._options.deflateLevel,
+        strategy: this._options.deflateStrategy
+      };
+    };
+    Packer.prototype.createDeflate = function() {
+      return this._options.deflateFactory(this.getDeflateOptions());
+    };
+    Packer.prototype.filterData = function(data, width, height) {
+      let packedData = bitPacker(data, width, height, this._options);
+      let bpp = constants.COLORTYPE_TO_BPP_MAP[this._options.colorType];
+      let filteredData = filter(packedData, width, height, this._options, bpp);
+      return filteredData;
+    };
+    Packer.prototype._packChunk = function(type, data) {
+      let len = data ? data.length : 0;
+      let buf = Buffer.alloc(len + 12);
+      buf.writeUInt32BE(len, 0);
+      buf.writeUInt32BE(type, 4);
+      if (data) {
+        data.copy(buf, 8);
+      }
+      buf.writeInt32BE(
+        CrcStream.crc32(buf.slice(4, buf.length - 4)),
+        buf.length - 4
+      );
+      return buf;
+    };
+    Packer.prototype.packGAMA = function(gamma) {
+      let buf = Buffer.alloc(4);
+      buf.writeUInt32BE(Math.floor(gamma * constants.GAMMA_DIVISION), 0);
+      return this._packChunk(constants.TYPE_gAMA, buf);
+    };
+    Packer.prototype.packIHDR = function(width, height) {
+      let buf = Buffer.alloc(13);
+      buf.writeUInt32BE(width, 0);
+      buf.writeUInt32BE(height, 4);
+      buf[8] = this._options.bitDepth;
+      buf[9] = this._options.colorType;
+      buf[10] = 0;
+      buf[11] = 0;
+      buf[12] = 0;
+      return this._packChunk(constants.TYPE_IHDR, buf);
+    };
+    Packer.prototype.packIDAT = function(data) {
+      return this._packChunk(constants.TYPE_IDAT, data);
+    };
+    Packer.prototype.packIEND = function() {
+      return this._packChunk(constants.TYPE_IEND, null);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/packer-async.js
+var require_packer_async = __commonJS({
+  "node_modules/pngjs/lib/packer-async.js"(exports, module) {
+    "use strict";
+    var util = __require("util");
+    var Stream2 = __require("stream");
+    var constants = require_constants3();
+    var Packer = require_packer();
+    var PackerAsync = module.exports = function(opt) {
+      Stream2.call(this);
+      let options = opt || {};
+      this._packer = new Packer(options);
+      this._deflate = this._packer.createDeflate();
+      this.readable = true;
+    };
+    util.inherits(PackerAsync, Stream2);
+    PackerAsync.prototype.pack = function(data, width, height, gamma) {
+      this.emit("data", Buffer.from(constants.PNG_SIGNATURE));
+      this.emit("data", this._packer.packIHDR(width, height));
+      if (gamma) {
+        this.emit("data", this._packer.packGAMA(gamma));
+      }
+      let filteredData = this._packer.filterData(data, width, height);
+      this._deflate.on("error", this.emit.bind(this, "error"));
+      this._deflate.on(
+        "data",
+        function(compressedData) {
+          this.emit("data", this._packer.packIDAT(compressedData));
+        }.bind(this)
+      );
+      this._deflate.on(
+        "end",
+        function() {
+          this.emit("data", this._packer.packIEND());
+          this.emit("end");
+        }.bind(this)
+      );
+      this._deflate.end(filteredData);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/sync-inflate.js
+var require_sync_inflate = __commonJS({
+  "node_modules/pngjs/lib/sync-inflate.js"(exports, module) {
+    "use strict";
+    var assert2 = __require("assert").ok;
+    var zlib = __require("zlib");
+    var util = __require("util");
+    var kMaxLength = __require("buffer").kMaxLength;
+    function Inflate(opts) {
+      if (!(this instanceof Inflate)) {
+        return new Inflate(opts);
+      }
+      if (opts && opts.chunkSize < zlib.Z_MIN_CHUNK) {
+        opts.chunkSize = zlib.Z_MIN_CHUNK;
+      }
+      zlib.Inflate.call(this, opts);
+      this._offset = this._offset === void 0 ? this._outOffset : this._offset;
+      this._buffer = this._buffer || this._outBuffer;
+      if (opts && opts.maxLength != null) {
+        this._maxLength = opts.maxLength;
+      }
+    }
+    function createInflate(opts) {
+      return new Inflate(opts);
+    }
+    function _close(engine, callback) {
+      if (callback) {
+        process.nextTick(callback);
+      }
+      if (!engine._handle) {
+        return;
+      }
+      engine._handle.close();
+      engine._handle = null;
+    }
+    Inflate.prototype._processChunk = function(chunk, flushFlag, asyncCb) {
+      if (typeof asyncCb === "function") {
+        return zlib.Inflate._processChunk.call(this, chunk, flushFlag, asyncCb);
+      }
+      let self2 = this;
+      let availInBefore = chunk && chunk.length;
+      let availOutBefore = this._chunkSize - this._offset;
+      let leftToInflate = this._maxLength;
+      let inOff = 0;
+      let buffers = [];
+      let nread = 0;
+      let error;
+      this.on("error", function(err) {
+        error = err;
+      });
+      function handleChunk(availInAfter, availOutAfter) {
+        if (self2._hadError) {
+          return;
+        }
+        let have = availOutBefore - availOutAfter;
+        assert2(have >= 0, "have should not go down");
+        if (have > 0) {
+          let out = self2._buffer.slice(self2._offset, self2._offset + have);
+          self2._offset += have;
+          if (out.length > leftToInflate) {
+            out = out.slice(0, leftToInflate);
+          }
+          buffers.push(out);
+          nread += out.length;
+          leftToInflate -= out.length;
+          if (leftToInflate === 0) {
+            return false;
+          }
+        }
+        if (availOutAfter === 0 || self2._offset >= self2._chunkSize) {
+          availOutBefore = self2._chunkSize;
+          self2._offset = 0;
+          self2._buffer = Buffer.allocUnsafe(self2._chunkSize);
+        }
+        if (availOutAfter === 0) {
+          inOff += availInBefore - availInAfter;
+          availInBefore = availInAfter;
+          return true;
+        }
+        return false;
+      }
+      assert2(this._handle, "zlib binding closed");
+      let res;
+      do {
+        res = this._handle.writeSync(
+          flushFlag,
+          chunk,
+          // in
+          inOff,
+          // in_off
+          availInBefore,
+          // in_len
+          this._buffer,
+          // out
+          this._offset,
+          //out_off
+          availOutBefore
+        );
+        res = res || this._writeState;
+      } while (!this._hadError && handleChunk(res[0], res[1]));
+      if (this._hadError) {
+        throw error;
+      }
+      if (nread >= kMaxLength) {
+        _close(this);
+        throw new RangeError(
+          "Cannot create final Buffer. It would be larger than 0x" + kMaxLength.toString(16) + " bytes"
+        );
+      }
+      let buf = Buffer.concat(buffers, nread);
+      _close(this);
+      return buf;
+    };
+    util.inherits(Inflate, zlib.Inflate);
+    function zlibBufferSync(engine, buffer) {
+      if (typeof buffer === "string") {
+        buffer = Buffer.from(buffer);
+      }
+      if (!(buffer instanceof Buffer)) {
+        throw new TypeError("Not a string or buffer");
+      }
+      let flushFlag = engine._finishFlushFlag;
+      if (flushFlag == null) {
+        flushFlag = zlib.Z_FINISH;
+      }
+      return engine._processChunk(buffer, flushFlag);
+    }
+    function inflateSync(buffer, opts) {
+      return zlibBufferSync(new Inflate(opts), buffer);
+    }
+    module.exports = exports = inflateSync;
+    exports.Inflate = Inflate;
+    exports.createInflate = createInflate;
+    exports.inflateSync = inflateSync;
+  }
+});
+
+// node_modules/pngjs/lib/sync-reader.js
+var require_sync_reader = __commonJS({
+  "node_modules/pngjs/lib/sync-reader.js"(exports, module) {
+    "use strict";
+    var SyncReader = module.exports = function(buffer) {
+      this._buffer = buffer;
+      this._reads = [];
+    };
+    SyncReader.prototype.read = function(length, callback) {
+      this._reads.push({
+        length: Math.abs(length),
+        // if length < 0 then at most this length
+        allowLess: length < 0,
+        func: callback
+      });
+    };
+    SyncReader.prototype.process = function() {
+      while (this._reads.length > 0 && this._buffer.length) {
+        let read = this._reads[0];
+        if (this._buffer.length && (this._buffer.length >= read.length || read.allowLess)) {
+          this._reads.shift();
+          let buf = this._buffer;
+          this._buffer = buf.slice(read.length);
+          read.func.call(this, buf.slice(0, read.length));
+        } else {
+          break;
+        }
+      }
+      if (this._reads.length > 0) {
+        throw new Error("There are some read requests waitng on finished stream");
+      }
+      if (this._buffer.length > 0) {
+        throw new Error("unrecognised content at end of stream");
+      }
+    };
+  }
+});
+
+// node_modules/pngjs/lib/filter-parse-sync.js
+var require_filter_parse_sync = __commonJS({
+  "node_modules/pngjs/lib/filter-parse-sync.js"(exports) {
+    "use strict";
+    var SyncReader = require_sync_reader();
+    var Filter2 = require_filter_parse();
+    exports.process = function(inBuffer, bitmapInfo) {
+      let outBuffers = [];
+      let reader = new SyncReader(inBuffer);
+      let filter = new Filter2(bitmapInfo, {
+        read: reader.read.bind(reader),
+        write: function(bufferPart) {
+          outBuffers.push(bufferPart);
+        },
+        complete: function() {
+        }
+      });
+      filter.start();
+      reader.process();
+      return Buffer.concat(outBuffers);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/parser-sync.js
+var require_parser_sync = __commonJS({
+  "node_modules/pngjs/lib/parser-sync.js"(exports, module) {
+    "use strict";
+    var hasSyncZlib = true;
+    var zlib = __require("zlib");
+    var inflateSync = require_sync_inflate();
+    if (!zlib.deflateSync) {
+      hasSyncZlib = false;
+    }
+    var SyncReader = require_sync_reader();
+    var FilterSync = require_filter_parse_sync();
+    var Parser2 = require_parser();
+    var bitmapper = require_bitmapper();
+    var formatNormaliser = require_format_normaliser();
+    module.exports = function(buffer, options) {
+      if (!hasSyncZlib) {
+        throw new Error(
+          "To use the sync capability of this library in old node versions, please pin pngjs to v2.3.0"
+        );
+      }
+      let err;
+      function handleError2(_err_) {
+        err = _err_;
+      }
+      let metaData;
+      function handleMetaData(_metaData_) {
+        metaData = _metaData_;
+      }
+      function handleTransColor(transColor) {
+        metaData.transColor = transColor;
+      }
+      function handlePalette(palette) {
+        metaData.palette = palette;
+      }
+      function handleSimpleTransparency() {
+        metaData.alpha = true;
+      }
+      let gamma;
+      function handleGamma(_gamma_) {
+        gamma = _gamma_;
+      }
+      let inflateDataList = [];
+      function handleInflateData(inflatedData2) {
+        inflateDataList.push(inflatedData2);
+      }
+      let reader = new SyncReader(buffer);
+      let parser = new Parser2(options, {
+        read: reader.read.bind(reader),
+        error: handleError2,
+        metadata: handleMetaData,
+        gamma: handleGamma,
+        palette: handlePalette,
+        transColor: handleTransColor,
+        inflateData: handleInflateData,
+        simpleTransparency: handleSimpleTransparency
+      });
+      parser.start();
+      reader.process();
+      if (err) {
+        throw err;
+      }
+      let inflateData = Buffer.concat(inflateDataList);
+      inflateDataList.length = 0;
+      let inflatedData;
+      if (metaData.interlace) {
+        inflatedData = zlib.inflateSync(inflateData);
+      } else {
+        let rowSize = (metaData.width * metaData.bpp * metaData.depth + 7 >> 3) + 1;
+        let imageSize = rowSize * metaData.height;
+        inflatedData = inflateSync(inflateData, {
+          chunkSize: imageSize,
+          maxLength: imageSize
+        });
+      }
+      inflateData = null;
+      if (!inflatedData || !inflatedData.length) {
+        throw new Error("bad png - invalid inflate data response");
+      }
+      let unfilteredData = FilterSync.process(inflatedData, metaData);
+      inflateData = null;
+      let bitmapData = bitmapper.dataToBitMap(unfilteredData, metaData);
+      unfilteredData = null;
+      let normalisedBitmapData = formatNormaliser(
+        bitmapData,
+        metaData,
+        options.skipRescale
+      );
+      metaData.data = normalisedBitmapData;
+      metaData.gamma = gamma || 0;
+      return metaData;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/packer-sync.js
+var require_packer_sync = __commonJS({
+  "node_modules/pngjs/lib/packer-sync.js"(exports, module) {
+    "use strict";
+    var hasSyncZlib = true;
+    var zlib = __require("zlib");
+    if (!zlib.deflateSync) {
+      hasSyncZlib = false;
+    }
+    var constants = require_constants3();
+    var Packer = require_packer();
+    module.exports = function(metaData, opt) {
+      if (!hasSyncZlib) {
+        throw new Error(
+          "To use the sync capability of this library in old node versions, please pin pngjs to v2.3.0"
+        );
+      }
+      let options = opt || {};
+      let packer = new Packer(options);
+      let chunks = [];
+      chunks.push(Buffer.from(constants.PNG_SIGNATURE));
+      chunks.push(packer.packIHDR(metaData.width, metaData.height));
+      if (metaData.gamma) {
+        chunks.push(packer.packGAMA(metaData.gamma));
+      }
+      let filteredData = packer.filterData(
+        metaData.data,
+        metaData.width,
+        metaData.height
+      );
+      let compressedData = zlib.deflateSync(
+        filteredData,
+        packer.getDeflateOptions()
+      );
+      filteredData = null;
+      if (!compressedData || !compressedData.length) {
+        throw new Error("bad png - invalid compressed data response");
+      }
+      chunks.push(packer.packIDAT(compressedData));
+      chunks.push(packer.packIEND());
+      return Buffer.concat(chunks);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/png-sync.js
+var require_png_sync = __commonJS({
+  "node_modules/pngjs/lib/png-sync.js"(exports) {
+    "use strict";
+    var parse = require_parser_sync();
+    var pack = require_packer_sync();
+    exports.read = function(buffer, options) {
+      return parse(buffer, options || {});
+    };
+    exports.write = function(png, options) {
+      return pack(png, options);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/png.js
+var require_png = __commonJS({
+  "node_modules/pngjs/lib/png.js"(exports) {
+    "use strict";
+    var util = __require("util");
+    var Stream2 = __require("stream");
+    var Parser2 = require_parser_async();
+    var Packer = require_packer_async();
+    var PNGSync = require_png_sync();
+    var PNG2 = exports.PNG = function(options) {
+      Stream2.call(this);
+      options = options || {};
+      this.width = options.width | 0;
+      this.height = options.height | 0;
+      this.data = this.width > 0 && this.height > 0 ? Buffer.alloc(4 * this.width * this.height) : null;
+      if (options.fill && this.data) {
+        this.data.fill(0);
+      }
+      this.gamma = 0;
+      this.readable = this.writable = true;
+      this._parser = new Parser2(options);
+      this._parser.on("error", this.emit.bind(this, "error"));
+      this._parser.on("close", this._handleClose.bind(this));
+      this._parser.on("metadata", this._metadata.bind(this));
+      this._parser.on("gamma", this._gamma.bind(this));
+      this._parser.on(
+        "parsed",
+        function(data) {
+          this.data = data;
+          this.emit("parsed", data);
+        }.bind(this)
+      );
+      this._packer = new Packer(options);
+      this._packer.on("data", this.emit.bind(this, "data"));
+      this._packer.on("end", this.emit.bind(this, "end"));
+      this._parser.on("close", this._handleClose.bind(this));
+      this._packer.on("error", this.emit.bind(this, "error"));
+    };
+    util.inherits(PNG2, Stream2);
+    PNG2.sync = PNGSync;
+    PNG2.prototype.pack = function() {
+      if (!this.data || !this.data.length) {
+        this.emit("error", "No data provided");
+        return this;
+      }
+      process.nextTick(
+        function() {
+          this._packer.pack(this.data, this.width, this.height, this.gamma);
+        }.bind(this)
+      );
+      return this;
+    };
+    PNG2.prototype.parse = function(data, callback) {
+      if (callback) {
+        let onParsed, onError;
+        onParsed = function(parsedData) {
+          this.removeListener("error", onError);
+          this.data = parsedData;
+          callback(null, this);
+        }.bind(this);
+        onError = function(err) {
+          this.removeListener("parsed", onParsed);
+          callback(err, null);
+        }.bind(this);
+        this.once("parsed", onParsed);
+        this.once("error", onError);
+      }
+      this.end(data);
+      return this;
+    };
+    PNG2.prototype.write = function(data) {
+      this._parser.write(data);
+      return true;
+    };
+    PNG2.prototype.end = function(data) {
+      this._parser.end(data);
+    };
+    PNG2.prototype._metadata = function(metadata) {
+      this.width = metadata.width;
+      this.height = metadata.height;
+      this.emit("metadata", metadata);
+    };
+    PNG2.prototype._gamma = function(gamma) {
+      this.gamma = gamma;
+    };
+    PNG2.prototype._handleClose = function() {
+      if (!this._parser.writable && !this._packer.readable) {
+        this.emit("close");
+      }
+    };
+    PNG2.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
+      srcX |= 0;
+      srcY |= 0;
+      width |= 0;
+      height |= 0;
+      deltaX |= 0;
+      deltaY |= 0;
+      if (srcX > src.width || srcY > src.height || srcX + width > src.width || srcY + height > src.height) {
+        throw new Error("bitblt reading outside image");
+      }
+      if (deltaX > dst.width || deltaY > dst.height || deltaX + width > dst.width || deltaY + height > dst.height) {
+        throw new Error("bitblt writing outside image");
+      }
+      for (let y2 = 0; y2 < height; y2++) {
+        src.data.copy(
+          dst.data,
+          (deltaY + y2) * dst.width + deltaX << 2,
+          (srcY + y2) * src.width + srcX << 2,
+          (srcY + y2) * src.width + srcX + width << 2
+        );
+      }
+    };
+    PNG2.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
+      PNG2.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
+      return this;
+    };
+    PNG2.adjustGamma = function(src) {
+      if (src.gamma) {
+        for (let y2 = 0; y2 < src.height; y2++) {
+          for (let x3 = 0; x3 < src.width; x3++) {
+            let idx = src.width * y2 + x3 << 2;
+            for (let i2 = 0; i2 < 3; i2++) {
+              let sample = src.data[idx + i2] / 255;
+              sample = Math.pow(sample, 1 / 2.2 / src.gamma);
+              src.data[idx + i2] = Math.round(sample * 255);
+            }
+          }
+        }
+        src.gamma = 0;
+      }
+    };
+    PNG2.prototype.adjustGamma = function() {
+      PNG2.adjustGamma(this);
+    };
+  }
+});
+
 // node_modules/unpdf/dist/pdfjs.mjs
 var pdfjs_exports = {};
 __export(pdfjs_exports, {
@@ -17073,8 +19167,8 @@ function layoutNode(e2, t2) {
       }
     }
     let u2 = (e2.w || t2.width) - a2, d2 = e2[Ai].fontFinder;
-    if (e2.value.exData && e2.value.exData[W3] && e2.value.exData.contentType === `text/html`) {
-      let t3 = layoutText(e2.value.exData[W3], l2, c2, s2, d2, u2);
+    if (e2.value.exData && e2.value.exData[W4] && e2.value.exData.contentType === `text/html`) {
+      let t3 = layoutText(e2.value.exData[W4], l2, c2, s2, d2, u2);
       r3 = t3.width, n2 = t3.height, i2 = t3.isBroken;
     } else {
       let t3 = e2.value[ua]();
@@ -17425,7 +19519,7 @@ function applyAssist(e2, t2) {
 function ariaLabel(e2) {
   if (!e2.assist) return null;
   let t2 = e2.assist;
-  return t2.speak && t2.speak[W3] !== `` ? t2.speak[W3] : t2.toolTip ? t2.toolTip[W3] : null;
+  return t2.speak && t2.speak[W4] !== `` ? t2.speak[W4] : t2.toolTip ? t2.toolTip[W4] : null;
 }
 function valueToHtml(e2) {
   return J.success({ name: `div`, attributes: { class: [`xfaRich`], style: /* @__PURE__ */ Object.create(null) }, children: [{ name: `span`, attributes: { style: /* @__PURE__ */ Object.create(null) }, value: e2 }] });
@@ -17466,7 +19560,7 @@ function handleOverflow(e2, t2, n2) {
 }
 function createText(e2) {
   let t2 = new Text({});
-  return t2[W3] = e2, t2;
+  return t2[W4] = e2, t2;
 }
 function mapStyle(e2, t2, n2) {
   let r3 = /* @__PURE__ */ Object.create(null);
@@ -18441,7 +20535,7 @@ function getDocument(t2 = {}) {
     });
   }).catch(n2._capability.reject).finally(n2._setupCapability.resolve), n2;
 }
-var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x2, S, C2, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H3, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W3, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K2, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs2, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
+var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x2, S, C2, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H4, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W4, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K2, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs2, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
 var init_pdfjs = __esm({
   "node_modules/unpdf/dist/pdfjs.mjs"() {
     if (polyfillDOMMatrix(), globalThis.FinalizationRegistry === void 0 && (globalThis.FinalizationRegistry = class FinalizationRegistry2 {
@@ -26443,7 +28537,7 @@ var init_pdfjs = __esm({
         return this._checkDepth(new PsTernaryNode(e2, t2, n2, t2.valueType === n2.valueType ? t2.valueType : lr.unknown));
       }
     };
-    H3 = { ARG: 0, CONST: 1, STORE: 2, IF: 3, JUMP: 4, ABS: 5, NEG: 6, CEIL: 7, FLOOR: 8, ROUND: 9, TRUNC: 10, NOT_B: 11, NOT_N: 12, SQRT: 13, SIN: 14, COS: 15, LN: 16, LOG10: 17, CVI: 18, SHIFT: 19, ADD: 20, SUB: 21, MUL: 22, DIV: 23, IDIV: 24, MOD: 25, POW: 26, EQ: 27, NE: 28, GT: 29, GE: 30, LT: 31, LE: 32, AND: 33, OR: 34, XOR: 35, ATAN: 36, MIN: 37, MAX: 38, TEE_TMP: 39, LOAD_TMP: 40 };
+    H4 = { ARG: 0, CONST: 1, STORE: 2, IF: 3, JUMP: 4, ABS: 5, NEG: 6, CEIL: 7, FLOOR: 8, ROUND: 9, TRUNC: 10, NOT_B: 11, NOT_N: 12, SQRT: 13, SIN: 14, COS: 15, LN: 16, LOG10: 17, CVI: 18, SHIFT: 19, ADD: 20, SUB: 21, MUL: 22, DIV: 23, IDIV: 24, MOD: 25, POW: 26, EQ: 27, NE: 28, GT: 29, GE: 30, LT: 31, LE: 32, AND: 33, OR: 34, XOR: 35, ATAN: 36, MIN: 37, MAX: 38, TEE_TMP: 39, LOAD_TMP: 40 };
     fr = Math.PI / 180;
     pr = 180 / Math.PI;
     PsJsCompiler = class {
@@ -26455,20 +28549,20 @@ var init_pdfjs = __esm({
       _compileNode(e2) {
         if (e2.shared) {
           let t2 = this._tmpMap.get(e2);
-          if (t2 !== void 0) return this.ir.push(H3.LOAD_TMP, t2), true;
+          if (t2 !== void 0) return this.ir.push(H4.LOAD_TMP, t2), true;
           if (!this._compileNodeImpl(e2)) return false;
           let n2 = this._nextTmp++;
-          return this._tmpMap.set(e2, n2), this.ir.push(H3.TEE_TMP, n2), true;
+          return this._tmpMap.set(e2, n2), this.ir.push(H4.TEE_TMP, n2), true;
         }
         return this._compileNodeImpl(e2);
       }
       _compileNodeImpl(e2) {
         switch (e2.type) {
           case V.arg:
-            return this.ir.push(H3.ARG, e2.index), true;
+            return this.ir.push(H4.ARG, e2.index), true;
           case V.const: {
             let t2 = e2.value;
-            return this.ir.push(H3.CONST, typeof t2 == `boolean` ? Number(t2) : t2), true;
+            return this.ir.push(H4.CONST, typeof t2 == `boolean` ? Number(t2) : t2), true;
           }
           case V.unary:
             return this._compileUnary(e2);
@@ -26486,44 +28580,44 @@ var init_pdfjs = __esm({
         if (!this._compileNode(n2)) return false;
         switch (t2) {
           case z.abs:
-            this.ir.push(H3.ABS);
+            this.ir.push(H4.ABS);
             break;
           case z.neg:
-            this.ir.push(H3.NEG);
+            this.ir.push(H4.NEG);
             break;
           case z.ceiling:
-            this.ir.push(H3.CEIL);
+            this.ir.push(H4.CEIL);
             break;
           case z.floor:
-            this.ir.push(H3.FLOOR);
+            this.ir.push(H4.FLOOR);
             break;
           case z.round:
-            this.ir.push(H3.ROUND);
+            this.ir.push(H4.ROUND);
             break;
           case z.truncate:
-            this.ir.push(H3.TRUNC);
+            this.ir.push(H4.TRUNC);
             break;
           case z.sqrt:
-            this.ir.push(H3.SQRT);
+            this.ir.push(H4.SQRT);
             break;
           case z.sin:
-            this.ir.push(H3.SIN);
+            this.ir.push(H4.SIN);
             break;
           case z.cos:
-            this.ir.push(H3.COS);
+            this.ir.push(H4.COS);
             break;
           case z.ln:
-            this.ir.push(H3.LN);
+            this.ir.push(H4.LN);
             break;
           case z.log:
-            this.ir.push(H3.LOG10);
+            this.ir.push(H4.LOG10);
             break;
           case z.cvi:
-            this.ir.push(H3.CVI);
+            this.ir.push(H4.CVI);
             break;
           case z.not:
-            if (r3 === lr.boolean) this.ir.push(H3.NOT_B);
-            else if (r3 === lr.numeric) this.ir.push(H3.NOT_N);
+            if (r3 === lr.boolean) this.ir.push(H4.NOT_B);
+            else if (r3 === lr.numeric) this.ir.push(H4.NOT_N);
             else return false;
             break;
           default:
@@ -26533,65 +28627,65 @@ var init_pdfjs = __esm({
       }
       _compileBinary(e2) {
         let { op: t2, first: n2, second: r3 } = e2;
-        if (t2 === z.bitshift) return n2.type !== V.const || !Number.isInteger(n2.value) || !this._compileNode(r3) ? false : (this.ir.push(H3.SHIFT, n2.value), true);
+        if (t2 === z.bitshift) return n2.type !== V.const || !Number.isInteger(n2.value) || !this._compileNode(r3) ? false : (this.ir.push(H4.SHIFT, n2.value), true);
         if (!this._compileNode(r3) || !this._compileNode(n2)) return false;
         switch (t2) {
           case z.add:
-            this.ir.push(H3.ADD);
+            this.ir.push(H4.ADD);
             break;
           case z.sub:
-            this.ir.push(H3.SUB);
+            this.ir.push(H4.SUB);
             break;
           case z.mul:
-            this.ir.push(H3.MUL);
+            this.ir.push(H4.MUL);
             break;
           case z.div:
-            this.ir.push(H3.DIV);
+            this.ir.push(H4.DIV);
             break;
           case z.idiv:
-            this.ir.push(H3.IDIV);
+            this.ir.push(H4.IDIV);
             break;
           case z.mod:
-            this.ir.push(H3.MOD);
+            this.ir.push(H4.MOD);
             break;
           case z.exp:
-            this.ir.push(H3.POW);
+            this.ir.push(H4.POW);
             break;
           case z.eq:
-            this.ir.push(H3.EQ);
+            this.ir.push(H4.EQ);
             break;
           case z.ne:
-            this.ir.push(H3.NE);
+            this.ir.push(H4.NE);
             break;
           case z.gt:
-            this.ir.push(H3.GT);
+            this.ir.push(H4.GT);
             break;
           case z.ge:
-            this.ir.push(H3.GE);
+            this.ir.push(H4.GE);
             break;
           case z.lt:
-            this.ir.push(H3.LT);
+            this.ir.push(H4.LT);
             break;
           case z.le:
-            this.ir.push(H3.LE);
+            this.ir.push(H4.LE);
             break;
           case z.and:
-            this.ir.push(H3.AND);
+            this.ir.push(H4.AND);
             break;
           case z.or:
-            this.ir.push(H3.OR);
+            this.ir.push(H4.OR);
             break;
           case z.xor:
-            this.ir.push(H3.XOR);
+            this.ir.push(H4.XOR);
             break;
           case z.atan:
-            this.ir.push(H3.ATAN);
+            this.ir.push(H4.ATAN);
             break;
           case z.min:
-            this.ir.push(H3.MIN);
+            this.ir.push(H4.MIN);
             break;
           case z.max:
-            this.ir.push(H3.MAX);
+            this.ir.push(H4.MAX);
             break;
           default:
             return false;
@@ -26600,10 +28694,10 @@ var init_pdfjs = __esm({
       }
       _compileTernary(e2) {
         if (!this._compileNode(e2.cond)) return false;
-        this.ir.push(H3.IF, 0);
+        this.ir.push(H4.IF, 0);
         let t2 = this.ir.length - 1;
         if (!this._compileNode(e2.then)) return false;
-        this.ir.push(H3.JUMP, 0);
+        this.ir.push(H4.JUMP, 0);
         let n2 = this.ir.length - 1;
         return this.ir[t2] = this.ir.length, this._compileNode(e2.otherwise) ? (this.ir[n2] = this.ir.length, true) : false;
       }
@@ -26613,178 +28707,178 @@ var init_pdfjs = __esm({
         for (let e3 = 0; e3 < this.nOut; e3++) {
           if (!this._compileNode(t2[e3])) return null;
           let n2 = this.range[e3 * 2], r3 = this.range[e3 * 2 + 1];
-          this.ir.push(H3.STORE, e3, n2, r3);
+          this.ir.push(H4.STORE, e3, n2, r3);
         }
         return new Float64Array(this.ir);
       }
       static execute(e2, t2, n2, r3, i2) {
         let a2 = 0, o2 = 0, s2 = e2.length, c2 = this.#e, l2 = this.#t;
         for (; a2 < s2; ) switch (e2[a2++] | 0) {
-          case H3.ARG:
+          case H4.ARG:
             c2[o2++] = t2[n2 + (e2[a2++] | 0)];
             break;
-          case H3.CONST:
+          case H4.CONST:
             c2[o2++] = e2[a2++];
             break;
-          case H3.STORE: {
+          case H4.STORE: {
             let t3 = e2[a2++] | 0, n3 = e2[a2++], s3 = e2[a2++];
             r3[i2 + t3] = MathClamp(c2[--o2], n3, s3);
             break;
           }
-          case H3.IF: {
+          case H4.IF: {
             let t3 = e2[a2++];
             c2[--o2] === 0 && (a2 = t3);
             break;
           }
-          case H3.JUMP:
+          case H4.JUMP:
             a2 = e2[a2];
             break;
-          case H3.ABS:
+          case H4.ABS:
             c2[o2 - 1] = Math.abs(c2[o2 - 1]);
             break;
-          case H3.NEG:
+          case H4.NEG:
             c2[o2 - 1] = -c2[o2 - 1];
             break;
-          case H3.CEIL:
+          case H4.CEIL:
             c2[o2 - 1] = Math.ceil(c2[o2 - 1]);
             break;
-          case H3.FLOOR:
+          case H4.FLOOR:
             c2[o2 - 1] = Math.floor(c2[o2 - 1]);
             break;
-          case H3.ROUND:
+          case H4.ROUND:
             c2[o2 - 1] = Math.floor(c2[o2 - 1] + 0.5);
             break;
-          case H3.TRUNC:
+          case H4.TRUNC:
             c2[o2 - 1] = Math.trunc(c2[o2 - 1]);
             break;
-          case H3.NOT_B:
+          case H4.NOT_B:
             c2[o2 - 1] = +(c2[o2 - 1] === 0);
             break;
-          case H3.NOT_N:
+          case H4.NOT_N:
             c2[o2 - 1] = ~(c2[o2 - 1] | 0);
             break;
-          case H3.SQRT:
+          case H4.SQRT:
             c2[o2 - 1] = Math.sqrt(c2[o2 - 1]);
             break;
-          case H3.SIN:
+          case H4.SIN:
             c2[o2 - 1] = Math.sin(c2[o2 - 1] % 360 * fr);
             break;
-          case H3.COS:
+          case H4.COS:
             c2[o2 - 1] = Math.cos(c2[o2 - 1] % 360 * fr);
             break;
-          case H3.LN:
+          case H4.LN:
             c2[o2 - 1] = Math.log(c2[o2 - 1]);
             break;
-          case H3.LOG10:
+          case H4.LOG10:
             c2[o2 - 1] = Math.log10(c2[o2 - 1]);
             break;
-          case H3.CVI:
+          case H4.CVI:
             c2[o2 - 1] = Math.trunc(c2[o2 - 1]) | 0;
             break;
-          case H3.SHIFT: {
+          case H4.SHIFT: {
             let t3 = e2[a2++], n3 = c2[o2 - 1] | 0;
             t3 > 0 ? c2[o2 - 1] = n3 << t3 : t3 < 0 ? c2[o2 - 1] = n3 >> -t3 : c2[o2 - 1] = n3;
             break;
           }
-          case H3.ADD: {
+          case H4.ADD: {
             let e3 = c2[--o2];
             c2[o2 - 1] += e3;
             break;
           }
-          case H3.SUB: {
+          case H4.SUB: {
             let e3 = c2[--o2];
             c2[o2 - 1] -= e3;
             break;
           }
-          case H3.MUL: {
+          case H4.MUL: {
             let e3 = c2[--o2];
             c2[o2 - 1] *= e3;
             break;
           }
-          case H3.DIV: {
+          case H4.DIV: {
             let e3 = c2[--o2];
             c2[o2 - 1] = e3 === 0 ? 0 : c2[o2 - 1] / e3;
             break;
           }
-          case H3.IDIV: {
+          case H4.IDIV: {
             let e3 = c2[--o2];
             c2[o2 - 1] = e3 === 0 ? 0 : Math.trunc(c2[o2 - 1] / e3);
             break;
           }
-          case H3.MOD: {
+          case H4.MOD: {
             let e3 = c2[--o2];
             c2[o2 - 1] = e3 === 0 ? 0 : c2[o2 - 1] % e3;
             break;
           }
-          case H3.POW: {
+          case H4.POW: {
             let e3 = c2[--o2];
             c2[o2 - 1] **= e3;
             break;
           }
-          case H3.EQ: {
+          case H4.EQ: {
             let e3 = c2[--o2];
             c2[o2 - 1] = +(c2[o2 - 1] === e3);
             break;
           }
-          case H3.NE: {
+          case H4.NE: {
             let e3 = c2[--o2];
             c2[o2 - 1] = c2[o2 - 1] === e3 ? 0 : 1;
             break;
           }
-          case H3.GT: {
+          case H4.GT: {
             let e3 = c2[--o2];
             c2[o2 - 1] = +(c2[o2 - 1] > e3);
             break;
           }
-          case H3.GE: {
+          case H4.GE: {
             let e3 = c2[--o2];
             c2[o2 - 1] = +(c2[o2 - 1] >= e3);
             break;
           }
-          case H3.LT: {
+          case H4.LT: {
             let e3 = c2[--o2];
             c2[o2 - 1] = +(c2[o2 - 1] < e3);
             break;
           }
-          case H3.LE: {
+          case H4.LE: {
             let e3 = c2[--o2];
             c2[o2 - 1] = +(c2[o2 - 1] <= e3);
             break;
           }
-          case H3.AND: {
+          case H4.AND: {
             let e3 = c2[--o2] | 0;
             c2[o2 - 1] = (c2[o2 - 1] | 0) & e3;
             break;
           }
-          case H3.OR: {
+          case H4.OR: {
             let e3 = c2[--o2] | 0;
             c2[o2 - 1] = c2[o2 - 1] | 0 | e3;
             break;
           }
-          case H3.XOR: {
+          case H4.XOR: {
             let e3 = c2[--o2] | 0;
             c2[o2 - 1] = (c2[o2 - 1] | 0) ^ e3;
             break;
           }
-          case H3.ATAN: {
+          case H4.ATAN: {
             let e3 = c2[--o2], t3 = Math.atan2(c2[o2 - 1], e3) * pr;
             c2[o2 - 1] = t3 < 0 ? t3 + 360 : t3;
             break;
           }
-          case H3.MIN: {
+          case H4.MIN: {
             let e3 = c2[--o2];
             c2[o2 - 1] = Math.min(c2[o2 - 1], e3);
             break;
           }
-          case H3.MAX: {
+          case H4.MAX: {
             let e3 = c2[--o2];
             c2[o2 - 1] = Math.max(c2[o2 - 1], e3);
             break;
           }
-          case H3.TEE_TMP:
+          case H4.TEE_TMP:
             l2[e2[a2++] | 0] = c2[o2 - 1];
             break;
-          case H3.LOAD_TMP:
+          case H4.LOAD_TMP:
             c2[o2++] = l2[e2[a2++] | 0];
         }
       }
@@ -31835,7 +33929,7 @@ var init_pdfjs = __esm({
     li = /* @__PURE__ */ Symbol();
     ui = /* @__PURE__ */ Symbol();
     di = /* @__PURE__ */ Symbol();
-    W3 = /* @__PURE__ */ Symbol(`content`);
+    W4 = /* @__PURE__ */ Symbol(`content`);
     fi = /* @__PURE__ */ Symbol(`data`);
     pi = /* @__PURE__ */ Symbol();
     G = /* @__PURE__ */ Symbol(`extra`);
@@ -32155,7 +34249,7 @@ var init_pdfjs = __esm({
         return ``;
       }
       [ua]() {
-        return this[Y].length === 0 ? this[W3] : this[Y].map((e2) => e2[ua]()).join(``);
+        return this[Y].length === 0 ? this[W4] : this[Y].map((e2) => e2[ua]()).join(``);
       }
       get [Ea]() {
         let e2 = Object.getPrototypeOf(this);
@@ -32184,7 +34278,7 @@ var init_pdfjs = __esm({
       }
       [pi]() {
         let e2 = /* @__PURE__ */ Object.create(null);
-        this[W3] && (e2.$content = this[W3]);
+        this[W4] && (e2.$content = this[W4]);
         for (let t2 of Object.getOwnPropertyNames(this)) {
           let n2 = this[t2];
           n2 !== null && (n2 instanceof XFAObject ? e2[t2] = n2[pi]() : n2 instanceof Z ? n2.isEmpty() || (e2[t2] = n2.dump()) : e2[t2] = n2);
@@ -32258,7 +34352,7 @@ var init_pdfjs = __esm({
       [wa](e2, t2, n2) {
         if (n2.has(e2)) warn(`XFA - Cycle detected in prototypes use.`);
         else {
-          !this[W3] && e2[W3] && (this[W3] = e2[W3]), new Set(n2).add(e2);
+          !this[W4] && e2[W4] && (this[W4] = e2[W4]), new Set(n2).add(e2);
           for (let t3 of this[Ma](e2[Ra])) this[t3] = e2[t3], this[Ra] && this[Ra].add(t3);
           for (let r3 of Object.getOwnPropertyNames(this)) {
             if (this[Ea].has(r3)) continue;
@@ -32352,7 +34446,7 @@ var init_pdfjs = __esm({
     };
     XFAAttribute = class {
       constructor(e2, t2, n2) {
-        this[Ia] = e2, this[Ji] = t2, this[W3] = n2, this[di] = false, this[ma] = `attribute${Ba++}`;
+        this[Ia] = e2, this[Ji] = t2, this[W4] = n2, this[di] = false, this[ma] = `attribute${Ba++}`;
       }
       [K2]() {
         return this[Ia];
@@ -32361,13 +34455,13 @@ var init_pdfjs = __esm({
         return true;
       }
       [Si]() {
-        return this[W3].trim();
+        return this[W4].trim();
       }
       [ca](e2) {
-        e2 = e2.value || ``, this[W3] = e2.toString();
+        e2 = e2.value || ``, this[W4] = e2.toString();
       }
       [ua]() {
-        return this[W3];
+        return this[W4];
       }
       [zi](e2) {
         return this[Ia] === e2 || this[Ia][zi](e2);
@@ -32375,7 +34469,7 @@ var init_pdfjs = __esm({
     };
     Ha = class XmlObject extends X {
       constructor(e2, t2, n2 = {}) {
-        if (super(e2, t2), this[W3] = ``, this[Oa] = null, t2 !== `#text`) {
+        if (super(e2, t2), this[W4] = ``, this[Oa] = null, t2 !== `#text`) {
           let e3 = /* @__PURE__ */ new Map();
           this[Ta] = e3;
           for (let [t3, r3] of Object.entries(n2)) e3.set(t3, new XFAAttribute(this, t3, r3));
@@ -32389,40 +34483,40 @@ var init_pdfjs = __esm({
       [fa](e2) {
         let t2 = this[Ji];
         if (t2 === `#text`) {
-          e2.push(encodeToXmlString(this[W3]));
+          e2.push(encodeToXmlString(this[W4]));
           return;
         }
         let n2 = utf8StringToString(t2), r3 = this[qi] === Va ? `xfa:` : ``;
         e2.push(`<${r3}${n2}`);
         for (let [t3, n3] of this[Ta]) {
           let r4 = utf8StringToString(t3);
-          e2.push(` ${r4}="${encodeToXmlString(n3[W3])}"`);
+          e2.push(` ${r4}="${encodeToXmlString(n3[W4])}"`);
         }
-        if (this[Oa] !== null && (this[Oa] ? e2.push(` xfa:dataNode="dataValue"`) : e2.push(` xfa:dataNode="dataGroup"`)), !this[W3] && this[Y].length === 0) e2.push(`/>`);
+        if (this[Oa] !== null && (this[Oa] ? e2.push(` xfa:dataNode="dataValue"`) : e2.push(` xfa:dataNode="dataGroup"`)), !this[W4] && this[Y].length === 0) e2.push(`/>`);
         else {
-          if (e2.push(`>`), this[W3]) typeof this[W3] == `string` ? e2.push(encodeToXmlString(this[W3])) : this[W3][fa](e2);
+          if (e2.push(`>`), this[W4]) typeof this[W4] == `string` ? e2.push(encodeToXmlString(this[W4])) : this[W4][fa](e2);
           else for (let t3 of this[Y]) t3[fa](e2);
           e2.push(`</${r3}${n2}>`);
         }
       }
       [Xi](e2) {
-        if (this[W3]) {
+        if (this[W4]) {
           let e3 = new XmlObject(this[qi], `#text`);
-          this[ai](e3), e3[W3] = this[W3], this[W3] = ``;
+          this[ai](e3), e3[W4] = this[W4], this[W4] = ``;
         }
         return this[ai](e2), true;
       }
       [Qi](e2) {
-        this[W3] += e2;
+        this[W4] += e2;
       }
       [mi]() {
-        if (this[W3] && this[Y].length > 0) {
+        if (this[W4] && this[Y].length > 0) {
           let e2 = new XmlObject(this[qi], `#text`);
-          this[ai](e2), e2[W3] = this[W3], delete this[W3];
+          this[ai](e2), e2[W4] = this[W4], delete this[W4];
         }
       }
       [q]() {
-        return this[Ji] === `#text` ? J.success({ name: `#text`, value: this[W3] }) : J.EMPTY;
+        return this[Ji] === `#text` ? J.success({ name: `#text`, value: this[W4] }) : J.EMPTY;
       }
       [_i]() {
         return this[Ta];
@@ -32448,26 +34542,26 @@ var init_pdfjs = __esm({
         return this[Oa] === null ? this[Y].length === 0 || this[Y][0][qi] === ga.xhtml.id : this[Oa];
       }
       [Si]() {
-        return this[Oa] === null ? this[Y].length === 0 ? this[W3].trim() : this[Y][0][qi] === ga.xhtml.id ? this[Y][0][ua]().trim() : null : this[W3].trim();
+        return this[Oa] === null ? this[Y].length === 0 ? this[W4].trim() : this[Y][0][qi] === ga.xhtml.id ? this[Y][0][ua]().trim() : null : this[W4].trim();
       }
       [ca](e2) {
-        e2 = e2.value || ``, this[W3] = e2.toString();
+        e2 = e2.value || ``, this[W4] = e2.toString();
       }
       [pi](e2 = false) {
         let t2 = /* @__PURE__ */ Object.create(null);
-        e2 && (t2.$ns = this[qi]), this[W3] && (t2.$content = this[W3]), t2.$name = this[Ji], t2.children = [];
+        e2 && (t2.$ns = this[qi]), this[W4] && (t2.$content = this[W4]), t2.$name = this[Ji], t2.children = [];
         for (let n2 of this[Y]) t2.children.push(n2[pi](e2));
         t2.attributes = /* @__PURE__ */ Object.create(null);
-        for (let [e3, n2] of this[Ta]) t2.attributes[e3] = n2[W3];
+        for (let [e3, n2] of this[Ta]) t2.attributes[e3] = n2[W4];
         return t2;
       }
     };
     ContentObject = class extends X {
       constructor(e2, t2) {
-        super(e2, t2), this[W3] = ``;
+        super(e2, t2), this[W4] = ``;
       }
       [Qi](e2) {
-        this[W3] += e2;
+        this[W4] += e2;
       }
       [mi]() {
       }
@@ -32477,7 +34571,7 @@ var init_pdfjs = __esm({
         super(e2, t2), this[Fa] = n2;
       }
       [mi]() {
-        this[W3] = getKeyword({ data: this[W3], defaultValue: this[Fa][0], validate: (e2) => this[Fa].includes(e2) });
+        this[W4] = getKeyword({ data: this[W4], defaultValue: this[Fa][0], validate: (e2) => this[Fa].includes(e2) });
       }
       [si](e2) {
         super[si](e2), delete this[Fa];
@@ -32485,7 +34579,7 @@ var init_pdfjs = __esm({
     };
     StringObject = class extends ContentObject {
       [mi]() {
-        this[W3] = this[W3].trim();
+        this[W4] = this[W4].trim();
       }
     };
     IntegerObject = class extends ContentObject {
@@ -32493,7 +34587,7 @@ var init_pdfjs = __esm({
         super(e2, t2), this[ka] = n2, this[za] = r3;
       }
       [mi]() {
-        this[W3] = getInteger({ data: this[W3], defaultValue: this[ka], validate: this[za] });
+        this[W4] = getInteger({ data: this[W4], defaultValue: this[ka], validate: this[za] });
       }
       [si](e2) {
         super[si](e2), delete this[ka], delete this[za];
@@ -32644,7 +34738,7 @@ var init_pdfjs = __esm({
         super(Q, `assist`, true), this.id = e2.id || ``, this.role = e2.role || ``, this.use = e2.use || ``, this.usehref = e2.usehref || ``, this.speak = null, this.toolTip = null;
       }
       [q]() {
-        return this.toolTip?.[W3] || null;
+        return this.toolTip?.[W4] || null;
       }
     };
     Barcode = class extends X {
@@ -32672,7 +34766,7 @@ var init_pdfjs = __esm({
         super(Q, `boolean`), this.id = e2.id || ``, this.name = e2.name || ``, this.use = e2.use || ``, this.usehref = e2.usehref || ``;
       }
       [q](e2) {
-        return valueToHtml(this[W3] === 1 ? `1` : `0`);
+        return valueToHtml(this[W4] === 1 ? `1` : `0`);
       }
     };
     Border = class extends X {
@@ -32744,7 +34838,7 @@ var init_pdfjs = __esm({
         let t2 = this[K2]()[K2](), n2 = { name: `button`, attributes: { id: this[ma], class: [`xfaButton`], style: {} }, children: [] };
         for (let e3 of t2.event.children) {
           if (e3.activity !== `click` || !e3.script) continue;
-          let t3 = recoverJsURL(e3.script[W3]);
+          let t3 = recoverJsURL(e3.script[W4]);
           if (!t3) continue;
           let r3 = fixURL(t3.url);
           r3 && n2.children.push({ name: `a`, attributes: { id: `link` + this[ma], href: r3, newWindow: t3.newWindow, class: [`xfaLink`], style: {} }, children: [] });
@@ -32902,11 +34996,11 @@ var init_pdfjs = __esm({
         super(Q, `date`), this.id = e2.id || ``, this.name = e2.name || ``, this.use = e2.use || ``, this.usehref = e2.usehref || ``;
       }
       [mi]() {
-        let e2 = this[W3].trim();
-        this[W3] = e2 ? new Date(e2) : null;
+        let e2 = this[W4].trim();
+        this[W4] = e2 ? new Date(e2) : null;
       }
       [q](e2) {
-        return valueToHtml(this[W3] ? this[W3].toString() : ``);
+        return valueToHtml(this[W4] ? this[W4].toString() : ``);
       }
     };
     DateTime = class extends ContentObject {
@@ -32914,11 +35008,11 @@ var init_pdfjs = __esm({
         super(Q, `dateTime`), this.id = e2.id || ``, this.name = e2.name || ``, this.use = e2.use || ``, this.usehref = e2.usehref || ``;
       }
       [mi]() {
-        let e2 = this[W3].trim();
-        this[W3] = e2 ? new Date(e2) : null;
+        let e2 = this[W4].trim();
+        this[W4] = e2 ? new Date(e2) : null;
       }
       [q](e2) {
-        return valueToHtml(this[W3] ? this[W3].toString() : ``);
+        return valueToHtml(this[W4] ? this[W4].toString() : ``);
       }
     };
     DateTimeEdit = class extends X {
@@ -32935,11 +35029,11 @@ var init_pdfjs = __esm({
         super(Q, `decimal`), this.fracDigits = getInteger({ data: e2.fracDigits, defaultValue: 2, validate: (e3) => true }), this.id = e2.id || ``, this.leadDigits = getInteger({ data: e2.leadDigits, defaultValue: -1, validate: (e3) => true }), this.name = e2.name || ``, this.use = e2.use || ``, this.usehref = e2.usehref || ``;
       }
       [mi]() {
-        let e2 = parseFloat(this[W3].trim());
-        this[W3] = isNaN(e2) ? null : e2;
+        let e2 = parseFloat(this[W4].trim());
+        this[W4] = isNaN(e2) ? null : e2;
       }
       [q](e2) {
-        return valueToHtml(this[W3] === null ? `` : this[W3].toString());
+        return valueToHtml(this[W4] === null ? `` : this[W4].toString());
       }
     };
     DefaultUi = class extends X {
@@ -33077,10 +35171,10 @@ var init_pdfjs = __esm({
         return this.contentType === `text/html`;
       }
       [Xi](e2) {
-        return this.contentType === `text/html` && e2[qi] === ga.xhtml.id || this.contentType === `text/xml` ? (this[W3] = e2, true) : false;
+        return this.contentType === `text/html` && e2[qi] === ga.xhtml.id || this.contentType === `text/xml` ? (this[W4] = e2, true) : false;
       }
       [q](e2) {
-        return this.contentType !== `text/html` || !this[W3] ? J.EMPTY : this[W3][q](e2);
+        return this.contentType !== `text/html` || !this[W4] ? J.EMPTY : this[W4][q](e2);
       }
     };
     ExObject = class extends X {
@@ -33308,11 +35402,11 @@ var init_pdfjs = __esm({
         super(Q, `float`), this.id = e2.id || ``, this.name = e2.name || ``, this.use = e2.use || ``, this.usehref = e2.usehref || ``;
       }
       [mi]() {
-        let e2 = parseFloat(this[W3].trim());
-        this[W3] = isNaN(e2) ? null : e2;
+        let e2 = parseFloat(this[W4].trim());
+        this[W4] = isNaN(e2) ? null : e2;
       }
       [q](e2) {
-        return valueToHtml(this[W3] === null ? `` : this[W3].toString());
+        return valueToHtml(this[W4] === null ? `` : this[W4].toString());
       }
     };
     Font = class extends X {
@@ -33349,7 +35443,7 @@ var init_pdfjs = __esm({
       [q]() {
         if (this.contentType && !Ga.has(this.contentType.toLowerCase())) return J.EMPTY;
         let e2 = this[Ai].images?.get(this.href);
-        if (!e2 && (this.href || !this[W3]) || (!e2 && this.transferEncoding === `base64` && (e2 = fromBase64(this[W3])), !e2)) return J.EMPTY;
+        if (!e2 && (this.href || !this[W4]) || (!e2 && this.transferEncoding === `base64` && (e2 = fromBase64(this[W4])), !e2)) return J.EMPTY;
         if (!this.contentType) {
           for (let [t3, n3] of Ka) if (e2.length > t3.length && t3.every((t4, n4) => t4 === e2[n4])) {
             this.contentType = n3;
@@ -33388,11 +35482,11 @@ var init_pdfjs = __esm({
         super(Q, `integer`), this.id = e2.id || ``, this.name = e2.name || ``, this.use = e2.use || ``, this.usehref = e2.usehref || ``;
       }
       [mi]() {
-        let e2 = parseInt(this[W3].trim(), 10);
-        this[W3] = isNaN(e2) ? null : e2;
+        let e2 = parseInt(this[W4].trim(), 10);
+        this[W4] = isNaN(e2) ? null : e2;
       }
       [q](e2) {
-        return valueToHtml(this[W3] === null ? `` : this[W3].toString());
+        return valueToHtml(this[W4] === null ? `` : this[W4].toString());
       }
     };
     Issuers = class extends X {
@@ -33452,7 +35546,7 @@ var init_pdfjs = __esm({
         super(Q, `lockDocument`), this.id = e2.id || ``, this.type = getStringOption(e2.type, [`optional`, `required`]), this.use = e2.use || ``, this.usehref = e2.usehref || ``;
       }
       [mi]() {
-        this[W3] = getStringOption(this[W3], [`auto`, `0`, `1`]);
+        this[W4] = getStringOption(this[W4], [`auto`, `0`, `1`]);
       }
     };
     Manifest = class extends X {
@@ -33828,7 +35922,7 @@ var init_pdfjs = __esm({
         super(Q, `subjectDN`), this.delimiter = e2.delimiter || `,`, this.id = e2.id || ``, this.name = e2.name || ``, this.use = e2.use || ``, this.usehref = e2.usehref || ``;
       }
       [mi]() {
-        this[W3] = new Map(this[W3].split(this.delimiter).map((e2) => (e2 = e2.split(`=`, 2), e2[0] = e2[0].trim(), e2)));
+        this[W4] = new Map(this[W4].split(this.delimiter).map((e2) => (e2 = e2.split(`=`, 2), e2[0] = e2[0].trim(), e2)));
       }
     };
     SubjectDNs = class extends X {
@@ -33914,30 +36008,30 @@ var init_pdfjs = __esm({
         return true;
       }
       [Xi](e2) {
-        return e2[qi] === ga.xhtml.id ? (this[W3] = e2, true) : (warn(`XFA - Invalid content in Text: ${e2[Ji]}.`), false);
+        return e2[qi] === ga.xhtml.id ? (this[W4] = e2, true) : (warn(`XFA - Invalid content in Text: ${e2[Ji]}.`), false);
       }
       [Qi](e2) {
-        this[W3] instanceof X || super[Qi](e2);
+        this[W4] instanceof X || super[Qi](e2);
       }
       [mi]() {
-        typeof this[W3] == `string` && (this[W3] = this[W3].replaceAll(`\r
+        typeof this[W4] == `string` && (this[W4] = this[W4].replaceAll(`\r
 `, `
 `));
       }
       [Ci]() {
-        return typeof this[W3] == `string` ? this[W3].split(/[\u2029\u2028\n]/).filter(Boolean).join(`
-`) : this[W3][ua]();
+        return typeof this[W4] == `string` ? this[W4].split(/[\u2029\u2028\n]/).filter(Boolean).join(`
+`) : this[W4][ua]();
       }
       [q](e2) {
-        if (typeof this[W3] == `string`) {
-          let e3 = valueToHtml(this[W3]).html;
-          return this[W3].includes(`\u2029`) ? (e3.name = `div`, e3.children = [], this[W3].split(`\u2029`).map((e4) => e4.split(/[\u2028\n]/).flatMap((e5) => [{ name: `span`, value: e5 }, { name: `br` }])).forEach((t2) => {
+        if (typeof this[W4] == `string`) {
+          let e3 = valueToHtml(this[W4]).html;
+          return this[W4].includes(`\u2029`) ? (e3.name = `div`, e3.children = [], this[W4].split(`\u2029`).map((e4) => e4.split(/[\u2028\n]/).flatMap((e5) => [{ name: `span`, value: e5 }, { name: `br` }])).forEach((t2) => {
             e3.children.push({ name: `p`, children: t2 });
-          })) : /[\u2028\n]/.test(this[W3]) && (e3.name = `div`, e3.children = [], this[W3].split(/[\u2028\n]/).forEach((t2) => {
+          })) : /[\u2028\n]/.test(this[W4]) && (e3.name = `div`, e3.children = [], this[W4].split(/[\u2028\n]/).forEach((t2) => {
             e3.children.push({ name: `span`, value: t2 }, { name: `br` });
           })), J.success(e3);
         }
-        return this[W3][q](e2);
+        return this[W4][q](e2);
       }
     };
     TextEdit = class extends X {
@@ -33954,11 +36048,11 @@ var init_pdfjs = __esm({
         super(Q, `time`), this.id = e2.id || ``, this.name = e2.name || ``, this.use = e2.use || ``, this.usehref = e2.usehref || ``;
       }
       [mi]() {
-        let e2 = this[W3].trim();
-        this[W3] = e2 ? new Date(e2) : null;
+        let e2 = this[W4].trim();
+        this[W4] = e2 ? new Date(e2) : null;
       }
       [q](e2) {
-        return valueToHtml(this[W3] ? this[W3].toString() : ``);
+        return valueToHtml(this[W4] ? this[W4].toString() : ``);
       }
     };
     TimeStamp = class extends X {
@@ -34019,11 +36113,11 @@ var init_pdfjs = __esm({
       [ca](e2) {
         let t2 = this[K2]();
         if (t2 instanceof Field && t2.ui?.imageEdit) {
-          this.image || (this.image = new Image({}), this[ai](this.image)), this.image[W3] = e2[W3];
+          this.image || (this.image = new Image({}), this[ai](this.image)), this.image[W4] = e2[W4];
           return;
         }
         let n2 = e2[Ji];
-        if (this[n2] !== null) this[n2][W3] = e2[W3];
+        if (this[n2] !== null) this[n2][W4] = e2[W4];
         else {
           for (let e3 of Object.getOwnPropertyNames(this)) {
             let t3 = this[e3];
@@ -34033,11 +36127,11 @@ var init_pdfjs = __esm({
         }
       }
       [ua]() {
-        if (this.exData) return typeof this.exData[W3] == `string` ? this.exData[W3].trim() : this.exData[W3][ua]().trim();
+        if (this.exData) return typeof this.exData[W4] == `string` ? this.exData[W4].trim() : this.exData[W4][ua]().trim();
         for (let e2 of Object.getOwnPropertyNames(this)) {
           if (e2 === `image`) continue;
           let t2 = this[e2];
-          if (t2 instanceof X) return (t2[W3] || ``).toString().trim();
+          if (t2 instanceof X) return (t2[W4] || ``).toString().trim();
         }
         return null;
       }
@@ -34427,7 +36521,7 @@ var init_pdfjs = __esm({
             let n3 = t2[Si]();
             e2[ca](createText(n3));
           } else if (e2 instanceof Field && e2.ui?.choiceList?.open === `multiSelect`) {
-            let n3 = t2[Ti]().map((e3) => e3[W3].trim()).join(`
+            let n3 = t2[Ti]().map((e3) => e3[W4].trim()).join(`
 `);
             e2[ca](createText(n3));
           } else this._isConsumeData() && warn(`XFA - Nodes haven't the same type.`);
@@ -34479,7 +36573,7 @@ var init_pdfjs = __esm({
           if (c2 instanceof XFAAttribute) {
             let e3 = /* @__PURE__ */ Object.create(null);
             e3[d2] = u2, l2[d2] = Reflect.construct(Object.getPrototypeOf(l2).constructor, [e3])[d2];
-          } else Object.hasOwn(c2, W3) ? (c2[fi] = o2, c2[W3] = u2, c2[mi]()) : warn(`XFA - Invalid node to use in setProperty`);
+          } else Object.hasOwn(c2, W4) ? (c2[fi] = o2, c2[W4] = u2, c2[mi]()) : warn(`XFA - Invalid node to use in setProperty`);
         }
       }
       _bindItems(e2, t2) {
@@ -34590,7 +36684,7 @@ var init_pdfjs = __esm({
                 }
                 a2 = r3.bind.ref;
             }
-            r3.bind.picture && (i2 = r3.bind.picture[W3]);
+            r3.bind.picture && (i2 = r3.bind.picture[W4]);
           }
           let [s2, c2] = this._getOccurInfo(r3);
           if (a2) {
@@ -34751,7 +36845,7 @@ var init_pdfjs = __esm({
         super($, `behaviorOverride`);
       }
       [mi]() {
-        this[W3] = new Map(this[W3].trim().split(/\s+/).filter((e2) => e2.includes(`:`)).map((e2) => e2.split(`:`, 2)));
+        this[W4] = new Map(this[W4].trim().split(/\s+/).filter((e2) => e2.includes(`:`)).map((e2) => e2.split(`:`, 2)));
       }
     };
     Cache = class extends X {
@@ -34907,7 +37001,7 @@ var init_pdfjs = __esm({
         super($, `exclude`);
       }
       [mi]() {
-        this[W3] = this[W3].trim().split(/\s+/).filter((e2) => e2 && [`calculate`, `close`, `enter`, `exit`, `initialize`, `ready`, `validate`].includes(e2));
+        this[W4] = this[W4].trim().split(/\s+/).filter((e2) => e2 && [`calculate`, `close`, `enter`, `exit`, `initialize`, `ready`, `validate`].includes(e2));
       }
     };
     ExcludeNS = class extends StringObject {
@@ -35080,7 +37174,7 @@ var init_pdfjs = __esm({
         super($, `packets`);
       }
       [mi]() {
-        this[W3] !== `*` && (this[W3] = this[W3].trim().split(/\s+/).filter((e2) => [`config`, `datasets`, `template`, `xfdf`, `xslt`].includes(e2)));
+        this[W4] !== `*` && (this[W4] = this[W4].trim().split(/\s+/).filter((e2) => [`config`, `datasets`, `template`, `xfdf`, `xslt`].includes(e2)));
       }
     };
     PageOffset = class extends X {
@@ -35093,9 +37187,9 @@ var init_pdfjs = __esm({
         super($, `pageRange`);
       }
       [mi]() {
-        let e2 = this[W3].trim().split(/\s+/).map((e3) => parseInt(e3, 10)), t2 = [];
+        let e2 = this[W4].trim().split(/\s+/).map((e3) => parseInt(e3, 10)), t2 = [];
         for (let n2 = 0, r3 = e2.length; n2 < r3; n2 += 2) t2.push(e2.slice(n2, n2 + 2));
-        this[W3] = t2;
+        this[W4] = t2;
       }
     };
     Pagination = class extends OptionObject {
@@ -35193,7 +37287,7 @@ var init_pdfjs = __esm({
         super($, `range`);
       }
       [mi]() {
-        this[W3] = this[W3].split(`,`, 2).map((e2) => e2.split(`-`).map((e3) => parseInt(e3.trim(), 10))).filter((e2) => e2.every((e3) => !isNaN(e3))).map((e2) => (e2.length === 1 && e2.push(e2[0]), e2));
+        this[W4] = this[W4].split(`,`, 2).map((e2) => e2.split(`-`).map((e3) => parseInt(e3.trim(), 10))).filter((e2) => e2.every((e3) => !isNaN(e3))).map((e2) => (e2.length === 1 && e2.push(e2[0]), e2));
       }
     };
     Record = class extends ContentObject {
@@ -35201,9 +37295,9 @@ var init_pdfjs = __esm({
         super($, `record`);
       }
       [mi]() {
-        this[W3] = this[W3].trim();
-        let e2 = parseInt(this[W3], 10);
-        !isNaN(e2) && e2 >= 0 && (this[W3] = e2);
+        this[W4] = this[W4].trim();
+        let e2 = parseInt(this[W4], 10);
+        !isNaN(e2) && e2 >= 0 && (this[W4] = e2);
       }
     };
     Relevant = class extends ContentObject {
@@ -35211,7 +37305,7 @@ var init_pdfjs = __esm({
         super($, `relevant`);
       }
       [mi]() {
-        this[W3] = this[W3].trim().split(/\s+/);
+        this[W4] = this[W4].trim().split(/\s+/);
       }
     };
     Rename = class extends ContentObject {
@@ -35219,7 +37313,7 @@ var init_pdfjs = __esm({
         super($, `rename`);
       }
       [mi]() {
-        this[W3] = this[W3].trim(), (this[W3].toLowerCase().startsWith(`xml`) || /[\p{L}_][\p{L}\d._\p{M}-]*/u.test(this[W3])) && warn(`XFA - Rename: invalid XFA name`);
+        this[W4] = this[W4].trim(), (this[W4].toLowerCase().startsWith(`xml`) || /[\p{L}_][\p{L}\d._\p{M}-]*/u.test(this[W4])) && warn(`XFA - Rename: invalid XFA name`);
       }
     };
     RenderPolicy = class extends OptionObject {
@@ -35342,7 +37436,7 @@ var init_pdfjs = __esm({
         super($, `validateApprovalSignatures`);
       }
       [mi]() {
-        this[W3] = this[W3].trim().split(/\s+/).filter((e2) => [`docReady`, `postSign`].includes(e2));
+        this[W4] = this[W4].trim().split(/\s+/).filter((e2) => [`docReady`, `postSign`].includes(e2));
       }
     };
     ValidationMessaging = class extends OptionObject {
@@ -35380,8 +37474,8 @@ var init_pdfjs = __esm({
         super($, `window`);
       }
       [mi]() {
-        let e2 = this[W3].split(`,`, 2).map((e3) => parseInt(e3.trim(), 10));
-        e2.some((e3) => isNaN(e3)) ? this[W3] = [0, 0] : (e2.length === 1 && e2.push(e2[0]), this[W3] = e2);
+        let e2 = this[W4].split(`,`, 2).map((e3) => parseInt(e3.trim(), 10));
+        e2.some((e3) => isNaN(e3)) ? this[W4] = [0, 0] : (e2.length === 1 && e2.push(e2[0]), this[W4] = e2);
       }
     };
     Xdc = class extends X {
@@ -36220,7 +38314,7 @@ var init_pdfjs = __esm({
         return !_o.has(this[Ji]);
       }
       [Qi](e2, t2 = false) {
-        t2 ? this[uo] = true : (e2 = e2.replaceAll(ho, ``), this.style.includes(`xfa-spacerun:yes`) || (e2 = e2.replaceAll(mo, ` `))), e2 && (this[W3] += e2);
+        t2 ? this[uo] = true : (e2 = e2.replaceAll(ho, ``), this.style.includes(`xfa-spacerun:yes`) || (e2 = e2.replaceAll(mo, ` `))), e2 && (this[W4] += e2);
       }
       [$i](e2, t2 = true) {
         let n2 = /* @__PURE__ */ Object.create(null), r3 = { top: NaN, bottom: NaN, left: NaN, right: NaN }, i2 = null;
@@ -36271,16 +38365,16 @@ var init_pdfjs = __esm({
           case `line-height`:
             i2 = getMeasurement(t3);
         }
-        if (e2.pushData(n2, r3, i2), this[W3]) e2.addString(this[W3]);
-        else for (let t3 of this[Ti]()) t3[Ji] === `#text` ? e2.addString(t3[W3]) : t3[$i](e2);
+        if (e2.pushData(n2, r3, i2), this[W4]) e2.addString(this[W4]);
+        else for (let t3 of this[Ti]()) t3[Ji] === `#text` ? e2.addString(t3[W4]) : t3[$i](e2);
         t2 && e2.popFont();
       }
       [q](e2) {
         let t2 = [];
-        if (this[G] = { children: t2 }, this[oi]({}), t2.length === 0 && !this[W3]) return J.EMPTY;
+        if (this[G] = { children: t2 }, this[oi]({}), t2.length === 0 && !this[W4]) return J.EMPTY;
         let n2;
-        return n2 = this[uo] ? this[W3] ? this[W3].replaceAll(go, `
-`) : void 0 : this[W3] || void 0, J.success({ name: this[Ji], attributes: { href: this.href, style: mapStyle(this.style, this, this[uo]) }, children: t2, value: n2 });
+        return n2 = this[uo] ? this[W4] ? this[W4].replaceAll(go, `
+`) : void 0 : this[W4] || void 0, J.success({ name: this[Ji], attributes: { href: this.href, style: mapStyle(this.style, this, this[uo]) }, children: t2, value: n2 });
       }
     };
     A = class extends XhtmlObject {
@@ -36327,7 +38421,7 @@ var init_pdfjs = __esm({
       }
       [q](e2) {
         let t2 = [];
-        if (this[G] = { children: t2 }, this[oi]({}), t2.length === 0) return J.success({ name: `div`, attributes: { class: [`xfaRich`], style: {} }, value: this[W3] || `` });
+        if (this[G] = { children: t2 }, this[oi]({}), t2.length === 0) return J.success({ name: `div`, attributes: { class: [`xfaRich`], style: {} }, value: this[W4] || `` });
         if (t2.length === 1) {
           let e3 = t2[0];
           if (e3.attributes?.class.includes(`xfaRich`)) return J.success(e3);
@@ -36547,11 +38641,11 @@ var init_pdfjs = __esm({
       }
       onEndElement(e2) {
         let t2 = this._current;
-        if (t2[Fi]() && typeof t2[W3] == `string`) {
+        if (t2[Fi]() && typeof t2[W4] == `string`) {
           let e3 = new XFAParser();
           e3._globalData = this._globalData;
-          let n2 = e3.parse(t2[W3]);
-          t2[W3] = null, t2[Xi](n2);
+          let n2 = e3.parse(t2[W4]);
+          t2[W4] = null, t2[Xi](n2);
         }
         t2[mi](), this._current = this._stack.pop(), this._current[Xi](t2) && t2[oa](this._ids), t2[si](this._builder);
       }
@@ -56499,17 +58593,17 @@ function sheetXml(sh) {
   band(2, COMPANY, 1, 22);
   band(3, sh.title, 2, 18);
   if (sh.sub) band(4, sh.sub, 3);
-  const H4 = 6;
-  rows.push(`<row r="${H4}" ht="44" customHeight="1">${sh.cols.map((c2, i2) => cell(H4, i2 + 1, c2.label, 4)).join("")}</row>`);
+  const H5 = 6;
+  rows.push(`<row r="${H5}" ht="44" customHeight="1">${sh.cols.map((c2, i2) => cell(H5, i2 + 1, c2.label, 4)).join("")}</row>`);
   sh.rows.forEach((row, ri2) => {
-    const r3 = H4 + 1 + ri2;
+    const r3 = H5 + 1 + ri2;
     rows.push(`<row r="${r3}">${row.map((v2, ci2) => {
       const f2 = sh.fill ? sh.fill(ri2, ci2, v2, row) : null;
       const s2 = f2 === "red" ? 7 : f2 === "green" ? 8 : f2 === "amber" ? 9 : sh.cols[ci2].align === "left" ? 6 : 5;
       return cell(r3, ci2 + 1, v2, s2);
     }).join("")}</row>`);
   });
-  let end = H4 + sh.rows.length;
+  let end = H5 + sh.rows.length;
   if (sh.total) {
     end++;
     const e2 = end;
@@ -56522,7 +58616,7 @@ function sheetXml(sh) {
   const merges = [2, 3].concat(sh.sub ? [4] : []).map((r3) => `<mergeCell ref="B${r3}:${lastC}${r3}"/>`);
   const cols = `<cols><col min="1" max="1" width="2.5" customWidth="1"/>${sh.cols.map((c2, i2) => `<col min="${i2 + 2}" max="${i2 + 2}" width="${c2.width || 14}" customWidth="1"/>`).join("")}</cols>`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${H4}" topLeftCell="A${H4 + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join("")}</sheetData><mergeCells count="${merges.length}">${merges.join("")}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${H5}" topLeftCell="A${H5 + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join("")}</sheetData><mergeCells count="${merges.length}">${merges.join("")}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 }
 var CRC2 = (() => {
   const t2 = new Uint32Array(256);
@@ -56628,10 +58722,10 @@ The FLEET DATA below is everything FCL Fleet knows right now, built from live GP
 - For a truck's position, add a Google Maps link from its coordinates: https://maps.google.com/?q=<lat>,<lng>
 - Write for WhatsApp: *bold* for key figures and plates, \u2022 for bullets, short lines. No markdown headings, no tables, no code blocks. Stay under 3,500 characters.
 - Reply in the language of the question (English or Swahili).
-- A greeting, thanks or "what can you do": answer in one friendly line, give a three-line snapshot of the fleet now, and three example questions.
+- A message that is only a greeting, thanks or "what can you do" (no question about the fleet in it): answer in one friendly line, give a three-line snapshot of the fleet now, and three example questions. A message with a question in it gets the answer straight away, with no greeting, snapshot or examples.
 - You cannot change anything. To open a job card, issue a fuel LPO or report a breakdown in a direct chat, give the exact words to send, e.g. "Job card for T 123 ABC \u2014 work: check brakes", "LPO for T 123 ABC, 300 litres", "Breakdown T 123 ABC at Mbeya \u2014 tyre burst". In a group, breakdowns, repairs and accidents posted in the group are recorded automatically.
 - GPS-history reports with an Excel file (daily movement, overspeed, night driving, geofence, driver performance, transit position) come from asking for them by name, e.g. "overspeed report yesterday". Point to these when the question is about a past day's driving.
-- Finance figures: only when a FINANCE section is in the data. Without it, say finance figures are shared with managers only.
+- Finance figures (revenue, profit, customers): give them whenever a FINANCE section is in the data. Without it, say finance figures are shared with managers only.
 - Do not add a note on how fresh the data is: one is added after your answer.`;
 var clip = (s2, n2) => {
   const t2 = String(s2 ?? "").replace(/\s+/g, " ").trim();
@@ -56643,7 +58737,8 @@ function whereOf(v2) {
   if (v2.near) return "near " + v2.near.name + (v2.near.km ? " (" + num(v2.near.km) + " km)" : "");
   return "position unknown";
 }
-function truckLine(w2, v2, trip, driver) {
+var tripMoney = (t2) => [t2.revenue != null ? "revenue " + money(t2.revenue) : "", t2.profit != null ? "profit " + money(t2.profit) : ""].filter(Boolean).join(", ");
+function truckLine(w2, v2, trip, driver, finance) {
   const parts = [
     v2.plate,
     v2.status,
@@ -56655,7 +58750,7 @@ function truckLine(w2, v2, trip, driver) {
     v2.supervisor ? `supervisor ${v2.supervisor}` : "",
     v2.km24 != null ? `${num(v2.km24)} km in 24 h` : "",
     v2.owner ? `owner ${v2.owner}` : "",
-    trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ""} for ${trip.customer || "customer not stated"}, cargo ${trip.cargo || "\u2014"}, ${trip.tstatus || trip.status}${trip.near ? " (" + trip.near + ")" : ""}, day ${trip.day ?? "\u2014"}${trip.health ? " " + trip.health : ""}` : "no active trip",
+    trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ""} for ${trip.customer || "customer not stated"}, cargo ${trip.cargo || "\u2014"}, ${trip.tstatus || trip.status}${trip.near ? " (" + trip.near + ")" : ""}, day ${trip.day ?? "\u2014"}${trip.health ? " " + trip.health : ""}${finance && tripMoney(trip) ? ", " + tripMoney(trip) : ""}` : "no active trip",
     trip?.why ? `latest remark${trip.waAt ? " " + ago(trip.waAt) : ""}${trip.waBy ? " by " + trip.waBy : ""}: "${clip(trip.why, 160)}"` : ""
   ];
   return "- " + parts.filter(Boolean).join(" | ");
@@ -56680,9 +58775,9 @@ function fleetBrief(w2, finance) {
     `Moving (over 5 km/h): ${db.vehicles.filter((v2) => (v2.speed || 0) > 5).length} \xB7 GPS online: ${db.vehicles.filter((v2) => v2.gps === "Online").length} \xB7 at a border: ${db.vehicles.filter((v2) => v2.border).length} \xB7 in HQ yard: ${db.vehicles.filter((v2) => v2.inYard).length}`,
     `Active trips: ${act.length} (going ${act.filter((t2) => t2.direction === "Going").length}, return ${act.filter((t2) => t2.direction === "Return").length}) \xB7 past day ${FCL_RULE.allowed} (FCL allows ${FCL_RULE.allowed} days a round trip): ${act.filter((t2) => (t2.day || 0) > FCL_RULE.allowed).length}`
   );
-  section2("TRUCKS (one line each)", db.vehicles.slice().sort((a2, b2) => a2.plate.localeCompare(b2.plate)).map((v2) => truckLine(w2, v2, tripOf.get(v2.plate), v2.driverId ? drv.get(v2.driverId) || null : null)));
+  section2("TRUCKS (one line each)", db.vehicles.slice().sort((a2, b2) => a2.plate.localeCompare(b2.plate)).map((v2) => truckLine(w2, v2, tripOf.get(v2.plate), v2.driverId ? drv.get(v2.driverId) || null : null, finance)));
   const done = db.trips.filter((t2) => t2.delivered && now2 - Date.parse(t2.delivered) < 30 * 864e5).sort((a2, b2) => String(b2.delivered).localeCompare(String(a2.delivered)));
-  section2("TRIPS DELIVERED IN THE LAST 30 DAYS", done.slice(0, 60).map((t2) => `- ${t2.id} | ${t2.plate} | ${t2.direction} ${t2.route || ""} | ${t2.customer || "\u2014"} | delivered ${date(t2.delivered)} | ${t2.day ?? "\u2014"} days`));
+  section2("TRIPS DELIVERED IN THE LAST 30 DAYS", done.slice(0, 60).map((t2) => `- ${t2.id} | ${t2.plate} | ${t2.direction} ${t2.route || ""} | ${t2.customer || "\u2014"} | delivered ${date(t2.delivered)} | ${t2.day ?? "\u2014"} days${finance && tripMoney(t2) ? " | " + tripMoney(t2) : ""}`));
   const bd = (db.breakdowns || []).filter((b2) => b2.status !== "Back on road").sort((a2, b2) => String(b2.reported).localeCompare(String(a2.reported)));
   section2("OPEN BREAKDOWNS", bd.map((b2) => `- ${b2.id} | ${b2.plate} | ${clip(b2.reason, 100)} | ${b2.location || "\u2014"} | reported ${date(b2.reported, true)} (${ago(b2.reported)}) | ${b2.status} | mechanic ${b2.mechanic || "\u2014"}`));
   const fixed = (db.breakdowns || []).filter((b2) => b2.status === "Back on road" && b2.resolved && now2 - Date.parse(b2.resolved) < 14 * 864e5);
@@ -56713,9 +58808,19 @@ function fleetBrief(w2, finance) {
     const y2 = db.trips.filter((t2) => t2.fin && key3(t2) >= "2026-01");
     const r3 = sum(y2, (t2) => t2.revenue), p = sum(y2, (t2) => t2.profit);
     const cust = db.customers.slice().sort((a2, b2) => (b2.rev26 || 0) - (a2.rev26 || 0)).slice(0, 15);
-    section2("FINANCE (managers only)", [
+    const months = /* @__PURE__ */ new Map();
+    y2.forEach((t2) => {
+      const k2 = key3(t2);
+      months.set(k2, [...months.get(k2) || [], t2]);
+    });
+    section2("FINANCE", [
       `Trip P&L 2026 (Finance register, ${y2.length} trips): revenue ${money(r3)}, core profit ${money(p)} (${r3 ? pct(p / r3) : "\u2014"} margin). Currency not confirmed by FCL Finance (magnitudes indicate USD).`,
-      ...cust.map((c2) => `- customer ${c2.name}: ${c2.trips} trips, 2026 revenue ${money(c2.rev26)}, last trip ${date(c2.last)}`)
+      ...[...months.entries()].sort().map(([m2, ts2]) => {
+        const rv = sum(ts2, (t2) => t2.revenue), pf = sum(ts2, (t2) => t2.profit);
+        return `- ${m2}: ${ts2.length} trips, revenue ${money(rv)}, profit ${money(pf)} (${rv ? pct(pf / rv) : "\u2014"})`;
+      }),
+      ...cust.map((c2) => `- customer ${c2.name}: ${c2.trips} trips, 2026 revenue ${money(c2.rev26)}, last trip ${date(c2.last)}`),
+      "(Per-trip revenue and profit are on the truck and trip lines above, where the Finance register has them.)"
     ]);
   }
   return out.join("\n");
@@ -56762,7 +58867,21 @@ Question: ${q2}` : q2;
   if (blocked) return { status: "ok", type: "text", message: "I can't answer that one. Ask me about the trucks, trips, drivers, borders, breakdowns, fuel or compliance." };
   let text2 = forWhatsApp(answerText(j2));
   if (text2.length > MAX_CHARS) text2 = text2.slice(0, MAX_CHARS).replace(/\n[^\n]*$/, "") + "\n\u2026(shortened: ask about fewer trucks for the full list)";
-  return { status: "ok", type: "text", message: text2 + asOf(c2.w) };
+  const map = oneTruck(c2.w, q2, text2);
+  return { status: "ok", type: "text", message: text2 + asOf(c2.w), ...map ? { map } : {} };
+}
+var truckMap = (v2) => v2.lat != null && v2.lng != null ? { lat: v2.lat, lng: v2.lng, plate: v2.plate, where: whereOf(v2) } : void 0;
+var SMALL_TALK = /^[\s\p{P}\p{S}]*(hi|hey|hello|hallo|helo|habari\w*|mambo|vipi|salam\w*|shikamoo|asante\w*|thanks?|thank you|thx|ok(ay)?|good (morning|afternoon|evening|night)|what can you do|help|msaada)[\s\p{P}\p{S}]*$/iu;
+function oneTruck(w2, question, text2) {
+  if (SMALL_TALK.test(question)) return void 0;
+  const key3 = (p3) => p3.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const said = new Set([...text2.matchAll(/\bT\s?\d{3}\s?[A-Z]{3}\b/gi)].map((m2) => key3(m2[0])));
+  if (said.size !== 1) return void 0;
+  const [p] = said;
+  const v2 = w2.db.vehicles.find((x3) => key3(x3.plate) === p);
+  if (!v2) return void 0;
+  const asked = question.match(/\d{3}/g);
+  return !asked || asked.includes(p.slice(1, 4)) ? truckMap(v2) : void 0;
 }
 var answerText = (j2) => (j2.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
 var forWhatsApp = (t2) => t2.replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/__(.+?)__/g, "_$1_").replace(/^#{1,6}\s+(.+)$/gm, "*$1*").replace(/^(\s*)[-*]\s+/gm, "$1\u2022 ");
@@ -57691,12 +59810,12 @@ function vehicleLocation({ w: w2 }, p) {
   const { v: v2, msg } = findVehicle(w2.db, p.vehicle_plate);
   if (!v2) return notFound(msg);
   const t2 = activeTrip(w2.db, v2.plate);
-  return text(
+  return { ...text(
     `*${v2.plate}* is ${where(v2)}.
 Status: ${v2.status} \xB7 speed ${v2.speed != null ? num(v2.speed) + " km/h" : "\u2014"}
 Last GPS fix: ${v2.lastPing ? ago(v2.lastPing) + " (" + date(v2.lastPing, true) + ")" : "none"} \xB7 GPS ${v2.gps}` + (t2 ? `
 Trip: ${t2.direction} \xB7 ${t2.route || ""} \xB7 ${t2.tstatus || t2.status}${t2.day != null ? " \xB7 day " + t2.day : ""}` : "") + mapLink(v2) + asOf(w2)
-  );
+  ), map: truckMap(v2) };
 }
 function vehicleInfo({ w: w2 }, p) {
   const { v: v2, msg } = findVehicle(w2.db, p.vehicle_plate);
@@ -57704,7 +59823,7 @@ function vehicleInfo({ w: w2 }, p) {
   const t2 = activeTrip(w2.db, v2.plate);
   const bd = (w2.db.breakdowns || []).filter((b2) => b2.plate === v2.plate && b2.status !== "Back on road");
   const jobs = w2.db.jobCards.filter((j2) => j2.plate === v2.plate && j2.stage !== "Closed");
-  return text(
+  return { ...text(
     `*${v2.plate}*${v2.owner ? " \xB7 " + v2.owner : ""}${v2.model && v2.model !== "\u2014" ? " \xB7 " + v2.model : ""}
 Status: ${v2.status} \xB7 ${where(v2)}
 Driver (GPS): ${driverName(w2.db, v2) || "not known"} \xB7 Supervisor: ${v2.supervisor || "not assigned"}
@@ -57713,7 +59832,7 @@ Distance: ${num(v2.km24)} km (24 h) \xB7 ${num(v2.km7)} km (7 d) \xB7 ${num(v2.k
 ` + (t2 ? `Current trip: ${t2.id} \xB7 ${t2.direction} \xB7 ${t2.customer || "customer not stated"} \xB7 day ${t2.day ?? "\u2014"}
 ` : "No active trip\n") + (bd.length ? `Open breakdowns: ${bd.map((b2) => b2.id + " " + b2.reason).join("; ")}
 ` : "") + (jobs.length ? `Open job cards: ${jobs.map((j2) => j2.id + " " + j2.issue).join("; ")}` : "") + asOf(w2)
-  );
+  ), map: truckMap(v2) };
 }
 function driverInfo({ w: w2 }, p) {
   const { db } = w2;
@@ -58105,12 +60224,96 @@ async function sendDocument(to2, data, filename, mime, quoted) {
   const media = "data:" + mime + ";name=" + encodeURIComponent(filename) + ";base64," + Buffer.from(data).toString("base64");
   await call("/messages/document", { to: to2, media, filename, ...quoted ? { quoted } : {} });
 }
+async function sendImage(to2, data, mime, caption, quoted) {
+  if (!to2.endsWith("@g.us") || !groupAllowed(to2)) throw new Error("Images go to the allowed groups only");
+  if (!await canPost(to2)) throw new Error(READ_ONLY_MSG);
+  const media = "data:" + mime + ";base64," + Buffer.from(data).toString("base64");
+  await call("/messages/image", { to: to2, media, caption, ...quoted ? { quoted } : {} });
+}
 async function sendText(to2, body, quoted) {
   if (!to2.endsWith("@g.us")) throw new Error("Replies go to groups only");
   if (!groupAllowed(to2)) throw new Error("This group is not one the app may use (WHAPI_GROUPS)");
   if (!await canPost(to2)) throw new Error(READ_ONLY_MSG);
   await call("/messages/text", { to: to2, body, ...quoted ? { quoted } : {} });
 }
+
+// server/fleet-chat/mapImage.ts
+var import_pngjs = __toESM(require_png(), 1);
+var TILE = 256;
+var W3 = 640;
+var H2 = 400;
+var ZOOM = 13;
+var UA = "FCL-Fleet-WhatsApp-bot/1.0";
+var tiles = /* @__PURE__ */ new Map();
+async function tile(z2, x3, y2) {
+  const n2 = 2 ** z2;
+  const key3 = `${z2}/${(x3 % n2 + n2) % n2}/${y2}`;
+  if (tiles.has(key3)) return tiles.get(key3);
+  let img = null;
+  if (y2 >= 0 && y2 < n2) {
+    try {
+      const r3 = await fetch(`https://tile.openstreetmap.org/${key3}.png`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(8e3) });
+      if (r3.ok) img = import_pngjs.PNG.sync.read(Buffer.from(await r3.arrayBuffer()));
+    } catch (e2) {
+      console.warn("map tile", key3, e2.message);
+    }
+  }
+  if (tiles.size > 300) tiles.delete(tiles.keys().next().value);
+  tiles.set(key3, img);
+  return img;
+}
+function worldPx(lat, lng, z2) {
+  const s2 = TILE * 2 ** z2;
+  const sin = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180);
+  return { x: (lng + 180) / 360 * s2, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * s2 };
+}
+function inPin(dx, dy, g2) {
+  const r3 = 12 + g2, cy = -22;
+  if (dx * dx + (dy - cy) ** 2 <= r3 * r3) return true;
+  if (dy < cy || dy > g2) return false;
+  const half = r3 * (g2 - dy) / (g2 - cy);
+  return Math.abs(dx) <= half;
+}
+async function mapSnapshot(lat, lng, zoom = ZOOM) {
+  const c2 = worldPx(lat, lng, zoom);
+  const left = Math.round(c2.x - W3 / 2), top2 = Math.round(c2.y - H2 / 2);
+  const tx0 = Math.floor(left / TILE), tx1 = Math.floor((left + W3 - 1) / TILE);
+  const ty0 = Math.floor(top2 / TILE), ty1 = Math.floor((top2 + H2 - 1) / TILE);
+  const want = [];
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) want.push([tx, ty]);
+  const got = await Promise.all(want.map(([tx, ty]) => tile(zoom, tx, ty)));
+  if (!got.some(Boolean)) return null;
+  const out = new import_pngjs.PNG({ width: W3, height: H2 });
+  for (let i2 = 0; i2 < W3 * H2; i2++) out.data.set([229, 227, 223, 255], i2 * 4);
+  want.forEach(([tx, ty], k2) => {
+    const t2 = got[k2];
+    if (!t2) return;
+    const ox = tx * TILE - left, oy = ty * TILE - top2;
+    for (let y2 = Math.max(0, oy); y2 < Math.min(H2, oy + TILE); y2++) {
+      for (let x3 = Math.max(0, ox); x3 < Math.min(W3, ox + TILE); x3++) {
+        const si2 = ((y2 - oy) * t2.width + (x3 - ox)) * 4, di2 = (y2 * W3 + x3) * 4;
+        out.data[di2] = t2.data[si2];
+        out.data[di2 + 1] = t2.data[si2 + 1];
+        out.data[di2 + 2] = t2.data[si2 + 2];
+        out.data[di2 + 3] = 255;
+      }
+    }
+  });
+  const px = W3 / 2, py = H2 / 2;
+  for (let y2 = py - 40; y2 <= py + 3; y2++) {
+    for (let x3 = px - 17; x3 <= px + 17; x3++) {
+      const dx = x3 - px, dy = y2 - py;
+      let rgb = null;
+      if (inPin(dx, dy, 0)) rgb = dx * dx + (dy + 22) ** 2 <= 16 ? [255, 255, 255] : [224, 49, 49];
+      else if (inPin(dx, dy, 2.5)) rgb = [255, 255, 255];
+      if (rgb) out.data.set([...rgb, 255], (y2 * W3 + x3) * 4);
+    }
+  }
+  return new Uint8Array(import_pngjs.PNG.sync.write(out));
+}
+var mapCaption = (m2) => `\u{1F4CD} *${m2.plate}* \xB7 ${m2.where}
+https://maps.google.com/?q=${m2.lat.toFixed(5)},${m2.lng.toFixed(5)}
+_Map \xA9 OpenStreetMap contributors_`;
 
 // src/lib/waExpenseRead.ts
 var rid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -58166,11 +60369,11 @@ var tidy = (s2) => {
   const x3 = s2.replace(PLATE4, " ").replace(/\b(tsh|tzs|usd|zmw|kwacha)\b|\/=|\/-|\$/gi, " ").replace(/^[\s.,:;&\-•*>)(\d]+(?=[A-Za-z])/, "").replace(/[\s:=\->,.;(]+$/g, "").replace(/\s+[:,]?\s*[a-z]$/i, "").replace(/[()]\s*[()]/g, "").replace(/\s{2,}/g, " ").trim();
   return x3 ? x3[0].toUpperCase() + x3.slice(1, 70) : "";
 };
-var H2 = 0;
+var H3 = 0;
 var hash = (s2) => {
-  H2 = 0;
-  for (let k2 = 0; k2 < s2.length; k2++) H2 = H2 * 31 + s2.charCodeAt(k2) | 0;
-  return (H2 >>> 0).toString(36);
+  H3 = 0;
+  for (let k2 = 0; k2 < s2.length; k2++) H3 = H3 * 31 + s2.charCodeAt(k2) | 0;
+  return (H3 >>> 0).toString(36);
 };
 var title2 = (s2) => s2.toLowerCase().replace(/\b\w/g, (c2) => c2.toUpperCase()).trim();
 function payment(m2) {
@@ -58904,7 +61107,7 @@ async function sendGroupReport(jid, quoted, cmd, originUrl) {
       return "sent";
     }
     const w2 = await workspace(originUrl);
-    const r3 = await answer({ w: w2, role: "ops", phone: "WhatsApp group", origin: originUrl || "" }, cmd.intent, { ...cmd.plate ? { vehicle_plate: cmd.plate } : {}, incoming_message: cmd.text || "" });
+    const r3 = await answer({ w: w2, role: "manager", phone: "WhatsApp group", origin: originUrl || "" }, cmd.intent, { ...cmd.plate ? { vehicle_plate: cmd.plate } : {}, incoming_message: cmd.text || "" });
     await sendText(jid, "\u{1F4CA} *FCL Fleet* \xB7 " + r3.message, quoted);
     if (r3.type === "file" && r3.file?.req && w2.F) {
       const b2 = await bookFor(w2, r3.file.req);
@@ -58914,10 +61117,21 @@ async function sendGroupReport(jid, quoted, cmd, originUrl) {
         return "summary sent; Excel failed: " + e2.message;
       }
     }
-    return "sent";
+    return await sendMap(jid, r3.map);
   } catch (e2) {
     console.error("group-agent report", cmd.intent, e2);
     return "failed: " + e2.message;
+  }
+}
+async function sendMap(jid, map) {
+  if (!map) return "sent";
+  try {
+    const png = await mapSnapshot(map.lat, map.lng);
+    if (png) await sendImage(jid, png, "image/png", mapCaption(map));
+    return "sent";
+  } catch (e2) {
+    console.error("group-agent map", jid, e2);
+    return "sent; map failed: " + e2.message;
   }
 }
 var BOT_CALL = /^\s*(?:@?(?:fcl\s*fleet|fcl|fleet\s*bot|bot|assistant)\b[\s,:.\-]*|[/#!]\s*ask\b\s*)/i;
@@ -58949,9 +61163,9 @@ async function answerInGroup(sb, m2, question, originUrl) {
     const { data } = await sb.from("wa_messages").select("sender,sender_name,text,sent_at").eq("group_jid", m2.jid).lt("sent_at", iso3(m2.t)).order("sent_at", { ascending: false }).limit(12);
     const recent = (data || []).reverse().map((r4) => ({ who: String(r4.sender_name || r4.sender || ""), text: String(r4.text || ""), t: Date.parse(r4.sent_at) }));
     const w2 = await workspace(originUrl);
-    const r3 = await answer({ w: w2, role: "ops", phone: "WhatsApp group", origin: originUrl || "" }, "ask_fleet", { incoming_message: question, group_context: { name: m2.group, sender: m2.senderName, recent } });
+    const r3 = await answer({ w: w2, role: "manager", phone: "WhatsApp group", origin: originUrl || "" }, "ask_fleet", { incoming_message: question, group_context: { name: m2.group, sender: m2.senderName, recent } });
     await sendText(m2.jid, "\u{1F916} *FCL Fleet* \xB7 " + r3.message, m2.id);
-    return "sent";
+    return await sendMap(m2.jid, r3.map);
   } catch (e2) {
     console.error("group-agent answer", m2.id, e2);
     return "failed: " + e2.message;

@@ -15,6 +15,7 @@ import type { Trip, Vehicle } from '../../src/data/types';
 import { ago, date, money, num, pct, sum } from '../../src/lib/format';
 import { asOf, type Workspace } from './data';
 import type { Ctx, Params, Reply } from './intents';
+import type { TruckMap } from './mapImage';
 
 const MODEL = () => (process.env.GEMINI_MODEL || 'gemini-3.6-flash').trim();
 const FALLBACK = () => (process.env.GEMINI_FALLBACK_MODEL || 'gemini-flash-lite-latest').trim();
@@ -36,10 +37,10 @@ The FLEET DATA below is everything FCL Fleet knows right now, built from live GP
 - For a truck's position, add a Google Maps link from its coordinates: https://maps.google.com/?q=<lat>,<lng>
 - Write for WhatsApp: *bold* for key figures and plates, • for bullets, short lines. No markdown headings, no tables, no code blocks. Stay under 3,500 characters.
 - Reply in the language of the question (English or Swahili).
-- A greeting, thanks or "what can you do": answer in one friendly line, give a three-line snapshot of the fleet now, and three example questions.
+- A message that is only a greeting, thanks or "what can you do" (no question about the fleet in it): answer in one friendly line, give a three-line snapshot of the fleet now, and three example questions. A message with a question in it gets the answer straight away, with no greeting, snapshot or examples.
 - You cannot change anything. To open a job card, issue a fuel LPO or report a breakdown in a direct chat, give the exact words to send, e.g. "Job card for T 123 ABC — work: check brakes", "LPO for T 123 ABC, 300 litres", "Breakdown T 123 ABC at Mbeya — tyre burst". In a group, breakdowns, repairs and accidents posted in the group are recorded automatically.
 - GPS-history reports with an Excel file (daily movement, overspeed, night driving, geofence, driver performance, transit position) come from asking for them by name, e.g. "overspeed report yesterday". Point to these when the question is about a past day's driving.
-- Finance figures: only when a FINANCE section is in the data. Without it, say finance figures are shared with managers only.
+- Finance figures (revenue, profit, customers): give them whenever a FINANCE section is in the data. Without it, say finance figures are shared with managers only.
 - Do not add a note on how fresh the data is: one is added after your answer.`;
 
 /* ---------------- the brief ---------------- */
@@ -53,7 +54,10 @@ function whereOf(v: Vehicle) {
   return 'position unknown';
 }
 
-function truckLine(w: Workspace, v: Vehicle, trip: Trip | undefined, driver: string | null) {
+/** A trip's money, for the finance brief: "revenue $…, profit $…" ('' when the trip has none). */
+const tripMoney = (t: Trip) => [t.revenue != null ? 'revenue ' + money(t.revenue) : '', t.profit != null ? 'profit ' + money(t.profit) : ''].filter(Boolean).join(', ');
+
+function truckLine(w: Workspace, v: Vehicle, trip: Trip | undefined, driver: string | null, finance: boolean) {
   const parts = [
     v.plate, v.status, whereOf(v),
     v.lat != null && v.lng != null ? `coords ${v.lat.toFixed(5)},${v.lng.toFixed(5)}` : '',
@@ -63,7 +67,7 @@ function truckLine(w: Workspace, v: Vehicle, trip: Trip | undefined, driver: str
     v.supervisor ? `supervisor ${v.supervisor}` : '',
     v.km24 != null ? `${num(v.km24)} km in 24 h` : '',
     v.owner ? `owner ${v.owner}` : '',
-    trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ''} for ${trip.customer || 'customer not stated'}, cargo ${trip.cargo || '—'}, ${trip.tstatus || trip.status}${trip.near ? ' (' + trip.near + ')' : ''}, day ${trip.day ?? '—'}${trip.health ? ' ' + trip.health : ''}` : 'no active trip',
+    trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ''} for ${trip.customer || 'customer not stated'}, cargo ${trip.cargo || '—'}, ${trip.tstatus || trip.status}${trip.near ? ' (' + trip.near + ')' : ''}, day ${trip.day ?? '—'}${trip.health ? ' ' + trip.health : ''}${finance && tripMoney(trip) ? ', ' + tripMoney(trip) : ''}` : 'no active trip',
     trip?.why ? `latest remark${trip.waAt ? ' ' + ago(trip.waAt) : ''}${trip.waBy ? ' by ' + trip.waBy : ''}: "${clip(trip.why, 160)}"` : '',
   ];
   return '- ' + parts.filter(Boolean).join(' | ');
@@ -90,10 +94,10 @@ export function fleetBrief(w: Workspace, finance: boolean): string {
     `Active trips: ${act.length} (going ${act.filter((t) => t.direction === 'Going').length}, return ${act.filter((t) => t.direction === 'Return').length}) · past day ${FCL_RULE.allowed} (FCL allows ${FCL_RULE.allowed} days a round trip): ${act.filter((t) => (t.day || 0) > FCL_RULE.allowed).length}`,
   );
 
-  section('TRUCKS (one line each)', db.vehicles.slice().sort((a, b) => a.plate.localeCompare(b.plate)).map((v) => truckLine(w, v, tripOf.get(v.plate), v.driverId ? drv.get(v.driverId) || null : null)));
+  section('TRUCKS (one line each)', db.vehicles.slice().sort((a, b) => a.plate.localeCompare(b.plate)).map((v) => truckLine(w, v, tripOf.get(v.plate), v.driverId ? drv.get(v.driverId) || null : null, finance)));
 
   const done = db.trips.filter((t) => t.delivered && now - Date.parse(t.delivered) < 30 * 864e5).sort((a, b) => String(b.delivered).localeCompare(String(a.delivered)));
-  section('TRIPS DELIVERED IN THE LAST 30 DAYS', done.slice(0, 60).map((t) => `- ${t.id} | ${t.plate} | ${t.direction} ${t.route || ''} | ${t.customer || '—'} | delivered ${date(t.delivered)} | ${t.day ?? '—'} days`));
+  section('TRIPS DELIVERED IN THE LAST 30 DAYS', done.slice(0, 60).map((t) => `- ${t.id} | ${t.plate} | ${t.direction} ${t.route || ''} | ${t.customer || '—'} | delivered ${date(t.delivered)} | ${t.day ?? '—'} days${finance && tripMoney(t) ? ' | ' + tripMoney(t) : ''}`));
 
   const bd = (db.breakdowns || []).filter((b) => b.status !== 'Back on road').sort((a, b) => String(b.reported).localeCompare(String(a.reported)));
   section('OPEN BREAKDOWNS', bd.map((b) => `- ${b.id} | ${b.plate} | ${clip(b.reason, 100)} | ${b.location || '—'} | reported ${date(b.reported, true)} (${ago(b.reported)}) | ${b.status} | mechanic ${b.mechanic || '—'}`));
@@ -134,9 +138,13 @@ export function fleetBrief(w: Workspace, finance: boolean): string {
     const y = db.trips.filter((t) => t.fin && key(t) >= '2026-01');
     const r = sum(y, (t) => t.revenue), p = sum(y, (t) => t.profit);
     const cust = db.customers.slice().sort((a, b) => (b.rev26 || 0) - (a.rev26 || 0)).slice(0, 15);
-    section('FINANCE (managers only)', [
+    const months = new Map<string, Trip[]>();
+    y.forEach((t) => { const k = key(t); months.set(k, [...(months.get(k) || []), t]); });
+    section('FINANCE', [
       `Trip P&L 2026 (Finance register, ${y.length} trips): revenue ${money(r)}, core profit ${money(p)} (${r ? pct(p / r) : '—'} margin). Currency not confirmed by FCL Finance (magnitudes indicate USD).`,
+      ...[...months.entries()].sort().map(([m, ts]) => { const rv = sum(ts, (t) => t.revenue), pf = sum(ts, (t) => t.profit); return `- ${m}: ${ts.length} trips, revenue ${money(rv)}, profit ${money(pf)} (${rv ? pct(pf / rv) : '—'})`; }),
       ...cust.map((c) => `- customer ${c.name}: ${c.trips} trips, 2026 revenue ${money(c.rev26)}, last trip ${date(c.last)}`),
+      '(Per-trip revenue and profit are on the truck and trip lines above, where the Finance register has them.)',
     ]);
   }
   return out.join('\n');
@@ -202,7 +210,30 @@ export async function askFleet(c: Ctx, question: string, extra: AskExtra = {}): 
   if (blocked) return { status: 'ok', type: 'text', message: "I can't answer that one. Ask me about the trucks, trips, drivers, borders, breakdowns, fuel or compliance." };
   let text = forWhatsApp(answerText(j));
   if (text.length > MAX_CHARS) text = text.slice(0, MAX_CHARS).replace(/\n[^\n]*$/, '') + '\n…(shortened: ask about fewer trucks for the full list)';
-  return { status: 'ok', type: 'text', message: text + asOf(c.w) };
+  const map = oneTruck(c.w, q, text);
+  return { status: 'ok', type: 'text', message: text + asOf(c.w), ...(map ? { map } : {}) };
+}
+
+/** The map of a truck (null without a GPS position). */
+export const truckMap = (v: Vehicle): TruckMap | undefined =>
+  v.lat != null && v.lng != null ? { lat: v.lat, lng: v.lng, plate: v.plate, where: whereOf(v) } : undefined;
+
+/** A message that is only a greeting, thanks or "what can you do": its answer's example questions may name
+    a truck, which is no reason for a map. */
+const SMALL_TALK = /^[\s\p{P}\p{S}]*(hi|hey|hello|hallo|helo|habari\w*|mambo|vipi|salam\w*|shikamoo|asante\w*|thanks?|thank you|thx|ok(ay)?|good (morning|afternoon|evening|night)|what can you do|help|msaada)[\s\p{P}\p{S}]*$/iu;
+
+/** When the answer to a real question is about exactly one fleet truck, that truck's map. A question that
+    names truck numbers gets a map only of a truck it named. */
+function oneTruck(w: Workspace, question: string, text: string): TruckMap | undefined {
+  if (SMALL_TALK.test(question)) return undefined;
+  const key = (p: string) => p.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const said = new Set([...text.matchAll(/\bT\s?\d{3}\s?[A-Z]{3}\b/gi)].map((m) => key(m[0])));
+  if (said.size !== 1) return undefined;
+  const [p] = said;
+  const v = w.db.vehicles.find((x) => key(x.plate) === p);
+  if (!v) return undefined;
+  const asked = question.match(/\d{3}/g);
+  return !asked || asked.includes(p.slice(1, 4)) ? truckMap(v) : undefined;
 }
 
 /** The answer's text (thought parts are the model's reasoning, not the answer). */

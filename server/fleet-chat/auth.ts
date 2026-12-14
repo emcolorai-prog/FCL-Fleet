@@ -1,7 +1,7 @@
 /* Who may use the WhatsApp assistant.
    FLEET_CHAT_KEY    shared secret that n8n sends in the x-fleet-chat-key header (required).
    Allowed numbers   are managed in the app: Users & access → WhatsApp access (table chat_users).
-                     Each has a role: manager (everything, incl. finance), ops (operations + creating
+                     Each has a role: manager (an administrator: all data, incl. finance), ops (operations + creating
                      records) or viewer (read-only), and can be blocked. The table is read on every
                      message, so a change applies to the next message.
    FLEET_CHAT_PHONES optional fallback, e.g. "255712345678:manager,255754000111:ops". Needed only in
@@ -12,6 +12,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type Role = 'manager' | 'ops' | 'viewer';
 const ROLES: Role[] = ['manager', 'ops', 'viewer'];
+/** A role as written: an administrator ("admin", "owner") has all access, as a manager. Unknown: ops. */
+const roleOfName = (r: unknown): Role => {
+  const n = String(r || '').trim().toLowerCase();
+  if (/^(admin|administrator|owner|manager)$/.test(n)) return 'manager';
+  return ROLES.includes(n as Role) ? (n as Role) : 'ops';
+};
 
 export const digits = (p: string) => String(p || '').replace(/\D/g, '');
 // Compare on the last 9 digits so 0712…, 255712… and +255 712… all match.
@@ -34,13 +40,13 @@ async function roleFromDb(sb: SupabaseClient, phone: string): Promise<Role | nul
   if (hit.status !== 'Active') return 'blocked';
   // Shown as "Last message" in the app; a failed write must not stop the answer.
   await sb.from('chat_users').update({ last_used: new Date().toISOString() }).eq('id', hit.id).then(() => undefined, () => undefined);
-  return ROLES.includes(hit.role) ? hit.role : 'ops';
+  return roleOfName(hit.role);
 }
 
 function roleFromEnv(phone: string): Role | null {
   for (const entry of (process.env.FLEET_CHAT_PHONES || '').split(',')) {
     const [num, role] = entry.trim().split(':');
-    if (num && same(phone, num)) return ROLES.includes(role as Role) ? (role as Role) : 'ops';
+    if (num && same(phone, num)) return roleOfName(role);
   }
   return null;
 }

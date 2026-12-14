@@ -28,5 +28,5 @@ const res = await POST(new Request('http://localhost/api/fleet-chat', {
   headers: { 'content-type': 'application/json', 'x-fleet-chat-key': process.env.FLEET_CHAT_KEY },
   body: JSON.stringify({ intent, phone, params: JSON.parse(params) }),
 }));
-const body = (await res.json()) as { status: string; message: string; file?: { url: string } };
-console.log(`HTTP ${res.status} · ${body.status}\n${body.message}${body.file ? '\nfile: ' + body.file.url : ''}`);
+const body = (await res.json()) as { status: string; message: string; file?: { url: string }; image?: { url: string; caption: string } };
+console.log(`HTTP ${res.status} · ${body.status}\n${body.message}${body.file ? '\nfile: ' + body.file.url : ''}${body.image ? '\nimage: ' + body.image.url + '\ncaption: ' + body.image.caption : ''}`);

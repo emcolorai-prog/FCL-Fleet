@@ -13,6 +13,9 @@
       "includeFiles": "public/data/fcl-data.enc.json",
       "maxDuration": 30
     },
+    "api/fleet-chat-map.js": {
+      "maxDuration": 30
+    },
     "api/whatsapp-groups.js": {
       "includeFiles": "public/data/fcl-data.enc.json",
       "maxDuration": 60

@@ -109,7 +109,8 @@ group's last days does not flood it). Replies start with `*FCL Fleet* ·` and ar
 Tunduma`, `/ask …`, or an @mention of the bot number set on the card), or a question about the fleet
 (`T939 iko wapi?`, `Which trucks are loading today?`, `gari ngapi ziko mpakani?`), gets the same answer the
 WhatsApp assistant gives (`ask_fleet`: Google Gemini, from all the live data, with the group's last 12
-messages for context; no finance figures). On the card, "Only when asked by name" answers only messages
+messages for context). A group the bot answers in gets everything, finance included. An answer
+about one truck is followed by a map snapshot of where it is (an image, OpenStreetMap). On the card, "Only when asked by name" answers only messages
 addressed to the bot; "Every message" answers every text message that gets no other reply. Needs
 `GEMINI_API_KEY` on Vercel.
 

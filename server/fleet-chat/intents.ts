@@ -8,7 +8,8 @@ import type { CollectionKey, Db, Trip, Vehicle } from '../../src/data/types';
 import { ago, date, money, num, pct, setRefTime, sum, uid } from '../../src/lib/format';
 import type { Role } from './auth';
 import { asOf, invalidate, type Workspace } from './data';
-import { aiConfigured, askError, askFleet, questionOf, type AskExtra } from './ask';
+import { aiConfigured, askError, askFleet, questionOf, truckMap, type AskExtra } from './ask';
+import type { TruckMap } from './mapImage';
 import { REPORT_INTENTS } from './reports';
 
 export interface Params {
@@ -16,7 +17,12 @@ export interface Params {
   place_of_visit?: string; location?: string; kilometres?: number; work_requested?: string[] | string; notes?: string;
   date?: string; date_from?: string; date_to?: string; incoming_message?: string; [k: string]: unknown;
 }
-export interface Reply { status: 'ok' | 'not_found' | 'unauthorized' | 'error'; type: 'text' | 'file'; message: string; file?: { url: string; filename: string; /** what the file is built from (the WhatsApp group agent sends it itself) */ req?: object } }
+export interface Reply {
+  status: 'ok' | 'not_found' | 'unauthorized' | 'error'; type: 'text' | 'file'; message: string;
+  file?: { url: string; filename: string; /** what the file is built from (the WhatsApp group agent sends it itself) */ req?: object };
+  /** The answer is about one truck: its map snapshot goes with it (fleet-chat/mapImage). */
+  map?: TruckMap;
+}
 export interface Ctx { w: Workspace; role: Role; phone: string; origin: string }
 
 const ACTIVE = ['Loading', 'In transit', 'At border'];
@@ -74,13 +80,13 @@ function vehicleLocation({ w }: Ctx, p: Params): Reply {
   const { v, msg } = findVehicle(w.db, p.vehicle_plate);
   if (!v) return notFound(msg!);
   const t = activeTrip(w.db, v.plate);
-  return text(
+  return { ...text(
     `*${v.plate}* is ${where(v)}.\n` +
       `Status: ${v.status} · speed ${v.speed != null ? num(v.speed) + ' km/h' : '—'}\n` +
       `Last GPS fix: ${v.lastPing ? ago(v.lastPing) + ' (' + date(v.lastPing, true) + ')' : 'none'} · GPS ${v.gps}` +
       (t ? `\nTrip: ${t.direction} · ${t.route || ''} · ${t.tstatus || t.status}${t.day != null ? ' · day ' + t.day : ''}` : '') +
       mapLink(v) + asOf(w),
-  );
+  ), map: truckMap(v) };
 }
 
 function vehicleInfo({ w }: Ctx, p: Params): Reply {
@@ -89,7 +95,7 @@ function vehicleInfo({ w }: Ctx, p: Params): Reply {
   const t = activeTrip(w.db, v.plate);
   const bd = (w.db.breakdowns || []).filter((b) => b.plate === v.plate && b.status !== 'Back on road');
   const jobs = w.db.jobCards.filter((j) => j.plate === v.plate && j.stage !== 'Closed');
-  return text(
+  return { ...text(
     `*${v.plate}*${v.owner ? ' · ' + v.owner : ''}${v.model && v.model !== '—' ? ' · ' + v.model : ''}\n` +
       `Status: ${v.status} · ${where(v)}\n` +
       `Driver (GPS): ${driverName(w.db, v) || 'not known'} · Supervisor: ${v.supervisor || 'not assigned'}\n` +
@@ -98,7 +104,7 @@ function vehicleInfo({ w }: Ctx, p: Params): Reply {
       (t ? `Current trip: ${t.id} · ${t.direction} · ${t.customer || 'customer not stated'} · day ${t.day ?? '—'}\n` : 'No active trip\n') +
       (bd.length ? `Open breakdowns: ${bd.map((b) => b.id + ' ' + b.reason).join('; ')}\n` : '') +
       (jobs.length ? `Open job cards: ${jobs.map((j) => j.id + ' ' + j.issue).join('; ')}` : '') + asOf(w),
-  );
+  ), map: truckMap(v) };
 }
 
 function driverInfo({ w }: Ctx, p: Params): Reply {

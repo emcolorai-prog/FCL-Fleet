@@ -202,7 +202,7 @@ function RulesTab() {
 /* ---- WhatsApp access: who may use the WhatsApp assistant (table chat_users, read by server/fleet-chat/auth.ts). ---- */
 
 const CHAT_ROLES: { value: ChatUser['role']; label: string }[] = [
-  { value: 'manager', label: 'Manager · everything, including finance' },
+  { value: 'manager', label: 'Manager / administrator · all data, including finance' },
   { value: 'ops', label: 'Operations · questions + job cards, LPOs, breakdowns' },
   { value: 'viewer', label: 'Viewer · questions only' },
 ];

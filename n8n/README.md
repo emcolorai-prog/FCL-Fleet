@@ -18,8 +18,8 @@ WhatsApp Trigger → Parse & Extract → Check Duplicate → Load Session → AI
 | Ask | Intent | Reply |
 |---|---|---|
 | How many trucks are moving? | `fleet_status` | text |
-| Where is T 100 KLM? | `current_vehicle_location` | text + Google Maps link |
-| Details for T 100 KLM | `vehicle_information` | text |
+| Where is T 100 KLM? | `current_vehicle_location` | text + Google Maps link, then a map image |
+| Details for T 100 KLM | `vehicle_information` | text, then a map image |
 | Who is driving T 100 KLM? | `driver_information` | text |
 | Status of trip … / trip for T 100 KLM | `trip_information` | text |
 | Transit report (going / return) | `transit_report` | text |
@@ -42,6 +42,11 @@ Every message gets an answer: one that fits no intent goes to `ask_fleet`, which
 `GEMINI_API_KEY` on Vercel (without it, the reply is the fleet status). The previous question
 and answer are sent along, so follow-ups ("and who is driving it?") work. Finance figures go to
 `manager` numbers only, in `ask_fleet` too.
+
+When an answer is about one truck with a GPS position (its location, its details, or an
+`ask_fleet` answer that names one truck), a map snapshot follows the text: an image with a pin
+on the truck (OpenStreetMap), its place and a Google Maps link. WhatsApp fetches it from a
+signed link (`/api/fleet-chat-map`) that works for 15 minutes.
 
 The Excel files are the same workbooks as the Reports page's "Export Excel" buttons. WhatsApp
 fetches them from a signed link that works for 15 minutes.

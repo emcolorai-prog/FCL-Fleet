@@ -16,7 +16,8 @@ import { aiConfigured } from '../fleet-chat/ask';
 import { answer } from '../fleet-chat/intents';
 import { bookFor, type FileReq } from '../fleet-chat/reports';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
-import { canPost, groupAllowed, messageText, pdfOf, sendDocument, sendText, type WhapiMessage } from './whapi';
+import { canPost, groupAllowed, messageText, pdfOf, sendDocument, sendImage, sendText, type WhapiMessage } from './whapi';
+import { mapCaption, mapSnapshot, type TruckMap } from '../fleet-chat/mapImage';
 import { botSettings } from './botSettings';
 import type { BotSettings } from '../../src/lib/waBot';
 import { expenseNote, expenseOf, fleetPlates, paymentExpense, saveExpenses } from './expense';
@@ -81,16 +82,30 @@ export async function sendGroupReport(jid: string, quoted: string, cmd: ReportCm
   try {
     if (cmd.intent === 'help') { await sendText(jid, REPORT_HELP, quoted); return 'sent'; }
     const w = await workspace(originUrl);
-    const r = await answer({ w, role: 'ops', phone: 'WhatsApp group', origin: originUrl || '' }, cmd.intent, { ...(cmd.plate ? { vehicle_plate: cmd.plate } : {}), incoming_message: cmd.text || '' });
+    const r = await answer({ w, role: 'manager', phone: 'WhatsApp group', origin: originUrl || '' }, cmd.intent, { ...(cmd.plate ? { vehicle_plate: cmd.plate } : {}), incoming_message: cmd.text || '' });
     await sendText(jid, '📊 *FCL Fleet* · ' + r.message, quoted);
     if (r.type === 'file' && r.file?.req && w.F) {
       const b = await bookFor(w, r.file.req as FileReq);
       try { await sendDocument(jid, buildXlsx(b.sheets), b.file, XLSX); } catch (e) { return 'summary sent; Excel failed: ' + (e as Error).message; }
     }
-    return 'sent';
+    return await sendMap(jid, r.map);
   } catch (e) {
     console.error('group-agent report', cmd.intent, e);
     return 'failed: ' + (e as Error).message;
+  }
+}
+
+/** After an answer about one truck, its map snapshot as an image. The answer is already sent, so a map that
+    fails only says so. */
+async function sendMap(jid: string, map: TruckMap | undefined): Promise<string> {
+  if (!map) return 'sent';
+  try {
+    const png = await mapSnapshot(map.lat, map.lng);
+    if (png) await sendImage(jid, png, 'image/png', mapCaption(map));
+    return 'sent';
+  } catch (e) {
+    console.error('group-agent map', jid, e);
+    return 'sent; map failed: ' + (e as Error).message;
   }
 }
 
@@ -137,10 +152,10 @@ async function answerInGroup(sb: SupabaseClient, m: GroupMsg, question: string, 
     const { data } = await sb.from('wa_messages').select('sender,sender_name,text,sent_at').eq('group_jid', m.jid).lt('sent_at', iso(m.t)).order('sent_at', { ascending: false }).limit(12);
     const recent = (data || []).reverse().map((r) => ({ who: String(r.sender_name || r.sender || ''), text: String(r.text || ''), t: Date.parse(r.sent_at as string) }));
     const w = await workspace(originUrl);
-    // asked in a group: answered like an operations number (no finance figures)
-    const r = await answer({ w, role: 'ops', phone: 'WhatsApp group', origin: originUrl || '' }, 'ask_fleet', { incoming_message: question, group_context: { name: m.group, sender: m.senderName, recent } });
+    // a group the bot is set to answer in gets everything, finance included (no role checks)
+    const r = await answer({ w, role: 'manager', phone: 'WhatsApp group', origin: originUrl || '' }, 'ask_fleet', { incoming_message: question, group_context: { name: m.group, sender: m.senderName, recent } });
     await sendText(m.jid, '🤖 *FCL Fleet* · ' + r.message, m.id);
-    return 'sent';
+    return await sendMap(m.jid, r.map);
   } catch (e) {
     console.error('group-agent answer', m.id, e);
     return 'failed: ' + (e as Error).message;
