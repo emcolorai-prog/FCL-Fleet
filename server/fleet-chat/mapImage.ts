@@ -88,4 +88,4 @@ export async function mapSnapshot(lat: number, lng: number, zoom = ZOOM): Promis
 export interface TruckMap { lat: number; lng: number; plate: string; where: string }
 
 export const mapCaption = (m: TruckMap) =>
-  `📍 *${m.plate}* · ${m.where}\nhttps://maps.google.com/?q=${m.lat.toFixed(5)},${m.lng.toFixed(5)}\n_Map © OpenStreetMap contributors_`;
+  `📍 *FCL Fleet* · *${m.plate}* · ${m.where}\nhttps://maps.google.com/?q=${m.lat.toFixed(5)},${m.lng.toFixed(5)}\n_Map © OpenStreetMap contributors_`;

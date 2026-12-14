@@ -49,7 +49,7 @@ export const fromWhapi = (m: WhapiMessage): GroupMsg | null => {
   const caption = messageText(m);
   const text = pdf ? [caption, '📄 ' + pdf.name].filter(Boolean).join('\n') : caption;
   if (!jid.endsWith('@g.us') || !groupAllowed(jid) || !text || !m.id || isOwnReply(text)) return null;
-  return { id: String(m.id), jid, group: String(m.chat_name || ''), sender: String(m.from || ''), senderName: String(m.from_name || ''), text, t: (m.timestamp || Date.now() / 1000) * 1000, ...(pdf ? { doc: { ...pdf, caption } } : {}) };
+  return { id: String(m.id), jid, group: String(m.chat_name || ''), sender: String(m.from || ''), senderName: String(m.from_name || ''), text, t: (m.timestamp || Date.now() / 1000) * 1000, ...(m.from_me ? { fromMe: true } : {}), ...(pdf ? { doc: { ...pdf, caption } } : {}) };
 };
 
 export interface IngestResult { mode: 'demo' | 'supabase'; received: number; marked: number; processed: number; recorded: number; review: number }
@@ -248,7 +248,8 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
       }
       rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? 'replies off' : '';
       // nothing else to say, in a group the bot may answer in: a question to the bot gets its answer
-      const q = !rep && replies.has(m.jid) ? botQuestion(m.text, fleet, bs) : null;
+      // never a message from the bot's own number: answering it could start a loop
+      const q = !rep && !m.fromMe && replies.has(m.jid) ? botQuestion(m.text, fleet, bs) : null;
       if (q) {
         rep = await answerInGroup(sb, m, q, originUrl);
         if (rep === 'sent' && !out.records.length) out = { ...out, kind: 'report', status: 'noted', note: [out.note, 'Question answered by the bot'].filter(Boolean).join(' · ') };

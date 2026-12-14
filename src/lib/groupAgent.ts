@@ -31,6 +31,8 @@ export function truckUpdate(text: string, fleetPlates: string[]): { plates: stri
 /** A group message, whatever brought it in. t: milliseconds. */
 export interface GroupMsg {
   id: string; jid: string; group: string; sender: string; senderName: string; text: string; t: number;
+  /** Sent from the bot's own WhatsApp number (server only): never answered, so the bot cannot answer itself. */
+  fromMe?: boolean;
   /** A PDF posted with the message (server only): read by server/whatsapp/pdf.ts. */
   doc?: { id: string; link: string; name: string; size: number; caption: string };
 }
@@ -310,7 +312,9 @@ export function decide(db: Db, m: GroupMsg, ops: Op[]): Outcome {
 
 /** Every reply starts with this, so the agent never reads its own replies back. */
 const MARK = '*FCL Fleet*';
-export const isOwnReply = (text: string) => /^\W{0,4}\*?FCL Fleet\*?\s·/.test(text.trim());
+export const isOwnReply = (text: string) => /^\W{0,4}\*?FCL Fleet\*?\s·/.test(text.trim())
+  // the map image after an answer (its first captions had no mark)
+  || /OpenStreetMap contributors_?\s*$/.test(text.trim());
 /** Only messages this recent get a reply: reading a group's last days must not flood it. */
 export const REPLY_WINDOW = 30 * 60e3;
 const ref = (out: Outcome, type: RecRef['type']) => out.records.find((r) => r.type === type)?.id;

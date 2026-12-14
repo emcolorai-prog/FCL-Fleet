@@ -27133,7 +27133,7 @@ async function answer(c, intent, p) {
 
 // server/fleet-chat/mapImage.ts
 var import_pngjs = __toESM(require_png(), 1);
-var mapCaption = (m) => `\u{1F4CD} *${m.plate}* \xB7 ${m.where}
+var mapCaption = (m) => `\u{1F4CD} *FCL Fleet* \xB7 *${m.plate}* \xB7 ${m.where}
 https://maps.google.com/?q=${m.lat.toFixed(5)},${m.lng.toFixed(5)}
 _Map \xA9 OpenStreetMap contributors_`;
 

@@ -49259,7 +49259,7 @@ function decide(db, m2, ops) {
   return apply(db, m2, rule.kind, fleet[0], ops);
 }
 var MARK = "*FCL Fleet*";
-var isOwnReply = (text2) => /^\W{0,4}\*?FCL Fleet\*?\s·/.test(text2.trim());
+var isOwnReply = (text2) => /^\W{0,4}\*?FCL Fleet\*?\s·/.test(text2.trim()) || /OpenStreetMap contributors_?\s*$/.test(text2.trim());
 var REPLY_WINDOW = 30 * 6e4;
 var ref = (out, type) => out.records.find((r3) => r3.type === type)?.id;
 function replyText(out) {
@@ -60279,7 +60279,7 @@ async function mapSnapshot(lat, lng, zoom = ZOOM) {
   }
   return new Uint8Array(import_pngjs.PNG.sync.write(out));
 }
-var mapCaption = (m2) => `\u{1F4CD} *${m2.plate}* \xB7 ${m2.where}
+var mapCaption = (m2) => `\u{1F4CD} *FCL Fleet* \xB7 *${m2.plate}* \xB7 ${m2.where}
 https://maps.google.com/?q=${m2.lat.toFixed(5)},${m2.lng.toFixed(5)}
 _Map \xA9 OpenStreetMap contributors_`;
 
@@ -61046,7 +61046,7 @@ var fromWhapi = (m2) => {
   const caption = messageText(m2);
   const text2 = pdf ? [caption, "\u{1F4C4} " + pdf.name].filter(Boolean).join("\n") : caption;
   if (!jid.endsWith("@g.us") || !groupAllowed(jid) || !text2 || !m2.id || isOwnReply(text2)) return null;
-  return { id: String(m2.id), jid, group: String(m2.chat_name || ""), sender: String(m2.from || ""), senderName: String(m2.from_name || ""), text: text2, t: (m2.timestamp || Date.now() / 1e3) * 1e3, ...pdf ? { doc: { ...pdf, caption } } : {} };
+  return { id: String(m2.id), jid, group: String(m2.chat_name || ""), sender: String(m2.from || ""), senderName: String(m2.from_name || ""), text: text2, t: (m2.timestamp || Date.now() / 1e3) * 1e3, ...m2.from_me ? { fromMe: true } : {}, ...pdf ? { doc: { ...pdf, caption } } : {} };
 };
 async function context(origin2) {
   if (!supabaseAdmin()) return null;
@@ -61206,7 +61206,7 @@ async function ingest(msgs, originUrl) {
         out = { ...out, plates, kind: out.kind === "other" || out.kind === "update" ? "money" : out.kind, status: out.status === "skipped" ? "noted" : out.status, note: [out.kind === "update" ? "" : out.note, expenseNote(rc)].filter(Boolean).join(" \xB7 ") };
       }
       rep = replies.has(m2.jid) ? await replyInGroup(m2, out) : replyText(out) ? "replies off" : "";
-      const q2 = !rep && replies.has(m2.jid) ? botQuestion(m2.text, fleet, bs2) : null;
+      const q2 = !rep && !m2.fromMe && replies.has(m2.jid) ? botQuestion(m2.text, fleet, bs2) : null;
       if (q2) {
         rep = await answerInGroup(sb, m2, q2, originUrl);
         if (rep === "sent" && !out.records.length) out = { ...out, kind: "report", status: "noted", note: [out.note, "Question answered by the bot"].filter(Boolean).join(" \xB7 ") };
