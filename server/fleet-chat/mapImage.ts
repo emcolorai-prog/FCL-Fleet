@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
+import jpeg from 'jpeg-js';
 import { MAP_COLORS, SPEED_BANDS, bearing, clock, routeStops, segSpeed, speedColor, type TrailPt } from '../../src/lib/mapStyle';
 import { ago, date, num } from '../../src/lib/format';
 import { supabaseAdmin } from './data';
@@ -23,9 +24,6 @@ export interface TruckMap {
   status?: string; speed?: number | null; fix?: string | null; km24?: number | null;
   driver?: string; route?: string; trip?: string;
 }
-
-export const mapCaption = (m: TruckMap) =>
-  `📍 *FCL Fleet* · *${m.plate}* · ${m.where}\nhttps://maps.google.com/?q=${m.lat.toFixed(5)},${m.lng.toFixed(5)}\n_Map © OpenStreetMap contributors_`;
 
 /* ---------------- tiles ---------------- */
 
@@ -85,10 +83,14 @@ async function trailOf(m: TruckMap): Promise<TrailPt[]> {
 
 /* ---------------- the picture ---------------- */
 
-const W = 1000, H = 640;
-/** The truck card on the left; the trail is fitted into the map to its right. */
+/** A picture's size, where the trail is fitted, whether it has the truck card, and its plate's font size. */
+interface Layout { w: number; h: number; fit: { x: number; y: number; w: number; h: number }; card: boolean; plate: number }
 const CARD = { x: 20, y: 20, w: 350 };
-const FIT = { x: CARD.x + CARD.w + 50, y: 70, w: W - (CARD.x + CARD.w + 50) - 50, h: H - 70 - 60 };
+/** The full picture: the truck card on the left, the trail fitted into the map to its right. */
+const FULL: Layout = { w: 1000, h: 640, card: true, plate: 14, fit: { x: CARD.x + CARD.w + 50, y: 70, w: 1000 - (CARD.x + CARD.w + 50) - 50, h: 640 - 70 - 60 } };
+/** The preview of a location message, small in the chat: only the map, the trail and the truck, drawn big,
+    kept in the middle band (WhatsApp may crop the top and bottom of a location's picture). */
+const PREVIEW: Layout = { w: 800, h: 400, card: false, plate: 22, fit: { x: 90, y: 95, w: 800 - 270, h: 400 - 190 } };
 
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** Text in lines that fit in `px` at font size `fs` (about `em` of the size a character), at most `max` lines. */
@@ -108,7 +110,8 @@ function wrap(s: string, px: number, fs: number, max = 2, em = 0.57): string[] {
 }
 
 /** The zoom and the view's top-left world pixel that show the trail (or the truck) in the free part of the map. */
-function view(m: TruckMap, trail: TrailPt[]) {
+function view(m: TruckMap, trail: TrailPt[], L: Layout) {
+  const FIT = L.fit;
   const pts: [number, number][] = [[m.lat, m.lng], ...trail.map((p) => [p[0], p[1]] as [number, number])];
   const box = (z: number) => {
     const px = pts.map(([a, b]) => worldPx(a, b, z));
@@ -122,8 +125,9 @@ function view(m: TruckMap, trail: TrailPt[]) {
 }
 
 /** The picture as SVG (tiles embedded). Null when no tile could be fetched. */
-async function pictureSvg(m: TruckMap, trail: TrailPt[]): Promise<string | null> {
-  const { z, left, top } = view(m, trail);
+async function pictureSvg(m: TruckMap, trail: TrailPt[], L: Layout): Promise<string | null> {
+  const W = L.w, H = L.h;
+  const { z, left, top } = view(m, trail, L);
   const tl = await tilesFor(z, left, top, W, H);
   if (!tl.some((t) => t.png)) return null;
   const at = (lat: number, lng: number) => { const p = worldPx(lat, lng, z); return { x: +(p.x - left).toFixed(1), y: +(p.y - top).toFixed(1) }; };
@@ -169,10 +173,14 @@ async function pictureSvg(m: TruckMap, trail: TrailPt[]): Promise<string | null>
 
   /* the truck, as the map shows the selected truck: its status colour, a ring, the plate */
   const color = MAP_COLORS[m.status || ''] || '#F76707', t = at(m.lat, m.lng);
-  const plateW = Math.round(m.plate.length * 8.6 + 14);
+  const ps = L.plate, plateW = Math.round(m.plate.length * ps * 0.61 + ps), plateH = Math.round(ps * 1.7);
   o.push(`<g transform="translate(${t.x} ${t.y})"><circle r="19" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="2" stroke-opacity="0.7"/>`,
     `<circle r="11" fill="${color}" stroke="#fff" stroke-width="3.5" filter="url(#sh2)"/>`,
-    `<g transform="translate(18 -12)"><rect width="${plateW}" height="24" rx="5" fill="#fff" fill-opacity="0.95" stroke="#101828" stroke-opacity="0.15" filter="url(#sh2)"/><text x="7" y="16.5" font-family="JetBrains Mono" font-size="14" font-weight="700" fill="#101828">${esc(m.plate)}</text></g></g>`);
+    `<g transform="translate(20 ${-plateH / 2})"><rect width="${plateW}" height="${plateH}" rx="${Math.round(ps / 2.8)}" fill="#fff" fill-opacity="0.95" stroke="#101828" stroke-opacity="0.15" filter="url(#sh2)"/><text x="${ps / 2}" y="${(plateH + ps * 0.72) / 2}" font-family="JetBrains Mono" font-size="${ps}" font-weight="700" fill="#101828">${esc(m.plate)}</text></g></g>`);
+  if (!L.card) {
+    o.push(`<rect x="${W - 180}" y="${H - 20}" width="180" height="20" fill="#fff" fill-opacity="0.8"/><text x="${W - 7}" y="${H - 6}" text-anchor="end" font-size="10.5" font-weight="500" fill="#475467">© OpenStreetMap contributors</text></svg>`);
+    return o.join('');
+  }
 
   /* the card: the truck's details, like the truck panel of the Live map */
   const rows: [string, string][] = [
@@ -236,10 +244,10 @@ function renderer() {
   return ready;
 }
 
-async function toPng(svg: string): Promise<Uint8Array> {
+async function draw<T>(svg: string, out: (img: ReturnType<InstanceType<typeof Resvg>['render']>) => T): Promise<T> {
   await renderer();
   const r = new Resvg(svg, { font: { fontBuffers: fonts!, defaultFontFamily: 'Inter' }, fitTo: { mode: 'original' } });
-  try { return r.render().asPng(); } finally { r.free(); }
+  try { return out(r.render()); } finally { r.free(); }
 }
 
 /** The plain map: tiles around the point with a red pin on it (when the picture cannot be drawn). */
@@ -275,13 +283,40 @@ async function plainPin(lat: number, lng: number): Promise<Uint8Array | null> {
   return new Uint8Array(PNG.sync.write(out));
 }
 
-/** The truck's picture on the Live map, as a PNG. Null when no map tile could be fetched. */
+/** The truck's picture on the Live map with its card, as a PNG. Null when no map tile could be fetched. */
 export async function mapSnapshot(m: TruckMap): Promise<Uint8Array | null> {
   try {
-    const svg = await pictureSvg(m, await trailOf(m).catch(() => []));
-    return svg ? await toPng(svg) : null;
+    const svg = await pictureSvg(m, await trailOf(m).catch(() => []), FULL);
+    return svg ? await draw(svg, (img) => img.asPng()) : null;
   } catch (e) {
     console.error('map picture (sending the plain map)', m.plate, e);
     return plainPin(m.lat, m.lng);
   }
+}
+
+/** The preview of a location message (the truck and its trail, no card), as base64 JPEG. Throws when it
+    cannot be drawn. */
+export async function mapPreview(m: TruckMap): Promise<string> {
+  const svg = await pictureSvg(m, await trailOf(m).catch(() => []), PREVIEW);
+  if (!svg) throw new Error('no map tiles');
+  const jpg = await draw(svg, (img) => jpeg.encode({ data: Buffer.from(img.pixels), width: img.width, height: img.height }, 82).data);
+  return Buffer.from(jpg).toString('base64');
+}
+
+/** A location message's name and address: the plate, then status, speed and place. */
+export const placeOf = (m: TruckMap) => ({
+  name: m.plate + (m.status ? ' · ' + m.status : '') + (m.speed ? ' · ' + num(m.speed) + ' km/h' : ''),
+  address: m.where.replace(/^near /, 'Near ').replace(/^at /, 'At '),
+});
+
+/** The text without Google Maps links (the picture opens the location): a line that held only a link and
+    its label ("Map: https://…") goes, a link inside a sentence is taken out. */
+const MAPS_LINK = /[(<]?https?:\/\/(?:www\.)?(?:maps\.google\.[a-z.]+|google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s)>]*[)>]?/giu;
+const LABEL_ONLY = /^[\s•*_~\-–·|📍🗺️]*(?:(?:google\s*)?maps?|location|position|link|ramani|mahali|view on map|open in maps)?[\s*_~:：\-–·|]*$/iu;
+export function withoutMapLinks(text: string): string {
+  return text.split('\n').flatMap((l) => {
+    if (!l.match(MAPS_LINK)) return [l];
+    const rest = l.replace(MAPS_LINK, '').replace(/\s+([.,;])/g, '$1').replace(/[\s:·|,–-]+$/u, '');
+    return LABEL_ONLY.test(rest) ? [] : [rest];
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }

@@ -627,8 +627,8 @@
       "parameters": {
         "operation": "send",
         "phoneNumberId": "={{ $('Parse & Extract').item.json.phone_number_id }}",
-        "recipientPhoneNumber": "={{ $json.phone }}",
-        "textBody": "={{ $json.text_body }}",
+        "recipientPhoneNumber": "={{ $('Finalize').item.json.phone }}",
+        "textBody": "={{ $('Finalize').item.json.text_body }}",
         "additionalFields": {}
       },
       "id": "3fe60e9a-bb52-4f2c-b122-1f3783ed05bd",
@@ -636,8 +636,8 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        672,
-        288
+        896,
+        480
       ],
       "webhookId": "dacd32fe-439d-4e4f-ad89-9414ae07fb87"
     },
@@ -684,8 +684,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        896,
-        288
+        672,
+        384
       ]
     },
     {
@@ -704,11 +704,12 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        1120,
-        384
+        896,
+        288
       ],
       "webhookId": "8c436432-2ea8-4e0c-a5ce-5bead61a324d",
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput",
+      "notes": "The answer about one truck, as one message: the truck on the Live map with the answer as its caption. If WhatsApp cannot take the picture, the text is sent instead."
     }
   ],
   "connections": {
@@ -880,7 +881,7 @@
         ],
         [
           {
-            "node": "Send Text",
+            "node": "Map?",
             "type": "main",
             "index": 0
           }
@@ -924,7 +925,7 @@
       "main": [
         [
           {
-            "node": "Map?",
+            "node": "Update Session",
             "type": "main",
             "index": 0
           }
@@ -953,7 +954,7 @@
         ],
         [
           {
-            "node": "Update Session",
+            "node": "Send Text",
             "type": "main",
             "index": 0
           }
@@ -965,6 +966,13 @@
         [
           {
             "node": "Update Session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Text",
             "type": "main",
             "index": 0
           }

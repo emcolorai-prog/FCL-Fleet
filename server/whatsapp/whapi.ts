@@ -135,6 +135,14 @@ export async function sendImage(to: string, data: Uint8Array, mime: string, capt
   await call('/messages/image', { to, media, caption, ...(quoted ? { quoted } : {}) });
 }
 
+/** Sends a location to a group (POST /messages/location): tapping it opens the map. `preview` is the picture
+    shown in the chat (base64 JPEG) and `comment` the text that goes with it. */
+export async function sendLocation(to: string, loc: { latitude: number; longitude: number; name: string; address: string; comment: string; preview: string }, quoted?: string): Promise<void> {
+  if (!to.endsWith('@g.us') || !groupAllowed(to)) throw new Error('Locations go to the allowed groups only');
+  if (!(await canPost(to))) throw new Error(READ_ONLY_MSG);
+  await call('/messages/location', { to, ...loc, ...(quoted ? { quoted } : {}) });
+}
+
 /** Sends a text message to a group, as a reply to message `quoted` when given (POST /messages/text). */
 export async function sendText(to: string, body: string, quoted?: string): Promise<void> {
   if (!to.endsWith('@g.us')) throw new Error('Replies go to groups only');

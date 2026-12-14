@@ -16,8 +16,8 @@ import { aiConfigured } from '../fleet-chat/ask';
 import { answer } from '../fleet-chat/intents';
 import { bookFor, type FileReq } from '../fleet-chat/reports';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
-import { canPost, groupAllowed, messageText, pdfOf, sendDocument, sendImage, sendText, type WhapiMessage } from './whapi';
-import { mapCaption, mapSnapshot, type TruckMap } from '../fleet-chat/mapImage';
+import { canPost, groupAllowed, messageText, pdfOf, sendDocument, sendImage, sendLocation, sendText, type WhapiMessage } from './whapi';
+import { mapPreview, mapSnapshot, placeOf, withoutMapLinks, type TruckMap } from '../fleet-chat/mapImage';
 import { botSettings } from './botSettings';
 import type { BotSettings } from '../../src/lib/waBot';
 import { expenseNote, expenseOf, fleetPlates, paymentExpense, saveExpenses } from './expense';
@@ -83,30 +83,35 @@ export async function sendGroupReport(jid: string, quoted: string, cmd: ReportCm
     if (cmd.intent === 'help') { await sendText(jid, REPORT_HELP, quoted); return 'sent'; }
     const w = await workspace(originUrl);
     const r = await answer({ w, role: 'manager', phone: 'WhatsApp group', origin: originUrl || '' }, cmd.intent, { ...(cmd.plate ? { vehicle_plate: cmd.plate } : {}), incoming_message: cmd.text || '' });
-    await sendText(jid, '📊 *FCL Fleet* · ' + r.message, quoted);
+    const said = await sendAnswer(jid, '📊 *FCL Fleet* · ' + r.message, r.map, quoted);
     if (r.type === 'file' && r.file?.req && w.F) {
       const b = await bookFor(w, r.file.req as FileReq);
       try { await sendDocument(jid, buildXlsx(b.sheets), b.file, XLSX); } catch (e) { return 'summary sent; Excel failed: ' + (e as Error).message; }
     }
-    return await sendMap(jid, r.map);
+    return said;
   } catch (e) {
     console.error('group-agent report', cmd.intent, e);
     return 'failed: ' + (e as Error).message;
   }
 }
 
-/** After an answer about one truck, its map snapshot as an image. The answer is already sent, so a map that
-    fails only says so. */
-async function sendMap(jid: string, map: TruckMap | undefined): Promise<string> {
-  if (!map) return 'sent';
+/** Sends an answer. About one truck, it goes as one message with the truck's picture: a location whose
+    preview is the truck and its trail on the map (tapping it opens the location) and the answer as its
+    text, without Maps links. If that cannot be sent, the full picture with the answer as its caption;
+    if that fails too, the text alone. Says what was sent. */
+async function sendAnswer(jid: string, text: string, map: TruckMap | undefined, quoted?: string): Promise<string> {
+  if (!map) { await sendText(jid, text, quoted); return 'sent'; }
+  const body = withoutMapLinks(text);
+  try {
+    await sendLocation(jid, { latitude: map.lat, longitude: map.lng, ...placeOf(map), comment: body, preview: await mapPreview(map) }, quoted);
+    return 'sent';
+  } catch (e) { console.error('group-agent location', jid, e); }
   try {
     const png = await mapSnapshot(map);
-    if (png) await sendImage(jid, png, 'image/png', mapCaption(map));
-    return 'sent';
-  } catch (e) {
-    console.error('group-agent map', jid, e);
-    return 'sent; map failed: ' + (e as Error).message;
-  }
+    if (png) { await sendImage(jid, png, 'image/png', body, quoted); return 'sent; as a picture'; }
+  } catch (e) { console.error('group-agent picture', jid, e); }
+  await sendText(jid, text, quoted);
+  return 'sent; without the map';
 }
 
 /* ---------------- questions to the bot in a reply group ---------------- */
@@ -154,8 +159,7 @@ async function answerInGroup(sb: SupabaseClient, m: GroupMsg, question: string, 
     const w = await workspace(originUrl);
     // a group the bot is set to answer in gets everything, finance included (no role checks)
     const r = await answer({ w, role: 'manager', phone: 'WhatsApp group', origin: originUrl || '' }, 'ask_fleet', { incoming_message: question, group_context: { name: m.group, sender: m.senderName, recent } });
-    await sendText(m.jid, '🤖 *FCL Fleet* · ' + r.message, m.id);
-    return await sendMap(m.jid, r.map);
+    return await sendAnswer(m.jid, '🤖 *FCL Fleet* · ' + r.message, r.map, m.id);
   } catch (e) {
     console.error('group-agent answer', m.id, e);
     return 'failed: ' + (e as Error).message;
@@ -252,7 +256,7 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
       const q = !rep && !m.fromMe && replies.has(m.jid) ? botQuestion(m.text, fleet, bs) : null;
       if (q) {
         rep = await answerInGroup(sb, m, q, originUrl);
-        if (rep === 'sent' && !out.records.length) out = { ...out, kind: 'report', status: 'noted', note: [out.note, 'Question answered by the bot'].filter(Boolean).join(' · ') };
+        if (rep.startsWith('sent') && !out.records.length) out = { ...out, kind: 'report', status: 'noted', note: [out.note, 'Question answered by the bot'].filter(Boolean).join(' · ') };
       }
     }
     // a message that changed a record is written at once; the rest in one go at the end

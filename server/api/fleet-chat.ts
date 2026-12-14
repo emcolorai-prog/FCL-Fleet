@@ -3,14 +3,20 @@
              body { "intent": "fleet_status", "phone": "2557…", "params": { "vehicle_plate": "T 100 KLM", … } }
    Response: { "status": "ok" | "not_found" | "unauthorized" | "error", "type": "text" | "file",
                "message": "…", "file"?: { "url", "filename" },
-               "image"?: { "url", "caption" } }   a map snapshot when the answer is about one truck
-                                                (n8n sends it as an image after the text)
+               "image"?: { "url", "caption" } }   about one truck: its picture on the Live map, with the
+                                                answer (without Maps links) as its caption; n8n sends that
+                                                one image instead of the text
    Always answers 200 with a status, so n8n can word the WhatsApp reply; a wrong key gets 401. */
 import { keyOk, roleOf } from '../fleet-chat/auth';
 import { supabaseAdmin, workspace } from '../fleet-chat/data';
 import { answer, type Params } from '../fleet-chat/intents';
 import { signToken } from '../fleet-chat/auth';
-import { mapCaption } from '../fleet-chat/mapImage';
+import { withoutMapLinks } from '../fleet-chat/mapImage';
+
+/** WhatsApp's longest image caption (Cloud API). */
+const CAPTION = 1024;
+/** The answer as a caption: cut at a line when it is too long (answers about one truck rarely are). */
+const captionOf = (t: string) => (t.length <= CAPTION ? t : t.slice(0, CAPTION - 2).replace(/\n[^\n]*$/, '') + '\n…');
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
@@ -25,9 +31,11 @@ export async function POST(req: Request): Promise<Response> {
     const origin = new URL(req.url).origin;
     const w = await workspace(origin);
     const { map, ...r } = await answer({ w, role, phone, origin }, String(body.intent || 'unknown'), body.params || {});
-    // the map image is fetched by WhatsApp from a signed link that works for 15 minutes
-    const image = map ? { url: origin + '/api/fleet-chat-map?t=' + signToken(map), caption: mapCaption(map) } : undefined;
-    return json({ ...r, ...(image ? { image } : {}) });
+    if (!map) return json(r);
+    // one message: the picture (fetched by WhatsApp from a signed link that works for 15 minutes) with the
+    // answer as its caption, without the Maps link (the picture shows where the truck is)
+    const message = withoutMapLinks(r.message);
+    return json({ ...r, message, image: { url: origin + '/api/fleet-chat-map?t=' + signToken(map), caption: captionOf(message) } });
   } catch (e) {
     console.error('fleet-chat', body.intent, e);
     return json({ status: 'error', type: 'text', message: 'The fleet system could not answer: ' + (e as Error).message });
