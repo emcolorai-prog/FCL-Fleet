@@ -51382,11 +51382,14 @@ function fixedEach(db, m2, ops, all) {
     note: done.map((d2) => d2.note).join("; ") + (rest.length ? " \xB7 not marked fixed in the message: " + rest.join(", ") : "")
   };
 }
+var ASKS = /^\W*(?:where|which|who|whose|what|when|how|why|is|are|does|did|can|could|any|list|show|tell me|status of|open (?:job ?cards|breakdowns|trips|alerts)\b|je|vipi|wapi|ngapi|gani|lini)\b/i;
+var asksQuestion = (text2) => text2.length < 220 && (text2.includes("?") || ASKS.test(text2));
 function decide(db, m2, ops) {
   const rule = classify(m2.text);
+  const asks = asksQuestion(m2.text);
   const { named, fleet } = trucksIn2(db, m2.text);
   const plates = fleet.map((v2) => v2.plate);
-  if (rule?.kind === "fuel" || LITRES_RE.test(m2.text) && (!rule || ["money", "docs", "border"].includes(rule.kind) || /\b(fuel|diesel|dizeli|mafuta)\b/i.test(m2.text))) {
+  if (!ASKS.test(m2.text) && (rule?.kind === "fuel" || LITRES_RE.test(m2.text) && (!rule || ["money", "docs", "border"].includes(rule.kind) || /\b(fuel|diesel|dizeli|mafuta)\b/i.test(m2.text)))) {
     const f2 = fuelFrom(db, m2, ops);
     if (f2) return f2;
   }
@@ -51400,13 +51403,13 @@ function decide(db, m2, ops) {
     return { kind: rule.kind, status: "noted", plates: [.../* @__PURE__ */ new Set([...plates, ...u2?.plates || []])], records: [], note: vals.map((x3) => fmtVal(x3) + (x3.plate ? " \xB7 " + x3.plate : "")).join("; ") || u2?.note || "" };
   }
   const review = (note, why) => ({ kind: rule.kind, status: "review", plates, records: [], note, why });
+  if (asks) return review("Reads as a question", "question");
   if (!fleet.length) return named.length ? review(named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet", "unknown") : review("No truck number in the message", "none");
   if (fleet.length > 1 && rule.kind === "fixed") {
     const f2 = fixedEach(db, m2, ops, plates);
     if (f2) return f2;
   }
   if (fleet.length > 1) return review("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record", "multi");
-  if (m2.text.includes("?") && m2.text.length < 220) return review("Reads as a question", "question");
   return apply(db, m2, rule.kind, fleet[0], ops);
 }
 var MARK = "*FCL Fleet*";

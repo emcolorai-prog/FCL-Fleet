@@ -281,13 +281,19 @@ function fixedEach(db: Db, m: GroupMsg, ops: Op[], all: string[]): Outcome | nul
   };
 }
 
+/* A message that asks rather than tells ("open job cards for T 793 ECE", "how many breakdowns this year"):
+   it records nothing, also without a question mark. "open job card for 939 - brakes" (one card) still opens one. */
+const ASKS = /^\W*(?:where|which|who|whose|what|when|how|why|is|are|does|did|can|could|any|list|show|tell me|status of|open (?:job ?cards|breakdowns|trips|alerts)\b|je|vipi|wapi|ngapi|gani|lini)\b/i;
+export const asksQuestion = (text: string) => text.length < 220 && (text.includes('?') || ASKS.test(text));
+
 /** What the agent does with one message. */
 export function decide(db: Db, m: GroupMsg, ops: Op[]): Outcome {
   const rule = classify(m.text);
+  const asks = asksQuestion(m.text);
   const { named, fleet } = trucksIn(db, m.text);
   const plates = fleet.map((v) => v.plate);
   // fuel asked for ("T702EPB , 50litres , rate 3950"), also when the message has no fuel word
-  if (rule?.kind === 'fuel' || (LITRES_RE.test(m.text) && (!rule || ['money', 'docs', 'border'].includes(rule.kind) || /\b(fuel|diesel|dizeli|mafuta)\b/i.test(m.text)))) {
+  if (!ASKS.test(m.text) && (rule?.kind === 'fuel' || (LITRES_RE.test(m.text) && (!rule || ['money', 'docs', 'border'].includes(rule.kind) || /\b(fuel|diesel|dizeli|mafuta)\b/i.test(m.text))))) {
     const f = fuelFrom(db, m, ops);
     if (f) return f;
   }
@@ -301,10 +307,11 @@ export function decide(db: Db, m: GroupMsg, ops: Op[]): Outcome {
     return { kind: rule.kind, status: 'noted', plates: [...new Set([...plates, ...(u?.plates || [])])], records: [], note: vals.map((x) => fmtVal(x) + (x.plate ? ' · ' + x.plate : '')).join('; ') || u?.note || '' };
   }
   const review = (note: string, why: Outcome['why']): Outcome => ({ kind: rule.kind, status: 'review', plates, records: [], note, why });
+  // a question records nothing and gets no "not recorded" warning: the bot answers it where it may
+  if (asks) return review('Reads as a question', 'question');
   if (!fleet.length) return named.length ? review(named.join(', ') + (named.length > 1 ? ' are' : ' is') + ' not in the FCL fleet', 'unknown') : review('No truck number in the message', 'none');
   if (fleet.length > 1 && rule.kind === 'fixed') { const f = fixedEach(db, m, ops, plates); if (f) return f; }
   if (fleet.length > 1) return review('Names ' + fleet.length + ' trucks (' + plates.join(', ') + '): pick the one to record', 'multi');
-  if (m.text.includes('?') && m.text.length < 220) return review('Reads as a question', 'question');
   return apply(db, m, rule.kind, fleet[0], ops);
 }
 
