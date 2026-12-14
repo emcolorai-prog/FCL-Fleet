@@ -317,11 +317,14 @@ export function truckMap(w: Workspace, v: Vehicle): TruckMap | undefined {
 /** A message that is only a greeting, thanks or "what can you do": its answer's example questions may name
     a truck, which is no reason for a map. */
 const SMALL_TALK = /^[\s\p{P}\p{S}]*(hi|hey|hello|hallo|helo|habari\w*|mambo|vipi|salam\w*|shikamoo|asante\w*|thanks?|thank you|thx|ok(ay)?|good (morning|afternoon|evening|night)|what can you do|help|msaada)[\s\p{P}\p{S}]*$/iu;
+/** A question that asks where a truck is, or asks for its map or picture: only these get the picture (a
+    picture with every answer about a truck was too many). English and Swahili. */
+export const WANTS_MAP = /\b(where|whereabouts|location|locate|position|map|maps|snapshot|picture|pic|photo|image|track(?:ing)?|trail|wapi|ramani|eneo|mahali|picha)\b/i;
 
-/** When the answer to a real question is about exactly one fleet truck, that truck's map. A question that
-    names truck numbers gets a map only of a truck it named. */
+/** When a question asks where one fleet truck is (or for its map) and the answer is about that truck, its
+    map. A question that names truck numbers gets a map only of a truck it named. */
 function oneTruck(w: Workspace, question: string, text: string): TruckMap | undefined {
-  if (SMALL_TALK.test(question)) return undefined;
+  if (SMALL_TALK.test(question) || !WANTS_MAP.test(question)) return undefined;
   const key = (p: string) => p.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const said = new Set([...text.matchAll(/\bT\s?\d{3}\s?[A-Z]{3}\b/gi)].map((m) => key(m[0])));
   if (said.size !== 1) return undefined;

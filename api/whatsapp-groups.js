@@ -61441,8 +61441,9 @@ function truckMap(w2, v2) {
   };
 }
 var SMALL_TALK = /^[\s\p{P}\p{S}]*(hi|hey|hello|hallo|helo|habari\w*|mambo|vipi|salam\w*|shikamoo|asante\w*|thanks?|thank you|thx|ok(ay)?|good (morning|afternoon|evening|night)|what can you do|help|msaada)[\s\p{P}\p{S}]*$/iu;
+var WANTS_MAP = /\b(where|whereabouts|location|locate|position|map|maps|snapshot|picture|pic|photo|image|track(?:ing)?|trail|wapi|ramani|eneo|mahali|picha)\b/i;
 function oneTruck(w2, question, text2) {
-  if (SMALL_TALK.test(question)) return void 0;
+  if (SMALL_TALK.test(question) || !WANTS_MAP.test(question)) return void 0;
   const key3 = (p3) => p3.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const said = new Set([...text2.matchAll(/\bT\s?\d{3}\s?[A-Z]{3}\b/gi)].map((m2) => key3(m2[0])));
   if (said.size !== 1) return void 0;
@@ -62220,7 +62221,7 @@ Distance: ${num(v2.km24)} km (24 h) \xB7 ${num(v2.km7)} km (7 d) \xB7 ${num(v2.k
 ` + (t2 ? `Current trip: ${t2.id} \xB7 ${t2.direction} \xB7 ${t2.customer || "customer not stated"} \xB7 day ${t2.day ?? "\u2014"}
 ` : "No active trip\n") + (bd.length ? `Open breakdowns: ${bd.map((b2) => b2.id + " " + b2.reason).join("; ")}
 ` : "") + (jobs.length ? `Open job cards: ${jobs.map((j2) => j2.id + " " + j2.issue).join("; ")}` : "") + asOf(w2)
-  ), map: truckMap(w2, v2) };
+  ), ...WANTS_MAP.test(p.incoming_message || "") ? { map: truckMap(w2, v2) } : {} };
 }
 function driverInfo({ w: w2 }, p) {
   const { db } = w2;

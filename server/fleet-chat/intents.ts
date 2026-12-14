@@ -8,7 +8,7 @@ import type { CollectionKey, Db, Trip, Vehicle } from '../../src/data/types';
 import { ago, date, money, num, pct, setRefTime, sum, uid } from '../../src/lib/format';
 import type { Role } from './auth';
 import { asOf, invalidate, type Workspace } from './data';
-import { aiConfigured, askError, askFleet, questionOf, truckMap, type AskExtra } from './ask';
+import { WANTS_MAP, aiConfigured, askError, askFleet, questionOf, truckMap, type AskExtra } from './ask';
 import type { TruckMap } from './mapImage';
 import { REPORT_INTENTS } from './reports';
 
@@ -104,7 +104,7 @@ function vehicleInfo({ w }: Ctx, p: Params): Reply {
       (t ? `Current trip: ${t.id} · ${t.direction} · ${t.customer || 'customer not stated'} · day ${t.day ?? '—'}\n` : 'No active trip\n') +
       (bd.length ? `Open breakdowns: ${bd.map((b) => b.id + ' ' + b.reason).join('; ')}\n` : '') +
       (jobs.length ? `Open job cards: ${jobs.map((j) => j.id + ' ' + j.issue).join('; ')}` : '') + asOf(w),
-  ), map: truckMap(w, v) };
+  ), ...(WANTS_MAP.test(p.incoming_message || '') ? { map: truckMap(w, v) } : {}) };
 }
 
 function driverInfo({ w }: Ctx, p: Params): Reply {

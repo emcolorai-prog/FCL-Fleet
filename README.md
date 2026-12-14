@@ -110,7 +110,8 @@ Tunduma`, `/ask …`, or an @mention of the bot number set on the card), or a qu
 (`T939 iko wapi?`, `Which trucks are loading today?`, `gari ngapi ziko mpakani?`), gets the same answer the
 WhatsApp assistant gives (`ask_fleet`: Google Gemini, from all the live data, with the group's last 12
 messages for context). A group the bot answers in gets everything, finance included. An answer
-about one truck goes as one message: a location whose picture is the truck on the Live map (its last 24 h
+to "where is" one truck (or a request for its map or picture: `where is 939?`, `939 iko wapi?`, `map of 939`)
+goes as one message: a location whose picture is the truck on the Live map (its last 24 h
 trail coloured by speed, direction arrows, stops and start; on the Live map's satellite view, Esri imagery), with the answer as its text and no
 Maps link; tapping the picture opens the location. If WhatsApp refuses the location, the picture goes with the
 answer as its caption (drawn by server/fleet-chat/mapImage.ts with the app's own colours and fonts). On the card, "Only when asked by name" answers only messages

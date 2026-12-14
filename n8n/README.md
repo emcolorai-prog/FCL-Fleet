@@ -43,8 +43,8 @@ Every message gets an answer: one that fits no intent goes to `ask_fleet`, which
 and answer are sent along, so follow-ups ("and who is driving it?") work. Finance figures go to
 `manager` numbers only, in `ask_fleet` too.
 
-When an answer is about one truck with a GPS position (its location, its details, or an
-`ask_fleet` answer that names one truck), the reply is one picture with the answer as its caption (no
+When a question asks where one truck is, or asks for its map or picture (and the truck
+has a GPS position), the reply is one picture with the answer as its caption (no
 Maps link): the truck on the Live map with its last-24 h trail coloured by speed, stops and a card with
 its details (on the Live map's satellite view, Esri imagery). If WhatsApp cannot take the picture, the text is sent instead. (The Business
 API cannot make a picture open a location; in the WhatsApp groups the picture is a tappable location.) WhatsApp fetches it from a
