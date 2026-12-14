@@ -5,7 +5,10 @@
    and Google Gemini answers the question from that brief only. Finance is in the brief for managers only.
    GEMINI_API_KEY  the Gemini API key (Google AI Studio → Get API key). Server only. Without it askFleet
                    returns null and the caller answers with the fleet status instead.
-   GEMINI_MODEL    optional, defaults to gemini-3.8-flash.
+   GEMINI_MODEL           optional, defaults to gemini-3.6-flash (careful and complete, ~15-25 s).
+   GEMINI_FALLBACK_MODEL  optional, defaults to gemini-flash-lite-latest (a few seconds): used when the
+                          first model is too slow or busy, so a WhatsApp question always gets an answer.
+   (gemini-3.8-flash was measured at 20-55 s even for a one-line question, too slow for WhatsApp.)
    Nothing is written: questions only. */
 import { FCL_RULE } from '../../src/data/buildFcl';
 import type { Trip, Vehicle } from '../../src/data/types';
@@ -13,7 +16,10 @@ import { ago, date, money, num, pct, sum } from '../../src/lib/format';
 import { asOf, type Workspace } from './data';
 import type { Ctx, Params, Reply } from './intents';
 
-const MODEL = () => (process.env.GEMINI_MODEL || 'gemini-3.8-flash').trim();
+const MODEL = () => (process.env.GEMINI_MODEL || 'gemini-3.6-flash').trim();
+const FALLBACK = () => (process.env.GEMINI_FALLBACK_MODEL || 'gemini-flash-lite-latest').trim();
+/** Seconds each model gets: together under the 60 s the Vercel functions may run (vercel.json). */
+const WAIT = { first: 30_000, fallback: 20_000 };
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/';
 /** WhatsApp takes 4,096 characters a message; the footer needs the rest. */
 const MAX_CHARS = 3800;
@@ -156,7 +162,7 @@ interface GeminiReply {
 
 /** A failed call to Gemini, with words for the reply. */
 export class AskError extends Error {
-  constructor(message: string, readonly say: string) { super(message); }
+  constructor(message: string, readonly say: string, readonly retry = false) { super(message); }
 }
 
 /** Gemini's answer to a question, from the live data, with the freshness footer. Null when
@@ -176,40 +182,66 @@ export async function askFleet(c: Ctx, question: string, extra: AskExtra = {}): 
     : q;
   contents.push({ role: 'user', parts: [{ text: ask }] });
 
-  let r: Response;
+  // the rules, then the data: the same long start on every question, which Gemini can reuse
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM + '\n\n' + fleetBrief(c.w, c.role === 'manager') }] },
+    contents,
+    generationConfig: { maxOutputTokens: 8192 },
+  });
+  let j: GeminiReply;
   try {
-    r = await fetch(GEMINI + encodeURIComponent(MODEL()) + ':generateContent', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY! },
-      // the rules, then the data: the same long start on every question, which Gemini can reuse
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM + '\n\n' + fleetBrief(c.w, c.role === 'manager') }] },
-        contents,
-        generationConfig: { maxOutputTokens: 8192 },
-      }),
-      signal: AbortSignal.timeout(45_000),
-    });
+    j = await callGemini(MODEL(), body, WAIT.first);
   } catch (e) {
-    const timeout = (e as Error).name === 'TimeoutError' || (e as Error).name === 'AbortError';
-    throw new AskError('gemini: ' + (e as Error).message, timeout ? 'it took too long' : 'Gemini could not be reached');
-  }
-  const j = (await r.json().catch(() => ({}))) as GeminiReply;
-  if (!r.ok) {
-    const msg = 'gemini ' + r.status + ': ' + (j.error?.message || '').slice(0, 200);
-    if (r.status === 429) throw new AskError(msg, 'too many questions at once');
-    if (r.status === 400 && /api key/i.test(j.error?.message || '')) throw new AskError(msg, 'the Gemini key on the server is not valid');
-    if (r.status === 401 || r.status === 403) throw new AskError(msg, 'the Gemini key on the server is not valid');
-    if (r.status === 404) throw new AskError(msg, 'the Gemini model "' + MODEL() + '" was not found');
-    throw new AskError(msg, 'Gemini answered ' + r.status);
+    // too slow, busy, retired or empty: the quick model answers instead (a bad key would fail there too)
+    if (!(e instanceof AskError) || !e.retry || FALLBACK() === MODEL()) throw e;
+    console.warn('fleet-chat ask: ' + e.message + '; asking ' + FALLBACK());
+    j = await callGemini(FALLBACK(), body, WAIT.fallback);
   }
   const cand = j.candidates?.[0];
   const blocked = j.promptFeedback?.blockReason || (cand && /SAFETY|BLOCKLIST|PROHIBITED|SPII/.test(cand.finishReason || '') ? cand.finishReason : '');
   if (blocked) return { status: 'ok', type: 'text', message: "I can't answer that one. Ask me about the trucks, trips, drivers, borders, breakdowns, fuel or compliance." };
-  // thought parts are the model's reasoning, not the answer
-  let text = (cand?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
-  if (!text) throw new AskError('gemini: empty answer (' + (cand?.finishReason || 'no candidate') + ')', 'the answer came back empty');
+  let text = forWhatsApp(answerText(j));
   if (text.length > MAX_CHARS) text = text.slice(0, MAX_CHARS).replace(/\n[^\n]*$/, '') + '\n…(shortened: ask about fewer trucks for the full list)';
   return { status: 'ok', type: 'text', message: text + asOf(c.w) };
+}
+
+/** The answer's text (thought parts are the model's reasoning, not the answer). */
+const answerText = (j: GeminiReply) => (j.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+
+/** Markdown the model may still write, in WhatsApp's own formatting: **bold** → *bold*, headings → bold
+    lines, "- " / "* " bullets → •. */
+export const forWhatsApp = (t: string) => t
+  .replace(/\*\*(.+?)\*\*/g, '*$1*')
+  .replace(/__(.+?)__/g, '_$1_')
+  .replace(/^#{1,6}\s+(.+)$/gm, '*$1*')
+  .replace(/^(\s*)[-*]\s+/gm, '$1• ');
+
+/** One generateContent call. Throws AskError; retry = another model may do better. */
+async function callGemini(model: string, body: string, ms: number): Promise<GeminiReply> {
+  let r: Response;
+  try {
+    r = await fetch(GEMINI + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY! },
+      body,
+      signal: AbortSignal.timeout(ms),
+    });
+  } catch (e) {
+    const timeout = (e as Error).name === 'TimeoutError' || (e as Error).name === 'AbortError';
+    throw new AskError(model + ': ' + (timeout ? 'no answer within ' + ms / 1000 + ' s' : (e as Error).message), timeout ? 'it took too long' : 'Gemini could not be reached', true);
+  }
+  const j = (await r.json().catch(() => ({}))) as GeminiReply;
+  if (!r.ok) {
+    const msg = model + ' ' + r.status + ': ' + (j.error?.message || '').slice(0, 200);
+    if ((r.status === 400 && /api key/i.test(j.error?.message || '')) || r.status === 401 || r.status === 403) throw new AskError(msg, 'the Gemini key on the server is not valid');
+    if (r.status === 429) throw new AskError(msg, 'too many questions at once', true);
+    if (r.status === 404) throw new AskError(msg, 'the Gemini model "' + model + '" was not found', true);
+    throw new AskError(msg, 'Gemini answered ' + r.status, r.status >= 500);
+  }
+  const cand = j.candidates?.[0];
+  const blocked = j.promptFeedback?.blockReason || /SAFETY|BLOCKLIST|PROHIBITED|SPII/.test(cand?.finishReason || '');
+  if (!blocked && !answerText(j)) throw new AskError(model + ': empty answer (' + (cand?.finishReason || 'no candidate') + ')', 'the answer came back empty', true);
+  return j;
 }
 
 /** Why the AI answer failed, in words for the reply. */

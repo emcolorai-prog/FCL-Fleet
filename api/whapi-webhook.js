@@ -56612,7 +56612,9 @@ _FCL data as of ${date(snap, true)} EAT \xB7 live GPS not available_` : "";
 }
 
 // server/fleet-chat/ask.ts
-var MODEL = () => (process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+var MODEL = () => (process.env.GEMINI_MODEL || "gemini-3.6-flash").trim();
+var FALLBACK = () => (process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest").trim();
+var WAIT = { first: 3e4, fallback: 2e4 };
 var GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
 var MAX_CHARS = 3800;
 var ACTIVE3 = ["Loading", "In transit", "At border"];
@@ -56720,11 +56722,13 @@ function fleetBrief(w2, finance) {
 }
 var hm = (t2) => new Date(t2 + 3 * 36e5).toISOString().slice(11, 16);
 var AskError = class extends Error {
-  constructor(message, say) {
+  constructor(message, say, retry = false) {
     super(message);
     this.say = say;
+    this.retry = retry;
   }
   say;
+  retry;
 };
 async function askFleet(c2, question, extra = {}) {
   if (!aiConfigured()) return null;
@@ -56740,39 +56744,53 @@ ${g2.recent.map((m2) => `[${hm(m2.t)}] ${m2.who || "?"}: ${clip(m2.text, 300)}`)
 
 Question: ${q2}` : q2;
   contents.push({ role: "user", parts: [{ text: ask }] });
-  let r3;
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM + "\n\n" + fleetBrief(c2.w, c2.role === "manager") }] },
+    contents,
+    generationConfig: { maxOutputTokens: 8192 }
+  });
+  let j2;
   try {
-    r3 = await fetch(GEMINI + encodeURIComponent(MODEL()) + ":generateContent", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-      // the rules, then the data: the same long start on every question, which Gemini can reuse
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM + "\n\n" + fleetBrief(c2.w, c2.role === "manager") }] },
-        contents,
-        generationConfig: { maxOutputTokens: 8192 }
-      }),
-      signal: AbortSignal.timeout(45e3)
-    });
+    j2 = await callGemini(MODEL(), body, WAIT.first);
   } catch (e2) {
-    const timeout = e2.name === "TimeoutError" || e2.name === "AbortError";
-    throw new AskError("gemini: " + e2.message, timeout ? "it took too long" : "Gemini could not be reached");
-  }
-  const j2 = await r3.json().catch(() => ({}));
-  if (!r3.ok) {
-    const msg = "gemini " + r3.status + ": " + (j2.error?.message || "").slice(0, 200);
-    if (r3.status === 429) throw new AskError(msg, "too many questions at once");
-    if (r3.status === 400 && /api key/i.test(j2.error?.message || "")) throw new AskError(msg, "the Gemini key on the server is not valid");
-    if (r3.status === 401 || r3.status === 403) throw new AskError(msg, "the Gemini key on the server is not valid");
-    if (r3.status === 404) throw new AskError(msg, 'the Gemini model "' + MODEL() + '" was not found');
-    throw new AskError(msg, "Gemini answered " + r3.status);
+    if (!(e2 instanceof AskError) || !e2.retry || FALLBACK() === MODEL()) throw e2;
+    console.warn("fleet-chat ask: " + e2.message + "; asking " + FALLBACK());
+    j2 = await callGemini(FALLBACK(), body, WAIT.fallback);
   }
   const cand = j2.candidates?.[0];
   const blocked = j2.promptFeedback?.blockReason || (cand && /SAFETY|BLOCKLIST|PROHIBITED|SPII/.test(cand.finishReason || "") ? cand.finishReason : "");
   if (blocked) return { status: "ok", type: "text", message: "I can't answer that one. Ask me about the trucks, trips, drivers, borders, breakdowns, fuel or compliance." };
-  let text2 = (cand?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
-  if (!text2) throw new AskError("gemini: empty answer (" + (cand?.finishReason || "no candidate") + ")", "the answer came back empty");
+  let text2 = forWhatsApp(answerText(j2));
   if (text2.length > MAX_CHARS) text2 = text2.slice(0, MAX_CHARS).replace(/\n[^\n]*$/, "") + "\n\u2026(shortened: ask about fewer trucks for the full list)";
   return { status: "ok", type: "text", message: text2 + asOf(c2.w) };
+}
+var answerText = (j2) => (j2.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
+var forWhatsApp = (t2) => t2.replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/__(.+?)__/g, "_$1_").replace(/^#{1,6}\s+(.+)$/gm, "*$1*").replace(/^(\s*)[-*]\s+/gm, "$1\u2022 ");
+async function callGemini(model, body, ms2) {
+  let r3;
+  try {
+    r3 = await fetch(GEMINI + encodeURIComponent(model) + ":generateContent", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+      body,
+      signal: AbortSignal.timeout(ms2)
+    });
+  } catch (e2) {
+    const timeout = e2.name === "TimeoutError" || e2.name === "AbortError";
+    throw new AskError(model + ": " + (timeout ? "no answer within " + ms2 / 1e3 + " s" : e2.message), timeout ? "it took too long" : "Gemini could not be reached", true);
+  }
+  const j2 = await r3.json().catch(() => ({}));
+  if (!r3.ok) {
+    const msg = model + " " + r3.status + ": " + (j2.error?.message || "").slice(0, 200);
+    if (r3.status === 400 && /api key/i.test(j2.error?.message || "") || r3.status === 401 || r3.status === 403) throw new AskError(msg, "the Gemini key on the server is not valid");
+    if (r3.status === 429) throw new AskError(msg, "too many questions at once", true);
+    if (r3.status === 404) throw new AskError(msg, 'the Gemini model "' + model + '" was not found', true);
+    throw new AskError(msg, "Gemini answered " + r3.status, r3.status >= 500);
+  }
+  const cand = j2.candidates?.[0];
+  const blocked = j2.promptFeedback?.blockReason || /SAFETY|BLOCKLIST|PROHIBITED|SPII/.test(cand?.finishReason || "");
+  if (!blocked && !answerText(j2)) throw new AskError(model + ": empty answer (" + (cand?.finishReason || "no candidate") + ")", "the answer came back empty", true);
+  return j2;
 }
 var askError = (e2) => e2 instanceof AskError ? e2.say : e2.message;
 var questionOf = (p) => String(p.incoming_message || p.question || "").trim();
