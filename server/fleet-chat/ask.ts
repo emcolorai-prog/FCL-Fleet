@@ -1,8 +1,9 @@
 /* Answers any WhatsApp question from the live FCL data, the direct chat (n8n, intent "ask_fleet") and the
    WhatsApp groups that may be answered (server/whatsapp/agent.ts) alike.
    The whole workspace is written out as a plain-text brief (every truck with its position, speed, driver,
-   trip and latest WhatsApp remark; open breakdowns, job cards, alerts; compliance; yard; fuel orders…)
-   and Google Gemini answers the question from that brief only. Finance is in the brief for managers only.
+   trip and latest WhatsApp remark; truck details, drivers, customers, the whole trip history, breakdowns,
+   job cards, incidents, alerts, insurance, yard, fuel orders) and Google Gemini answers the question from
+   that brief only. Finance is in the brief for managers (administrators) and the groups the bot answers in.
    GEMINI_API_KEY  the Gemini API key (Google AI Studio → Get API key). Server only. Without it askFleet
                    returns null and the caller answers with the fleet status instead.
    GEMINI_MODEL           optional, defaults to gemini-3.6-flash (careful and complete, ~15-25 s).
@@ -47,6 +48,10 @@ The FLEET DATA below is everything FCL Fleet knows right now, built from live GP
 /* ---------------- the brief ---------------- */
 
 const clip = (s: unknown, n: number) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+/** A value worth writing: not empty and not a "—" / "not on file" placeholder. */
+const known = (s: unknown) => { const t = String(s ?? '').trim(); return t && t !== '—' && !/not on file/i.test(t) ? t : ''; };
+/** One record as "- a | b | c", leaving out the empty fields. */
+const line = (...parts: unknown[]) => '- ' + parts.filter((p) => p !== false && p != null && p !== '' && p !== 0).map(String).join(' | ');
 
 function whereOf(v: Vehicle) {
   if (v.border) return 'at ' + v.border.replace(/_/g, ' ') + ' border' + (v.borderSince ? ' since ' + date(v.borderSince, true) : '');
@@ -95,25 +100,60 @@ export function fleetBrief(w: Workspace, finance: boolean): string {
     `Active trips: ${act.length} (going ${act.filter((t) => t.direction === 'Going').length}, return ${act.filter((t) => t.direction === 'Return').length}) · past day ${FCL_RULE.allowed} (FCL allows ${FCL_RULE.allowed} days a round trip): ${act.filter((t) => (t.day || 0) > FCL_RULE.allowed).length}`,
   );
 
-  section('TRUCKS (one line each)', db.vehicles.slice().sort((a, b) => a.plate.localeCompare(b.plate)).map((v) => truckLine(w, v, tripOf.get(v.plate), v.driverId ? drv.get(v.driverId) || null : null, finance)));
+  const byPlate = (a: { plate: string }, b: { plate: string }) => a.plate.localeCompare(b.plate);
+  const newest = <T,>(f: (x: T) => unknown) => (a: T, b: T) => String(f(b) || '').localeCompare(String(f(a) || ''));
+  section('TRUCKS (one line each)', db.vehicles.slice().sort(byPlate).map((v) => truckLine(w, v, tripOf.get(v.plate), v.driverId ? drv.get(v.driverId) || null : null, finance)));
 
-  const done = db.trips.filter((t) => t.delivered && now - Date.parse(t.delivered) < 30 * 864e5).sort((a, b) => String(b.delivered).localeCompare(String(a.delivered)));
-  section('TRIPS DELIVERED IN THE LAST 30 DAYS', done.slice(0, 60).map((t) => `- ${t.id} | ${t.plate} | ${t.direction} ${t.route || ''} | ${t.customer || '—'} | delivered ${date(t.delivered)} | ${t.day ?? '—'} days${finance && tripMoney(t) ? ' | ' + tripMoney(t) : ''}`));
+  section('TRUCK DETAILS', db.vehicles.slice().sort(byPlate).map((v) => line(
+    v.plate, known([v.make, v.model, v.year].filter(known).join(' ')), v.owner && 'owner ' + v.owner, v.branch && 'branch ' + v.branch,
+    v.trailer && 'trailer ' + v.trailer, v.chassis && 'chassis ' + v.chassis, v.odometer != null && 'odometer ' + num(v.odometer) + ' km',
+    v.nextService && 'next service ' + v.nextService, v.tank && 'tank ' + v.tank + ' L', v.kpl && num(v.kpl, 1) + ' km/L',
+    v.km7 != null && num(v.km7) + ' km in 7 days', v.km30 != null && num(v.km30) + ' km in 30 days', v.trips30 != null && v.trips30 + ' trips in 30 days',
+    v.ins && `insurance ${v.ins.status || ''} ${v.ins.insurer || ''}${v.ins.end ? ' to ' + date(v.ins.end) : ''}${v.ins.premium ? ', premium ' + (v.ins.cur || '') + ' ' + num(v.ins.premium) : ''}`,
+    v.oos && 'OUT OF SERVICE', v.fine?.has && `unpaid police fines ${v.fine.count || ''} (TZS ${num(v.fine.amount)})`,
+    finance && (v.revenueMtd || v.costMtd) && `this month revenue ${money(v.revenueMtd)}, cost ${money(v.costMtd)}, profit ${money(v.profitMtd)}`,
+  )));
 
-  const bd = (db.breakdowns || []).filter((b) => b.status !== 'Back on road').sort((a, b) => String(b.reported).localeCompare(String(a.reported)));
+  section(`DRIVERS (${db.drivers.length})`, db.drivers.slice().sort((a, b) => a.name.localeCompare(b.name)).map((d) => line(
+    d.name, d.status, (d.plate || d.lastTruck) && 'truck ' + (d.plate || d.lastTruck), d.phone && 'phone ' + d.phone, known(d.nat) && 'nationality ' + d.nat,
+    known(d.licClass) && 'licence ' + d.licClass, d.licNo && 'no. ' + d.licNo, d.licExpiry && 'licence expires ' + date(d.licExpiry), d.medExpiry && 'medical expires ' + date(d.medExpiry),
+    d.score != null && 'score ' + d.score, d.ontime != null && 'on time ' + d.ontime + '%', d.kpl && num(d.kpl, 1) + ' km/L', d.harsh != null && 'harsh events ' + d.harsh,
+    d.trips30 != null && d.trips30 + ' trips in 30 days', d.daysDriven != null && d.daysDriven + ' days driven', d.joined && 'since ' + date(d.joined), d.lastSeen && 'last seen ' + ago(d.lastSeen),
+    finance && d.advance ? 'advance ' + money(d.advance) : '',
+  )));
+
+  section('CUSTOMERS', db.customers.slice().sort((a, b) => (b.trips || 0) - (a.trips || 0)).map((c) => line(
+    c.name, known(c.industry), c.status, `${c.trips} trips` + (c.legs ? ' (' + Object.entries(c.legs).map(([k, n]) => `${k} ${n}`).join(', ') + ')' : ''),
+    c.last && 'last trip ' + date(c.last), c.since && 'customer since ' + date(c.since), c.ontime != null && 'on time ' + c.ontime + '%',
+    c.contact && 'contact ' + c.contact, c.phone && 'phone ' + c.phone, c.email && 'email ' + c.email, known(c.city) && 'city ' + c.city,
+    finance && `revenue all years ${money(c.revenue)}, 2026 ${money(c.rev26)}`, finance && c.outstanding != null && 'outstanding ' + money(c.outstanding),
+    finance && c.limit != null && 'credit limit ' + money(c.limit), finance && c.dso != null && 'DSO ' + c.dso + ' days',
+  )));
+
+  // every trip that is not running now (the running ones are on the truck lines), newest first
+  const past = db.trips.filter((t) => !ACTIVE.includes(t.status)).sort(newest<Trip>((t) => t.delivered || t.created));
+  section(`TRIP HISTORY (${past.length} trips, newest first)`, past.map((t) => line(
+    t.id, t.plate, `${t.direction} ${t.route || ''}`.trim(), t.customer || 'customer not stated', t.cargo && 'cargo ' + t.cargo, t.driver && 'driver ' + t.driver,
+    t.created && 'started ' + date(t.created), t.delivered ? 'delivered ' + date(t.delivered) : t.status, t.day != null && t.day + ' days',
+    finance && tripMoney(t),
+  )));
+
+  const bd = (db.breakdowns || []).filter((b) => b.status !== 'Back on road').sort(newest((b) => b.reported));
   section('OPEN BREAKDOWNS', bd.map((b) => `- ${b.id} | ${b.plate} | ${clip(b.reason, 100)} | ${b.location || '—'} | reported ${date(b.reported, true)} (${ago(b.reported)}) | ${b.status} | mechanic ${b.mechanic || '—'}`));
-  const fixed = (db.breakdowns || []).filter((b) => b.status === 'Back on road' && b.resolved && now - Date.parse(b.resolved) < 14 * 864e5);
-  section('BREAKDOWNS CLOSED IN THE LAST 14 DAYS', fixed.map((b) => `- ${b.id} | ${b.plate} | ${clip(b.reason, 80)} | back on road ${date(b.resolved, true)} | down ${num(b.downH)} h`));
+  const fixed = (db.breakdowns || []).filter((b) => b.status === 'Back on road').sort(newest((b) => b.resolved || b.reported));
+  section(`BREAKDOWN HISTORY (${fixed.length} back on road, newest first)`, fixed.map((b) => line(b.id, b.plate, clip(b.reason, 70), known(b.location), 'reported ' + date(b.reported), b.resolved && 'back on road ' + date(b.resolved), b.downH != null && 'down ' + num(b.downH) + ' h')));
 
-  const jobs = db.jobCards.filter((j) => j.stage !== 'Closed').sort((a, b) => String(b.opened).localeCompare(String(a.opened)));
-  section('OPEN JOB CARDS', jobs.slice(0, 80).map((j) => `- ${j.id} | ${j.plate} | ${clip(j.issue, 120)} | ${j.stage} | ${j.prio} | opened ${date(j.opened)}`).concat(jobs.length > 80 ? [`…and ${jobs.length - 80} more`] : []));
+  const jobs = db.jobCards.filter((j) => j.stage !== 'Closed').sort(newest((j) => j.opened));
+  section('OPEN JOB CARDS', jobs.map((j) => `- ${j.id} | ${j.plate} | ${clip(j.issue, 120)} | ${j.stage} | ${j.prio} | opened ${date(j.opened)}`));
+  const closedJobs = db.jobCards.filter((j) => j.stage === 'Closed').sort(newest((j) => j.opened));
+  section(`CLOSED JOB CARDS (${closedJobs.length})`, closedJobs.map((j) => line(j.id, j.plate, clip(j.issue, 80), j.type, known(j.loc), 'opened ' + date(j.opened), j.fixed && 'fixed ' + date(j.fixed), j.daysDown != null && j.daysDown + ' days down', finance && j.cost && 'cost ' + money(j.cost))));
 
-  // accidents, weighbridge (mizani), traffic and other charges: the unsettled ones and the last 30 days
-  const inc = (db.incidents || []).filter((i) => !/settled|closed|resolved|paid/i.test(i.status) || now - Date.parse(i.date) < 30 * 864e5).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  section('INCIDENTS AND CHARGES (accidents, mizani, traffic…): unsettled, and all of the last 30 days', inc.slice(0, 60).map((i) => `- ${i.id} | ${i.plate} | ${clip(i.title, 80)}${i.detail ? ' · ' + clip(i.detail, 80) : ''} | ${i.status} | ${date(i.date)}${i.amount ? ' | ' + (i.cur || '') + ' ' + num(i.amount) : ''}`).concat(inc.length > 60 ? [`…and ${inc.length - 60} more`] : []));
+  // accidents, weighbridge (mizani), traffic and other charges: all of them
+  const inc = (db.incidents || []).slice().sort(newest((i) => i.date));
+  section(`INCIDENTS AND CHARGES (accidents, mizani, traffic…; all ${inc.length}, newest first)`, inc.map((i) => `- ${i.id} | ${i.plate} | ${clip(i.title, 80)}${i.detail ? ' · ' + clip(i.detail, 80) : ''} | ${i.status} | ${date(i.date)}${i.amount ? ' | ' + (i.cur || '') + ' ' + num(i.native ?? i.amount) : ''}${i.downDays ? ' | ' + i.downDays + ' days down' : ''}`));
 
-  const alerts = db.notifications.filter((n) => !n.resolved).sort((a, b) => String(b.time).localeCompare(String(a.time)));
-  section('OPEN ALERTS', alerts.slice(0, 40).map((n) => `- ${n.title}: ${clip(n.text, 140)} (${ago(n.time)})`).concat(alerts.length > 40 ? [`…and ${alerts.length - 40} more`] : []));
+  const alerts = db.notifications.filter((n) => !n.resolved).sort(newest((n) => n.time));
+  section('OPEN ALERTS', alerts.slice(0, 160).map((n) => `- ${n.title}: ${clip(n.text, 140)} (${ago(n.time)})`).concat(alerts.length > 160 ? [`…and ${alerts.length - 160} more`] : []));
 
   const days = (x: string) => Math.floor((Date.parse(x) - now) / 864e5);
   const docs = db.documents.filter((x) => x.expiry);
@@ -124,28 +164,28 @@ export function fleetBrief(w: Workspace, finance: boolean): string {
     ...fines.map((a) => `- unpaid Tanzania Police fine: ${a.reg} · TZS ${num(a.fine.amount)}`),
     '(Only insurance expiry is held; road licence and permit dates are not in the data.)',
   ]);
+  section(`INSURANCE POLICIES (${docs.length}, trucks and trailers)`, docs.slice().sort((a, b) => String(a.owner).localeCompare(String(b.owner))).map((x) => line(
+    x.owner, x.kind, x.name, 'ends ' + date(x.expiry), x.renewal, x.note && 'policy ' + x.note, x.premium && 'premium ' + (x.cur || '') + ' ' + num(x.premium), x.oos && 'out of service')));
 
-  const gate = (db.gateLog || []).slice().sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 15);
-  section('LATEST HQ YARD GATE MOVEMENTS', gate.map((g) => `- ${date(g.time, true)} | ${g.plate || '—'} | ${g.type}${g.driver ? ' | ' + g.driver : ''}${g.reason ? ' | ' + clip(g.reason, 60) : ''}`));
+  const gate = (db.gateLog || []).slice().sort(newest((g) => g.time));
+  section('HQ YARD GATE MOVEMENTS (newest first)', gate.map((g) => `- ${date(g.time, true)} | ${g.plate || '—'} | ${g.type}${g.driver ? ' | ' + g.driver : ''}${g.reason ? ' | ' + clip(g.reason, 60) : ''}${g.mins != null ? ' | ' + num(g.mins) + ' min' : ''}`));
 
   const stats = Object.entries(w.F?.borderStats || {});
   section('BORDER TIMES (GPS geofences, history)', stats.map(([b, s]) => `- ${b}: average ${s.avg != null ? num(s.avg, 1) + ' h' : '—'} over ${s.n ?? 0} crossings, longest ${s.max != null ? num(s.max) + ' h' : '—'}`));
 
-  const lpos = db.lpos.slice().sort((a, b) => String(b.issued || '').localeCompare(String(a.issued || ''))).slice(0, 30);
-  section('LATEST FUEL LPOs', lpos.map((l) => `- ${l.id} | ${l.plate} | ${l.station || '—'} | ${l.approved ?? '—'} L approved${l.pumped != null ? ', ' + l.pumped + ' L pumped' : ''} | ${l.status} | issued ${date(l.issued as string)}`));
+  const lpos = db.lpos.slice().sort(newest((l) => l.issued));
+  section('FUEL LPOs (newest first)', lpos.map((l) => `- ${l.id} | ${l.plate} | ${l.station || '—'} | ${l.approved ?? '—'} L approved${l.pumped != null ? ', ' + l.pumped + ' L pumped' : ''} | ${l.status} | issued ${date(l.issued as string)}`));
 
   if (finance) {
     const key = (t: Trip) => (t.delivered || t.created || '').slice(0, 7);
     const y = db.trips.filter((t) => t.fin && key(t) >= '2026-01');
     const r = sum(y, (t) => t.revenue), p = sum(y, (t) => t.profit);
-    const cust = db.customers.slice().sort((a, b) => (b.rev26 || 0) - (a.rev26 || 0)).slice(0, 15);
     const months = new Map<string, Trip[]>();
     y.forEach((t) => { const k = key(t); months.set(k, [...(months.get(k) || []), t]); });
     section('FINANCE', [
       `Trip P&L 2026 (Finance register, ${y.length} trips): revenue ${money(r)}, core profit ${money(p)} (${r ? pct(p / r) : '—'} margin). Currency not confirmed by FCL Finance (magnitudes indicate USD).`,
       ...[...months.entries()].sort().map(([m, ts]) => { const rv = sum(ts, (t) => t.revenue), pf = sum(ts, (t) => t.profit); return `- ${m}: ${ts.length} trips, revenue ${money(rv)}, profit ${money(pf)} (${rv ? pct(pf / rv) : '—'})`; }),
-      ...cust.map((c) => `- customer ${c.name}: ${c.trips} trips, 2026 revenue ${money(c.rev26)}, last trip ${date(c.last)}`),
-      '(Per-trip revenue and profit are on the truck and trip lines above, where the Finance register has them.)',
+      '(Per-trip revenue and profit are on the truck and trip-history lines, per-customer revenue under CUSTOMERS, where the Finance register has them.)',
     ]);
   }
   return out.join('\n');
