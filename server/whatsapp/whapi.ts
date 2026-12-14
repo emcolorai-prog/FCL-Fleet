@@ -1,8 +1,9 @@
 /* Whapi.Cloud (https://whapi.cloud): the WhatsApp channel FCL's ops groups are read through.
    WHAPI_TOKEN  the channel's API token (Whapi dashboard → channel → Token). Server only.
    WHAPI_URL    optional, defaults to https://gate.whapi.cloud
-   Reads the group list and group messages, and sends the group agent's short replies
-   (sendText; only to group chats, see server/api/). */
+   Reads the group list and group messages, and sends the group agent's replies and answers
+   (sendText / sendDocument; only to the groups ticked in the app, see below). */
+import { botSettings } from './botSettings';
 
 export interface WhapiGroup { id: string; name: string; participants: number | null; lastAt: string | null }
 
@@ -106,23 +107,30 @@ export async function downloadMedia(doc: { id: string; link: string }, max = 10 
   throw new Error('Could not download the file from WhatsApp' + (first ? ' (' + first.message + ')' : ' (no link or id)'));
 }
 
-/** FCL rule (Hassan, 10 Dec 2026): the app only reads the WhatsApp groups and never posts in them.
-    Every send below refuses while this is true. */
-export const GROUPS_READ_ONLY = true;
-const READ_ONLY_MSG = 'read only: FCL Fleet never posts in the WhatsApp groups';
+/* FCL rule (Hassan, 10 Dec 2026): the app reads the WhatsApp groups and does not post in them.
+   The one exception is the groups ticked in the app (WhatsApp groups → "WhatsApp bot replies", saved in
+   workspace_settings "wa_bot"): there the bot answers the way the WhatsApp assistant does
+   (server/whatsapp/agent.ts). Every send below checks that list first, fresh from the database. */
+const READ_ONLY_MSG = 'read only: the bot posts only in the groups ticked under "WhatsApp bot replies"';
+
+/** May the bot post in this group? Only when it is ticked in the app (and one the app may use). */
+export async function canPost(jid: string): Promise<boolean> {
+  if (!jid.endsWith('@g.us') || !groupAllowed(jid)) return false;
+  return (await botSettings()).groups.includes(jid);
+}
 
 /** Sends a file to a group (POST /messages/document; the file goes inline as base64). */
 export async function sendDocument(to: string, data: Uint8Array, filename: string, mime: string, quoted?: string): Promise<void> {
-  if (GROUPS_READ_ONLY) throw new Error(READ_ONLY_MSG);
   if (!to.endsWith('@g.us') || !groupAllowed(to)) throw new Error('Files go to the allowed groups only');
+  if (!(await canPost(to))) throw new Error(READ_ONLY_MSG);
   const media = 'data:' + mime + ';name=' + encodeURIComponent(filename) + ';base64,' + Buffer.from(data).toString('base64');
   await call('/messages/document', { to, media, filename, ...(quoted ? { quoted } : {}) });
 }
 
 /** Sends a text message to a group, as a reply to message `quoted` when given (POST /messages/text). */
 export async function sendText(to: string, body: string, quoted?: string): Promise<void> {
-  if (GROUPS_READ_ONLY) throw new Error(READ_ONLY_MSG);
   if (!to.endsWith('@g.us')) throw new Error('Replies go to groups only');
   if (!groupAllowed(to)) throw new Error('This group is not one the app may use (WHAPI_GROUPS)');
+  if (!(await canPost(to))) throw new Error(READ_ONLY_MSG);
   await call('/messages/text', { to, body, ...(quoted ? { quoted } : {}) });
 }

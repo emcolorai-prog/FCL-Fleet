@@ -934,6 +934,18 @@ body.side-collapsed .brand-plate .brand-small{display:block}
 .wg-hook{word-break:break-all;background:var(--surface-2);border-radius:6px;padding:1px 6px;font-size:12px}
 .wg-steps .icon-btn{vertical-align:middle;margin-left:4px}
 .wg-rules{display:flex;flex-direction:column;gap:8px}
+.wb-now{margin-bottom:12px;color:var(--text-2)}
+.wb-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.wb-grid{grid-template-columns:1fr}}
+.wb-side{display:flex;flex-direction:column;gap:16px}
+.wb-list{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto;padding-right:2px}
+.wb-group,.wb-mode{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:13px;min-width:0}
+.wb-mode{align-items:flex-start}
+.wb-mode>span{display:flex;flex-direction:column;gap:2px}
+.wb-group .wg-name{flex:1}
+.wb-group.on,.wb-mode.on{border-color:#FDBA74;background:rgba(247,103,7,.05)}
+.wb-group input,.wb-mode input{flex:none;width:16px;height:16px;accent-color:var(--brand, #F76707);margin:2px 0 0}
+.wb-modes{display:flex;flex-direction:column;gap:6px}
 .wg-rule{display:grid;grid-template-columns:120px 1fr;gap:2px 10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:12.5px}
 .wg-rule.rec{border-color:var(--green);background:var(--green-bg)}
 .wg-rule b{grid-row:span 2}

@@ -7,7 +7,7 @@
   "functions": {
     "api/fleet-chat.js": {
       "includeFiles": "public/data/fcl-data.enc.json",
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/fleet-chat-file.js": {
       "includeFiles": "public/data/fcl-data.enc.json",
@@ -18,7 +18,7 @@
       "maxDuration": 60
     },
     "api/whapi-webhook.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/read-receipt.js": {
       "maxDuration": 60

@@ -13,6 +13,7 @@ import { update } from '../store/store';
 import { REPLY_WINDOW, apply, decide as decideMsg, findTruck, replyText, truckUpdate, type GroupMsg, type Outcome } from './groupAgent';
 import { RECORDING, classify, reportCommand, type Kind, type RecRef, type ReportCmd, type Status } from './groupAgentRules';
 import { isSupabase, supabase } from './supabase';
+import { BOT_KEY, NO_BOT, readBotSettings, type BotSettings } from './waBot';
 
 export interface WaGroup {
   jid: string; name: string; marked: boolean; reply: boolean; marked_by: string | null; marked_at: string | null;
@@ -74,7 +75,7 @@ export function outcomeOf(x: WaMessage): Outcome {
 async function replyHere(m: GroupMsg, o: Outcome, force = false): Promise<string> {
   const body = replyText(o);
   if (!body) return '';
-  return 'not sent: read only'; // FCL rule: the app never posts in the WhatsApp groups
+  return 'not sent: read only'; // demo mode: the bot posts nowhere (its reply groups need the database)
   if (!force && marks()[m.jid]?.reply === false) return 'replies off';
   if (!force && Date.now() - m.t > REPLY_WINDOW) return 'not sent: older than 30 min when read';
   try {
@@ -202,6 +203,22 @@ export async function setMarked(g: { jid: string; name: string }, marked: boolea
     if (!r[g.jid]) { r[g.jid] = { t: Date.now(), at: new Date().toISOString() }; ls.set(K.read, r); }
   } else delete mk[g.jid];
   ls.set(K.marks, mk);
+}
+
+/** Where the bot answers ("WhatsApp bot replies" card). Demo mode: nowhere. */
+export async function loadBot(): Promise<BotSettings> {
+  if (!supabase) return NO_BOT;
+  const { data, error } = await supabase.from('workspace_settings').select('value').eq('key', BOT_KEY).maybeSingle();
+  if (error) throw new Error('workspace_settings: ' + error.message);
+  return readBotSettings(data?.value);
+}
+
+/** Saves the groups the bot answers in (only these), its reply mode and number. The server checks
+    the groups and marks the ticked ones so they are read. */
+export async function saveBot(s: Pick<BotSettings, 'groups' | 'mode' | 'number'>): Promise<BotSettings> {
+  if (!isSupabase) throw new Error('The bot needs the Supabase database: in demo mode it posts nowhere');
+  const r = await api<{ bot: BotSettings }>('POST', { action: 'bot', groups: s.groups, mode: s.mode, number: s.number });
+  return readBotSettings(r.bot);
 }
 
 /** Whether the agent answers in this group. */

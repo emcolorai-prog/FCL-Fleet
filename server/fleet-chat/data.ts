@@ -11,6 +11,7 @@ import { buildFcl } from '../../src/data/buildFcl';
 import { decryptSnapshot, type EncPayload } from '../../src/data/crypto';
 import { loadSupabase, loadWaHistory } from '../../src/data/sources/supabase';
 import type { Db, FclRaw } from '../../src/data/types';
+import { date } from '../../src/lib/format';
 import { newestFix, readLive, readNotes, withLive } from '../../src/lib/liveApply';
 import type { TruckNote } from '../../src/lib/truckNotes';
 
@@ -90,3 +91,11 @@ export async function workspace(origin?: string): Promise<Workspace> {
 
 /** Forget the cached workspace (after a write, so the next question sees it). */
 export const invalidate = () => { cache = null; };
+
+/** Footer stating how fresh the data in a reply is. */
+export function asOf(w: Workspace) {
+  const snap = w.F?.meta.snapshot;
+  if (w.mode === 'demo') return `\n\n_FCL data as of ${snap ? date(snap, true) : '—'} EAT · demo snapshot, not live_`;
+  if (w.live) return `\n\n_Live · GPS updated ${date(w.live.at, true)} EAT_`;
+  return snap ? `\n\n_FCL data as of ${date(snap, true)} EAT · live GPS not available_` : '';
+}

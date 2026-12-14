@@ -36,6 +36,12 @@ WhatsApp Trigger → Parse & Extract → Check Duplicate → Load Session → AI
 | Job card for T 100 KLM — work: check turbo; check diff | `create_job_card` | creates a JC- job card |
 | LPO for T 100 KLM, 300 litres / 800 km loaded | `issue_fuel_lpo` | creates an LPO (above 400 L waits for approval) |
 | Breakdown T 121 GHJ at Mbeya — tyre burst | `report_breakdown` | creates BD- breakdown + job card, marks truck Breakdown |
+| **Anything else**: "Which trucks are at Tunduma and since when?", "Gari ngapi ziko mpakani?", "What happened to 939?", a follow-up, "hi" | `ask_fleet` | text: Google Gemini answers from all the live data (every truck's position, speed, driver, trip and latest WhatsApp remark; breakdowns, job cards, alerts, compliance, yard, LPOs) |
+
+Every message gets an answer: one that fits no intent goes to `ask_fleet`, which needs
+`GEMINI_API_KEY` on Vercel (without it, the reply is the fleet status). The previous question
+and answer are sent along, so follow-ups ("and who is driving it?") work. Finance figures go to
+`manager` numbers only, in `ask_fleet` too.
 
 The Excel files are the same workbooks as the Reports page's "Export Excel" buttons. WhatsApp
 fetches them from a signed link that works for 15 minutes.
@@ -104,6 +110,12 @@ npm run try-chat -- current_vehicle_location '{"vehicle_plate":"T 100 KLM"}'
 
 It reads `.env.local` (`FCL_SITE_PASSWORD`, or the Supabase keys) and calls the same handler as
 the deployed function.
+
+## The same answers in a WhatsApp group
+
+The ops groups are read through Whapi (`/api/whapi-webhook`, see the main README), not through
+this workflow. To have the bot answer in groups, tick them on the "WhatsApp bot replies" card on the
+app's WhatsApp groups page; every other group stays read-only.
 
 ## Change the intents
 

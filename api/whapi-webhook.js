@@ -56598,6 +56598,184 @@ async function workspace(origin2) {
 var invalidate = () => {
   cache = null;
 };
+function asOf(w2) {
+  const snap = w2.F?.meta.snapshot;
+  if (w2.mode === "demo") return `
+
+_FCL data as of ${snap ? date(snap, true) : "\u2014"} EAT \xB7 demo snapshot, not live_`;
+  if (w2.live) return `
+
+_Live \xB7 GPS updated ${date(w2.live.at, true)} EAT_`;
+  return snap ? `
+
+_FCL data as of ${date(snap, true)} EAT \xB7 live GPS not available_` : "";
+}
+
+// server/fleet-chat/ask.ts
+var MODEL = () => (process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+var GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
+var MAX_CHARS = 3800;
+var ACTIVE3 = ["Loading", "In transit", "At border"];
+var aiConfigured = () => !!process.env.GEMINI_API_KEY;
+var SYSTEM = `You are the FCL Fleet assistant on WhatsApp. FCL is a trucking company in Tanzania; its staff ask you about trucks, trips, drivers, borders, breakdowns, fuel and compliance. Times are East Africa Time (EAT).
+
+The FLEET DATA below is everything FCL Fleet knows right now, built from live GPS and the company's records. Answer from it:
+- Use only what the FLEET DATA says. Never invent a figure, plate, name, place or time. When something is not in the data, say so plainly and give what the data does show instead.
+- Give the full picture the person needs in one message: the relevant figures, truck plates, places, drivers, trip day, how long ago the GPS last reported, and the latest WhatsApp remark when it matters. When you list trucks, list each one (up to about 40 lines), then give the rest as a count.
+- Count carefully: when the question asks "how many", count the matching lines in the data and give the number with the list.
+- For a truck's position, add a Google Maps link from its coordinates: https://maps.google.com/?q=<lat>,<lng>
+- Write for WhatsApp: *bold* for key figures and plates, \u2022 for bullets, short lines. No markdown headings, no tables, no code blocks. Stay under 3,500 characters.
+- Reply in the language of the question (English or Swahili).
+- A greeting, thanks or "what can you do": answer in one friendly line, give a three-line snapshot of the fleet now, and three example questions.
+- You cannot change anything. To open a job card, issue a fuel LPO or report a breakdown in a direct chat, give the exact words to send, e.g. "Job card for T 123 ABC \u2014 work: check brakes", "LPO for T 123 ABC, 300 litres", "Breakdown T 123 ABC at Mbeya \u2014 tyre burst". In a group, breakdowns, repairs and accidents posted in the group are recorded automatically.
+- GPS-history reports with an Excel file (daily movement, overspeed, night driving, geofence, driver performance, transit position) come from asking for them by name, e.g. "overspeed report yesterday". Point to these when the question is about a past day's driving.
+- Finance figures: only when a FINANCE section is in the data. Without it, say finance figures are shared with managers only.
+- Do not add a note on how fresh the data is: one is added after your answer.`;
+var clip = (s2, n2) => {
+  const t2 = String(s2 ?? "").replace(/\s+/g, " ").trim();
+  return t2.length > n2 ? t2.slice(0, n2 - 1) + "\u2026" : t2;
+};
+function whereOf(v2) {
+  if (v2.border) return "at " + v2.border.replace(/_/g, " ") + " border" + (v2.borderSince ? " since " + date(v2.borderSince, true) : "");
+  if (v2.inYard) return "in the HQ yard";
+  if (v2.near) return "near " + v2.near.name + (v2.near.km ? " (" + num(v2.near.km) + " km)" : "");
+  return "position unknown";
+}
+function truckLine(w2, v2, trip, driver) {
+  const parts = [
+    v2.plate,
+    v2.status,
+    whereOf(v2),
+    v2.lat != null && v2.lng != null ? `coords ${v2.lat.toFixed(5)},${v2.lng.toFixed(5)}` : "",
+    v2.speed != null ? `speed ${num(v2.speed)} km/h` : "",
+    `GPS ${v2.gps}${v2.lastPing ? ", last fix " + ago(v2.lastPing) : ""}`,
+    `driver ${driver || "not known"}`,
+    v2.supervisor ? `supervisor ${v2.supervisor}` : "",
+    v2.km24 != null ? `${num(v2.km24)} km in 24 h` : "",
+    v2.owner ? `owner ${v2.owner}` : "",
+    trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ""} for ${trip.customer || "customer not stated"}, cargo ${trip.cargo || "\u2014"}, ${trip.tstatus || trip.status}${trip.near ? " (" + trip.near + ")" : ""}, day ${trip.day ?? "\u2014"}${trip.health ? " " + trip.health : ""}` : "no active trip",
+    trip?.why ? `latest remark${trip.waAt ? " " + ago(trip.waAt) : ""}${trip.waBy ? " by " + trip.waBy : ""}: "${clip(trip.why, 160)}"` : ""
+  ];
+  return "- " + parts.filter(Boolean).join(" | ");
+}
+function fleetBrief(w2, finance) {
+  const { db } = w2;
+  const now2 = Date.now();
+  const drv = new Map(db.drivers.map((d2) => [d2.id, d2.name]));
+  const tripOf = /* @__PURE__ */ new Map();
+  db.trips.filter((t2) => ACTIVE3.includes(t2.status)).forEach((t2) => {
+    const o2 = tripOf.get(t2.plate);
+    if (!o2 || String(t2.created) > String(o2.created)) tripOf.set(t2.plate, t2);
+  });
+  const by = {};
+  db.vehicles.forEach((v2) => by[v2.status] = (by[v2.status] || 0) + 1);
+  const act = [...tripOf.values()];
+  const out = [];
+  const section2 = (title3, lines, empty = "none") => out.push("", `## ${title3}`, ...lines.length ? lines : [empty]);
+  out.push(
+    `FLEET DATA \xB7 now ${date(new Date(now2).toISOString(), true)} EAT \xB7 ` + (w2.mode === "demo" ? `demo snapshot of ${date(w2.F?.meta.snapshot, true)}, not live` : w2.live ? `live GPS updated ${date(w2.live.at, true)}` : `records as of ${date(w2.F?.meta.snapshot, true)}, live GPS not available`),
+    `Trucks: ${db.vehicles.length} \xB7 ` + Object.entries(by).sort((a2, b2) => b2[1] - a2[1]).map(([s2, n2]) => `${s2} ${n2}`).join(", "),
+    `Moving (over 5 km/h): ${db.vehicles.filter((v2) => (v2.speed || 0) > 5).length} \xB7 GPS online: ${db.vehicles.filter((v2) => v2.gps === "Online").length} \xB7 at a border: ${db.vehicles.filter((v2) => v2.border).length} \xB7 in HQ yard: ${db.vehicles.filter((v2) => v2.inYard).length}`,
+    `Active trips: ${act.length} (going ${act.filter((t2) => t2.direction === "Going").length}, return ${act.filter((t2) => t2.direction === "Return").length}) \xB7 past day ${FCL_RULE.allowed} (FCL allows ${FCL_RULE.allowed} days a round trip): ${act.filter((t2) => (t2.day || 0) > FCL_RULE.allowed).length}`
+  );
+  section2("TRUCKS (one line each)", db.vehicles.slice().sort((a2, b2) => a2.plate.localeCompare(b2.plate)).map((v2) => truckLine(w2, v2, tripOf.get(v2.plate), v2.driverId ? drv.get(v2.driverId) || null : null)));
+  const done = db.trips.filter((t2) => t2.delivered && now2 - Date.parse(t2.delivered) < 30 * 864e5).sort((a2, b2) => String(b2.delivered).localeCompare(String(a2.delivered)));
+  section2("TRIPS DELIVERED IN THE LAST 30 DAYS", done.slice(0, 60).map((t2) => `- ${t2.id} | ${t2.plate} | ${t2.direction} ${t2.route || ""} | ${t2.customer || "\u2014"} | delivered ${date(t2.delivered)} | ${t2.day ?? "\u2014"} days`));
+  const bd = (db.breakdowns || []).filter((b2) => b2.status !== "Back on road").sort((a2, b2) => String(b2.reported).localeCompare(String(a2.reported)));
+  section2("OPEN BREAKDOWNS", bd.map((b2) => `- ${b2.id} | ${b2.plate} | ${clip(b2.reason, 100)} | ${b2.location || "\u2014"} | reported ${date(b2.reported, true)} (${ago(b2.reported)}) | ${b2.status} | mechanic ${b2.mechanic || "\u2014"}`));
+  const fixed = (db.breakdowns || []).filter((b2) => b2.status === "Back on road" && b2.resolved && now2 - Date.parse(b2.resolved) < 14 * 864e5);
+  section2("BREAKDOWNS CLOSED IN THE LAST 14 DAYS", fixed.map((b2) => `- ${b2.id} | ${b2.plate} | ${clip(b2.reason, 80)} | back on road ${date(b2.resolved, true)} | down ${num(b2.downH)} h`));
+  const jobs = db.jobCards.filter((j2) => j2.stage !== "Closed").sort((a2, b2) => String(b2.opened).localeCompare(String(a2.opened)));
+  section2("OPEN JOB CARDS", jobs.slice(0, 80).map((j2) => `- ${j2.id} | ${j2.plate} | ${clip(j2.issue, 120)} | ${j2.stage} | ${j2.prio} | opened ${date(j2.opened)}`).concat(jobs.length > 80 ? [`\u2026and ${jobs.length - 80} more`] : []));
+  const inc = (db.incidents || []).filter((i2) => !/settled|closed|resolved|paid/i.test(i2.status) || now2 - Date.parse(i2.date) < 30 * 864e5).sort((a2, b2) => String(b2.date).localeCompare(String(a2.date)));
+  section2("INCIDENTS AND CHARGES (accidents, mizani, traffic\u2026): unsettled, and all of the last 30 days", inc.slice(0, 60).map((i2) => `- ${i2.id} | ${i2.plate} | ${clip(i2.title, 80)}${i2.detail ? " \xB7 " + clip(i2.detail, 80) : ""} | ${i2.status} | ${date(i2.date)}${i2.amount ? " | " + (i2.cur || "") + " " + num(i2.amount) : ""}`).concat(inc.length > 60 ? [`\u2026and ${inc.length - 60} more`] : []));
+  const alerts2 = db.notifications.filter((n2) => !n2.resolved).sort((a2, b2) => String(b2.time).localeCompare(String(a2.time)));
+  section2("OPEN ALERTS", alerts2.slice(0, 40).map((n2) => `- ${n2.title}: ${clip(n2.text, 140)} (${ago(n2.time)})`).concat(alerts2.length > 40 ? [`\u2026and ${alerts2.length - 40} more`] : []));
+  const days = (x3) => Math.floor((Date.parse(x3) - now2) / 864e5);
+  const docs = db.documents.filter((x3) => x3.expiry);
+  const fines = (w2.F?.assets || []).filter((a2) => a2.fine && a2.fine.has);
+  section2("COMPLIANCE", [
+    ...docs.filter((x3) => days(x3.expiry) < 0).map((x3) => `- insurance LAPSED: ${x3.owner} \xB7 ended ${date(x3.expiry)}`),
+    ...docs.filter((x3) => days(x3.expiry) >= 0 && days(x3.expiry) <= 30).map((x3) => `- insurance ends in ${days(x3.expiry)} days: ${x3.owner} \xB7 ${date(x3.expiry)}`),
+    ...fines.map((a2) => `- unpaid Tanzania Police fine: ${a2.reg} \xB7 TZS ${num(a2.fine.amount)}`),
+    "(Only insurance expiry is held; road licence and permit dates are not in the data.)"
+  ]);
+  const gate = (db.gateLog || []).slice().sort((a2, b2) => String(b2.time).localeCompare(String(a2.time))).slice(0, 15);
+  section2("LATEST HQ YARD GATE MOVEMENTS", gate.map((g2) => `- ${date(g2.time, true)} | ${g2.plate || "\u2014"} | ${g2.type}${g2.driver ? " | " + g2.driver : ""}${g2.reason ? " | " + clip(g2.reason, 60) : ""}`));
+  const stats = Object.entries(w2.F?.borderStats || {});
+  section2("BORDER TIMES (GPS geofences, history)", stats.map(([b2, s2]) => `- ${b2}: average ${s2.avg != null ? num(s2.avg, 1) + " h" : "\u2014"} over ${s2.n ?? 0} crossings, longest ${s2.max != null ? num(s2.max) + " h" : "\u2014"}`));
+  const lpos = db.lpos.slice().sort((a2, b2) => String(b2.issued || "").localeCompare(String(a2.issued || ""))).slice(0, 30);
+  section2("LATEST FUEL LPOs", lpos.map((l2) => `- ${l2.id} | ${l2.plate} | ${l2.station || "\u2014"} | ${l2.approved ?? "\u2014"} L approved${l2.pumped != null ? ", " + l2.pumped + " L pumped" : ""} | ${l2.status} | issued ${date(l2.issued)}`));
+  if (finance) {
+    const key3 = (t2) => (t2.delivered || t2.created || "").slice(0, 7);
+    const y2 = db.trips.filter((t2) => t2.fin && key3(t2) >= "2026-01");
+    const r3 = sum(y2, (t2) => t2.revenue), p = sum(y2, (t2) => t2.profit);
+    const cust = db.customers.slice().sort((a2, b2) => (b2.rev26 || 0) - (a2.rev26 || 0)).slice(0, 15);
+    section2("FINANCE (managers only)", [
+      `Trip P&L 2026 (Finance register, ${y2.length} trips): revenue ${money(r3)}, core profit ${money(p)} (${r3 ? pct(p / r3) : "\u2014"} margin). Currency not confirmed by FCL Finance (magnitudes indicate USD).`,
+      ...cust.map((c2) => `- customer ${c2.name}: ${c2.trips} trips, 2026 revenue ${money(c2.rev26)}, last trip ${date(c2.last)}`)
+    ]);
+  }
+  return out.join("\n");
+}
+var hm = (t2) => new Date(t2 + 3 * 36e5).toISOString().slice(11, 16);
+var AskError = class extends Error {
+  constructor(message, say) {
+    super(message);
+    this.say = say;
+  }
+  say;
+};
+async function askFleet(c2, question, extra = {}) {
+  if (!aiConfigured()) return null;
+  const q2 = clip(question, 1500);
+  const contents = [];
+  if (extra.previous?.question && extra.previous.answer) {
+    contents.push({ role: "user", parts: [{ text: clip(extra.previous.question, 1500) }] }, { role: "model", parts: [{ text: clip(extra.previous.answer, 3e3) }] });
+  }
+  const g2 = extra.group;
+  const ask = g2 ? `This question was asked in the WhatsApp group "${g2.name}" by ${g2.sender || "a member"}.` + (g2.recent.length ? `
+The group's latest messages, oldest first (for context only):
+${g2.recent.map((m2) => `[${hm(m2.t)}] ${m2.who || "?"}: ${clip(m2.text, 300)}`).join("\n")}` : "") + `
+
+Question: ${q2}` : q2;
+  contents.push({ role: "user", parts: [{ text: ask }] });
+  let r3;
+  try {
+    r3 = await fetch(GEMINI + encodeURIComponent(MODEL()) + ":generateContent", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+      // the rules, then the data: the same long start on every question, which Gemini can reuse
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM + "\n\n" + fleetBrief(c2.w, c2.role === "manager") }] },
+        contents,
+        generationConfig: { maxOutputTokens: 8192 }
+      }),
+      signal: AbortSignal.timeout(45e3)
+    });
+  } catch (e2) {
+    const timeout = e2.name === "TimeoutError" || e2.name === "AbortError";
+    throw new AskError("gemini: " + e2.message, timeout ? "it took too long" : "Gemini could not be reached");
+  }
+  const j2 = await r3.json().catch(() => ({}));
+  if (!r3.ok) {
+    const msg = "gemini " + r3.status + ": " + (j2.error?.message || "").slice(0, 200);
+    if (r3.status === 429) throw new AskError(msg, "too many questions at once");
+    if (r3.status === 400 && /api key/i.test(j2.error?.message || "")) throw new AskError(msg, "the Gemini key on the server is not valid");
+    if (r3.status === 401 || r3.status === 403) throw new AskError(msg, "the Gemini key on the server is not valid");
+    if (r3.status === 404) throw new AskError(msg, 'the Gemini model "' + MODEL() + '" was not found');
+    throw new AskError(msg, "Gemini answered " + r3.status);
+  }
+  const cand = j2.candidates?.[0];
+  const blocked = j2.promptFeedback?.blockReason || (cand && /SAFETY|BLOCKLIST|PROHIBITED|SPII/.test(cand.finishReason || "") ? cand.finishReason : "");
+  if (blocked) return { status: "ok", type: "text", message: "I can't answer that one. Ask me about the trucks, trips, drivers, borders, breakdowns, fuel or compliance." };
+  let text2 = (cand?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
+  if (!text2) throw new AskError("gemini: empty answer (" + (cand?.finishReason || "no candidate") + ")", "the answer came back empty");
+  if (text2.length > MAX_CHARS) text2 = text2.slice(0, MAX_CHARS).replace(/\n[^\n]*$/, "") + "\n\u2026(shortened: ask about fewer trucks for the full list)";
+  return { status: "ok", type: "text", message: text2 + asOf(c2.w) };
+}
+var askError = (e2) => e2 instanceof AskError ? e2.say : e2.message;
+var questionOf = (p) => String(p.incoming_message || p.question || "").trim();
 
 // src/pages/reports/data.ts
 var RP_DEFAULT = { tab: "fleet", sub: "general", preset: "yesterday", scope: "fleet", truck: "", limit: 85, curfew: 21, group: "truck", zone: "all", dgrade: "all" };
@@ -56613,12 +56791,12 @@ var dayStartMs = (d2) => Date.parse(d2 + "T00:00:00Z") - EAT;
 var dots = (d2) => d2 ? d2.slice(8, 10) + "." + d2.slice(5, 7) + "." + d2.slice(0, 4) : "";
 var MON2 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var dm = (d2) => +d2.slice(8, 10) + " " + MON2[+d2.slice(5, 7) - 1];
-var hm = (m2) => String(Math.floor(m2 / 60)).padStart(2, "0") + ":" + String(Math.round(m2) % 60).padStart(2, "0");
+var hm2 = (m2) => String(Math.floor(m2 / 60)).padStart(2, "0") + ":" + String(Math.round(m2) % 60).padStart(2, "0");
 var minOfDay = (ms2) => Math.floor((ms2 + EAT) % DAYMS / 6e4);
-var fmtMs = (ms2) => dm(eatDate(ms2)) + " " + hm(minOfDay(ms2));
+var fmtMs = (ms2) => dm(eatDate(ms2)) + " " + hm2(minOfDay(ms2));
 var hrs = (min) => Math.round(min / 60 * 10) / 10;
 var snapLabel = (F2) => fmtMs(snapMs(F2)) + " EAT";
-var snapHm = (F2) => hm(minOfDay(snapMs(F2)));
+var snapHm = (F2) => hm2(minOfDay(snapMs(F2)));
 var single = (p) => p.from === p.to;
 var periodText = (p) => single(p) ? dots(p.from) : dots(p.from) + " \u2013 " + dots(p.to);
 var regCache = /* @__PURE__ */ new WeakMap();
@@ -56681,11 +56859,11 @@ function general(c2, p) {
       dateTo: l2.date,
       days: list.length,
       driver: drvName(F2, mode(list.map((r3) => r3.drv))),
-      start: (byDay ? "" : dm(f2.date) + " ") + hm(f2.sMin),
+      start: (byDay ? "" : dm(f2.date) + " ") + hm2(f2.sMin),
       startLoc: place(f2.sLat, f2.sLng),
       sLat: f2.sLat,
       sLng: f2.sLng,
-      end: (byDay ? "" : dm(l2.date) + " ") + hm(l2.eMin),
+      end: (byDay ? "" : dm(l2.date) + " ") + hm2(l2.eMin),
       endLoc: place(l2.eLat, l2.eLng),
       eLat: l2.eLat,
       eLng: l2.eLng,
@@ -56829,7 +57007,7 @@ function overspeedBook(c2, p) {
       name: "Incidents",
       title: titleOf(s2, "Overspeed incidents", p),
       cols: [{ label: "Truck No.", width: 12 }, { label: "Incident No.", width: 10 }, { label: "Date", width: 11 }, { label: "Started", width: 9 }, { label: "Ended", width: 9 }, { label: "Duration (min)", width: 11 }, { label: "Max Speed", width: 10 }],
-      rows: sorted.flatMap((r3) => r3.osList.map((x3, i2) => [r3.plate, i2 + 1, dots(x3.d), hm(x3.o[0]), hm(x3.o[1]), Math.max(1, x3.o[1] - x3.o[0]), x3.o[2]])),
+      rows: sorted.flatMap((r3) => r3.osList.map((x3, i2) => [r3.plate, i2 + 1, dots(x3.d), hm2(x3.o[0]), hm2(x3.o[1]), Math.max(1, x3.o[1] - x3.o[0]), x3.o[2]])),
       fill: (_ri, ci2) => ci2 === 6 ? "red" : null,
       note: NOTE(F2)
     }
@@ -56844,7 +57022,7 @@ function nightBook(c2, p) {
     title: titleOf(s2, "Night driving", p),
     sub: "Movement after " + cf + ":00 EAT \xB7 moves under 1 km ignored",
     cols: [{ label: "S/No.", width: 6 }, { label: "Date", width: 11 }, { label: "Truck No.", width: 12 }, { label: "Driver (GPS)", width: 22, align: "left" }, { label: "First Move", width: 10 }, { label: "Last Move", width: 10 }, { label: "KM after curfew", width: 11 }, { label: "Max Speed", width: 10 }, { label: "Day KM", width: 9 }, { label: "Curfew Breach", width: 12 }],
-    rows: [...rows].sort((a2, b2) => a2.date < b2.date ? 1 : -1).map((r3, i2) => [i2 + 1, dots(r3.date), r3.plate, r3.driver || "\u2014", hm(r3.first), hm(r3.last), r3.km, r3.mx, r3.dayKm, r3.breach ? "Yes" : "Short move"]),
+    rows: [...rows].sort((a2, b2) => a2.date < b2.date ? 1 : -1).map((r3, i2) => [i2 + 1, dots(r3.date), r3.plate, r3.driver || "\u2014", hm2(r3.first), hm2(r3.last), r3.km, r3.mx, r3.dayKm, r3.breach ? "Yes" : "Short move"]),
     fill: (_ri, ci2, v2) => ci2 === 5 ? "red" : ci2 === 9 && v2 === "Yes" ? "red" : null,
     note: NOTE(F2)
   }] };
@@ -57338,7 +57516,7 @@ async function periodOf(w2, p) {
   if (missing.length === days.length) return `There is no GPS history for ${label}${F2.meta.gpsTo && to2 > eatDate(Date.parse(F2.meta.gpsTo)) ? ": live tracking was not running then" : ""}. GPS history: ${cov.text}.`;
   const per = { from, to: to2, label };
   if (missing.length) per.note = `No GPS for ${dayRanges(missing)}: ${missing.length === 1 ? "that day is" : "those days are"} not in the report.`;
-  if (w2.live && to2 === t2) per.note = [per.note, `Today is counted to ${hm(minuteNow())} EAT.`].filter(Boolean).join(" ");
+  if (w2.live && to2 === t2) per.note = [per.note, `Today is counted to ${hm2(minuteNow())} EAT.`].filter(Boolean).join(" ");
   return per;
 }
 var minuteNow = () => Math.floor((Date.now() + 3 * 36e5) % 864e5 / 6e4);
@@ -57397,7 +57575,7 @@ async function night(c2, p) {
   const br2 = rows.filter((x3) => x3.breach);
   const msg = `*Night driving report* \xB7 ${periodText(r3.per)}${scopeText(r3.rc.s)} \xB7 after ${r3.rc.s.curfew}:00 EAT
 ` + (rows.length ? `${br2.length} curfew breach${br2.length === 1 ? "" : "es"} \xB7 ${rows.length - br2.length} short moves
-` + top(br2, 6, (x3) => `\u2022 ${x3.plate} \xB7 ${dm(x3.date)} \xB7 drove until ${hm(x3.last)} \xB7 ${x3.km} km`) : "No night driving.") + "\n\nFull report attached (Excel).";
+` + top(br2, 6, (x3) => `\u2022 ${x3.plate} \xB7 ${dm(x3.date)} \xB7 drove until ${hm2(x3.last)} \xB7 ${x3.km} km`) : "No night driving.") + "\n\nFull report attached (Excel).";
   return withFile(c2, r3.rc.F, "night", r3.rc.s, r3.per, msg);
 }
 async function geofence(c2, p) {
@@ -57446,7 +57624,7 @@ var REPORT_INTENTS2 = {
 };
 
 // server/fleet-chat/intents.ts
-var ACTIVE3 = ["Loading", "In transit", "At border"];
+var ACTIVE4 = ["Loading", "In transit", "At border"];
 var MAX = 20;
 var text = (message) => ({ status: "ok", type: "text", message });
 var notFound = (message) => ({ status: "not_found", type: "text", message });
@@ -57457,18 +57635,6 @@ var maskPhone = (p) => {
   const d2 = p.replace(/\D/g, "");
   return d2.length > 6 ? d2.slice(0, 3) + "\u2026" + d2.slice(-3) : d2;
 };
-function asOf(w2) {
-  const snap = w2.F?.meta.snapshot;
-  if (w2.mode === "demo") return `
-
-_FCL data as of ${snap ? date(snap, true) : "\u2014"} EAT \xB7 demo snapshot, not live_`;
-  if (w2.live) return `
-
-_Live \xB7 GPS updated ${date(w2.live.at, true)} EAT_`;
-  return snap ? `
-
-_FCL data as of ${date(snap, true)} EAT \xB7 live GPS not available_` : "";
-}
 var refTime2 = (w2) => !w2.live && w2.F ? Date.parse(w2.F.meta.snapshot) : Date.now();
 function findVehicle(db, q2) {
   const c2 = compact3(q2 || "");
@@ -57481,7 +57647,7 @@ function findVehicle(db, q2) {
   return { msg: `I could not find a truck with plate "${q2}" in the FCL fleet.` };
 }
 var driverName = (db, v2) => db.drivers.find((d2) => d2.id === v2.driverId)?.name || null;
-var activeTrip = (db, plate) => db.trips.find((t2) => t2.plate === plate && ACTIVE3.includes(t2.status));
+var activeTrip = (db, plate) => db.trips.find((t2) => t2.plate === plate && ACTIVE4.includes(t2.status));
 var tripLine = (t2) => `\u2022 *${t2.plate}* \xB7 ${t2.direction} \xB7 ${t2.tstatus || t2.status}${t2.near ? " \xB7 " + t2.near : ""}${t2.day != null ? ` \xB7 day ${t2.day}${t2.health ? " (" + t2.health + ")" : ""}` : ""}`;
 var where = (v2) => v2.border ? `at ${v2.border.replace(/_/g, " ")} border` : v2.inYard ? "in the HQ yard" : v2.near ? `near ${v2.near.name}${v2.near.km ? ` (${num(v2.near.km)} km)` : ""}` : "position unknown";
 var mapLink = (v2) => v2.lat != null && v2.lng != null ? `
@@ -57490,7 +57656,7 @@ function fleetStatus({ w: w2 }) {
   const { db } = w2;
   const by = {};
   db.vehicles.forEach((v2) => by[v2.status] = (by[v2.status] || 0) + 1);
-  const act = db.trips.filter((t2) => ACTIVE3.includes(t2.status));
+  const act = db.trips.filter((t2) => ACTIVE4.includes(t2.status));
   const openBd = (db.breakdowns || []).filter((b2) => b2.status !== "Back on road").length;
   return text(
     `*FCL fleet status* \xB7 ${db.vehicles.length} trucks
@@ -57549,13 +57715,13 @@ function driverInfo({ w: w2 }, p) {
 }
 function transitReport({ w: w2 }, p) {
   const dir = /return/i.test(String(p.direction || "")) ? "Return" : /go|out/i.test(String(p.direction || "")) ? "Going" : "";
-  const rows = w2.db.trips.filter((t2) => ACTIVE3.includes(t2.status) && (!dir || t2.direction === dir)).sort((a2, b2) => (b2.day || 0) - (a2.day || 0));
+  const rows = w2.db.trips.filter((t2) => ACTIVE4.includes(t2.status) && (!dir || t2.direction === dir)).sort((a2, b2) => (b2.day || 0) - (a2.day || 0));
   if (!rows.length) return notFound("No active trips" + (dir ? " on the " + dir.toLowerCase() + " leg" : "") + ".");
   return text(`*Transit report*${dir ? " \xB7 " + dir : ""} \xB7 ${rows.length} active trips
 ` + rows.slice(0, MAX).map(tripLine).join("\n") + more(rows.length) + asOf(w2));
 }
 function overdueTrips({ w: w2 }) {
-  const rows = w2.db.trips.filter((t2) => ACTIVE3.includes(t2.status) && (t2.day || 0) > FCL_RULE.allowed).sort((a2, b2) => (b2.day || 0) - (a2.day || 0));
+  const rows = w2.db.trips.filter((t2) => ACTIVE4.includes(t2.status) && (t2.day || 0) > FCL_RULE.allowed).sort((a2, b2) => (b2.day || 0) - (a2.day || 0));
   if (!rows.length) return text(`No active trip is past day ${FCL_RULE.allowed}.` + asOf(w2));
   return text(`*${rows.length} trips past day ${FCL_RULE.allowed}* (FCL allows ${FCL_RULE.allowed} days for a round trip)
 ` + rows.slice(0, MAX).map(tripLine).join("\n") + more(rows.length) + asOf(w2));
@@ -57716,6 +57882,24 @@ async function issueFuelLpo(c2, p) {
 ` + (status === "Pending approval" ? "Above 400 L, so it waits for fleet manager approval in FCL Fleet." : "Status: Sent in FCL Fleet.") + "\nFCL Fleet does not send the LPO to the station by itself yet: share it with the station and the driver as usual."
   );
 }
+var HELP = `You can ask me anything about the fleet, e.g. "Which trucks are at Tunduma?", "Where is T 100 KLM and who is driving?", "Which trips are past day ${FCL_RULE.allowed}?", "Overspeed report yesterday".`;
+async function askAnything(c2, p) {
+  const q2 = questionOf(p);
+  let why = "";
+  if (q2) {
+    try {
+      const previous = p.previous_message && p.previous_reply ? { question: String(p.previous_message), answer: String(p.previous_reply) } : void 0;
+      const group = p.group_context;
+      const r3 = await askFleet(c2, q2, { previous, group });
+      if (r3) return r3;
+    } catch (e2) {
+      console.error("fleet-chat ask", e2);
+      why = askError(e2);
+    }
+  }
+  const s2 = fleetStatus(c2);
+  return text((why ? `I could not work out a full answer just now (${why}). ` : "") + "Here is the fleet now:\n\n" + s2.message.replace(/\n\n_[^\n]*_$/, "") + "\n\n" + HELP + asOf(c2.w));
+}
 var INTENTS = {
   fleet_status: fleetStatus,
   current_vehicle_location: vehicleLocation,
@@ -57733,6 +57917,7 @@ var INTENTS = {
   create_job_card: createJobCard,
   report_breakdown: reportBreakdown,
   issue_fuel_lpo: issueFuelLpo,
+  ask_fleet: askAnything,
   ...REPORT_INTENTS2
 };
 var GUESS = [
@@ -57761,7 +57946,7 @@ function resolveIntent(intent, message = "") {
   if (INTENTS[name]) return name;
   if (/job.?card|lpo|fuel order|create|issue|report_breakdown/.test(name)) return null;
   const words = name.replace(/[_-]+/g, " ");
-  for (const text2 of [words, String(message).toLowerCase()]) {
+  for (const text2 of aiConfigured() ? [words] : [words, String(message).toLowerCase()]) {
     for (const [re2, to2] of GUESS) if (re2.test(text2)) return to2;
   }
   return null;
@@ -57770,9 +57955,36 @@ async function answer(c2, intent, p) {
   const name = resolveIntent(intent, p?.incoming_message);
   const h2 = name ? INTENTS[name] : void 0;
   if (name && name !== intent) console.log("fleet-chat: intent", JSON.stringify(intent), "->", name);
-  if (!h2) return notFound(`I can't answer "${intent}" yet. Ask for fleet status, a truck's location, the transit report, a GPS report (movement, overspeed, night driving, geofence), border or yard, breakdowns, compliance or alerts.`);
   setRefTime(c2.w.live || !c2.w.F ? null : Date.parse(c2.w.F.meta.snapshot));
+  if (!h2) return askAnything(c2, p || {});
   return h2(c2, p || {});
+}
+
+// src/lib/waBot.ts
+var BOT_KEY = "wa_bot";
+var REPLY_MODES = [
+  { id: "questions", label: "Questions about the fleet", hint: "Messages addressed to the bot, and questions that name a truck or ask about the fleet" },
+  { id: "mention", label: "Only when asked by name", hint: 'Only messages that start with "bot", "fcl" or "/ask", or @mention the bot number' },
+  { id: "all", label: "Every message", hint: "Every text message in the group that gets no other reply" }
+];
+var NO_BOT = { groups: [], mode: "questions", number: "" };
+function readBotSettings(v2) {
+  const o2 = v2 && typeof v2 === "object" ? v2 : {};
+  const groups = Array.isArray(o2.groups) ? [...new Set(o2.groups.map(String).filter((g2) => /^[\w.-]+@g\.us$/.test(g2)))] : [];
+  const mode2 = REPLY_MODES.some((m2) => m2.id === o2.mode) ? o2.mode : "questions";
+  return { groups, mode: mode2, number: String(o2.number || "").replace(/\D/g, "").slice(0, 15), ...o2.by ? { by: String(o2.by) } : {}, ...o2.at ? { at: String(o2.at) } : {} };
+}
+
+// server/whatsapp/botSettings.ts
+async function botSettings() {
+  const sb = supabaseAdmin();
+  if (!sb) return NO_BOT;
+  const { data, error } = await sb.from("workspace_settings").select("value").eq("key", BOT_KEY).maybeSingle();
+  if (error) {
+    console.error("wa_bot settings", error.message);
+    return NO_BOT;
+  }
+  return readBotSettings(data?.value);
 }
 
 // server/whatsapp/whapi.ts
@@ -57832,18 +58044,21 @@ async function downloadMedia(doc, max = 10 * 1024 * 1024) {
   }
   throw new Error("Could not download the file from WhatsApp" + (first ? " (" + first.message + ")" : " (no link or id)"));
 }
-var GROUPS_READ_ONLY = true;
-var READ_ONLY_MSG = "read only: FCL Fleet never posts in the WhatsApp groups";
+var READ_ONLY_MSG = 'read only: the bot posts only in the groups ticked under "WhatsApp bot replies"';
+async function canPost(jid) {
+  if (!jid.endsWith("@g.us") || !groupAllowed(jid)) return false;
+  return (await botSettings()).groups.includes(jid);
+}
 async function sendDocument(to2, data, filename, mime, quoted) {
-  if (GROUPS_READ_ONLY) throw new Error(READ_ONLY_MSG);
   if (!to2.endsWith("@g.us") || !groupAllowed(to2)) throw new Error("Files go to the allowed groups only");
+  if (!await canPost(to2)) throw new Error(READ_ONLY_MSG);
   const media = "data:" + mime + ";name=" + encodeURIComponent(filename) + ";base64," + Buffer.from(data).toString("base64");
   await call("/messages/document", { to: to2, media, filename, ...quoted ? { quoted } : {} });
 }
 async function sendText(to2, body, quoted) {
-  if (GROUPS_READ_ONLY) throw new Error(READ_ONLY_MSG);
   if (!to2.endsWith("@g.us")) throw new Error("Replies go to groups only");
   if (!groupAllowed(to2)) throw new Error("This group is not one the app may use (WHAPI_GROUPS)");
+  if (!await canPost(to2)) throw new Error(READ_ONLY_MSG);
   await call("/messages/text", { to: to2, body, ...quoted ? { quoted } : {} });
 }
 
@@ -58620,7 +58835,7 @@ async function context(origin2) {
 async function replyInGroup(m2, out, anyAge = false) {
   const body = replyText(out);
   if (!body) return "";
-  if (GROUPS_READ_ONLY) return "not sent: read only";
+  if (!await canPost(m2.jid)) return "not sent: read only";
   if (!anyAge && Date.now() - m2.t > REPLY_WINDOW) return "not sent: older than 30 min when read";
   try {
     await sendText(m2.jid, body, m2.id);
@@ -58632,7 +58847,7 @@ async function replyInGroup(m2, out, anyAge = false) {
 }
 var XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 async function sendGroupReport(jid, quoted, cmd, originUrl) {
-  if (GROUPS_READ_ONLY) return "not sent: read only";
+  if (!await canPost(jid)) return "not sent: read only";
   try {
     if (cmd.intent === "help") {
       await sendText(jid, REPORT_HELP, quoted);
@@ -58652,6 +58867,43 @@ async function sendGroupReport(jid, quoted, cmd, originUrl) {
     return "sent";
   } catch (e2) {
     console.error("group-agent report", cmd.intent, e2);
+    return "failed: " + e2.message;
+  }
+}
+var BOT_CALL = /^\s*(?:@?(?:fcl\s*fleet|fcl|fleet\s*bot|bot|assistant)\b[\s,:.\-]*|[/#!]\s*ask\b\s*)/i;
+var Q_START = /^\s*(?:where|which|who|whose|what|when|how|why|is|are|was|were|does|do|did|has|have|can|could|any|list|show|give|send|tell|check|status|update|nipe|niambie|naomba|iko|yuko|ziko|wapi|ngapi|gani|lini|je|vipi)\b/i;
+var FLEET_WORD = /\b(?:trucks?|gari|magari|lori|fleet|trips?|safari|borders?|mpaka(?:ni)?|yard|break ?downs?|drivers?|dereva|madereva|location|position|moving|overdue|speed|fuel|mafuta|lpo|job ?cards?|tunduma|nakonde|kasumbalesa|sakania|customers?|cargo|mzigo|loaded|offload\w*|km|insurance|alerts?|workshop)\b/i;
+function namesTruck(text2, fleet) {
+  if (/\b[Tt]\s?\d{3}\s?[A-Za-z]{3}\b/.test(text2)) return true;
+  const nums = text2.match(/(?<![\d,.])\d{3}(?![\d]|[,.]\d)/g) || [];
+  return nums.some((n2) => [...fleet].some((p) => p.replace(/\D/g, "") === n2));
+}
+function botQuestion(text2, fleet, bs2) {
+  const t2 = text2.trim();
+  if (!t2 || t2.length > 800 || reportCommand(t2)) return null;
+  const bot = bs2.number;
+  const addressed = BOT_CALL.test(t2) || !!bot && t2.includes("@" + bot);
+  const rest = t2.replace(BOT_CALL, "");
+  const q2 = (bot ? rest.split("@" + bot).join("") : rest).trim() || t2;
+  if (addressed) return q2;
+  const mode2 = bs2.mode;
+  if (mode2 === "mention" || !aiConfigured()) return null;
+  if (mode2 === "all") return t2.split(/\s+/).length >= 2 || t2.includes("?") ? q2 : null;
+  const question = /\?\s*$/.test(t2) || Q_START.test(t2);
+  return question && (FLEET_WORD.test(t2) || namesTruck(t2, fleet)) ? q2 : null;
+}
+async function answerInGroup(sb, m2, question, originUrl) {
+  if (!await canPost(m2.jid)) return "not sent: read only";
+  if (Date.now() - m2.t > REPLY_WINDOW) return "not sent: older than 30 min when read";
+  try {
+    const { data } = await sb.from("wa_messages").select("sender,sender_name,text,sent_at").eq("group_jid", m2.jid).lt("sent_at", iso2(m2.t)).order("sent_at", { ascending: false }).limit(12);
+    const recent = (data || []).reverse().map((r4) => ({ who: String(r4.sender_name || r4.sender || ""), text: String(r4.text || ""), t: Date.parse(r4.sent_at) }));
+    const w2 = await workspace(originUrl);
+    const r3 = await answer({ w: w2, role: "ops", phone: "WhatsApp group", origin: originUrl || "" }, "ask_fleet", { incoming_message: question, group_context: { name: m2.group, sender: m2.senderName, recent } });
+    await sendText(m2.jid, "\u{1F916} *FCL Fleet* \xB7 " + r3.message, m2.id);
+    return "sent";
+  } catch (e2) {
+    console.error("group-agent answer", m2.id, e2);
     return "failed: " + e2.message;
   }
 }
@@ -58681,7 +58933,8 @@ async function ingest(msgs, originUrl) {
   const { data: groups, error } = await sb.from("wa_groups").select("jid,name,reply").eq("marked", true);
   if (error) throw new Error("wa_groups: " + error.message);
   const marked = new Map((groups || []).map((g2) => [g2.jid, g2.name]));
-  const replies = new Set((groups || []).filter((g2) => g2.reply !== false).map((g2) => g2.jid));
+  const bs2 = await botSettings();
+  const replies = new Set((groups || []).filter((g2) => g2.reply !== false && bs2.groups.includes(g2.jid)).map((g2) => g2.jid));
   const mine = msgs.filter((m2) => marked.has(m2.jid)).map((m2) => ({ ...m2, group: marked.get(m2.jid) || m2.group }));
   res.marked = mine.length;
   if (!mine.length) return res;
@@ -58721,6 +58974,11 @@ async function ingest(msgs, originUrl) {
         out = { ...out, plates, kind: out.kind === "other" || out.kind === "update" ? "money" : out.kind, status: out.status === "skipped" ? "noted" : out.status, note: [out.kind === "update" ? "" : out.note, expenseNote(rc)].filter(Boolean).join(" \xB7 ") };
       }
       rep = replies.has(m2.jid) ? await replyInGroup(m2, out) : replyText(out) ? "replies off" : "";
+      const q2 = !rep && replies.has(m2.jid) ? botQuestion(m2.text, fleet, bs2) : null;
+      if (q2) {
+        rep = await answerInGroup(sb, m2, q2, originUrl);
+        if (rep === "sent" && !out.records.length) out = { ...out, kind: "report", status: "noted", note: [out.note, "Question answered by the bot"].filter(Boolean).join(" \xB7 ") };
+      }
     }
     if (out.records.length) {
       const { error: e3 } = await sb.from("wa_messages").upsert(row(m2, out, rep));

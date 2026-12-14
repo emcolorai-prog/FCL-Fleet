@@ -15,6 +15,9 @@
                                and runs the group agent on the new messages. The group must be marked.
    POST { action: 'decide', id, as, plate } Supabase mode: records a stored message by hand
                                (as = breakdown | fixed | job | accident) or dismisses it (as = dismiss).
+   POST { action: 'bot', groups, mode, number }  Supabase mode: saves the "WhatsApp bot replies" card:
+                               the groups the bot answers in (only these; every other group is only read),
+                               how much it answers and its number. Ticked groups are marked so they are read.
    Marking a group is done in the app (Supabase: a write to wa_groups; demo: saved in the browser). */
 import crypto from 'node:crypto';
 import { supabaseAdmin } from '../fleet-chat/data';
@@ -23,6 +26,7 @@ import { REPORT_INTENTS, REPORTS } from '../../src/lib/groupAgentRules';
 import { decideByHand, fromWhapi, ingest, sendGroupReport, type GroupMsg, type Kind } from '../whatsapp/agent';
 import { staffUser } from '../whatsapp/staff';
 import { allowedGroups, groupAllowed, groupMessages, listGroups, sendText, whapiConfigured } from '../whatsapp/whapi';
+import { BOT_KEY, readBotSettings } from '../../src/lib/waBot';
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
@@ -69,7 +73,7 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   const g = await guard(req);
   if (g.fail) return g.fail;
-  let body: { action?: string; jid?: string; hours?: number; since?: number; id?: string; as?: string; plate?: string; quoted?: string; body?: string; intent?: string };
+  let body: { action?: string; jid?: string; hours?: number; since?: number; id?: string; as?: string; plate?: string; quoted?: string; body?: string; intent?: string; groups?: string[]; mode?: string; number?: string };
   try { body = (await req.json()) as typeof body; } catch { return json({ error: 'Body must be JSON' }, 400); }
   const origin = new URL(req.url).origin;
   try {
@@ -110,6 +114,21 @@ export async function POST(req: Request): Promise<Response> {
       const res = await ingest(msgs, origin);
       await g.sb.from('wa_groups').update({ last_synced_at: new Date().toISOString() }).eq('jid', jid);
       return json({ ok: true, hours, ...res });
+    }
+    if (body.action === 'bot') {
+      const who = g.user.email || 'staff';
+      const s = readBotSettings({ groups: body.groups, mode: body.mode, number: body.number });
+      const bad = s.groups.filter((j) => !groupAllowed(j));
+      if (bad.length) return json({ error: 'Not a group the app may use (WHAPI_GROUPS): ' + bad.join(', ') }, 403);
+      const saved = { ...s, by: who, at: new Date().toISOString() };
+      const { error } = await g.sb.from('workspace_settings').upsert({ key: BOT_KEY, value: saved });
+      if (error) throw new Error('workspace_settings: ' + error.message);
+      // the bot can only answer messages it reads: a ticked group is marked (read) as well
+      if (s.groups.length) {
+        const { error: e2 } = await g.sb.from('wa_groups').update({ marked: true, marked_by: who, marked_at: saved.at }).in('jid', s.groups).eq('marked', false);
+        if (e2) throw new Error('wa_groups: ' + e2.message);
+      }
+      return json({ ok: true, bot: saved });
     }
     if (body.action === 'decide') {
       const out = await decideByHand(String(body.id || ''), String(body.as || '') as Kind | 'dismiss', String(body.plate || ''), g.user.email || 'staff', origin);

@@ -6059,8 +6059,8 @@ var require_helpers = __commonJS({
         return null;
       }
       try {
-        const date = /* @__PURE__ */ new Date(`${apiVersion}T00:00:00.0Z`);
-        return date;
+        const date2 = /* @__PURE__ */ new Date(`${apiVersion}T00:00:00.0Z`);
+        return date2;
       } catch (_e) {
         return null;
       }
@@ -22532,6 +22532,9 @@ function fromRow(key, row) {
   }
   return rec;
 }
+
+// src/lib/format.ts
+var TZ_OFFSET = 3 * 36e5;
 
 // src/lib/gpsTrips.ts
 var TOWNS = Object.keys(FCLMAP.LATLNG);

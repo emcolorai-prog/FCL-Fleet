@@ -24,6 +24,7 @@ import { TYPE_META, totalsText, useReceipts, type Receipt } from '../lib/receipt
 import { isIncome } from '../lib/spend';
 import { openReview } from './Receipts';
 import { SpendCard } from './Spend';
+import { WaBotCard } from './WaBotCard';
 import type { IconName } from '../components/ui';
 
 const STATUS: Record<Status, { label: string; tone: Tone }> = {
@@ -210,7 +211,7 @@ export function WhatsApp() {
           </div>
         ) : null}
         {m.note ? <div className="drawer-section"><h4>What the agent did</h4><div className="small">{m.note}</div></div> : null}
-        <div className="drawer-section small faint">Read only: FCL Fleet never answers in the WhatsApp groups.</div>
+        <div className="drawer-section small faint">The bot answers only in the groups ticked under WhatsApp bot replies; every other group is only read.</div>
         {m.records?.length ? <div className="drawer-section"><h4>Records</h4><table className="mini-table"><tbody>{m.records.map((r) => <tr key={r.id}><td>{REC_LABEL[r.type]}</td><td><button className="plate-chip" onClick={() => openRecord(r)}>{r.id}</button></td></tr>)}</tbody></table></div> : null}
         {m.plates?.length ? <div className="drawer-section"><h4>Trucks</h4><Plates list={m.plates} /></div> : null}
         {!DONE.includes(m.status) ? (
@@ -257,6 +258,10 @@ export function WhatsApp() {
         { label: 'Records made', value: num(recCount), icon: 'wrench', tone: 'amber', sub: 'breakdowns, job cards, incidents · 7 days' },
         { label: 'Need a look', value: num(reviewN), icon: 'alert', tone: reviewN ? 'red' : 'gray', sub: 'several trucks, unknown truck or a question', onClick: () => setFilter('review') },
       ]} />
+
+      <div style={{ marginTop: 16 }}>
+        <WaBotCard groups={shown} onSaved={() => void reload()} />
+      </div>
 
       <div style={{ marginTop: 16 }}>
         <TableCard<WaGroup & { id: string }> id="wg-groups" title="Groups on the WhatsApp channel" sub={num(marked.length) + ' marked · switch a group on to have the agent read it'}

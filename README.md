@@ -98,17 +98,26 @@ several trucks, an unknown truck or none, or reading as a question, is kept unde
 where staff record it by hand or dismiss it. A repeat about a truck is added to its open record.
 Every record keeps the group, sender and message it came from (`extra.wa`, later ones in `extra.waUpdates`).
 
-Where a group's **Reply** switch is on (default), the agent answers the message in the group (a quoted
-reply through Whapi): ✅ with the record number when it opened a breakdown, job card or incident or closed
+**The bot posts only in the groups ticked on the "WhatsApp bot replies" card** (WhatsApp groups page,
+Supabase mode; saved in `workspace_settings` → `wa_bot`, checked before every message sent). Every other
+group is only read. In the ticked groups the agent answers the message in the group (a quoted reply through Whapi): ✅ with the record number when it opened a breakdown, job card or incident or closed
 a breakdown, and ⚠️ "Not recorded" when the message named several trucks or one not in the fleet. Chat,
-fuel, money, follow-ups and questions get no answer, nor do messages older than 30 minutes (so reading a
+fuel, money and follow-ups get no answer, nor do messages older than 30 minutes (so reading a
 group's last days does not flood it). Replies start with `*FCL Fleet* ·` and are never read back.
+
+**Questions in the group.** A message addressed to the bot (`bot where is 939?`, `fcl how many trucks at
+Tunduma`, `/ask …`, or an @mention of the bot number set on the card), or a question about the fleet
+(`T939 iko wapi?`, `Which trucks are loading today?`, `gari ngapi ziko mpakani?`), gets the same answer the
+WhatsApp assistant gives (`ask_fleet`: Google Gemini, from all the live data, with the group's last 12
+messages for context; no finance figures). On the card, "Only when asked by name" answers only messages
+addressed to the bot; "Every message" answers every text message that gets no other reply. Needs
+`GEMINI_API_KEY` on Vercel.
 
 **Reports in the group.** A short message such as `overspeed report`, `breakdown report`, `fleet status`,
 `#overspeed` or `overspeed report T939EQK` (one truck) gets the WhatsApp assistant's report as a reply:
-the summary, then the Excel file. `#reports` lists them all. Any date in the request is ignored: the report
-is always for the assistant's default period (the latest day in the FCL data). In demo mode the server
-opens the snapshot with `FCL_SITE_PASSWORD` to build it.
+the summary, then the Excel file. `#reports` lists them all. A day or period in the request
+(`movement report yesterday`, `overspeed report 5 Dec`) is used; without one, the report is for yesterday.
+In demo mode the server opens the snapshot with `FCL_SITE_PASSWORD` to build it.
 
 **Demo mode (no database)** — for trying it out:
 
@@ -133,7 +142,7 @@ open. No webhook is used.
 
 Endpoints: `api/whatsapp-groups` (the page; Supabase token, or the site password in demo mode) and
 `api/whapi-webhook` (Supabase mode only).
-Nothing is sent to WhatsApp except those replies.
+Nothing is sent to WhatsApp except those replies, and only to the groups ticked on the bot card.
 
 ## Data model
 

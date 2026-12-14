@@ -7,7 +7,8 @@ import { TABLES, toRow } from '../../src/data/schema';
 import type { CollectionKey, Db, Trip, Vehicle } from '../../src/data/types';
 import { ago, date, money, num, pct, setRefTime, sum, uid } from '../../src/lib/format';
 import type { Role } from './auth';
-import { invalidate, type Workspace } from './data';
+import { asOf, invalidate, type Workspace } from './data';
+import { aiConfigured, askError, askFleet, questionOf, type AskExtra } from './ask';
 import { REPORT_INTENTS } from './reports';
 
 export interface Params {
@@ -25,14 +26,6 @@ const notFound = (message: string): Reply => ({ status: 'not_found', type: 'text
 const compact = (s: string) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const more = (n: number) => (n > MAX ? `\n…and ${n - MAX} more (see the FCL Fleet app)` : '');
 const maskPhone = (p: string) => { const d = p.replace(/\D/g, ''); return d.length > 6 ? d.slice(0, 3) + '…' + d.slice(-3) : d; };
-
-/** Footer stating how fresh the data is. */
-function asOf(w: Workspace) {
-  const snap = w.F?.meta.snapshot;
-  if (w.mode === 'demo') return `\n\n_FCL data as of ${snap ? date(snap, true) : '—'} EAT · demo snapshot, not live_`;
-  if (w.live) return `\n\n_Live · GPS updated ${date(w.live.at, true)} EAT_`;
-  return snap ? `\n\n_FCL data as of ${date(snap, true)} EAT · live GPS not available_` : '';
-}
 
 /** The time the answers count from: now with live GPS, else when the FCL export was taken. */
 const refTime = (w: Workspace) => (!w.live && w.F ? Date.parse(w.F.meta.snapshot) : Date.now());
@@ -305,6 +298,30 @@ async function issueFuelLpo(c: Ctx, p: Params): Promise<Reply> {
   );
 }
 
+/* ---------------- any other question ---------------- */
+
+const HELP = `You can ask me anything about the fleet, e.g. "Which trucks are at Tunduma?", "Where is T 100 KLM and who is driving?", "Which trips are past day ${FCL_RULE.allowed}?", "Overspeed report yesterday".`;
+
+/** Any question, answered by Gemini from all the live data (fleet-chat/ask). Without the AI, or when
+    it fails, the fleet status is sent instead, so every message still gets the latest figures. */
+async function askAnything(c: Ctx, p: Params): Promise<Reply> {
+  const q = questionOf(p);
+  let why = '';
+  if (q) {
+    try {
+      const previous = p.previous_message && p.previous_reply ? { question: String(p.previous_message), answer: String(p.previous_reply) } : undefined;
+      const group = p.group_context as AskExtra['group'];
+      const r = await askFleet(c, q, { previous, group });
+      if (r) return r;
+    } catch (e) {
+      console.error('fleet-chat ask', e);
+      why = askError(e);
+    }
+  }
+  const s = fleetStatus(c);
+  return text((why ? `I could not work out a full answer just now (${why}). ` : '') + 'Here is the fleet now:\n\n' + s.message.replace(/\n\n_[^\n]*_$/, '') + '\n\n' + HELP + asOf(c.w));
+}
+
 /* ---------------- dispatch ---------------- */
 
 type Handler = (c: Ctx, p: Params) => Reply | Promise<Reply>;
@@ -325,11 +342,13 @@ export const INTENTS: Record<string, Handler> = {
   create_job_card: createJobCard,
   report_breakdown: reportBreakdown,
   issue_fuel_lpo: issueFuelLpo,
+  ask_fleet: askAnything,
   ...REPORT_INTENTS,
 };
 
 /* The AI in n8n sometimes invents an intent name ("get_fleet_summary", "vehicle_location"…).
-   Such a name is matched to a real one by keywords in the name and in the message itself.
+   Such a name is matched to a real one by keywords in the name (and in the message itself when
+   GEMINI_API_KEY is not set; with it, what matches nothing goes to ask_fleet).
    Only questions are guessed this way: creating a job card, LPO or breakdown needs the exact name. */
 const GUESS: [RegExp, string][] = [
   [/overspeed|speeding|over speed/, 'overspeed_report'],
@@ -358,7 +377,9 @@ export function resolveIntent(intent: string, message = ''): string | null {
   if (INTENTS[name]) return name;
   if (/job.?card|lpo|fuel order|create|issue|report_breakdown/.test(name)) return null;
   const words = name.replace(/[_-]+/g, ' ');
-  for (const text of [words, String(message).toLowerCase()]) {
+  // with the AI on, a question that fits no intent ("unknown") is answered from all the data
+  // (ask_fleet) instead of being guessed into a fixed report from the words in the message
+  for (const text of aiConfigured() ? [words] : [words, String(message).toLowerCase()]) {
     for (const [re, to] of GUESS) if (re.test(text)) return to;
   }
   return null;
@@ -368,7 +389,8 @@ export async function answer(c: Ctx, intent: string, p: Params): Promise<Reply> 
   const name = resolveIntent(intent, p?.incoming_message);
   const h = name ? INTENTS[name] : undefined;
   if (name && name !== intent) console.log('fleet-chat: intent', JSON.stringify(intent), '->', name);
-  if (!h) return notFound(`I can't answer "${intent}" yet. Ask for fleet status, a truck's location, the transit report, a GPS report (movement, overspeed, night driving, geofence), border or yard, breakdowns, compliance or alerts.`);
   setRefTime(c.w.live || !c.w.F ? null : Date.parse(c.w.F.meta.snapshot));
+  // an intent the AI made up, "unknown" or a greeting: answered from all the data all the same
+  if (!h) return askAnything(c, p || {});
   return h(c, p || {});
 }

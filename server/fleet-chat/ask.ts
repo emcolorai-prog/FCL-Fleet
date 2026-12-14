@@ -1,0 +1,219 @@
+/* Answers any WhatsApp question from the live FCL data, the direct chat (n8n, intent "ask_fleet") and the
+   WhatsApp groups that may be answered (server/whatsapp/agent.ts) alike.
+   The whole workspace is written out as a plain-text brief (every truck with its position, speed, driver,
+   trip and latest WhatsApp remark; open breakdowns, job cards, alerts; compliance; yard; fuel orders…)
+   and Google Gemini answers the question from that brief only. Finance is in the brief for managers only.
+   GEMINI_API_KEY  the Gemini API key (Google AI Studio → Get API key). Server only. Without it askFleet
+                   returns null and the caller answers with the fleet status instead.
+   GEMINI_MODEL    optional, defaults to gemini-3.8-flash.
+   Nothing is written: questions only. */
+import { FCL_RULE } from '../../src/data/buildFcl';
+import type { Trip, Vehicle } from '../../src/data/types';
+import { ago, date, money, num, pct, sum } from '../../src/lib/format';
+import { asOf, type Workspace } from './data';
+import type { Ctx, Params, Reply } from './intents';
+
+const MODEL = () => (process.env.GEMINI_MODEL || 'gemini-3.8-flash').trim();
+const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/';
+/** WhatsApp takes 4,096 characters a message; the footer needs the rest. */
+const MAX_CHARS = 3800;
+const ACTIVE = ['Loading', 'In transit', 'At border'];
+
+export const aiConfigured = () => !!process.env.GEMINI_API_KEY;
+
+const SYSTEM = `You are the FCL Fleet assistant on WhatsApp. FCL is a trucking company in Tanzania; its staff ask you about trucks, trips, drivers, borders, breakdowns, fuel and compliance. Times are East Africa Time (EAT).
+
+The FLEET DATA below is everything FCL Fleet knows right now, built from live GPS and the company's records. Answer from it:
+- Use only what the FLEET DATA says. Never invent a figure, plate, name, place or time. When something is not in the data, say so plainly and give what the data does show instead.
+- Give the full picture the person needs in one message: the relevant figures, truck plates, places, drivers, trip day, how long ago the GPS last reported, and the latest WhatsApp remark when it matters. When you list trucks, list each one (up to about 40 lines), then give the rest as a count.
+- Count carefully: when the question asks "how many", count the matching lines in the data and give the number with the list.
+- For a truck's position, add a Google Maps link from its coordinates: https://maps.google.com/?q=<lat>,<lng>
+- Write for WhatsApp: *bold* for key figures and plates, • for bullets, short lines. No markdown headings, no tables, no code blocks. Stay under 3,500 characters.
+- Reply in the language of the question (English or Swahili).
+- A greeting, thanks or "what can you do": answer in one friendly line, give a three-line snapshot of the fleet now, and three example questions.
+- You cannot change anything. To open a job card, issue a fuel LPO or report a breakdown in a direct chat, give the exact words to send, e.g. "Job card for T 123 ABC — work: check brakes", "LPO for T 123 ABC, 300 litres", "Breakdown T 123 ABC at Mbeya — tyre burst". In a group, breakdowns, repairs and accidents posted in the group are recorded automatically.
+- GPS-history reports with an Excel file (daily movement, overspeed, night driving, geofence, driver performance, transit position) come from asking for them by name, e.g. "overspeed report yesterday". Point to these when the question is about a past day's driving.
+- Finance figures: only when a FINANCE section is in the data. Without it, say finance figures are shared with managers only.
+- Do not add a note on how fresh the data is: one is added after your answer.`;
+
+/* ---------------- the brief ---------------- */
+
+const clip = (s: unknown, n: number) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+
+function whereOf(v: Vehicle) {
+  if (v.border) return 'at ' + v.border.replace(/_/g, ' ') + ' border' + (v.borderSince ? ' since ' + date(v.borderSince, true) : '');
+  if (v.inYard) return 'in the HQ yard';
+  if (v.near) return 'near ' + v.near.name + (v.near.km ? ' (' + num(v.near.km) + ' km)' : '');
+  return 'position unknown';
+}
+
+function truckLine(w: Workspace, v: Vehicle, trip: Trip | undefined, driver: string | null) {
+  const parts = [
+    v.plate, v.status, whereOf(v),
+    v.lat != null && v.lng != null ? `coords ${v.lat.toFixed(5)},${v.lng.toFixed(5)}` : '',
+    v.speed != null ? `speed ${num(v.speed)} km/h` : '',
+    `GPS ${v.gps}${v.lastPing ? ', last fix ' + ago(v.lastPing) : ''}`,
+    `driver ${driver || 'not known'}`,
+    v.supervisor ? `supervisor ${v.supervisor}` : '',
+    v.km24 != null ? `${num(v.km24)} km in 24 h` : '',
+    v.owner ? `owner ${v.owner}` : '',
+    trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ''} for ${trip.customer || 'customer not stated'}, cargo ${trip.cargo || '—'}, ${trip.tstatus || trip.status}${trip.near ? ' (' + trip.near + ')' : ''}, day ${trip.day ?? '—'}${trip.health ? ' ' + trip.health : ''}` : 'no active trip',
+    trip?.why ? `latest remark${trip.waAt ? ' ' + ago(trip.waAt) : ''}${trip.waBy ? ' by ' + trip.waBy : ''}: "${clip(trip.why, 160)}"` : '',
+  ];
+  return '- ' + parts.filter(Boolean).join(' | ');
+}
+
+/** The workspace as plain text, for the model. */
+export function fleetBrief(w: Workspace, finance: boolean): string {
+  const { db } = w;
+  const now = Date.now();
+  const drv = new Map(db.drivers.map((d) => [d.id, d.name]));
+  const tripOf = new Map<string, Trip>();
+  db.trips.filter((t) => ACTIVE.includes(t.status)).forEach((t) => { const o = tripOf.get(t.plate); if (!o || String(t.created) > String(o.created)) tripOf.set(t.plate, t); });
+  const by: Record<string, number> = {};
+  db.vehicles.forEach((v) => (by[v.status] = (by[v.status] || 0) + 1));
+  const act = [...tripOf.values()];
+  const out: string[] = [];
+  const section = (title: string, lines: string[], empty = 'none') => out.push('', `## ${title}`, ...(lines.length ? lines : [empty]));
+
+  out.push(
+    `FLEET DATA · now ${date(new Date(now).toISOString(), true)} EAT · ` +
+      (w.mode === 'demo' ? `demo snapshot of ${date(w.F?.meta.snapshot, true)}, not live` : w.live ? `live GPS updated ${date(w.live.at, true)}` : `records as of ${date(w.F?.meta.snapshot, true)}, live GPS not available`),
+    `Trucks: ${db.vehicles.length} · ` + Object.entries(by).sort((a, b) => b[1] - a[1]).map(([s, n]) => `${s} ${n}`).join(', '),
+    `Moving (over 5 km/h): ${db.vehicles.filter((v) => (v.speed || 0) > 5).length} · GPS online: ${db.vehicles.filter((v) => v.gps === 'Online').length} · at a border: ${db.vehicles.filter((v) => v.border).length} · in HQ yard: ${db.vehicles.filter((v) => v.inYard).length}`,
+    `Active trips: ${act.length} (going ${act.filter((t) => t.direction === 'Going').length}, return ${act.filter((t) => t.direction === 'Return').length}) · past day ${FCL_RULE.allowed} (FCL allows ${FCL_RULE.allowed} days a round trip): ${act.filter((t) => (t.day || 0) > FCL_RULE.allowed).length}`,
+  );
+
+  section('TRUCKS (one line each)', db.vehicles.slice().sort((a, b) => a.plate.localeCompare(b.plate)).map((v) => truckLine(w, v, tripOf.get(v.plate), v.driverId ? drv.get(v.driverId) || null : null)));
+
+  const done = db.trips.filter((t) => t.delivered && now - Date.parse(t.delivered) < 30 * 864e5).sort((a, b) => String(b.delivered).localeCompare(String(a.delivered)));
+  section('TRIPS DELIVERED IN THE LAST 30 DAYS', done.slice(0, 60).map((t) => `- ${t.id} | ${t.plate} | ${t.direction} ${t.route || ''} | ${t.customer || '—'} | delivered ${date(t.delivered)} | ${t.day ?? '—'} days`));
+
+  const bd = (db.breakdowns || []).filter((b) => b.status !== 'Back on road').sort((a, b) => String(b.reported).localeCompare(String(a.reported)));
+  section('OPEN BREAKDOWNS', bd.map((b) => `- ${b.id} | ${b.plate} | ${clip(b.reason, 100)} | ${b.location || '—'} | reported ${date(b.reported, true)} (${ago(b.reported)}) | ${b.status} | mechanic ${b.mechanic || '—'}`));
+  const fixed = (db.breakdowns || []).filter((b) => b.status === 'Back on road' && b.resolved && now - Date.parse(b.resolved) < 14 * 864e5);
+  section('BREAKDOWNS CLOSED IN THE LAST 14 DAYS', fixed.map((b) => `- ${b.id} | ${b.plate} | ${clip(b.reason, 80)} | back on road ${date(b.resolved, true)} | down ${num(b.downH)} h`));
+
+  const jobs = db.jobCards.filter((j) => j.stage !== 'Closed').sort((a, b) => String(b.opened).localeCompare(String(a.opened)));
+  section('OPEN JOB CARDS', jobs.slice(0, 80).map((j) => `- ${j.id} | ${j.plate} | ${clip(j.issue, 120)} | ${j.stage} | ${j.prio} | opened ${date(j.opened)}`).concat(jobs.length > 80 ? [`…and ${jobs.length - 80} more`] : []));
+
+  // accidents, weighbridge (mizani), traffic and other charges: the unsettled ones and the last 30 days
+  const inc = (db.incidents || []).filter((i) => !/settled|closed|resolved|paid/i.test(i.status) || now - Date.parse(i.date) < 30 * 864e5).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  section('INCIDENTS AND CHARGES (accidents, mizani, traffic…): unsettled, and all of the last 30 days', inc.slice(0, 60).map((i) => `- ${i.id} | ${i.plate} | ${clip(i.title, 80)}${i.detail ? ' · ' + clip(i.detail, 80) : ''} | ${i.status} | ${date(i.date)}${i.amount ? ' | ' + (i.cur || '') + ' ' + num(i.amount) : ''}`).concat(inc.length > 60 ? [`…and ${inc.length - 60} more`] : []));
+
+  const alerts = db.notifications.filter((n) => !n.resolved).sort((a, b) => String(b.time).localeCompare(String(a.time)));
+  section('OPEN ALERTS', alerts.slice(0, 40).map((n) => `- ${n.title}: ${clip(n.text, 140)} (${ago(n.time)})`).concat(alerts.length > 40 ? [`…and ${alerts.length - 40} more`] : []));
+
+  const days = (x: string) => Math.floor((Date.parse(x) - now) / 864e5);
+  const docs = db.documents.filter((x) => x.expiry);
+  const fines = (w.F?.assets || []).filter((a) => a.fine && a.fine.has);
+  section('COMPLIANCE', [
+    ...docs.filter((x) => days(x.expiry) < 0).map((x) => `- insurance LAPSED: ${x.owner} · ended ${date(x.expiry)}`),
+    ...docs.filter((x) => days(x.expiry) >= 0 && days(x.expiry) <= 30).map((x) => `- insurance ends in ${days(x.expiry)} days: ${x.owner} · ${date(x.expiry)}`),
+    ...fines.map((a) => `- unpaid Tanzania Police fine: ${a.reg} · TZS ${num(a.fine.amount)}`),
+    '(Only insurance expiry is held; road licence and permit dates are not in the data.)',
+  ]);
+
+  const gate = (db.gateLog || []).slice().sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 15);
+  section('LATEST HQ YARD GATE MOVEMENTS', gate.map((g) => `- ${date(g.time, true)} | ${g.plate || '—'} | ${g.type}${g.driver ? ' | ' + g.driver : ''}${g.reason ? ' | ' + clip(g.reason, 60) : ''}`));
+
+  const stats = Object.entries(w.F?.borderStats || {});
+  section('BORDER TIMES (GPS geofences, history)', stats.map(([b, s]) => `- ${b}: average ${s.avg != null ? num(s.avg, 1) + ' h' : '—'} over ${s.n ?? 0} crossings, longest ${s.max != null ? num(s.max) + ' h' : '—'}`));
+
+  const lpos = db.lpos.slice().sort((a, b) => String(b.issued || '').localeCompare(String(a.issued || ''))).slice(0, 30);
+  section('LATEST FUEL LPOs', lpos.map((l) => `- ${l.id} | ${l.plate} | ${l.station || '—'} | ${l.approved ?? '—'} L approved${l.pumped != null ? ', ' + l.pumped + ' L pumped' : ''} | ${l.status} | issued ${date(l.issued as string)}`));
+
+  if (finance) {
+    const key = (t: Trip) => (t.delivered || t.created || '').slice(0, 7);
+    const y = db.trips.filter((t) => t.fin && key(t) >= '2026-01');
+    const r = sum(y, (t) => t.revenue), p = sum(y, (t) => t.profit);
+    const cust = db.customers.slice().sort((a, b) => (b.rev26 || 0) - (a.rev26 || 0)).slice(0, 15);
+    section('FINANCE (managers only)', [
+      `Trip P&L 2026 (Finance register, ${y.length} trips): revenue ${money(r)}, core profit ${money(p)} (${r ? pct(p / r) : '—'} margin). Currency not confirmed by FCL Finance (magnitudes indicate USD).`,
+      ...cust.map((c) => `- customer ${c.name}: ${c.trips} trips, 2026 revenue ${money(c.rev26)}, last trip ${date(c.last)}`),
+    ]);
+  }
+  return out.join('\n');
+}
+
+/* ---------------- the answer ---------------- */
+
+export interface AskExtra {
+  /** The person's previous question and the answer they got (direct chat). */
+  previous?: { question: string; answer: string };
+  /** The group's latest messages, oldest first (group chat). */
+  group?: { name: string; sender: string; recent: { who: string; text: string; t: number }[] };
+}
+
+const hm = (t: number) => new Date(t + 3 * 36e5).toISOString().slice(11, 16);
+
+interface GeminiPart { text?: string; thought?: boolean }
+interface GeminiReply {
+  candidates?: { content?: { parts?: GeminiPart[] }; finishReason?: string }[];
+  promptFeedback?: { blockReason?: string };
+  error?: { code?: number; message?: string; status?: string };
+}
+
+/** A failed call to Gemini, with words for the reply. */
+export class AskError extends Error {
+  constructor(message: string, readonly say: string) { super(message); }
+}
+
+/** Gemini's answer to a question, from the live data, with the freshness footer. Null when
+    GEMINI_API_KEY is not set. Throws (AskError) when Gemini cannot be reached or gives no answer. */
+export async function askFleet(c: Ctx, question: string, extra: AskExtra = {}): Promise<Reply | null> {
+  if (!aiConfigured()) return null;
+  const q = clip(question, 1500);
+  const contents: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
+  if (extra.previous?.question && extra.previous.answer) {
+    contents.push({ role: 'user', parts: [{ text: clip(extra.previous.question, 1500) }] }, { role: 'model', parts: [{ text: clip(extra.previous.answer, 3000) }] });
+  }
+  const g = extra.group;
+  const ask = g
+    ? `This question was asked in the WhatsApp group "${g.name}" by ${g.sender || 'a member'}.` +
+      (g.recent.length ? `\nThe group's latest messages, oldest first (for context only):\n${g.recent.map((m) => `[${hm(m.t)}] ${m.who || '?'}: ${clip(m.text, 300)}`).join('\n')}` : '') +
+      `\n\nQuestion: ${q}`
+    : q;
+  contents.push({ role: 'user', parts: [{ text: ask }] });
+
+  let r: Response;
+  try {
+    r = await fetch(GEMINI + encodeURIComponent(MODEL()) + ':generateContent', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY! },
+      // the rules, then the data: the same long start on every question, which Gemini can reuse
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM + '\n\n' + fleetBrief(c.w, c.role === 'manager') }] },
+        contents,
+        generationConfig: { maxOutputTokens: 8192 },
+      }),
+      signal: AbortSignal.timeout(45_000),
+    });
+  } catch (e) {
+    const timeout = (e as Error).name === 'TimeoutError' || (e as Error).name === 'AbortError';
+    throw new AskError('gemini: ' + (e as Error).message, timeout ? 'it took too long' : 'Gemini could not be reached');
+  }
+  const j = (await r.json().catch(() => ({}))) as GeminiReply;
+  if (!r.ok) {
+    const msg = 'gemini ' + r.status + ': ' + (j.error?.message || '').slice(0, 200);
+    if (r.status === 429) throw new AskError(msg, 'too many questions at once');
+    if (r.status === 400 && /api key/i.test(j.error?.message || '')) throw new AskError(msg, 'the Gemini key on the server is not valid');
+    if (r.status === 401 || r.status === 403) throw new AskError(msg, 'the Gemini key on the server is not valid');
+    if (r.status === 404) throw new AskError(msg, 'the Gemini model "' + MODEL() + '" was not found');
+    throw new AskError(msg, 'Gemini answered ' + r.status);
+  }
+  const cand = j.candidates?.[0];
+  const blocked = j.promptFeedback?.blockReason || (cand && /SAFETY|BLOCKLIST|PROHIBITED|SPII/.test(cand.finishReason || '') ? cand.finishReason : '');
+  if (blocked) return { status: 'ok', type: 'text', message: "I can't answer that one. Ask me about the trucks, trips, drivers, borders, breakdowns, fuel or compliance." };
+  // thought parts are the model's reasoning, not the answer
+  let text = (cand?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+  if (!text) throw new AskError('gemini: empty answer (' + (cand?.finishReason || 'no candidate') + ')', 'the answer came back empty');
+  if (text.length > MAX_CHARS) text = text.slice(0, MAX_CHARS).replace(/\n[^\n]*$/, '') + '\n…(shortened: ask about fewer trucks for the full list)';
+  return { status: 'ok', type: 'text', message: text + asOf(c.w) };
+}
+
+/** Why the AI answer failed, in words for the reply. */
+export const askError = (e: unknown): string => (e instanceof AskError ? e.say : (e as Error).message);
+
+/** The question in the params: the message itself. */
+export const questionOf = (p: Params) => String(p.incoming_message || p.question || '').trim();

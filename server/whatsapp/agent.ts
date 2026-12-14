@@ -2,17 +2,23 @@
    (wa_groups.marked) in wa_messages, decides what it is with the shared rules (src/lib/groupAgent.ts)
    and writes the resulting breakdowns, job cards and incidents to Supabase. Messages from groups
    that are not marked are dropped without being stored. In demo mode (no Supabase) the same rules
-   run in the browser instead (src/lib/groupsDemo.ts) and the server only relays Whapi. */
+   run in the browser instead (src/lib/groupsDemo.ts) and the server only relays Whapi.
+   In the groups ticked in the app ("WhatsApp bot replies", src/lib/waBot.ts) the bot also answers: report requests (summary + Excel),
+   and questions about the fleet, from all the live data, the way the WhatsApp assistant does
+   (fleet-chat/ask). Every other group is only read. */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { TABLES, toRow } from '../../src/data/schema';
 import type { Db } from '../../src/data/types';
 import { REPLY_WINDOW, apply, decide, findTruck, isOwnReply, replyText, type GroupMsg, type Op, type Outcome } from '../../src/lib/groupAgent';
 import { RECORDING, REPORT_HELP, classify, reportCommand, type Kind, type ReportCmd } from '../../src/lib/groupAgentRules';
 import { buildXlsx } from '../../src/lib/xlsx';
+import { aiConfigured } from '../fleet-chat/ask';
 import { answer } from '../fleet-chat/intents';
 import { bookFor, type FileReq } from '../fleet-chat/reports';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
-import { GROUPS_READ_ONLY, groupAllowed, messageText, pdfOf, sendDocument, sendText, type WhapiMessage } from './whapi';
+import { canPost, groupAllowed, messageText, pdfOf, sendDocument, sendText, type WhapiMessage } from './whapi';
+import { botSettings } from './botSettings';
+import type { BotSettings } from '../../src/lib/waBot';
 import { expenseNote, expenseOf, fleetPlates, paymentExpense, saveExpenses } from './expense';
 import { pdfMessage } from './pdf';
 
@@ -60,7 +66,7 @@ async function context(origin?: string): Promise<Ctx | null> {
 export async function replyInGroup(m: GroupMsg, out: Outcome, anyAge = false): Promise<string> {
   const body = replyText(out);
   if (!body) return '';
-  if (GROUPS_READ_ONLY) return 'not sent: read only';
+  if (!(await canPost(m.jid))) return 'not sent: read only';
   if (!anyAge && Date.now() - m.t > REPLY_WINDOW) return 'not sent: older than 30 min when read';
   try { await sendText(m.jid, body, m.id); return 'sent'; } catch (e) { console.error('group-agent reply', m.id, e); return 'failed: ' + (e as Error).message; }
 }
@@ -68,10 +74,10 @@ export async function replyInGroup(m: GroupMsg, out: Outcome, anyAge = false): P
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** Answers a report request in the group: the same summary and Excel file as the WhatsApp assistant,
-    always for its default period (the latest day in the FCL data), whatever day was asked for.
+    for the day or period the message names (yesterday when it names none).
     Says what happened (sent | failed: …). Never throws. */
 export async function sendGroupReport(jid: string, quoted: string, cmd: ReportCmd, originUrl?: string): Promise<string> {
-  if (GROUPS_READ_ONLY) return 'not sent: read only';
+  if (!(await canPost(jid))) return 'not sent: read only';
   try {
     if (cmd.intent === 'help') { await sendText(jid, REPORT_HELP, quoted); return 'sent'; }
     const w = await workspace(originUrl);
@@ -84,6 +90,58 @@ export async function sendGroupReport(jid: string, quoted: string, cmd: ReportCm
     return 'sent';
   } catch (e) {
     console.error('group-agent report', cmd.intent, e);
+    return 'failed: ' + (e as Error).message;
+  }
+}
+
+/* ---------------- questions to the bot in a reply group ---------------- */
+
+/** "bot …", "fcl …", "FCL Fleet, …", "assistant …", "/ask …", "#ask …" at the start of a message. */
+const BOT_CALL = /^\s*(?:@?(?:fcl\s*fleet|fcl|fleet\s*bot|bot|assistant)\b[\s,:.\-]*|[/#!]\s*ask\b\s*)/i;
+const Q_START = /^\s*(?:where|which|who|whose|what|when|how|why|is|are|was|were|does|do|did|has|have|can|could|any|list|show|give|send|tell|check|status|update|nipe|niambie|naomba|iko|yuko|ziko|wapi|ngapi|gani|lini|je|vipi)\b/i;
+const FLEET_WORD = /\b(?:trucks?|gari|magari|lori|fleet|trips?|safari|borders?|mpaka(?:ni)?|yard|break ?downs?|drivers?|dereva|madereva|location|position|moving|overdue|speed|fuel|mafuta|lpo|job ?cards?|tunduma|nakonde|kasumbalesa|sakania|customers?|cargo|mzigo|loaded|offload\w*|km|insurance|alerts?|workshop)\b/i;
+
+/** Does the message name a fleet truck ("T 939 EQK", "T939", "939")? */
+function namesTruck(text: string, fleet: Set<string>) {
+  if (/\b[Tt]\s?\d{3}\s?[A-Za-z]{3}\b/.test(text)) return true;
+  const nums = text.match(/(?<![\d,.])\d{3}(?![\d]|[,.]\d)/g) || [];
+  return nums.some((n) => [...fleet].some((p) => p.replace(/\D/g, '') === n));
+}
+
+/** Whether a group message asks the bot something, and the question without "bot …" / "@<number>".
+    Null when the bot should stay quiet (the reply mode chosen in the app decides how much it answers). */
+export function botQuestion(text: string, fleet: Set<string>, bs: Pick<BotSettings, 'mode' | 'number'>): string | null {
+  const t = text.trim();
+  if (!t || t.length > 800 || reportCommand(t)) return null;
+  const bot = bs.number;
+  const addressed = BOT_CALL.test(t) || (!!bot && t.includes('@' + bot));
+  const rest = t.replace(BOT_CALL, '');
+  const q = (bot ? rest.split('@' + bot).join('') : rest).trim() || t;
+  if (addressed) return q;
+  // without the AI a question would only get the fleet status: answered when asked by name only
+  const mode = bs.mode;
+  if (mode === 'mention' || !aiConfigured()) return null;
+  if (mode === 'all') return t.split(/\s+/).length >= 2 || t.includes('?') ? q : null;
+  const question = /\?\s*$/.test(t) || Q_START.test(t);
+  return question && (FLEET_WORD.test(t) || namesTruck(t, fleet)) ? q : null;
+}
+
+/** Answers a question in the group from all the live data, as a reply to the message.
+    Says what happened (sent | failed: … | not sent: …). Never throws. */
+async function answerInGroup(sb: SupabaseClient, m: GroupMsg, question: string, originUrl?: string): Promise<string> {
+  if (!(await canPost(m.jid))) return 'not sent: read only';
+  if (Date.now() - m.t > REPLY_WINDOW) return 'not sent: older than 30 min when read';
+  try {
+    // the group's last messages, so "and 939?" or "is it fixed?" can be followed
+    const { data } = await sb.from('wa_messages').select('sender,sender_name,text,sent_at').eq('group_jid', m.jid).lt('sent_at', iso(m.t)).order('sent_at', { ascending: false }).limit(12);
+    const recent = (data || []).reverse().map((r) => ({ who: String(r.sender_name || r.sender || ''), text: String(r.text || ''), t: Date.parse(r.sent_at as string) }));
+    const w = await workspace(originUrl);
+    // asked in a group: answered like an operations number (no finance figures)
+    const r = await answer({ w, role: 'ops', phone: 'WhatsApp group', origin: originUrl || '' }, 'ask_fleet', { incoming_message: question, group_context: { name: m.group, sender: m.senderName, recent } });
+    await sendText(m.jid, '🤖 *FCL Fleet* · ' + r.message, m.id);
+    return 'sent';
+  } catch (e) {
+    console.error('group-agent answer', m.id, e);
     return 'failed: ' + (e as Error).message;
   }
 }
@@ -119,7 +177,9 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
   const { data: groups, error } = await sb.from('wa_groups').select('jid,name,reply').eq('marked', true);
   if (error) throw new Error('wa_groups: ' + error.message);
   const marked = new Map((groups || []).map((g) => [g.jid as string, g.name as string]));
-  const replies = new Set((groups || []).filter((g) => g.reply !== false).map((g) => g.jid as string));
+  // the bot answers only in the groups ticked in the app ("WhatsApp bot replies"); the rest are only read
+  const bs = await botSettings();
+  const replies = new Set((groups || []).filter((g) => g.reply !== false && bs.groups.includes(g.jid as string)).map((g) => g.jid as string));
   const mine = msgs.filter((m) => marked.has(m.jid)).map((m) => ({ ...m, group: marked.get(m.jid) || m.group }));
   res.marked = mine.length;
   if (!mine.length) return res;
@@ -169,6 +229,12 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
         out = { ...out, plates, kind: out.kind === 'other' || out.kind === 'update' ? 'money' : out.kind, status: out.status === 'skipped' ? 'noted' : out.status, note: [out.kind === 'update' ? '' : out.note, expenseNote(rc)].filter(Boolean).join(' · ') };
       }
       rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? 'replies off' : '';
+      // nothing else to say, in a group the bot may answer in: a question to the bot gets its answer
+      const q = !rep && replies.has(m.jid) ? botQuestion(m.text, fleet, bs) : null;
+      if (q) {
+        rep = await answerInGroup(sb, m, q, originUrl);
+        if (rep === 'sent' && !out.records.length) out = { ...out, kind: 'report', status: 'noted', note: [out.note, 'Question answered by the bot'].filter(Boolean).join(' · ') };
+      }
     }
     // a message that changed a record is written at once; the rest in one go at the end
     if (out.records.length) {

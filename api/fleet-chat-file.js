@@ -6059,8 +6059,8 @@ var require_helpers = __commonJS({
         return null;
       }
       try {
-        const date = /* @__PURE__ */ new Date(`${apiVersion}T00:00:00.0Z`);
-        return date;
+        const date2 = /* @__PURE__ */ new Date(`${apiVersion}T00:00:00.0Z`);
+        return date2;
       } catch (_e) {
         return null;
       }
@@ -23058,6 +23058,9 @@ async function loadSupabase(sb, me) {
   return { db, F };
 }
 
+// src/lib/format.ts
+var TZ_OFFSET = 3 * 36e5;
+
 // src/lib/gpsTrips.ts
 var TOWNS = Object.keys(FCLMAP.LATLNG);
 var IDX = Object.fromEntries(TOWNS.map((k, i) => [k, i]));
@@ -23878,9 +23881,6 @@ function transitBook(F, db) {
   ] };
 }
 
-// src/lib/format.ts
-var TZ_OFFSET = 3 * 36e5;
-
 // src/lib/trackDays.ts
 var EAT2 = 3 * 36e5;
 var DAY2 = 864e5;
@@ -24207,7 +24207,7 @@ function zip(files, when = /* @__PURE__ */ new Date()) {
   let off = 0;
   const d = when;
   const time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1;
-  const date = d.getFullYear() - 1980 << 9 | d.getMonth() + 1 << 5 | d.getDate();
+  const date2 = d.getFullYear() - 1980 << 9 | d.getMonth() + 1 << 5 | d.getDate();
   files.forEach(([name, text]) => {
     const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data);
     const h = new DataView(new ArrayBuffer(30));
@@ -24216,7 +24216,7 @@ function zip(files, when = /* @__PURE__ */ new Date()) {
     h.setUint16(6, 2048, true);
     h.setUint16(8, 0, true);
     h.setUint16(10, time, true);
-    h.setUint16(12, date, true);
+    h.setUint16(12, date2, true);
     h.setUint32(14, crc, true);
     h.setUint32(18, data.length, true);
     h.setUint32(22, data.length, true);
@@ -24230,7 +24230,7 @@ function zip(files, when = /* @__PURE__ */ new Date()) {
     c.setUint16(8, 2048, true);
     c.setUint16(10, 0, true);
     c.setUint16(12, time, true);
-    c.setUint16(14, date, true);
+    c.setUint16(14, date2, true);
     c.setUint32(16, crc, true);
     c.setUint32(20, data.length, true);
     c.setUint32(24, data.length, true);
