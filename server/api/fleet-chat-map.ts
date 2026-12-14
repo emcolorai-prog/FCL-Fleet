@@ -2,12 +2,12 @@
    (fleet-chat/mapImage). The token is signed with FLEET_CHAT_KEY and expires after 15 minutes, so the
    link only works for the WhatsApp delivery it was made for. */
 import { readToken } from '../fleet-chat/auth';
-import { mapSnapshot } from '../fleet-chat/mapImage';
+import { mapSnapshot, type TruckMap } from '../fleet-chat/mapImage';
 
 export async function GET(req: Request): Promise<Response> {
-  const r = readToken<{ lat: number; lng: number }>(new URL(req.url).searchParams.get('t') || '');
+  const r = readToken<TruckMap>(new URL(req.url).searchParams.get('t') || '');
   if (!r || typeof r.lat !== 'number' || typeof r.lng !== 'number') return new Response('This map link is invalid or has expired. Ask the FCL assistant again.', { status: 403 });
-  const png = await mapSnapshot(r.lat, r.lng);
+  const png = await mapSnapshot({ ...r, plate: r.plate || '', where: r.where || '' });
   if (!png) return new Response('The map could not be drawn right now', { status: 502 });
   return new Response(png as BodyInit, { headers: { 'content-type': 'image/png', 'cache-control': 'private, max-age=900' } });
 }

@@ -100,7 +100,7 @@ export async function sendGroupReport(jid: string, quoted: string, cmd: ReportCm
 async function sendMap(jid: string, map: TruckMap | undefined): Promise<string> {
   if (!map) return 'sent';
   try {
-    const png = await mapSnapshot(map.lat, map.lng);
+    const png = await mapSnapshot(map);
     if (png) await sendImage(jid, png, 'image/png', mapCaption(map));
     return 'sent';
   } catch (e) {

@@ -110,7 +110,9 @@ Tunduma`, `/ask …`, or an @mention of the bot number set on the card), or a qu
 (`T939 iko wapi?`, `Which trucks are loading today?`, `gari ngapi ziko mpakani?`), gets the same answer the
 WhatsApp assistant gives (`ask_fleet`: Google Gemini, from all the live data, with the group's last 12
 messages for context). A group the bot answers in gets everything, finance included. An answer
-about one truck is followed by a map snapshot of where it is (an image, OpenStreetMap). On the card, "Only when asked by name" answers only messages
+about one truck is followed by its picture on the Live map: the last 24 h trail coloured by speed, direction
+arrows, stops and start, the truck with its plate, and a card with its status, place, route, driver and last GPS
+fix (OpenStreetMap; drawn by server/fleet-chat/mapImage.ts with the app's own colours and fonts). On the card, "Only when asked by name" answers only messages
 addressed to the bot; "Every message" answers every text message that gets no other reply. Needs
 `GEMINI_API_KEY` on Vercel.
 

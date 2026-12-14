@@ -25750,6 +25750,11 @@ _Live \xB7 GPS updated ${date(w.live.at, true)} EAT_`;
 _FCL data as of ${date(snap, true)} EAT \xB7 live GPS not available_` : "";
 }
 
+// src/lib/mapStyle.ts
+function mapStatus(v) {
+  return v.status === "Workshop" ? "Workshop" : v.status === "Breakdown" ? "Breakdown" : v.gps !== "Online" ? "GPS silent" : v.status === "At border" ? "At border" : (v.speed || 0) > 5 ? "Moving" : v.status === "Loading" ? "Loading" : "Stopped";
+}
+
 // server/fleet-chat/ask.ts
 var MODEL = () => (process.env.GEMINI_MODEL || "gemini-3.6-flash").trim();
 var FALLBACK = () => (process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest").trim();
@@ -25915,7 +25920,23 @@ Question: ${q}` : q;
   const map = oneTruck(c.w, q, text2);
   return { status: "ok", type: "text", message: text2 + asOf(c.w), ...map ? { map } : {} };
 }
-var truckMap = (v) => v.lat != null && v.lng != null ? { lat: v.lat, lng: v.lng, plate: v.plate, where: whereOf(v) } : void 0;
+function truckMap(w, v) {
+  if (v.lat == null || v.lng == null) return void 0;
+  const trip = w.db.trips.filter((t) => t.plate === v.plate && ACTIVE2.includes(t.status)).sort((a, b) => String(b.created).localeCompare(String(a.created)))[0];
+  const driver = (v.driverId ? w.db.drivers.find((d) => d.id === v.driverId)?.name : "") || trip?.driver || "";
+  return {
+    lat: v.lat,
+    lng: v.lng,
+    plate: v.plate,
+    where: whereOf(v),
+    status: mapStatus(v),
+    speed: v.speed,
+    fix: v.lastPing,
+    km24: v.km24,
+    ...driver ? { driver } : {},
+    ...trip ? { route: [trip.direction, trip.route].filter(Boolean).join(" \xB7 "), trip: [trip.id, trip.day != null ? "day " + trip.day : "", trip.health || ""].filter(Boolean).join(" \xB7 ") } : {}
+  };
+}
 var SMALL_TALK = /^[\s\p{P}\p{S}]*(hi|hey|hello|hallo|helo|habari\w*|mambo|vipi|salam\w*|shikamoo|asante\w*|thanks?|thank you|thx|ok(ay)?|good (morning|afternoon|evening|night)|what can you do|help|msaada)[\s\p{P}\p{S}]*$/iu;
 function oneTruck(w, question, text2) {
   if (SMALL_TALK.test(question)) return void 0;
@@ -25926,7 +25947,7 @@ function oneTruck(w, question, text2) {
   const v = w.db.vehicles.find((x) => key3(x.plate) === p);
   if (!v) return void 0;
   const asked = question.match(/\d{3}/g);
-  return !asked || asked.includes(p.slice(1, 4)) ? truckMap(v) : void 0;
+  return !asked || asked.includes(p.slice(1, 4)) ? truckMap(w, v) : void 0;
 }
 var answerText = (j) => (j.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
 var forWhatsApp = (t) => t.replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/__(.+?)__/g, "_$1_").replace(/^#{1,6}\s+(.+)$/gm, "*$1*").replace(/^(\s*)[-*]\s+/gm, "$1\u2022 ");
@@ -26849,7 +26870,7 @@ function vehicleLocation({ w }, p) {
 Status: ${v.status} \xB7 speed ${v.speed != null ? num(v.speed) + " km/h" : "\u2014"}
 Last GPS fix: ${v.lastPing ? ago(v.lastPing) + " (" + date(v.lastPing, true) + ")" : "none"} \xB7 GPS ${v.gps}` + (t ? `
 Trip: ${t.direction} \xB7 ${t.route || ""} \xB7 ${t.tstatus || t.status}${t.day != null ? " \xB7 day " + t.day : ""}` : "") + mapLink(v) + asOf(w)
-  ), map: truckMap(v) };
+  ), map: truckMap(w, v) };
 }
 function vehicleInfo({ w }, p) {
   const { v, msg } = findVehicle(w.db, p.vehicle_plate);
@@ -26866,7 +26887,7 @@ Distance: ${num(v.km24)} km (24 h) \xB7 ${num(v.km7)} km (7 d) \xB7 ${num(v.km30
 ` + (t ? `Current trip: ${t.id} \xB7 ${t.direction} \xB7 ${t.customer || "customer not stated"} \xB7 day ${t.day ?? "\u2014"}
 ` : "No active trip\n") + (bd.length ? `Open breakdowns: ${bd.map((b) => b.id + " " + b.reason).join("; ")}
 ` : "") + (jobs.length ? `Open job cards: ${jobs.map((j) => j.id + " " + j.issue).join("; ")}` : "") + asOf(w)
-  ), map: truckMap(v) };
+  ), map: truckMap(w, v) };
 }
 function driverInfo({ w }, p) {
   const { db } = w;
@@ -27136,6 +27157,10 @@ var import_pngjs = __toESM(require_png(), 1);
 var mapCaption = (m) => `\u{1F4CD} *FCL Fleet* \xB7 *${m.plate}* \xB7 ${m.where}
 https://maps.google.com/?q=${m.lat.toFixed(5)},${m.lng.toFixed(5)}
 _Map \xA9 OpenStreetMap contributors_`;
+var W2 = 1e3;
+var H2 = 640;
+var CARD = { x: 20, y: 20, w: 350 };
+var FIT = { x: CARD.x + CARD.w + 50, y: 70, w: W2 - (CARD.x + CARD.w + 50) - 50, h: H2 - 70 - 60 };
 
 // server/api/fleet-chat.ts
 var json = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -27154,7 +27179,7 @@ async function POST(req) {
     const origin = new URL(req.url).origin;
     const w = await workspace(origin);
     const { map, ...r } = await answer({ w, role, phone, origin }, String(body.intent || "unknown"), body.params || {});
-    const image = map ? { url: origin + "/api/fleet-chat-map?t=" + signToken({ lat: map.lat, lng: map.lng }), caption: mapCaption(map) } : void 0;
+    const image = map ? { url: origin + "/api/fleet-chat-map?t=" + signToken(map), caption: mapCaption(map) } : void 0;
     return json({ ...r, ...image ? { image } : {} });
   } catch (e) {
     console.error("fleet-chat", body.intent, e);

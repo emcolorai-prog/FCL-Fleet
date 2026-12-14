@@ -44,8 +44,9 @@ and answer are sent along, so follow-ups ("and who is driving it?") work. Financ
 `manager` numbers only, in `ask_fleet` too.
 
 When an answer is about one truck with a GPS position (its location, its details, or an
-`ask_fleet` answer that names one truck), a map snapshot follows the text: an image with a pin
-on the truck (OpenStreetMap), its place and a Google Maps link. WhatsApp fetches it from a
+`ask_fleet` answer that names one truck), a map picture follows the text: the truck on the Live map
+with its last-24 h trail coloured by speed, stops and a card with its details (OpenStreetMap), and a
+Google Maps link in the caption. WhatsApp fetches it from a
 signed link (`/api/fleet-chat-map`) that works for 15 minutes.
 
 The Excel files are the same workbooks as the Reports page's "Export Excel" buttons. WhatsApp

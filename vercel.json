@@ -14,14 +14,16 @@
       "maxDuration": 30
     },
     "api/fleet-chat-map.js": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "{server/fleet-chat/fonts/*.ttf,node_modules/@resvg/resvg-wasm/index_bg.wasm}"
     },
     "api/whatsapp-groups.js": {
-      "includeFiles": "public/data/fcl-data.enc.json",
+      "includeFiles": "{public/data/fcl-data.enc.json,server/fleet-chat/fonts/*.ttf,node_modules/@resvg/resvg-wasm/index_bg.wasm}",
       "maxDuration": 60
     },
     "api/whapi-webhook.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "{server/fleet-chat/fonts/*.ttf,node_modules/@resvg/resvg-wasm/index_bg.wasm}"
     },
     "api/read-receipt.js": {
       "maxDuration": 60

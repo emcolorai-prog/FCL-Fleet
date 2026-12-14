@@ -86,7 +86,7 @@ function vehicleLocation({ w }: Ctx, p: Params): Reply {
       `Last GPS fix: ${v.lastPing ? ago(v.lastPing) + ' (' + date(v.lastPing, true) + ')' : 'none'} · GPS ${v.gps}` +
       (t ? `\nTrip: ${t.direction} · ${t.route || ''} · ${t.tstatus || t.status}${t.day != null ? ' · day ' + t.day : ''}` : '') +
       mapLink(v) + asOf(w),
-  ), map: truckMap(v) };
+  ), map: truckMap(w, v) };
 }
 
 function vehicleInfo({ w }: Ctx, p: Params): Reply {
@@ -104,7 +104,7 @@ function vehicleInfo({ w }: Ctx, p: Params): Reply {
       (t ? `Current trip: ${t.id} · ${t.direction} · ${t.customer || 'customer not stated'} · day ${t.day ?? '—'}\n` : 'No active trip\n') +
       (bd.length ? `Open breakdowns: ${bd.map((b) => b.id + ' ' + b.reason).join('; ')}\n` : '') +
       (jobs.length ? `Open job cards: ${jobs.map((j) => j.id + ' ' + j.issue).join('; ')}` : '') + asOf(w),
-  ), map: truckMap(v) };
+  ), map: truckMap(w, v) };
 }
 
 function driverInfo({ w }: Ctx, p: Params): Reply {

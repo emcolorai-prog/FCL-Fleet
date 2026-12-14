@@ -479,13 +479,13 @@ function __disposeResources(env) {
   }
   return next();
 }
-function __rewriteRelativeImportExtension(path2, preserveJsx) {
-  if (typeof path2 === "string" && /^\.\.?\//.test(path2)) {
-    return path2.replace(/\.(tsx)$|((?:\.d)?)((?:\.[^./]+?)?)\.([cm]?)ts$/i, function(m2, tsx, d2, ext, cm) {
+function __rewriteRelativeImportExtension(path3, preserveJsx) {
+  if (typeof path3 === "string" && /^\.\.?\//.test(path3)) {
+    return path3.replace(/\.(tsx)$|((?:\.d)?)((?:\.[^./]+?)?)\.([cm]?)ts$/i, function(m2, tsx, d2, ext, cm) {
       return tsx ? preserveJsx ? ".jsx" : ".js" : d2 && (!ext || !cm) ? m2 : d2 + ext + "." + cm.toLowerCase() + "js";
     });
   }
-  return path2;
+  return path3;
 }
 var extendStatics, __assign, __createBinding, __setModuleDefault, ownKeys, _SuppressedError, tslib_es6_default;
 var init_tslib_es6 = __esm({
@@ -1206,16 +1206,16 @@ var require_serializer = __commonJS({
         }
         const metaLength = this.USER_BROADCAST_PUSH_META_LENGTH + joinRef.length + ref2.length + topic.length + userEvent.length + metadata.length;
         const header = new ArrayBuffer(this.HEADER_LENGTH + metaLength);
-        const view = new DataView(header);
+        const view2 = new DataView(header);
         const bytes = new Uint8Array(header);
         let offset = 0;
-        view.setUint8(offset++, this.KINDS.userBroadcastPush);
-        view.setUint8(offset++, joinRef.length);
-        view.setUint8(offset++, ref2.length);
-        view.setUint8(offset++, topic.length);
-        view.setUint8(offset++, userEvent.length);
-        view.setUint8(offset++, metadata.length);
-        view.setUint8(offset++, encodingType);
+        view2.setUint8(offset++, this.KINDS.userBroadcastPush);
+        view2.setUint8(offset++, joinRef.length);
+        view2.setUint8(offset++, ref2.length);
+        view2.setUint8(offset++, topic.length);
+        view2.setUint8(offset++, userEvent.length);
+        view2.setUint8(offset++, metadata.length);
+        view2.setUint8(offset++, encodingType);
         bytes.set(joinRef, offset);
         offset += joinRef.length;
         bytes.set(ref2, offset);
@@ -1244,19 +1244,19 @@ var require_serializer = __commonJS({
         return callback({});
       }
       _binaryDecode(buffer) {
-        const view = new DataView(buffer);
-        const kind = view.getUint8(0);
+        const view2 = new DataView(buffer);
+        const kind = view2.getUint8(0);
         const decoder = new TextDecoder();
         switch (kind) {
           case this.KINDS.userBroadcast:
-            return this._decodeUserBroadcast(buffer, view, decoder);
+            return this._decodeUserBroadcast(buffer, view2, decoder);
         }
       }
-      _decodeUserBroadcast(buffer, view, decoder) {
-        const topicSize = view.getUint8(1);
-        const userEventSize = view.getUint8(2);
-        const metadataSize = view.getUint8(3);
-        const payloadEncoding = view.getUint8(4);
+      _decodeUserBroadcast(buffer, view2, decoder) {
+        const topicSize = view2.getUint8(1);
+        const userEventSize = view2.getUint8(2);
+        const metadataSize = view2.getUint8(3);
+        const payloadEncoding = view2.getUint8(4);
         let offset = this.HEADER_LENGTH + 4;
         const topic = decoder.decode(buffer.slice(offset, offset + topicSize));
         offset = offset + topicSize;
@@ -2559,13 +2559,13 @@ var require_phoenix_cjs = __commonJS({
         let metaLength = this.META_LENGTH + joinRefBytes.byteLength + refBytes.byteLength + topicBytes.byteLength + eventBytes.byteLength;
         let header = new ArrayBuffer(this.HEADER_LENGTH + metaLength);
         let headerBytes = new Uint8Array(header);
-        let view = new DataView(header);
+        let view2 = new DataView(header);
         let offset = 0;
-        view.setUint8(offset++, this.KINDS.push);
-        view.setUint8(offset++, joinRefBytes.byteLength);
-        view.setUint8(offset++, refBytes.byteLength);
-        view.setUint8(offset++, topicBytes.byteLength);
-        view.setUint8(offset++, eventBytes.byteLength);
+        view2.setUint8(offset++, this.KINDS.push);
+        view2.setUint8(offset++, joinRefBytes.byteLength);
+        view2.setUint8(offset++, refBytes.byteLength);
+        view2.setUint8(offset++, topicBytes.byteLength);
+        view2.setUint8(offset++, eventBytes.byteLength);
         headerBytes.set(joinRefBytes, offset);
         offset += joinRefBytes.byteLength;
         headerBytes.set(refBytes, offset);
@@ -2588,23 +2588,23 @@ var require_phoenix_cjs = __commonJS({
       * @private
       */
       binaryDecode(buffer) {
-        let view = new DataView(buffer);
-        let kind = view.getUint8(0);
+        let view2 = new DataView(buffer);
+        let kind = view2.getUint8(0);
         let decoder = new TextDecoder();
         switch (kind) {
           case this.KINDS.push:
-            return this.decodePush(buffer, view, decoder);
+            return this.decodePush(buffer, view2, decoder);
           case this.KINDS.reply:
-            return this.decodeReply(buffer, view, decoder);
+            return this.decodeReply(buffer, view2, decoder);
           case this.KINDS.broadcast:
-            return this.decodeBroadcast(buffer, view, decoder);
+            return this.decodeBroadcast(buffer, view2, decoder);
         }
       },
       /** @private */
-      decodePush(buffer, view, decoder) {
-        let joinRefSize = view.getUint8(1);
-        let topicSize = view.getUint8(2);
-        let eventSize = view.getUint8(3);
+      decodePush(buffer, view2, decoder) {
+        let joinRefSize = view2.getUint8(1);
+        let topicSize = view2.getUint8(2);
+        let eventSize = view2.getUint8(3);
         let offset = this.HEADER_LENGTH + this.META_LENGTH - 1;
         let joinRef = decoder.decode(buffer.slice(offset, offset + joinRefSize));
         offset = offset + joinRefSize;
@@ -2616,11 +2616,11 @@ var require_phoenix_cjs = __commonJS({
         return { join_ref: joinRef, ref: null, topic, event, payload: data };
       },
       /** @private */
-      decodeReply(buffer, view, decoder) {
-        let joinRefSize = view.getUint8(1);
-        let refSize = view.getUint8(2);
-        let topicSize = view.getUint8(3);
-        let eventSize = view.getUint8(4);
+      decodeReply(buffer, view2, decoder) {
+        let joinRefSize = view2.getUint8(1);
+        let refSize = view2.getUint8(2);
+        let topicSize = view2.getUint8(3);
+        let eventSize = view2.getUint8(4);
         let offset = this.HEADER_LENGTH + this.META_LENGTH;
         let joinRef = decoder.decode(buffer.slice(offset, offset + joinRefSize));
         offset = offset + joinRefSize;
@@ -2635,9 +2635,9 @@ var require_phoenix_cjs = __commonJS({
         return { join_ref: joinRef, ref: ref2, topic, event: CHANNEL_EVENTS.reply, payload };
       },
       /** @private */
-      decodeBroadcast(buffer, view, decoder) {
-        let topicSize = view.getUint8(1);
-        let eventSize = view.getUint8(2);
+      decodeBroadcast(buffer, view2, decoder) {
+        let topicSize = view2.getUint8(1);
+        let eventSize = view2.getUint8(2);
         let offset = this.HEADER_LENGTH + 2;
         let topic = decoder.decode(buffer.slice(offset, offset + topicSize));
         offset = offset + topicSize;
@@ -6036,9 +6036,9 @@ var require_helpers = __commonJS({
       const fragment = hashIndex === -1 ? "" : redirectTo.slice(hashIndex);
       const queryIndex = base2.indexOf("?");
       if (queryIndex !== -1) {
-        const path2 = base2.slice(0, queryIndex);
+        const path3 = base2.slice(0, queryIndex);
         const remaining = base2.slice(queryIndex + 1).split("&").filter((pair) => pair !== "" && pair !== constants_1.PKCE_FLOW_ID_PARAM && !pair.startsWith(`${constants_1.PKCE_FLOW_ID_PARAM}=`));
-        base2 = remaining.length > 0 ? `${path2}?${remaining.join("&")}` : path2;
+        base2 = remaining.length > 0 ? `${path3}?${remaining.join("&")}` : path3;
       }
       const separator = base2.includes("?") ? "&" : "?";
       return `${base2}${separator}${constants_1.PKCE_FLOW_ID_PARAM}=${encodeURIComponent(flowId)}${fragment}`;
@@ -6162,7 +6162,7 @@ var require_fetch = __commonJS({
   "node_modules/@supabase/auth-js/dist/main/lib/fetch.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
-    exports.handleError = handleError2;
+    exports.handleError = handleError3;
     exports._request = _request;
     exports._sessionResponse = _sessionResponse;
     exports._sessionResponsePassword = _sessionResponsePassword;
@@ -6206,7 +6206,7 @@ var require_fetch = __commonJS({
       529,
       530
     ];
-    async function handleError2(error) {
+    async function handleError3(error) {
       var _a2;
       if (!(0, helpers_1.looksLikeFetchResponse)(error)) {
         throw new errors_1.AuthRetryableFetchError(_getErrorMessage2(error), 0);
@@ -6279,7 +6279,7 @@ var require_fetch = __commonJS({
         throw new errors_1.AuthRetryableFetchError(_getErrorMessage2(e2), 0);
       }
       if (!result.ok) {
-        await handleError2(result);
+        await handleError3(result);
       }
       if (options === null || options === void 0 ? void 0 : options.noResolveJson) {
         return result;
@@ -6287,7 +6287,7 @@ var require_fetch = __commonJS({
       try {
         return await result.json();
       } catch (e2) {
-        await handleError2(e2);
+        await handleError3(e2);
       }
     }
     function _sessionResponse(data) {
@@ -15812,7 +15812,7 @@ var require_parser_sync = __commonJS({
         );
       }
       let err;
-      function handleError2(_err_) {
+      function handleError3(_err_) {
         err = _err_;
       }
       let metaData;
@@ -15839,7 +15839,7 @@ var require_parser_sync = __commonJS({
       let reader = new SyncReader(buffer);
       let parser = new Parser2(options, {
         read: reader.read.bind(reader),
-        error: handleError2,
+        error: handleError3,
         metadata: handleMetaData,
         gamma: handleGamma,
         palette: handlePalette,
@@ -16574,9 +16574,9 @@ function qcms_transformer_from_memory(e2, t2, n2) {
   let r3 = passArray8ToWasm0(e2, Te.__wbindgen_malloc), i2 = we;
   return Te.qcms_transformer_from_memory(r3, i2, t2, n2) >>> 0;
 }
-function __wbg_get_imports() {
+function __wbg_get_imports2() {
   return { __proto__: null, "./qcms_bg.js": { __proto__: null, __wbg___wbindgen_throw_344f42d3211c4765: function(e2, t2) {
-    throw Error(getStringFromWasm0(e2, t2));
+    throw Error(getStringFromWasm02(e2, t2));
   }, __wbg_copy_result_0d15f3bf9d9012ae: function(e2, t2) {
     copy_result(e2 >>> 0, t2 >>> 0);
   }, __wbindgen_init_externref_table: function() {
@@ -16584,7 +16584,7 @@ function __wbg_get_imports() {
     e2.set(0, void 0), e2.set(t2 + 0, void 0), e2.set(t2 + 1, null), e2.set(t2 + 2, true), e2.set(t2 + 3, false);
   } } };
 }
-function getStringFromWasm0(e2, t2) {
+function getStringFromWasm02(e2, t2) {
   return decodeText(e2 >>> 0, t2);
 }
 function getUint8ArrayMemory0() {
@@ -16597,14 +16597,14 @@ function passArray8ToWasm0(e2, t2) {
 function decodeText(e2, t2) {
   return Ce += t2, Ce >= 2146435072 && (Se = new TextDecoder(`utf-8`, { ignoreBOM: true, fatal: true }), Se.decode(), Ce = t2), Se.decode(getUint8ArrayMemory0().subarray(e2, e2 + t2));
 }
-function __wbg_finalize_init(e2, t2) {
+function __wbg_finalize_init2(e2, t2) {
   return Te = e2.exports, xe = null, Te.__wbindgen_start(), Te;
 }
 function initSync(e2) {
   if (Te !== void 0) return Te;
   e2 !== void 0 && (Object.getPrototypeOf(e2) === Object.prototype ? { module: e2 } = e2 : console.warn("using deprecated parameters for `initSync()`; pass a single object instead"));
-  let t2 = __wbg_get_imports();
-  return e2 instanceof WebAssembly.Module || (e2 = new WebAssembly.Module(e2)), __wbg_finalize_init(new WebAssembly.Instance(e2, t2), e2);
+  let t2 = __wbg_get_imports2();
+  return e2 instanceof WebAssembly.Module || (e2 = new WebAssembly.Module(e2)), __wbg_finalize_init2(new WebAssembly.Instance(e2, t2), e2);
 }
 function MathClamp(e2, t2, n2) {
   return Math.min(Math.max(e2, t2), n2);
@@ -20535,7 +20535,7 @@ function getDocument(t2 = {}) {
     });
   }).catch(n2._capability.reject).finally(n2._setupCapability.resolve), n2;
 }
-var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x2, S, C2, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H4, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W4, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K2, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs2, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
+var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x2, S, C2, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H4, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W4, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K2, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs3, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
 var init_pdfjs = __esm({
   "node_modules/unpdf/dist/pdfjs.mjs"() {
     if (polyfillDOMMatrix(), globalThis.FinalizationRegistry === void 0 && (globalThis.FinalizationRegistry = class FinalizationRegistry2 {
@@ -45054,7 +45054,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     ls = [`miter`, `round`, `bevel`];
     us = {};
     ds = {};
-    fs2 = class CanvasGraphics {
+    fs3 = class CanvasGraphics {
       static #e = null;
       static #t = /* @__PURE__ */ new WeakMap();
       #n = 0;
@@ -46035,7 +46035,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         return true;
       }
     };
-    for (let e2 in D) fs2.prototype[e2] !== void 0 && (fs2.prototype[D[e2]] = fs2.prototype[e2]);
+    for (let e2 in D) fs3.prototype[e2] !== void 0 && (fs3.prototype[D[e2]] = fs3.prototype[e2]);
     DOMCanvasFactory = class extends BaseCanvasFactory {
       constructor({ ownerDocument: e2 = globalThis.document, enableHWA: t2 = false }) {
         super({ enableHWA: t2 }), this._document = e2;
@@ -48438,7 +48438,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           if (!this.#r) {
             let { viewport: n2, transform: r3, background: i2, recordOperations: a2, recordImages: o2, recordForDebugger: s2 } = this.params, c2 = this._canvasContext || this.canvasFactory.getNoAlphaContext(this._canvas), { dependencyTracker: l2, imagesTracker: u2 } = createCanvasTrackers(this._canvas, this.operatorList.fnArray.length, { recordOperations: a2, recordImages: o2, recordDebugMetadata: s2 });
-            this.#e = l2, this.#t = u2, this.gfx = new fs2(c2, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: t2 }, this.annotationCanvasMap, this.pageColors, l2, u2), this.gfx.beginDrawing({ transform: r3, viewport: n2, transparency: e2, background: i2 });
+            this.#e = l2, this.#t = u2, this.gfx = new fs3(c2, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: t2 }, this.annotationCanvasMap, this.pageColors, l2, u2), this.gfx.beginDrawing({ transform: r3, viewport: n2, transparency: e2, background: i2 });
           }
           this.operatorListIdx = 0, this.graphicsReady = true, this.graphicsReadyCallback?.();
         }
@@ -53960,8 +53960,8 @@ var IcebergError = class extends Error {
     return this.status === 419;
   }
 };
-function buildUrl(baseUrl, path2, query) {
-  const url = new URL(path2, baseUrl);
+function buildUrl(baseUrl, path3, query) {
+  const url = new URL(path3, baseUrl);
   if (query) {
     for (const [key3, value] of Object.entries(query)) {
       if (value !== void 0) {
@@ -53991,12 +53991,12 @@ function createFetchClient(options) {
   return {
     async request({
       method,
-      path: path2,
+      path: path3,
       query,
       body,
       headers
     }) {
-      const url = buildUrl(options.baseUrl, path2, query);
+      const url = buildUrl(options.baseUrl, path3, query);
       const authHeaders = await buildAuthHeaders(options.auth);
       const res = await fetchFn(url, {
         method,
@@ -54593,7 +54593,7 @@ var isValidBucketName = (bucketName) => {
   if (bucketName.includes("/") || bucketName.includes("\\")) return false;
   return /^[\w!.\*'() &$@=;:+,?-]+$/.test(bucketName);
 };
-var encodeStoragePath = (path2) => path2.split("/").map(encodeURIComponent).join("/");
+var encodeStoragePath = (path3) => path3.split("/").map(encodeURIComponent).join("/");
 var _getErrorMessage = (err) => {
   if (typeof err === "object" && err !== null) {
     const e2 = err;
@@ -54870,7 +54870,7 @@ var StorageFileApi = class extends BaseApiClient {
   * @param path The relative file path. Should be of the format `folder/subfolder/filename.png`. The bucket must already exist before attempting to upload.
   * @param fileBody The body of the file to be stored in the bucket.
   */
-  async uploadOrUpdate(method, path2, fileBody, fileOptions) {
+  async uploadOrUpdate(method, path3, fileBody, fileOptions) {
     var _this = this;
     return _this.handleOperation(async () => {
       let body;
@@ -54887,7 +54887,7 @@ var StorageFileApi = class extends BaseApiClient {
         if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
       }
       if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key3, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key3, value);
-      const cleanPath = _this._removeEmptyFolders(path2);
+      const cleanPath = _this._removeEmptyFolders(path3);
       const data = await (method == "PUT" ? put : post)(_this.fetch, _this._getRequestUrl("object", cleanPath), body, _objectSpread22({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}));
       return {
         path: cleanPath,
@@ -54963,8 +54963,8 @@ var StorageFileApi = class extends BaseApiClient {
   * - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
   * - For React Native, using either `Blob`, `File` or `FormData` does not work as intended. Upload file using `ArrayBuffer` from base64 file data instead, see example below.
   */
-  async upload(path2, fileBody, fileOptions) {
-    return this.uploadOrUpdate("POST", path2, fileBody, fileOptions);
+  async upload(path3, fileBody, fileOptions) {
+    return this.uploadOrUpdate("POST", path3, fileBody, fileOptions);
   }
   /**
   * Upload a file with a token generated from `createSignedUploadUrl`.
@@ -55004,9 +55004,9 @@ var StorageFileApi = class extends BaseApiClient {
   *   - `objects` table permissions: none
   * - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
   */
-  async uploadToSignedUrl(path2, token, fileBody, fileOptions) {
+  async uploadToSignedUrl(path3, token, fileBody, fileOptions) {
     var _this3 = this;
-    const cleanPath = _this3._removeEmptyFolders(path2);
+    const cleanPath = _this3._removeEmptyFolders(path3);
     return _this3.handleOperation(async () => {
       const url = new URL(_this3._getRequestUrl("object/upload/sign", cleanPath));
       url.searchParams.set("token", token);
@@ -55067,18 +55067,18 @@ var StorageFileApi = class extends BaseApiClient {
   *   - `objects` table permissions: `insert`
   * - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
   */
-  async createSignedUploadUrl(path2, options) {
+  async createSignedUploadUrl(path3, options) {
     var _this4 = this;
     return _this4.handleOperation(async () => {
       const headers = _objectSpread22({}, _this4.headers);
       if (options === null || options === void 0 ? void 0 : options.upsert) headers["x-upsert"] = "true";
-      const data = await post(_this4.fetch, _this4._getRequestUrl("object/upload/sign", path2), {}, { headers });
+      const data = await post(_this4.fetch, _this4._getRequestUrl("object/upload/sign", path3), {}, { headers });
       const url = new URL(_this4.url + data.url);
       const token = url.searchParams.get("token");
       if (!token) throw new StorageError("No token returned by API");
       return {
         signedUrl: url.toString(),
-        path: path2,
+        path: path3,
         token
       };
     });
@@ -55138,8 +55138,8 @@ var StorageFileApi = class extends BaseApiClient {
   * - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
   * - For React Native, using either `Blob`, `File` or `FormData` does not work as intended. Update file using `ArrayBuffer` from base64 file data instead, see example below.
   */
-  async update(path2, fileBody, fileOptions) {
-    return this.uploadOrUpdate("PUT", path2, fileBody, fileOptions);
+  async update(path3, fileBody, fileOptions) {
+    return this.uploadOrUpdate("PUT", path3, fileBody, fileOptions);
   }
   /**
   * Moves an existing file to a new path in the same bucket.
@@ -55312,11 +55312,11 @@ var StorageFileApi = class extends BaseApiClient {
   *   - `objects` table permissions: `select`
   * - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
   */
-  async createSignedUrl(path2, expiresIn, options) {
+  async createSignedUrl(path3, expiresIn, options) {
     var _this8 = this;
     return _this8.handleOperation(async () => {
       const hasTransform = typeof (options === null || options === void 0 ? void 0 : options.transform) === "object" && options.transform !== null && Object.keys(options.transform).length > 0;
-      let data = await post(_this8.fetch, _this8._getRequestUrl("object/sign", path2), _objectSpread22(_objectSpread22({ expiresIn }, hasTransform ? { transform: options.transform } : {}), (options === null || options === void 0 ? void 0 : options.versionId) != null ? { versionId: options.versionId } : {}), { headers: _this8.headers });
+      let data = await post(_this8.fetch, _this8._getRequestUrl("object/sign", path3), _objectSpread22(_objectSpread22({ expiresIn }, hasTransform ? { transform: options.transform } : {}), (options === null || options === void 0 ? void 0 : options.versionId) != null ? { versionId: options.versionId } : {}), { headers: _this8.headers });
       const query = new URLSearchParams();
       if (options === null || options === void 0 ? void 0 : options.download) query.set("download", options.download === true ? "" : options.download);
       if ((options === null || options === void 0 ? void 0 : options.cacheNonce) != null) query.set("cacheNonce", String(options.cacheNonce));
@@ -55449,14 +55449,14 @@ var StorageFileApi = class extends BaseApiClient {
   *   - `objects` table permissions: `select`
   * - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
   */
-  download(path2, options, parameters) {
+  download(path3, options, parameters) {
     const renderPath = typeof (options === null || options === void 0 ? void 0 : options.transform) === "object" && options.transform !== null && Object.keys(options.transform).length > 0 ? "render/image/authenticated" : "object";
     const query = new URLSearchParams();
     if (options === null || options === void 0 ? void 0 : options.transform) this.applyTransformOptsToQuery(query, options.transform);
     if ((options === null || options === void 0 ? void 0 : options.cacheNonce) != null) query.set("cacheNonce", String(options.cacheNonce));
     if ((options === null || options === void 0 ? void 0 : options.versionId) != null) query.set("versionId", String(options.versionId));
     const queryString = query.toString();
-    const downloadFn = () => get(this.fetch, this._getRequestUrl(renderPath, path2, { queryString }), {
+    const downloadFn = () => get(this.fetch, this._getRequestUrl(renderPath, path3, { queryString }), {
       headers: this.headers,
       noResolveJson: true
     }, parameters);
@@ -55487,13 +55487,13 @@ var StorageFileApi = class extends BaseApiClient {
   * }
   * ```
   */
-  async info(path2, options) {
+  async info(path3, options) {
     var _this10 = this;
     const query = new URLSearchParams();
     if ((options === null || options === void 0 ? void 0 : options.versionId) != null) query.set("versionId", String(options.versionId));
     const queryString = query.toString();
     return _this10.handleOperation(async () => {
-      return recursiveToCamel(await get(_this10.fetch, _this10._getRequestUrl("object/info", path2, { queryString }), { headers: _this10.headers }));
+      return recursiveToCamel(await get(_this10.fetch, _this10._getRequestUrl("object/info", path3, { queryString }), { headers: _this10.headers }));
     });
   }
   /**
@@ -55520,8 +55520,8 @@ var StorageFileApi = class extends BaseApiClient {
   *   .exists('folder/avatar1.png')
   * ```
   */
-  async exists(path2) {
-    const { error } = await this.info(path2);
+  async exists(path3) {
+    const { error } = await this.info(path3);
     if (!error) return {
       data: true,
       error: null
@@ -55592,8 +55592,8 @@ var StorageFileApi = class extends BaseApiClient {
   *   - `objects` table permissions: none
   * - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
   */
-  getPublicUrl(path2, options) {
-    const _path = this._getFinalPath(path2);
+  getPublicUrl(path3, options) {
+    const _path = this._getFinalPath(path3);
     const query = new URLSearchParams();
     if (options === null || options === void 0 ? void 0 : options.download) query.set("download", options.download === true ? "" : options.download);
     if (options === null || options === void 0 ? void 0 : options.transform) this.applyTransformOptsToQuery(query, options.transform);
@@ -55693,13 +55693,13 @@ var StorageFileApi = class extends BaseApiClient {
   *   .purgeCache('folder/avatar1.png', { transformations: true })
   * ```
   */
-  async purgeCache(path2, options, parameters) {
+  async purgeCache(path3, options, parameters) {
     var _this13 = this;
     return _this13.handleOperation(async () => {
       const query = new URLSearchParams();
       if (options === null || options === void 0 ? void 0 : options.transformations) query.set("transformations", "true");
       const queryString = query.toString();
-      return await remove(_this13.fetch, _this13._getRequestUrl("cdn", path2, {
+      return await remove(_this13.fetch, _this13._getRequestUrl("cdn", path3, {
         encodePath: true,
         queryString
       }), {}, { headers: _this13.headers }, parameters);
@@ -55796,13 +55796,13 @@ var StorageFileApi = class extends BaseApiClient {
   *   - `objects` table permissions: `select`
   * - Refer to the [Storage guide](/docs/guides/storage/security/access-control) on how access control works
   */
-  async list(path2, options, parameters) {
+  async list(path3, options, parameters) {
     var _this14 = this;
     return _this14.handleOperation(async () => {
       const sortBy = (options === null || options === void 0 ? void 0 : options.sortBy) ? _objectSpread22(_objectSpread22({}, DEFAULT_SEARCH_OPTIONS.sortBy), options.sortBy) : DEFAULT_SEARCH_OPTIONS.sortBy;
       const body = _objectSpread22(_objectSpread22(_objectSpread22({}, DEFAULT_SEARCH_OPTIONS), options), {}, {
         sortBy,
-        prefix: path2 || ""
+        prefix: path3 || ""
       });
       return await post(_this14.fetch, `${_this14.url}/object/list/${_this14.bucketId}`, body, { headers: _this14.headers }, parameters);
     });
@@ -55872,7 +55872,7 @@ var StorageFileApi = class extends BaseApiClient {
     if (!body.has("cacheControl")) body.append("cacheControl", options.cacheControl);
     if (options.metadata && !body.has("metadata")) body.append("metadata", this.encodeMetadata(options.metadata));
     if (options.contentEncoding && !body.has("contentEncoding")) body.append("contentEncoding", options.contentEncoding);
-    for (const [name, file] of files) body.append(name, file);
+    for (const [name, file2] of files) body.append(name, file2);
     return body;
   }
   encodeMetadata(metadata) {
@@ -55883,8 +55883,8 @@ var StorageFileApi = class extends BaseApiClient {
     return btoa(data);
   }
   /** Builds a request URL and checks that it stays within the intended Storage route and bucket. */
-  _getRequestUrl(route, path2, { encodePath = false, queryString = "" } = {}) {
-    const finalPath = this._getFinalPath(path2);
+  _getRequestUrl(route, path3, { encodePath = false, queryString = "" } = {}) {
+    const finalPath = this._getFinalPath(path3);
     const bucket = encodePath ? encodeStoragePath(String(this.bucketId)) : this.bucketId;
     const url = `${this.url}/${route}/${encodePath ? encodeStoragePath(finalPath) : finalPath}${queryString ? `?${queryString}` : ""}`;
     const routeUrl = new URL(`${this.url}/${route}/`);
@@ -55896,11 +55896,11 @@ var StorageFileApi = class extends BaseApiClient {
     }
     return validateStorageUrl(requestUrl, bucketUrl);
   }
-  _getFinalPath(path2) {
-    return `${this.bucketId}/${path2.replace(/^\/+/, "")}`;
+  _getFinalPath(path3) {
+    return `${this.bucketId}/${path3.replace(/^\/+/, "")}`;
   }
-  _removeEmptyFolders(path2) {
-    return path2.replace(/^\/|\/$/g, "").replace(/\/+/g, "/");
+  _removeEmptyFolders(path3) {
+    return path3.replace(/^\/|\/$/g, "").replace(/\/+/g, "/");
   }
   /** Modifies the `query`, appending values the from `transform` */
   applyTransformOptsToQuery(query, transform) {
@@ -58705,6 +58705,43 @@ _Live \xB7 GPS updated ${date(w2.live.at, true)} EAT_`;
 _FCL data as of ${date(snap, true)} EAT \xB7 live GPS not available_` : "";
 }
 
+// src/lib/mapStyle.ts
+var MAP_COLORS = { Moving: "#22C55E", Stopped: "#EF4444", Loading: "#EAB308", "At border": "#8B5CF6", Workshop: "#F97316", Breakdown: "#3B82F6", "GPS silent": "#9CA3AF" };
+function mapStatus(v2) {
+  return v2.status === "Workshop" ? "Workshop" : v2.status === "Breakdown" ? "Breakdown" : v2.gps !== "Online" ? "GPS silent" : v2.status === "At border" ? "At border" : (v2.speed || 0) > 5 ? "Moving" : v2.status === "Loading" ? "Loading" : "Stopped";
+}
+var SPEED_BANDS = [[80, "#12B76A", ">80 km/h"], [40, "#84CC16", "40\u201380 km/h"], [10, "#FDB022", "10\u201340 km/h"], [-1, "#98A2B3", "<10 km/h"]];
+var speedColor = (sp) => sp == null ? "#F76707" : SPEED_BANDS.find((b2) => sp > b2[0])[1];
+var clock = (min) => min == null ? "" : new Date(min * 6e4).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Dar_es_Salaam" });
+var bearing = (a2, b2) => {
+  const r3 = Math.PI / 180, y2 = Math.sin((b2[1] - a2[1]) * r3) * Math.cos(b2[0] * r3);
+  const x3 = Math.cos(a2[0] * r3) * Math.sin(b2[0] * r3) - Math.sin(a2[0] * r3) * Math.cos(b2[0] * r3) * Math.cos((b2[1] - a2[1]) * r3);
+  return (Math.atan2(y2, x3) / r3 + 360) % 360;
+};
+var kmBetween = (a2, b2) => {
+  const r3 = Math.PI / 180, dLat = (b2[0] - a2[0]) * r3, dLng = (b2[1] - a2[1]) * r3;
+  const h2 = Math.sin(dLat / 2) ** 2 + Math.cos(a2[0] * r3) * Math.cos(b2[0] * r3) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h2)));
+};
+var segSpeed = (a2, b2) => {
+  const h2 = a2[3] != null && b2[3] != null ? (b2[3] - a2[3]) / 60 : 0;
+  return Math.min(140, Math.round(Math.max(h2 > 0 ? kmBetween(a2, b2) / h2 : 0, b2[2] ?? 0)));
+};
+function routeStops(trail3) {
+  const out = [];
+  let s2 = -1;
+  trail3.forEach((p, i2) => {
+    const slow = (p[2] ?? 99) < 10;
+    if (slow && s2 < 0) s2 = i2;
+    if ((!slow || i2 === trail3.length - 1) && s2 >= 0) {
+      const e2 = slow ? i2 : i2 - 1;
+      if ((trail3[e2][3] ?? 0) - (trail3[s2][3] ?? 0) >= 30) out.push({ i: Math.round((s2 + e2) / 2), from: trail3[s2][3], to: trail3[e2][3] });
+      s2 = -1;
+    }
+  });
+  return out;
+}
+
 // server/fleet-chat/ask.ts
 var MODEL = () => (process.env.GEMINI_MODEL || "gemini-3.6-flash").trim();
 var FALLBACK = () => (process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest").trim();
@@ -58870,7 +58907,23 @@ Question: ${q2}` : q2;
   const map = oneTruck(c2.w, q2, text2);
   return { status: "ok", type: "text", message: text2 + asOf(c2.w), ...map ? { map } : {} };
 }
-var truckMap = (v2) => v2.lat != null && v2.lng != null ? { lat: v2.lat, lng: v2.lng, plate: v2.plate, where: whereOf(v2) } : void 0;
+function truckMap(w2, v2) {
+  if (v2.lat == null || v2.lng == null) return void 0;
+  const trip = w2.db.trips.filter((t2) => t2.plate === v2.plate && ACTIVE3.includes(t2.status)).sort((a2, b2) => String(b2.created).localeCompare(String(a2.created)))[0];
+  const driver = (v2.driverId ? w2.db.drivers.find((d2) => d2.id === v2.driverId)?.name : "") || trip?.driver || "";
+  return {
+    lat: v2.lat,
+    lng: v2.lng,
+    plate: v2.plate,
+    where: whereOf(v2),
+    status: mapStatus(v2),
+    speed: v2.speed,
+    fix: v2.lastPing,
+    km24: v2.km24,
+    ...driver ? { driver } : {},
+    ...trip ? { route: [trip.direction, trip.route].filter(Boolean).join(" \xB7 "), trip: [trip.id, trip.day != null ? "day " + trip.day : "", trip.health || ""].filter(Boolean).join(" \xB7 ") } : {}
+  };
+}
 var SMALL_TALK = /^[\s\p{P}\p{S}]*(hi|hey|hello|hallo|helo|habari\w*|mambo|vipi|salam\w*|shikamoo|asante\w*|thanks?|thank you|thx|ok(ay)?|good (morning|afternoon|evening|night)|what can you do|help|msaada)[\s\p{P}\p{S}]*$/iu;
 function oneTruck(w2, question, text2) {
   if (SMALL_TALK.test(question)) return void 0;
@@ -58881,7 +58934,7 @@ function oneTruck(w2, question, text2) {
   const v2 = w2.db.vehicles.find((x3) => key3(x3.plate) === p);
   if (!v2) return void 0;
   const asked = question.match(/\d{3}/g);
-  return !asked || asked.includes(p.slice(1, 4)) ? truckMap(v2) : void 0;
+  return !asked || asked.includes(p.slice(1, 4)) ? truckMap(w2, v2) : void 0;
 }
 var answerText = (j2) => (j2.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
 var forWhatsApp = (t2) => t2.replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/__(.+?)__/g, "_$1_").replace(/^#{1,6}\s+(.+)$/gm, "*$1*").replace(/^(\s*)[-*]\s+/gm, "$1\u2022 ");
@@ -59815,7 +59868,7 @@ function vehicleLocation({ w: w2 }, p) {
 Status: ${v2.status} \xB7 speed ${v2.speed != null ? num(v2.speed) + " km/h" : "\u2014"}
 Last GPS fix: ${v2.lastPing ? ago(v2.lastPing) + " (" + date(v2.lastPing, true) + ")" : "none"} \xB7 GPS ${v2.gps}` + (t2 ? `
 Trip: ${t2.direction} \xB7 ${t2.route || ""} \xB7 ${t2.tstatus || t2.status}${t2.day != null ? " \xB7 day " + t2.day : ""}` : "") + mapLink(v2) + asOf(w2)
-  ), map: truckMap(v2) };
+  ), map: truckMap(w2, v2) };
 }
 function vehicleInfo({ w: w2 }, p) {
   const { v: v2, msg } = findVehicle(w2.db, p.vehicle_plate);
@@ -59832,7 +59885,7 @@ Distance: ${num(v2.km24)} km (24 h) \xB7 ${num(v2.km7)} km (7 d) \xB7 ${num(v2.k
 ` + (t2 ? `Current trip: ${t2.id} \xB7 ${t2.direction} \xB7 ${t2.customer || "customer not stated"} \xB7 day ${t2.day ?? "\u2014"}
 ` : "No active trip\n") + (bd.length ? `Open breakdowns: ${bd.map((b2) => b2.id + " " + b2.reason).join("; ")}
 ` : "") + (jobs.length ? `Open job cards: ${jobs.map((j2) => j2.id + " " + j2.issue).join("; ")}` : "") + asOf(w2)
-  ), map: truckMap(v2) };
+  ), map: truckMap(w2, v2) };
 }
 function driverInfo({ w: w2 }, p) {
   const { db } = w2;
@@ -60135,10 +60188,10 @@ var groupAllowed = (jid) => {
   return !a2 || a2.includes(jid);
 };
 var base = () => (process.env.WHAPI_URL || "https://gate.whapi.cloud").replace(/\/+$/, "");
-async function call(path2, body) {
+async function call(path3, body) {
   const token = process.env.WHAPI_TOKEN;
   if (!token) throw new Error("WHAPI_TOKEN is not set on the server");
-  const r3 = await fetch(base() + path2, {
+  const r3 = await fetch(base() + path3, {
     method: body ? "POST" : "GET",
     headers: { authorization: "Bearer " + token, accept: "application/json", ...body ? { "content-type": "application/json" } : {} },
     body: body ? JSON.stringify(body) : void 0
@@ -60207,10 +60260,593 @@ async function sendText(to2, body, quoted) {
 
 // server/fleet-chat/mapImage.ts
 var import_pngjs = __toESM(require_png(), 1);
+import fs2 from "node:fs";
+import path2 from "node:path";
+
+// node_modules/@resvg/resvg-wasm/index.mjs
+var wasm;
+var heap = new Array(128).fill(void 0);
+heap.push(void 0, null, true, false);
+var heap_next = heap.length;
+function addHeapObject(obj) {
+  if (heap_next === heap.length)
+    heap.push(heap.length + 1);
+  const idx = heap_next;
+  heap_next = heap[idx];
+  heap[idx] = obj;
+  return idx;
+}
+function getObject(idx) {
+  return heap[idx];
+}
+function dropObject(idx) {
+  if (idx < 132)
+    return;
+  heap[idx] = heap_next;
+  heap_next = idx;
+}
+function takeObject(idx) {
+  const ret2 = getObject(idx);
+  dropObject(idx);
+  return ret2;
+}
+var WASM_VECTOR_LEN = 0;
+var cachedUint8Memory0 = null;
+function getUint8Memory0() {
+  if (cachedUint8Memory0 === null || cachedUint8Memory0.byteLength === 0) {
+    cachedUint8Memory0 = new Uint8Array(wasm.memory.buffer);
+  }
+  return cachedUint8Memory0;
+}
+var cachedTextEncoder = typeof TextEncoder !== "undefined" ? new TextEncoder("utf-8") : { encode: () => {
+  throw Error("TextEncoder not available");
+} };
+var encodeString = typeof cachedTextEncoder.encodeInto === "function" ? function(arg, view2) {
+  return cachedTextEncoder.encodeInto(arg, view2);
+} : function(arg, view2) {
+  const buf = cachedTextEncoder.encode(arg);
+  view2.set(buf);
+  return {
+    read: arg.length,
+    written: buf.length
+  };
+};
+function passStringToWasm0(arg, malloc, realloc) {
+  if (realloc === void 0) {
+    const buf = cachedTextEncoder.encode(arg);
+    const ptr2 = malloc(buf.length, 1) >>> 0;
+    getUint8Memory0().subarray(ptr2, ptr2 + buf.length).set(buf);
+    WASM_VECTOR_LEN = buf.length;
+    return ptr2;
+  }
+  let len = arg.length;
+  let ptr = malloc(len, 1) >>> 0;
+  const mem = getUint8Memory0();
+  let offset = 0;
+  for (; offset < len; offset++) {
+    const code = arg.charCodeAt(offset);
+    if (code > 127)
+      break;
+    mem[ptr + offset] = code;
+  }
+  if (offset !== len) {
+    if (offset !== 0) {
+      arg = arg.slice(offset);
+    }
+    ptr = realloc(ptr, len, len = offset + arg.length * 3, 1) >>> 0;
+    const view2 = getUint8Memory0().subarray(ptr + offset, ptr + len);
+    const ret2 = encodeString(arg, view2);
+    offset += ret2.written;
+    ptr = realloc(ptr, len, offset, 1) >>> 0;
+  }
+  WASM_VECTOR_LEN = offset;
+  return ptr;
+}
+function isLikeNone(x3) {
+  return x3 === void 0 || x3 === null;
+}
+var cachedInt32Memory0 = null;
+function getInt32Memory0() {
+  if (cachedInt32Memory0 === null || cachedInt32Memory0.byteLength === 0) {
+    cachedInt32Memory0 = new Int32Array(wasm.memory.buffer);
+  }
+  return cachedInt32Memory0;
+}
+var cachedTextDecoder = typeof TextDecoder !== "undefined" ? new TextDecoder("utf-8", { ignoreBOM: true, fatal: true }) : { decode: () => {
+  throw Error("TextDecoder not available");
+} };
+if (typeof TextDecoder !== "undefined") {
+  cachedTextDecoder.decode();
+}
+function getStringFromWasm0(ptr, len) {
+  ptr = ptr >>> 0;
+  return cachedTextDecoder.decode(getUint8Memory0().subarray(ptr, ptr + len));
+}
+function _assertClass(instance, klass) {
+  if (!(instance instanceof klass)) {
+    throw new Error(`expected instance of ${klass.name}`);
+  }
+  return instance.ptr;
+}
+function handleError2(f2, args) {
+  try {
+    return f2.apply(this, args);
+  } catch (e2) {
+    wasm.__wbindgen_exn_store(addHeapObject(e2));
+  }
+}
+var BBoxFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
+}, unregister: () => {
+} } : new FinalizationRegistry((ptr) => wasm.__wbg_bbox_free(ptr >>> 0));
+var BBox = class _BBox {
+  static __wrap(ptr) {
+    ptr = ptr >>> 0;
+    const obj = Object.create(_BBox.prototype);
+    obj.__wbg_ptr = ptr;
+    BBoxFinalization.register(obj, obj.__wbg_ptr, obj);
+    return obj;
+  }
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    BBoxFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_bbox_free(ptr);
+  }
+  /**
+  * @returns {number}
+  */
+  get x() {
+    const ret2 = wasm.__wbg_get_bbox_x(this.__wbg_ptr);
+    return ret2;
+  }
+  /**
+  * @param {number} arg0
+  */
+  set x(arg0) {
+    wasm.__wbg_set_bbox_x(this.__wbg_ptr, arg0);
+  }
+  /**
+  * @returns {number}
+  */
+  get y() {
+    const ret2 = wasm.__wbg_get_bbox_y(this.__wbg_ptr);
+    return ret2;
+  }
+  /**
+  * @param {number} arg0
+  */
+  set y(arg0) {
+    wasm.__wbg_set_bbox_y(this.__wbg_ptr, arg0);
+  }
+  /**
+  * @returns {number}
+  */
+  get width() {
+    const ret2 = wasm.__wbg_get_bbox_width(this.__wbg_ptr);
+    return ret2;
+  }
+  /**
+  * @param {number} arg0
+  */
+  set width(arg0) {
+    wasm.__wbg_set_bbox_width(this.__wbg_ptr, arg0);
+  }
+  /**
+  * @returns {number}
+  */
+  get height() {
+    const ret2 = wasm.__wbg_get_bbox_height(this.__wbg_ptr);
+    return ret2;
+  }
+  /**
+  * @param {number} arg0
+  */
+  set height(arg0) {
+    wasm.__wbg_set_bbox_height(this.__wbg_ptr, arg0);
+  }
+};
+var RenderedImageFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
+}, unregister: () => {
+} } : new FinalizationRegistry((ptr) => wasm.__wbg_renderedimage_free(ptr >>> 0));
+var RenderedImage = class _RenderedImage {
+  static __wrap(ptr) {
+    ptr = ptr >>> 0;
+    const obj = Object.create(_RenderedImage.prototype);
+    obj.__wbg_ptr = ptr;
+    RenderedImageFinalization.register(obj, obj.__wbg_ptr, obj);
+    return obj;
+  }
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    RenderedImageFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_renderedimage_free(ptr);
+  }
+  /**
+  * Get the PNG width
+  * @returns {number}
+  */
+  get width() {
+    const ret2 = wasm.renderedimage_width(this.__wbg_ptr);
+    return ret2 >>> 0;
+  }
+  /**
+  * Get the PNG height
+  * @returns {number}
+  */
+  get height() {
+    const ret2 = wasm.renderedimage_height(this.__wbg_ptr);
+    return ret2 >>> 0;
+  }
+  /**
+  * Write the image data to Uint8Array
+  * @returns {Uint8Array}
+  */
+  asPng() {
+    try {
+      const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+      wasm.renderedimage_asPng(retptr, this.__wbg_ptr);
+      var r0 = getInt32Memory0()[retptr / 4 + 0];
+      var r1 = getInt32Memory0()[retptr / 4 + 1];
+      var r22 = getInt32Memory0()[retptr / 4 + 2];
+      if (r22) {
+        throw takeObject(r1);
+      }
+      return takeObject(r0);
+    } finally {
+      wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+  }
+  /**
+  * Get the RGBA pixels of the image
+  * @returns {Uint8Array}
+  */
+  get pixels() {
+    const ret2 = wasm.renderedimage_pixels(this.__wbg_ptr);
+    return takeObject(ret2);
+  }
+};
+var ResvgFinalization = typeof FinalizationRegistry === "undefined" ? { register: () => {
+}, unregister: () => {
+} } : new FinalizationRegistry((ptr) => wasm.__wbg_resvg_free(ptr >>> 0));
+var Resvg = class {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    ResvgFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_resvg_free(ptr);
+  }
+  /**
+  * @param {Uint8Array | string} svg
+  * @param {string | undefined} [options]
+  * @param {Array<any> | undefined} [custom_font_buffers]
+  */
+  constructor(svg, options, custom_font_buffers) {
+    try {
+      const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+      var ptr0 = isLikeNone(options) ? 0 : passStringToWasm0(options, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      var len0 = WASM_VECTOR_LEN;
+      wasm.resvg_new(retptr, addHeapObject(svg), ptr0, len0, isLikeNone(custom_font_buffers) ? 0 : addHeapObject(custom_font_buffers));
+      var r0 = getInt32Memory0()[retptr / 4 + 0];
+      var r1 = getInt32Memory0()[retptr / 4 + 1];
+      var r22 = getInt32Memory0()[retptr / 4 + 2];
+      if (r22) {
+        throw takeObject(r1);
+      }
+      this.__wbg_ptr = r0 >>> 0;
+      return this;
+    } finally {
+      wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+  }
+  /**
+  * Get the SVG width
+  * @returns {number}
+  */
+  get width() {
+    const ret2 = wasm.resvg_width(this.__wbg_ptr);
+    return ret2;
+  }
+  /**
+  * Get the SVG height
+  * @returns {number}
+  */
+  get height() {
+    const ret2 = wasm.resvg_height(this.__wbg_ptr);
+    return ret2;
+  }
+  /**
+  * Renders an SVG in Wasm
+  * @returns {RenderedImage}
+  */
+  render() {
+    try {
+      const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+      wasm.resvg_render(retptr, this.__wbg_ptr);
+      var r0 = getInt32Memory0()[retptr / 4 + 0];
+      var r1 = getInt32Memory0()[retptr / 4 + 1];
+      var r22 = getInt32Memory0()[retptr / 4 + 2];
+      if (r22) {
+        throw takeObject(r1);
+      }
+      return RenderedImage.__wrap(r0);
+    } finally {
+      wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+  }
+  /**
+  * Output usvg-simplified SVG string
+  * @returns {string}
+  */
+  toString() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+      const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+      wasm.resvg_toString(retptr, this.__wbg_ptr);
+      var r0 = getInt32Memory0()[retptr / 4 + 0];
+      var r1 = getInt32Memory0()[retptr / 4 + 1];
+      deferred1_0 = r0;
+      deferred1_1 = r1;
+      return getStringFromWasm0(r0, r1);
+    } finally {
+      wasm.__wbindgen_add_to_stack_pointer(16);
+      wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+  }
+  /**
+  * Calculate a maximum bounding box of all visible elements in this SVG.
+  *
+  * Note: path bounding box are approx values.
+  * @returns {BBox | undefined}
+  */
+  innerBBox() {
+    const ret2 = wasm.resvg_innerBBox(this.__wbg_ptr);
+    return ret2 === 0 ? void 0 : BBox.__wrap(ret2);
+  }
+  /**
+  * Calculate a maximum bounding box of all visible elements in this SVG.
+  * This will first apply transform.
+  * Similar to `SVGGraphicsElement.getBBox()` DOM API.
+  * @returns {BBox | undefined}
+  */
+  getBBox() {
+    const ret2 = wasm.resvg_getBBox(this.__wbg_ptr);
+    return ret2 === 0 ? void 0 : BBox.__wrap(ret2);
+  }
+  /**
+  * Use a given `BBox` to crop the svg. Currently this method simply changes
+  * the viewbox/size of the svg and do not move the elements for simplicity
+  * @param {BBox} bbox
+  */
+  cropByBBox(bbox) {
+    _assertClass(bbox, BBox);
+    wasm.resvg_cropByBBox(this.__wbg_ptr, bbox.__wbg_ptr);
+  }
+  /**
+  * @returns {Array<any>}
+  */
+  imagesToResolve() {
+    try {
+      const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+      wasm.resvg_imagesToResolve(retptr, this.__wbg_ptr);
+      var r0 = getInt32Memory0()[retptr / 4 + 0];
+      var r1 = getInt32Memory0()[retptr / 4 + 1];
+      var r22 = getInt32Memory0()[retptr / 4 + 2];
+      if (r22) {
+        throw takeObject(r1);
+      }
+      return takeObject(r0);
+    } finally {
+      wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+  }
+  /**
+  * @param {string} href
+  * @param {Uint8Array} buffer
+  */
+  resolveImage(href, buffer) {
+    try {
+      const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+      const ptr0 = passStringToWasm0(href, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len0 = WASM_VECTOR_LEN;
+      wasm.resvg_resolveImage(retptr, this.__wbg_ptr, ptr0, len0, addHeapObject(buffer));
+      var r0 = getInt32Memory0()[retptr / 4 + 0];
+      var r1 = getInt32Memory0()[retptr / 4 + 1];
+      if (r1) {
+        throw takeObject(r0);
+      }
+    } finally {
+      wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+  }
+};
+async function __wbg_load(module, imports) {
+  if (typeof Response === "function" && module instanceof Response) {
+    if (typeof WebAssembly.instantiateStreaming === "function") {
+      try {
+        return await WebAssembly.instantiateStreaming(module, imports);
+      } catch (e2) {
+        if (module.headers.get("Content-Type") != "application/wasm") {
+          console.warn("`WebAssembly.instantiateStreaming` failed because your server does not serve wasm with `application/wasm` MIME type. Falling back to `WebAssembly.instantiate` which is slower. Original error:\n", e2);
+        } else {
+          throw e2;
+        }
+      }
+    }
+    const bytes = await module.arrayBuffer();
+    return await WebAssembly.instantiate(bytes, imports);
+  } else {
+    const instance = await WebAssembly.instantiate(module, imports);
+    if (instance instanceof WebAssembly.Instance) {
+      return { instance, module };
+    } else {
+      return instance;
+    }
+  }
+}
+function __wbg_get_imports() {
+  const imports = {};
+  imports.wbg = {};
+  imports.wbg.__wbg_new_28c511d9baebfa89 = function(arg0, arg1) {
+    const ret2 = new Error(getStringFromWasm0(arg0, arg1));
+    return addHeapObject(ret2);
+  };
+  imports.wbg.__wbindgen_memory = function() {
+    const ret2 = wasm.memory;
+    return addHeapObject(ret2);
+  };
+  imports.wbg.__wbg_buffer_12d079cc21e14bdb = function(arg0) {
+    const ret2 = getObject(arg0).buffer;
+    return addHeapObject(ret2);
+  };
+  imports.wbg.__wbg_newwithbyteoffsetandlength_aa4a17c33a06e5cb = function(arg0, arg1, arg2) {
+    const ret2 = new Uint8Array(getObject(arg0), arg1 >>> 0, arg2 >>> 0);
+    return addHeapObject(ret2);
+  };
+  imports.wbg.__wbindgen_object_drop_ref = function(arg0) {
+    takeObject(arg0);
+  };
+  imports.wbg.__wbg_new_63b92bc8671ed464 = function(arg0) {
+    const ret2 = new Uint8Array(getObject(arg0));
+    return addHeapObject(ret2);
+  };
+  imports.wbg.__wbg_values_839f3396d5aac002 = function(arg0) {
+    const ret2 = getObject(arg0).values();
+    return addHeapObject(ret2);
+  };
+  imports.wbg.__wbg_next_196c84450b364254 = function() {
+    return handleError2(function(arg0) {
+      const ret2 = getObject(arg0).next();
+      return addHeapObject(ret2);
+    }, arguments);
+  };
+  imports.wbg.__wbg_done_298b57d23c0fc80c = function(arg0) {
+    const ret2 = getObject(arg0).done;
+    return ret2;
+  };
+  imports.wbg.__wbg_value_d93c65011f51a456 = function(arg0) {
+    const ret2 = getObject(arg0).value;
+    return addHeapObject(ret2);
+  };
+  imports.wbg.__wbg_instanceof_Uint8Array_2b3bbecd033d19f6 = function(arg0) {
+    let result;
+    try {
+      result = getObject(arg0) instanceof Uint8Array;
+    } catch (_2) {
+      result = false;
+    }
+    const ret2 = result;
+    return ret2;
+  };
+  imports.wbg.__wbindgen_string_get = function(arg0, arg1) {
+    const obj = getObject(arg1);
+    const ret2 = typeof obj === "string" ? obj : void 0;
+    var ptr1 = isLikeNone(ret2) ? 0 : passStringToWasm0(ret2, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    var len1 = WASM_VECTOR_LEN;
+    getInt32Memory0()[arg0 / 4 + 1] = len1;
+    getInt32Memory0()[arg0 / 4 + 0] = ptr1;
+  };
+  imports.wbg.__wbg_new_16b304a2cfa7ff4a = function() {
+    const ret2 = new Array();
+    return addHeapObject(ret2);
+  };
+  imports.wbg.__wbindgen_string_new = function(arg0, arg1) {
+    const ret2 = getStringFromWasm0(arg0, arg1);
+    return addHeapObject(ret2);
+  };
+  imports.wbg.__wbg_push_a5b05aedc7234f9f = function(arg0, arg1) {
+    const ret2 = getObject(arg0).push(getObject(arg1));
+    return ret2;
+  };
+  imports.wbg.__wbg_length_c20a40f15020d68a = function(arg0) {
+    const ret2 = getObject(arg0).length;
+    return ret2;
+  };
+  imports.wbg.__wbg_set_a47bac70306a19a7 = function(arg0, arg1, arg2) {
+    getObject(arg0).set(getObject(arg1), arg2 >>> 0);
+  };
+  imports.wbg.__wbindgen_throw = function(arg0, arg1) {
+    throw new Error(getStringFromWasm0(arg0, arg1));
+  };
+  return imports;
+}
+function __wbg_init_memory(imports, maybe_memory) {
+}
+function __wbg_finalize_init(instance, module) {
+  wasm = instance.exports;
+  __wbg_init.__wbindgen_wasm_module = module;
+  cachedInt32Memory0 = null;
+  cachedUint8Memory0 = null;
+  return wasm;
+}
+async function __wbg_init(input) {
+  if (wasm !== void 0)
+    return wasm;
+  if (typeof input === "undefined") {
+    input = new URL("index_bg.wasm", void 0);
+  }
+  const imports = __wbg_get_imports();
+  if (typeof input === "string" || typeof Request === "function" && input instanceof Request || typeof URL === "function" && input instanceof URL) {
+    input = fetch(input);
+  }
+  __wbg_init_memory(imports);
+  const { instance, module } = await __wbg_load(await input, imports);
+  return __wbg_finalize_init(instance, module);
+}
+var dist_default = __wbg_init;
+var initialized = false;
+var initWasm = async (module_or_path) => {
+  if (initialized) {
+    throw new Error("Already initialized. The `initWasm()` function can be used only once.");
+  }
+  await dist_default(await module_or_path);
+  initialized = true;
+};
+var Resvg2 = class extends Resvg {
+  /**
+   * @param {Uint8Array | string} svg
+   * @param {ResvgRenderOptions | undefined} options
+   */
+  constructor(svg, options) {
+    if (!initialized)
+      throw new Error("Wasm has not been initialized. Call `initWasm()` function.");
+    const font = options?.font;
+    if (!!font && isCustomFontsOptions(font)) {
+      const serializableOptions = {
+        ...options,
+        font: {
+          ...font,
+          fontBuffers: void 0
+        }
+      };
+      super(svg, JSON.stringify(serializableOptions), font.fontBuffers);
+    } else {
+      super(svg, JSON.stringify(options));
+    }
+  }
+};
+function isCustomFontsOptions(value) {
+  return Object.prototype.hasOwnProperty.call(value, "fontBuffers");
+}
+
+// server/fleet-chat/mapImage.ts
+var mapCaption = (m2) => `\u{1F4CD} *FCL Fleet* \xB7 *${m2.plate}* \xB7 ${m2.where}
+https://maps.google.com/?q=${m2.lat.toFixed(5)},${m2.lng.toFixed(5)}
+_Map \xA9 OpenStreetMap contributors_`;
 var TILE = 256;
-var W3 = 640;
-var H2 = 400;
-var ZOOM = 13;
 var UA = "FCL-Fleet-WhatsApp-bot/1.0";
 var tiles = /* @__PURE__ */ new Map();
 async function tile(z2, x3, y2) {
@@ -60221,12 +60857,12 @@ async function tile(z2, x3, y2) {
   if (y2 >= 0 && y2 < n2) {
     try {
       const r3 = await fetch(`https://tile.openstreetmap.org/${key3}.png`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(8e3) });
-      if (r3.ok) img = import_pngjs.PNG.sync.read(Buffer.from(await r3.arrayBuffer()));
+      if (r3.ok) img = Buffer.from(await r3.arrayBuffer());
     } catch (e2) {
       console.warn("map tile", key3, e2.message);
     }
   }
-  if (tiles.size > 300) tiles.delete(tiles.keys().next().value);
+  if (tiles.size > 400) tiles.delete(tiles.keys().next().value);
   tiles.set(key3, img);
   return img;
 }
@@ -60235,53 +60871,236 @@ function worldPx(lat, lng, z2) {
   const sin = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180);
   return { x: (lng + 180) / 360 * s2, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * s2 };
 }
-function inPin(dx, dy, g2) {
-  const r3 = 12 + g2, cy = -22;
-  if (dx * dx + (dy - cy) ** 2 <= r3 * r3) return true;
-  if (dy < cy || dy > g2) return false;
-  const half = r3 * (g2 - dy) / (g2 - cy);
-  return Math.abs(dx) <= half;
-}
-async function mapSnapshot(lat, lng, zoom = ZOOM) {
-  const c2 = worldPx(lat, lng, zoom);
-  const left = Math.round(c2.x - W3 / 2), top2 = Math.round(c2.y - H2 / 2);
-  const tx0 = Math.floor(left / TILE), tx1 = Math.floor((left + W3 - 1) / TILE);
-  const ty0 = Math.floor(top2 / TILE), ty1 = Math.floor((top2 + H2 - 1) / TILE);
+async function tilesFor(z2, left, top2, w2, h2) {
   const want = [];
-  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) want.push([tx, ty]);
-  const got = await Promise.all(want.map(([tx, ty]) => tile(zoom, tx, ty)));
-  if (!got.some(Boolean)) return null;
-  const out = new import_pngjs.PNG({ width: W3, height: H2 });
-  for (let i2 = 0; i2 < W3 * H2; i2++) out.data.set([229, 227, 223, 255], i2 * 4);
-  want.forEach(([tx, ty], k2) => {
-    const t2 = got[k2];
-    if (!t2) return;
-    const ox = tx * TILE - left, oy = ty * TILE - top2;
-    for (let y2 = Math.max(0, oy); y2 < Math.min(H2, oy + TILE); y2++) {
-      for (let x3 = Math.max(0, ox); x3 < Math.min(W3, ox + TILE); x3++) {
-        const si2 = ((y2 - oy) * t2.width + (x3 - ox)) * 4, di2 = (y2 * W3 + x3) * 4;
-        out.data[di2] = t2.data[si2];
-        out.data[di2 + 1] = t2.data[si2 + 1];
-        out.data[di2 + 2] = t2.data[si2 + 2];
-        out.data[di2 + 3] = 255;
+  for (let ty = Math.floor(top2 / TILE); ty <= Math.floor((top2 + h2 - 1) / TILE); ty++)
+    for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + w2 - 1) / TILE); tx++) want.push({ x: tx, y: ty, ox: tx * TILE - left, oy: ty * TILE - top2 });
+  const got = await Promise.all(want.map((t2) => tile(z2, t2.x, t2.y)));
+  return want.map((t2, i2) => ({ ...t2, png: got[i2] }));
+}
+async function trailOf(m2) {
+  const sb = supabaseAdmin();
+  let pts = [];
+  if (sb && m2.plate) {
+    const since = new Date(Date.now() - 24 * 36e5).toISOString();
+    const { data, error } = await sb.from("gps_track").select("at,lat,lng,speed").eq("plate", m2.plate).gte("at", since).order("at").limit(2e3);
+    if (error) console.warn("map trail", m2.plate, error.message);
+    pts = (data || []).filter((p) => p.lat != null && p.lng != null).map((p) => [p.lat, p.lng, p.speed ?? 0, Math.round(Date.parse(p.at) / 6e4)]);
+  }
+  const last = pts[pts.length - 1];
+  if (pts.length && (last[0] !== m2.lat || last[1] !== m2.lng)) pts.push([m2.lat, m2.lng, m2.speed ?? void 0, void 0]);
+  return pts;
+}
+var W3 = 1e3;
+var H2 = 640;
+var CARD = { x: 20, y: 20, w: 350 };
+var FIT = { x: CARD.x + CARD.w + 50, y: 70, w: W3 - (CARD.x + CARD.w + 50) - 50, h: H2 - 70 - 60 };
+var esc2 = (s2) => String(s2 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function wrap(s2, px, fs4, max = 2, em = 0.57) {
+  const n2 = Math.floor(px / (fs4 * em)), out = [];
+  let cur = "";
+  for (const word of s2.split(/\s+/)) {
+    const next = cur ? cur + " " + word : word;
+    if (next.length <= n2) {
+      cur = next;
+      continue;
+    }
+    if (cur) out.push(cur);
+    cur = word;
+  }
+  if (cur) out.push(cur);
+  const lines = out.slice(0, max).map((l2) => l2.length > n2 ? l2.slice(0, n2 - 1) + "\u2026" : l2);
+  if (out.length > max) lines[max - 1] = lines[max - 1].slice(0, n2 - 1).replace(/\s*$/, "") + "\u2026";
+  return lines;
+}
+function view(m2, trail3) {
+  const pts = [[m2.lat, m2.lng], ...trail3.map((p) => [p[0], p[1]])];
+  const box = (z3) => {
+    const px = pts.map(([a2, b3]) => worldPx(a2, b3, z3));
+    const xs2 = px.map((p) => p.x), ys2 = px.map((p) => p.y);
+    return { x0: Math.min(...xs2), x1: Math.max(...xs2), y0: Math.min(...ys2), y1: Math.max(...ys2) };
+  };
+  let z2 = 13;
+  while (z2 > 4) {
+    const b3 = box(z2);
+    if (b3.x1 - b3.x0 <= FIT.w && b3.y1 - b3.y0 <= FIT.h) break;
+    z2--;
+  }
+  const b2 = box(z2);
+  return { z: z2, left: Math.round((b2.x0 + b2.x1) / 2 - (FIT.x + FIT.w / 2)), top: Math.round((b2.y0 + b2.y1) / 2 - (FIT.y + FIT.h / 2)) };
+}
+async function pictureSvg(m2, trail3) {
+  const { z: z2, left, top: top2 } = view(m2, trail3);
+  const tl = await tilesFor(z2, left, top2, W3, H2);
+  if (!tl.some((t3) => t3.png)) return null;
+  const at2 = (lat, lng) => {
+    const p = worldPx(lat, lng, z2);
+    return { x: +(p.x - left).toFixed(1), y: +(p.y - top2).toFixed(1) };
+  };
+  const o2 = [];
+  o2.push(
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W3}" height="${H2}" viewBox="0 0 ${W3} ${H2}" font-family="Inter">`,
+    '<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#101828" flood-opacity="0.18"/></filter>',
+    '<filter id="sh2" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000" flood-opacity="0.4"/></filter></defs>',
+    `<rect width="${W3}" height="${H2}" fill="#E5E3DF"/>`
+  );
+  for (const t3 of tl) if (t3.png) o2.push(`<image x="${t3.ox}" y="${t3.oy}" width="${TILE}" height="${TILE}" xlink:href="data:image/png;base64,${t3.png.toString("base64")}"/>`);
+  if (trail3.length > 1) {
+    const xy = trail3.map((p) => at2(p[0], p[1]));
+    o2.push(`<polyline points="${xy.map((p) => p.x + "," + p.y).join(" ")}" fill="none" stroke="#0B1220" stroke-width="9" stroke-opacity="0.55" stroke-linejoin="round" stroke-linecap="round"/>`);
+    let run2 = [], col2 = "";
+    const flush = () => {
+      if (run2.length > 1) o2.push(`<polyline points="${run2.join(" ")}" fill="none" stroke="${col2}" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>`);
+    };
+    const arrows = [];
+    let sinceArrow = 60;
+    for (let i2 = 1; i2 < trail3.length; i2++) {
+      const sp = segSpeed(trail3[i2 - 1], trail3[i2]), c2 = speedColor(sp), a2 = xy[i2 - 1], b2 = xy[i2];
+      if (c2 !== col2) {
+        flush();
+        run2 = [a2.x + "," + a2.y];
+        col2 = c2;
+      }
+      run2.push(b2.x + "," + b2.y);
+      const len = Math.hypot(b2.x - a2.x, b2.y - a2.y);
+      sinceArrow += len;
+      if (sp >= 10 && len > 0 && sinceArrow >= 110) {
+        sinceArrow = 0;
+        const mx = (a2.x + b2.x) / 2, my = (a2.y + b2.y) / 2, deg = Math.round(bearing(trail3[Math.max(0, i2 - 4)], trail3[Math.min(trail3.length - 1, i2 + 3)]));
+        arrows.push(`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><circle r="11.5" fill="${c2}" stroke="#fff" stroke-width="2" filter="url(#sh2)"/><path d="M0 -8 L5 6.5 L0 3 L-5 6.5 Z" fill="#fff" stroke="#fff" stroke-width="0.8" stroke-linejoin="round" transform="rotate(${deg})"/></g>`);
       }
     }
+    flush();
+    o2.push(...arrows);
+    for (const s2 of routeStops(trail3)) {
+      const p = xy[s2.i];
+      o2.push(`<g transform="translate(${p.x} ${p.y})" filter="url(#sh2)"><rect x="-11" y="-11" width="22" height="22" rx="5" fill="#1D2939" stroke="#fff" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">P</text></g>`);
+    }
+    const s0 = xy[0];
+    o2.push(`<g transform="translate(${s0.x} ${s0.y})"><circle r="15" fill="#12B76A" fill-opacity="0.35"/><circle r="11.5" fill="#12B76A" stroke="#fff" stroke-width="2" filter="url(#sh2)"/><path d="M-3 -5.5 L6 0 L-3 5.5 Z" fill="#fff"/></g>`);
+  }
+  const color = MAP_COLORS[m2.status || ""] || "#F76707", t2 = at2(m2.lat, m2.lng);
+  const plateW = Math.round(m2.plate.length * 8.6 + 14);
+  o2.push(
+    `<g transform="translate(${t2.x} ${t2.y})"><circle r="19" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="2" stroke-opacity="0.7"/>`,
+    `<circle r="11" fill="${color}" stroke="#fff" stroke-width="3.5" filter="url(#sh2)"/>`,
+    `<g transform="translate(18 -12)"><rect width="${plateW}" height="24" rx="5" fill="#fff" fill-opacity="0.95" stroke="#101828" stroke-opacity="0.15" filter="url(#sh2)"/><text x="7" y="16.5" font-family="JetBrains Mono" font-size="14" font-weight="700" fill="#101828">${esc2(m2.plate)}</text></g></g>`
+  );
+  const rows = [
+    ["Where", m2.where.replace(/^near /, "Near ").replace(/^at /, "At ")],
+    ...m2.route ? [["Route", m2.route]] : [],
+    ...m2.driver ? [["Driver", m2.driver]] : [],
+    ...m2.trip ? [["Trip", m2.trip]] : [],
+    ["Last GPS", m2.fix ? `${ago(m2.fix)} \xB7 ${clock(Math.round(Date.parse(m2.fix) / 6e4))} EAT` : "no fix"],
+    ...m2.km24 != null ? [["Last 24 h", num(m2.km24) + " km"]] : []
+  ];
+  const LINE = 19, ROW = 9, vw = CARD.w - 120;
+  const cells = rows.map(([k2, v2]) => [k2, wrap(v2, vw, 13.5)]);
+  const cardH = 128 + cells.reduce((s2, [, l2]) => s2 + l2.length * LINE + ROW, 0) + 6;
+  const status = (m2.status || "Position") + (m2.speed != null && m2.speed > 0 ? ` \xB7 ${num(m2.speed)} km/h` : "");
+  const pillW = Math.round(status.length * 7.6 + 34);
+  o2.push(
+    `<clipPath id="card"><rect width="${CARD.w}" height="${cardH}" rx="14"/></clipPath>`,
+    `<g transform="translate(${CARD.x} ${CARD.y})"><rect width="${CARD.w}" height="${cardH}" rx="14" fill="#fff" filter="url(#sh)"/>`,
+    `<rect width="${CARD.w}" height="5" fill="#F76707" clip-path="url(#card)"/>`,
+    `<text x="20" y="32" font-size="11.5" font-weight="800" fill="#F76707" letter-spacing="1.2">FCL FLEET \xB7 LIVE MAP</text>`,
+    `<text x="20" y="66" font-size="28" font-weight="800" fill="#101828" letter-spacing="-0.3">${esc2(m2.plate)}</text>`,
+    `<g transform="translate(20 82)"><rect width="${pillW}" height="26" rx="13" fill="${color}" fill-opacity="0.14"/><circle cx="14" cy="13" r="5" fill="${color}"/><text x="25" y="17.5" font-size="13" font-weight="700" fill="#101828">${esc2(status)}</text></g>`
+  );
+  let y2 = 142;
+  for (const [k2, lines] of cells) {
+    o2.push(`<text x="20" y="${y2}" font-size="13" font-weight="500" fill="#667085">${esc2(k2)}</text>`);
+    lines.forEach((l2, j2) => o2.push(`<text x="100" y="${y2 + j2 * LINE}" font-size="13.5" font-weight="700" fill="#101828">${esc2(l2)}</text>`));
+    y2 += lines.length * LINE + ROW;
+  }
+  o2.push("</g>");
+  if (trail3.length > 1) {
+    const lh = 34 + SPEED_BANDS.length * 21 + 2 * 23 + 8, ly = H2 - 20 - lh;
+    o2.push(
+      `<g transform="translate(${CARD.x} ${ly})"><rect width="170" height="${lh}" rx="10" fill="#fff" fill-opacity="0.96" stroke="#D0D5DD" filter="url(#sh)"/>`,
+      `<text x="14" y="24" font-size="12.5" font-weight="800" fill="#344054">Route \xB7 last 24 h</text>`
+    );
+    SPEED_BANDS.forEach(([, c2, label], i2) => {
+      const y3 = 44 + i2 * 21;
+      o2.push(`<rect x="14" y="${y3 - 6}" width="24" height="6" rx="3" fill="${c2}"/><text x="48" y="${y3}" font-size="12" font-weight="500" fill="#344054">${esc2(label)}</text>`);
+    });
+    const y22 = 44 + SPEED_BANDS.length * 21;
+    o2.push(
+      `<g transform="translate(26 ${y22 - 4})"><rect x="-8" y="-8" width="16" height="16" rx="4" fill="#1D2939" stroke="#fff" stroke-width="1.5"/><text y="3.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">P</text></g><text x="48" y="${y22}" font-size="12" font-weight="500" fill="#344054">Stop, 30 min or more</text>`,
+      `<g transform="translate(26 ${y22 + 19})"><circle r="8" fill="#12B76A" stroke="#fff" stroke-width="1.5"/><path d="M-2.2 -4 L4.4 0 L-2.2 4 Z" fill="#fff"/></g><text x="48" y="${y22 + 23}" font-size="12" font-weight="500" fill="#344054">Start of the 24 h</text>`,
+      "</g>"
+    );
+  }
+  const when = "Live \xB7 " + date((/* @__PURE__ */ new Date()).toISOString(), true) + " EAT";
+  const ww = Math.round(when.length * 7.2 + 26);
+  o2.push(`<g transform="translate(${W3 - 20 - ww} 20)"><rect width="${ww}" height="30" rx="15" fill="#fff" fill-opacity="0.95" filter="url(#sh)"/><circle cx="15" cy="15" r="4.5" fill="#12B76A"/><text x="26" y="19.5" font-size="12.5" font-weight="700" fill="#344054">${esc2(when)}</text></g>`);
+  o2.push(`<rect x="${W3 - 196}" y="${H2 - 22}" width="196" height="22" fill="#fff" fill-opacity="0.8"/><text x="${W3 - 8}" y="${H2 - 7}" text-anchor="end" font-size="11" font-weight="500" fill="#475467">\xA9 OpenStreetMap contributors</text>`);
+  o2.push("</svg>");
+  return o2.join("");
+}
+var file = (p) => fs2.readFileSync(path2.join(process.cwd(), p));
+var ready = null;
+var fonts = null;
+function renderer() {
+  fonts ??= ["Inter_500Medium.ttf", "Inter_700Bold.ttf", "Inter_800ExtraBold.ttf", "JetBrainsMono_700Bold.ttf"].map((f2) => new Uint8Array(file("server/fleet-chat/fonts/" + f2)));
+  ready ??= initWasm(file("node_modules/@resvg/resvg-wasm/index_bg.wasm")).catch((e2) => {
+    ready = null;
+    throw e2;
   });
-  const px = W3 / 2, py = H2 / 2;
-  for (let y2 = py - 40; y2 <= py + 3; y2++) {
+  return ready;
+}
+async function toPng(svg) {
+  await renderer();
+  const r3 = new Resvg2(svg, { font: { fontBuffers: fonts, defaultFontFamily: "Inter" }, fitTo: { mode: "original" } });
+  try {
+    return r3.render().asPng();
+  } finally {
+    r3.free();
+  }
+}
+async function plainPin(lat, lng) {
+  const w2 = 640, h2 = 400, z2 = 13, c2 = worldPx(lat, lng, z2);
+  const left = Math.round(c2.x - w2 / 2), top2 = Math.round(c2.y - h2 / 2);
+  const tl = await tilesFor(z2, left, top2, w2, h2);
+  if (!tl.some((t2) => t2.png)) return null;
+  const out = new import_pngjs.PNG({ width: w2, height: h2 });
+  for (let i2 = 0; i2 < w2 * h2; i2++) out.data.set([229, 227, 223, 255], i2 * 4);
+  for (const t2 of tl) {
+    if (!t2.png) continue;
+    const img = import_pngjs.PNG.sync.read(t2.png);
+    for (let y2 = Math.max(0, t2.oy); y2 < Math.min(h2, t2.oy + TILE); y2++)
+      for (let x3 = Math.max(0, t2.ox); x3 < Math.min(w2, t2.ox + TILE); x3++) {
+        const si2 = ((y2 - t2.oy) * img.width + (x3 - t2.ox)) * 4, di2 = (y2 * w2 + x3) * 4;
+        out.data[di2] = img.data[si2];
+        out.data[di2 + 1] = img.data[si2 + 1];
+        out.data[di2 + 2] = img.data[si2 + 2];
+        out.data[di2 + 3] = 255;
+      }
+  }
+  const px = w2 / 2, py = h2 / 2;
+  const inPin = (dx, dy, g2) => {
+    const r3 = 12 + g2, cy = -22;
+    if (dx * dx + (dy - cy) ** 2 <= r3 * r3) return true;
+    if (dy < cy || dy > g2) return false;
+    return Math.abs(dx) <= r3 * (g2 - dy) / (g2 - cy);
+  };
+  for (let y2 = py - 40; y2 <= py + 3; y2++)
     for (let x3 = px - 17; x3 <= px + 17; x3++) {
       const dx = x3 - px, dy = y2 - py;
-      let rgb = null;
-      if (inPin(dx, dy, 0)) rgb = dx * dx + (dy + 22) ** 2 <= 16 ? [255, 255, 255] : [224, 49, 49];
-      else if (inPin(dx, dy, 2.5)) rgb = [255, 255, 255];
-      if (rgb) out.data.set([...rgb, 255], (y2 * W3 + x3) * 4);
+      const rgb = inPin(dx, dy, 0) ? dx * dx + (dy + 22) ** 2 <= 16 ? [255, 255, 255] : [224, 49, 49] : inPin(dx, dy, 2.5) ? [255, 255, 255] : null;
+      if (rgb) out.data.set([...rgb, 255], (y2 * w2 + x3) * 4);
     }
-  }
   return new Uint8Array(import_pngjs.PNG.sync.write(out));
 }
-var mapCaption = (m2) => `\u{1F4CD} *FCL Fleet* \xB7 *${m2.plate}* \xB7 ${m2.where}
-https://maps.google.com/?q=${m2.lat.toFixed(5)},${m2.lng.toFixed(5)}
-_Map \xA9 OpenStreetMap contributors_`;
+async function mapSnapshot(m2) {
+  try {
+    const svg = await pictureSvg(m2, await trailOf(m2).catch(() => []));
+    return svg ? await toPng(svg) : null;
+  } catch (e2) {
+    console.error("map picture (sending the plain map)", m2.plate, e2);
+    return plainPin(m2.lat, m2.lng);
+  }
+}
 
 // src/lib/waExpenseRead.ts
 var rid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -60951,7 +61770,7 @@ async function pdfText(bytes) {
     return "";
   }
 }
-function pdfReceipt(m2, r3, text2, file) {
+function pdfReceipt(m2, r3, text2, file2) {
   const now2 = (/* @__PURE__ */ new Date()).toISOString();
   const income = r3.dir === "income";
   const lines = r3.lines.map((l2) => ({ id: rid2(), type: l2.type, plate: l2.plate, amount: l2.amount, currency: r3.currency, litres: 0, description: l2.description, payee: income ? r3.customer : r3.vendor }));
@@ -60963,7 +61782,7 @@ function pdfReceipt(m2, r3, text2, file) {
     created: now2,
     updated: now2,
     source: "pdf",
-    files: file,
+    files: file2,
     text: text2.slice(0, 6e3),
     kind: income ? "income" : r3.form === "tra" ? "receipt" : r3.dir === "none" ? "other" : "invoice",
     vendor: r3.vendor,
@@ -61094,7 +61913,7 @@ async function sendGroupReport(jid, quoted, cmd, originUrl) {
 async function sendMap(jid, map) {
   if (!map) return "sent";
   try {
-    const png = await mapSnapshot(map.lat, map.lng);
+    const png = await mapSnapshot(map);
     if (png) await sendImage(jid, png, "image/png", mapCaption(map));
     return "sent";
   } catch (e2) {

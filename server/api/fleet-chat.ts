@@ -26,7 +26,7 @@ export async function POST(req: Request): Promise<Response> {
     const w = await workspace(origin);
     const { map, ...r } = await answer({ w, role, phone, origin }, String(body.intent || 'unknown'), body.params || {});
     // the map image is fetched by WhatsApp from a signed link that works for 15 minutes
-    const image = map ? { url: origin + '/api/fleet-chat-map?t=' + signToken({ lat: map.lat, lng: map.lng }), caption: mapCaption(map) } : undefined;
+    const image = map ? { url: origin + '/api/fleet-chat-map?t=' + signToken(map), caption: mapCaption(map) } : undefined;
     return json({ ...r, ...(image ? { image } : {}) });
   } catch (e) {
     console.error('fleet-chat', body.intent, e);

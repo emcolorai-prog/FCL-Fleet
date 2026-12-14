@@ -7,7 +7,7 @@ import 'leaflet/dist/leaflet.css';
 import { FCLMAP } from '../../data/buildFcl';
 import type { Vehicle } from '../../data/types';
 import { ago } from '../../lib/format';
-import { MAP_COLORS, mapStatus } from '../../lib/trips';
+import { MAP_COLORS, bearing, clock, mapStatus, routeStops, speedColor, type TrailPt } from '../../lib/mapStyle';
 import { useStore } from '../../store/store';
 import { liveTrail } from '../../lib/gpsLive';
 
@@ -15,32 +15,8 @@ export type MapTheme = 'dark' | 'light';
 export type MapBase = 'street' | 'satellite';
 export interface LiveMapApi { zoomIn(): void; zoomOut(): void; reset(): void; resize(): void; start(): void; latest(): void; fitRoute(): void }
 
-/** One point of the last-24 h route: [lat, lng, km/h, minutes since the epoch]. */
-export type TrailPt = [number, number, number?, number?];
-/** Route speed bands, as on the map legend. */
-export const SPEED_BANDS: [number, string, string][] = [[80, '#12B76A', '>80 km/h'], [40, '#84CC16', '40–80 km/h'], [10, '#FDB022', '10–40 km/h'], [-1, '#98A2B3', '<10 km/h']];
-export const speedColor = (sp: number | undefined) => (sp == null ? '#F76707' : SPEED_BANDS.find((b) => sp > b[0])![1]);
-export const clock = (min: number | undefined) => (min == null ? '' : new Date(min * 6e4).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Dar_es_Salaam' }));
-export const bearing = (a: TrailPt, b: TrailPt) => {
-  const r = Math.PI / 180, y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r);
-  const x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
-  return (Math.atan2(y, x) / r + 360) % 360;
-};
-/** Stops on a route: runs of points under 10 km/h lasting 30 min or more. */
-export function routeStops(trail: TrailPt[]) {
-  const out: { i: number; from: number; to: number }[] = [];
-  let s = -1;
-  trail.forEach((p, i) => {
-    const slow = (p[2] ?? 99) < 10;
-    if (slow && s < 0) s = i;
-    if ((!slow || i === trail.length - 1) && s >= 0) {
-      const e = slow ? i : i - 1;
-      if ((trail[e][3] ?? 0) - (trail[s][3] ?? 0) >= 30) out.push({ i: Math.round((s + e) / 2), from: trail[s][3]!, to: trail[e][3]! });
-      s = -1;
-    }
-  });
-  return out;
-}
+/* status colours, speed bands, direction and stops: shared with the WhatsApp map snapshot */
+export { SPEED_BANDS, bearing, clock, routeStops, speedColor, type TrailPt } from '../../lib/mapStyle';
 
 /* Esri base maps: dark grey, street and satellite, no key needed. */
 const ESRI = (svc: string) => `https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`;

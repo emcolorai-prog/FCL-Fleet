@@ -2,7 +2,7 @@
    (ported from A.tripDay / dayBadge / forecast / checkpoints / checkpointStrip in actions.js). */
 import { CITIES, PATHS, ROUTES } from '../data/reference';
 import { FCL_RULE } from '../data/buildFcl';
-import type { Trip, Vehicle } from '../data/types';
+import type { Trip } from '../data/types';
 import { Badge } from '../components/ui';
 import { Icon } from '../components/ui/Icon';
 import { date, hoursText } from './format';
@@ -121,9 +121,6 @@ export function CheckpointStrip({ t }: { t: Trip }) {
 }
 
 /* ---------- live map status of a truck (tracking page, fleet, dashboard) ---------- */
-/** Map status colours, one clearly different colour each (same scheme as the Mighty / Yektin GPS map FCL is used to). */
-export const MAP_COLORS: Record<string, string> = { Moving: '#22C55E', Stopped: '#EF4444', Loading: '#EAB308', 'At border': '#8B5CF6', Workshop: '#F97316', Breakdown: '#3B82F6', 'GPS silent': '#9CA3AF' };
-export function mapStatus(v: Vehicle) {
-  return v.status === 'Workshop' ? 'Workshop' : v.status === 'Breakdown' ? 'Breakdown' : v.gps !== 'Online' ? 'GPS silent' : v.status === 'At border' ? 'At border' : (v.speed || 0) > 5 ? 'Moving' : v.status === 'Loading' ? 'Loading' : 'Stopped';
-}
+/* (colours and rules in lib/mapStyle, shared with the WhatsApp map snapshot) */
+export { MAP_COLORS, mapStatus } from './mapStyle';
 export const STATUS_COLORS: Record<string, string> = { 'On trip': 'var(--c1)', Loading: 'var(--c7)', 'At border': 'var(--c3)', Idle: 'var(--c6)', Workshop: 'var(--c2)', Breakdown: 'var(--c5)' };

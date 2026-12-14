@@ -16,6 +16,7 @@ import { ago, date, money, num, pct, sum } from '../../src/lib/format';
 import { asOf, type Workspace } from './data';
 import type { Ctx, Params, Reply } from './intents';
 import type { TruckMap } from './mapImage';
+import { mapStatus } from '../../src/lib/mapStyle';
 
 const MODEL = () => (process.env.GEMINI_MODEL || 'gemini-3.6-flash').trim();
 const FALLBACK = () => (process.env.GEMINI_FALLBACK_MODEL || 'gemini-flash-lite-latest').trim();
@@ -215,8 +216,17 @@ export async function askFleet(c: Ctx, question: string, extra: AskExtra = {}): 
 }
 
 /** The map of a truck (null without a GPS position). */
-export const truckMap = (v: Vehicle): TruckMap | undefined =>
-  v.lat != null && v.lng != null ? { lat: v.lat, lng: v.lng, plate: v.plate, where: whereOf(v) } : undefined;
+export function truckMap(w: Workspace, v: Vehicle): TruckMap | undefined {
+  if (v.lat == null || v.lng == null) return undefined;
+  // its running trip (the newest one) and its driver, for the card on the picture
+  const trip = w.db.trips.filter((t) => t.plate === v.plate && ACTIVE.includes(t.status)).sort((a, b) => String(b.created).localeCompare(String(a.created)))[0];
+  const driver = (v.driverId ? w.db.drivers.find((d) => d.id === v.driverId)?.name : '') || trip?.driver || '';
+  return {
+    lat: v.lat, lng: v.lng, plate: v.plate, where: whereOf(v), status: mapStatus(v), speed: v.speed, fix: v.lastPing, km24: v.km24,
+    ...(driver ? { driver } : {}),
+    ...(trip ? { route: [trip.direction, trip.route].filter(Boolean).join(' · '), trip: [trip.id, trip.day != null ? 'day ' + trip.day : '', trip.health || ''].filter(Boolean).join(' · ') } : {}),
+  };
+}
 
 /** A message that is only a greeting, thanks or "what can you do": its answer's example questions may name
     a truck, which is no reason for a map. */
@@ -233,7 +243,7 @@ function oneTruck(w: Workspace, question: string, text: string): TruckMap | unde
   const v = w.db.vehicles.find((x) => key(x.plate) === p);
   if (!v) return undefined;
   const asked = question.match(/\d{3}/g);
-  return !asked || asked.includes(p.slice(1, 4)) ? truckMap(v) : undefined;
+  return !asked || asked.includes(p.slice(1, 4)) ? truckMap(w, v) : undefined;
 }
 
 /** The answer's text (thought parts are the model's reasoning, not the answer). */
