@@ -57990,7 +57990,7 @@ function readBotSettings(v2) {
   const o2 = v2 && typeof v2 === "object" ? v2 : {};
   const groups = Array.isArray(o2.groups) ? [...new Set(o2.groups.map(String).filter((g2) => /^[\w.-]+@g\.us$/.test(g2)))] : [];
   const mode2 = REPLY_MODES.some((m2) => m2.id === o2.mode) ? o2.mode : "questions";
-  return { groups, mode: mode2, number: String(o2.number || "").replace(/\D/g, "").slice(0, 15), ...o2.by ? { by: String(o2.by) } : {}, ...o2.at ? { at: String(o2.at) } : {} };
+  return { groups, mode: mode2, number: String(o2.number || "").replace(/\D/g, "").slice(0, 20), ...o2.by ? { by: String(o2.by) } : {}, ...o2.at ? { at: String(o2.at) } : {} };
 }
 
 // server/whatsapp/botSettings.ts
@@ -58938,7 +58938,7 @@ function botQuestion(text2, fleet, bs2) {
   if (addressed) return q2;
   const mode2 = bs2.mode;
   if (mode2 === "mention" || !aiConfigured()) return null;
-  if (mode2 === "all") return t2.split(/\s+/).length >= 2 || t2.includes("?") ? q2 : null;
+  if (mode2 === "all") return new RegExp("\\p{L}{2,}", "u").test(t2) || t2.includes("?") ? q2 : null;
   const question = /\?\s*$/.test(t2) || Q_START.test(t2);
   return question && (FLEET_WORD.test(t2) || namesTruck(t2, fleet)) ? q2 : null;
 }
@@ -58984,7 +58984,7 @@ async function ingest(msgs, originUrl) {
   if (error) throw new Error("wa_groups: " + error.message);
   const marked = new Map((groups || []).map((g2) => [g2.jid, g2.name]));
   const bs2 = await botSettings();
-  const replies = new Set((groups || []).filter((g2) => g2.reply !== false && bs2.groups.includes(g2.jid)).map((g2) => g2.jid));
+  const replies = new Set((groups || []).filter((g2) => bs2.groups.includes(g2.jid)).map((g2) => g2.jid));
   const mine = msgs.filter((m2) => marked.has(m2.jid)).map((m2) => ({ ...m2, group: marked.get(m2.jid) || m2.group }));
   res.marked = mine.length;
   if (!mine.length) return res;
@@ -59067,8 +59067,7 @@ async function decideByHand(msgId, action, plate, who, originUrl) {
   } else {
     if (!RECORDING.includes(action)) throw new Error('Cannot record a message as "' + action + '"');
     out = await handle(c2, m2, { kind: action, plate });
-    const { data: grp } = await c2.sb.from("wa_groups").select("reply").eq("jid", m2.jid).maybeSingle();
-    reply = grp?.reply !== false ? await replyInGroup(m2, out, true) : "replies off";
+    reply = await replyInGroup(m2, out, true);
     out.note = (out.note ? out.note + " \xB7 " : "") + "by " + who;
     invalidate();
   }

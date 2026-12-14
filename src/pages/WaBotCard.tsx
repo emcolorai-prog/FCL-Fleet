@@ -90,9 +90,9 @@ export function WaBotCard({ groups, onSaved }: { groups: WaGroup[]; onSaved: () 
             </div>
           </div>
           <div className="field">
-            <label htmlFor="wb-number">Bot WhatsApp number <span className="faint">(optional)</span></label>
+            <label htmlFor="wb-number">Bot number or mention ID <span className="faint">(optional)</span></label>
             <input id="wb-number" className="input sm" inputMode="tel" placeholder="e.g. 447752229541" value={number} disabled={!isSupabase || busy} onChange={(e) => setNumber(e.target.value)} />
-            <span className="hint">With country code. Then "@number" in a group counts as asking the bot.</span>
+            <span className="hint">The digits shown after "@" when someone @mentions the bot in a group (WhatsApp often shows an ID instead of the phone number). Then such a mention counts as asking the bot.</span>
           </div>
         </div>
       </div>

@@ -21,7 +21,8 @@ export interface BotSettings {
   /** Group ids (…@g.us) the bot answers in. */
   groups: string[];
   mode: ReplyMode;
-  /** The Whapi channel's own WhatsApp number, digits only: "@<number>" counts as asking the bot. */
+  /** What appears after "@" when someone mentions the bot in a group, digits only: its phone number,
+      or the ID WhatsApp now often shows instead (e.g. @204329076154427). "@<this>" counts as asking it. */
   number: string;
   by?: string; at?: string;
 }
@@ -33,5 +34,5 @@ export function readBotSettings(v: unknown): BotSettings {
   const o = (v && typeof v === 'object' ? v : {}) as Partial<BotSettings>;
   const groups = Array.isArray(o.groups) ? [...new Set(o.groups.map(String).filter((g) => /^[\w.-]+@g\.us$/.test(g)))] : [];
   const mode = REPLY_MODES.some((m) => m.id === o.mode) ? (o.mode as ReplyMode) : 'questions';
-  return { groups, mode, number: String(o.number || '').replace(/\D/g, '').slice(0, 15), ...(o.by ? { by: String(o.by) } : {}), ...(o.at ? { at: String(o.at) } : {}) };
+  return { groups, mode, number: String(o.number || '').replace(/\D/g, '').slice(0, 20), ...(o.by ? { by: String(o.by) } : {}), ...(o.at ? { at: String(o.at) } : {}) };
 }

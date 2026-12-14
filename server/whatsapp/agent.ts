@@ -121,7 +121,8 @@ export function botQuestion(text: string, fleet: Set<string>, bs: Pick<BotSettin
   // without the AI a question would only get the fleet status: answered when asked by name only
   const mode = bs.mode;
   if (mode === 'mention' || !aiConfigured()) return null;
-  if (mode === 'all') return t.split(/\s+/).length >= 2 || t.includes('?') ? q : null;
+  // every message: anything with words in it ("hi" too), not a lone emoji or sticker caption
+  if (mode === 'all') return /\p{L}{2,}/u.test(t) || t.includes('?') ? q : null;
   const question = /\?\s*$/.test(t) || Q_START.test(t);
   return question && (FLEET_WORD.test(t) || namesTruck(t, fleet)) ? q : null;
 }
@@ -179,7 +180,9 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
   const marked = new Map((groups || []).map((g) => [g.jid as string, g.name as string]));
   // the bot answers only in the groups ticked in the app ("WhatsApp bot replies"); the rest are only read
   const bs = await botSettings();
-  const replies = new Set((groups || []).filter((g) => g.reply !== false && bs.groups.includes(g.jid as string)).map((g) => g.jid as string));
+  // (the card is the only switch: the older per-group "reply" column, off in every group since the
+  // read-only rule and not shown in the app, no longer counts)
+  const replies = new Set((groups || []).filter((g) => bs.groups.includes(g.jid as string)).map((g) => g.jid as string));
   const mine = msgs.filter((m) => marked.has(m.jid)).map((m) => ({ ...m, group: marked.get(m.jid) || m.group }));
   res.marked = mine.length;
   if (!mine.length) return res;
@@ -274,8 +277,7 @@ export async function decideByHand(msgId: string, action: Kind | 'dismiss', plat
   } else {
     if (!RECORDING.includes(action)) throw new Error('Cannot record a message as "' + action + '"');
     out = await handle(c, m, { kind: action, plate });
-    const { data: grp } = await c.sb.from('wa_groups').select('reply').eq('jid', m.jid).maybeSingle();
-    reply = grp?.reply !== false ? await replyInGroup(m, out, true) : 'replies off';
+    reply = await replyInGroup(m, out, true); // posts only where the bot card allows
     out.note = (out.note ? out.note + ' · ' : '') + 'by ' + who;
     invalidate();
   }
