@@ -22759,14 +22759,6 @@ function carryRecord(old, g, here, at, done) {
   };
 }
 
-// src/lib/liveData.ts
-var H = 36e5;
-var MOVED_KM = 40;
-function kmSince(km3, plate, since) {
-  const from = Math.floor(since / H);
-  return (km3[plate] || []).filter(([h]) => h >= from).reduce((a, [, k]) => a + k, 0);
-}
-
 // src/lib/truckNotes.ts
 var W = (words) => new RegExp("(^|[^\\p{L}\\p{N}])(" + words + ")", "iu");
 var FIXED = W("sorted|fixed|repaired|resolved|done|completed|released|back on (the )?road|imetengenezwa|imepona|tayari|imeachiliwa|imekamilika");
@@ -22778,6 +22770,14 @@ var ISSUE = W("repairs?|issues?|problems?|tyres?|tires?|pancha|puncture|brake|br
 var REFUND = W("refund|advance|allowance|posho|lipa|paid|payment");
 var DRIVER = W("driver|dereva|madereva");
 var DOCS = W("pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?|exit note|exit notes|staff ?room");
+
+// src/lib/liveData.ts
+var H = 36e5;
+var MOVED_KM = 40;
+function kmSince(km3, plate, since) {
+  const from = Math.floor(since / H);
+  return (km3[plate] || []).filter(([h]) => h >= from).reduce((a, [, k]) => a + k, 0);
+}
 
 // src/lib/liveApply.ts
 var FRESH = 6 * 36e5;

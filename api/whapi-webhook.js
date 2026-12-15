@@ -51006,6 +51006,7 @@ var MONEY2 = /\b(tsh|tzs|usd|zmw|kwacha)\b|\$\s?\d|\bk\s?\d|\d\s?k\b|\/=|\/-|\d{
 var TOWN = /\b(tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka)\b/i;
 var PLACE = /\b(yard|offloading(?: point)?|loading(?: point)?|loaded|tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|dcg|mine|border|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka|parking|garage|workshop)\b/i;
 var PLATE2 = /\bT\s?(\d{3})\s?([A-Z]{3})\b/gi;
+var INTRO = /\b(kindly find|find (the )?(report|below|attached)|here below|summary report|report (for|of) (the|this|today)|as (per )?below|as follows)\b/i;
 var clean = (t2) => t2.replace(/\+?\d{3}\s?•+[\s•]*\d*/g, " ").replace(/•+[\s•]*\d*/g, " ").replace(/\b0\d{3}\s?\d{3}\s?\d{3}\b/g, " ").replace(/\b255\d{9}\b/g, " ").replace(/@[\p{L}\p{N}_]+(\s+user)?/gu, " ").replace(/^your next ride could be[^\n]*?win\.\s*/i, "");
 function fleetOf(plates) {
   const count = /* @__PURE__ */ new Map();
@@ -51081,16 +51082,28 @@ function notesOf(m2, F2, paysFor) {
   let ctx = [];
   let bare = false;
   let head2 = "";
-  for (const raw of text2.split(/\n/)) {
-    const line2 = raw.replace(/\s+/g, " ").trim();
-    if (!line2 || /^[*\-_=~.\s]+$/.test(line2)) {
+  let headNext = false;
+  const lines = text2.split(/\n/).map((raw) => raw.replace(/\s+/g, " ").trim());
+  const blank = (l2) => !l2 || /^[*\-_=~.\s]+$/.test(l2);
+  const trucksNext = (i2) => {
+    for (let j2 = i2 + 1; j2 < lines.length; j2++) if (!blank(lines[j2])) return trucksIn(lines[j2], F2).plates.length > 0;
+    return false;
+  };
+  let afterBlank = true;
+  for (let i2 = 0; i2 < lines.length; i2++) {
+    const line2 = lines[i2];
+    if (blank(line2)) {
       if (/^[*\-_=~]{3,}/.test(line2)) ctx = [];
+      afterBlank = true;
+      headNext = false;
       continue;
     }
+    const wasBlank = afterBlank;
+    afterBlank = false;
     const { plates, rest } = trucksIn(line2, F2);
     if (!plates.length) {
       const sec = SECTIONS.find(([re2]) => re2.test(line2));
-      if (sec) {
+      if (sec && (trucksNext(i2) || !ctx.length)) {
         const k3 = sec[1];
         if (k3 === "booked" || k3 === "unbooked") {
           booking = k3;
@@ -51105,7 +51118,10 @@ function notesOf(m2, F2, paysFor) {
       bare = false;
       const k0 = kindOf(line2, "");
       const nameOnly = k0 === "update" && /^[\p{L}'. ]+$/u.test(line2) && line2.split(" ").length <= 3;
-      head2 = !nameOnly && line2.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line2) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line2) ? line2 : "";
+      const heading = trucksNext(i2) && (wasBlank || !ctx.length);
+      if (heading) ctx = [];
+      head2 = heading && !nameOnly && line2.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line2) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line2) && !INTRO.test(line2) ? line2 : "";
+      headNext = !!head2;
       if (ctx.length && line2.length > 2 && !nameOnly) ctx.forEach((p) => add2(p, k0, line2));
       continue;
     }
@@ -51113,17 +51129,36 @@ function notesOf(m2, F2, paysFor) {
       const only = rest.replace(/\W/g, "").length <= 2;
       ctx = bare && only ? [.../* @__PURE__ */ new Set([...ctx, ...plates])] : plates;
       bare = only;
-      if (rest.replace(/\W/g, "").length > 2) plates.forEach((p) => add2(p, booking ? "location" : kindOf(rest, section2), rest, { booking }));
-      else if (head2 && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
+      if (rest.replace(/\W/g, "").length > 2) {
+        plates.forEach((p) => add2(p, booking ? "location" : kindOf(rest, section2), rest, { booking }));
+        if (head2 && headNext && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
+      } else if (head2 && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
       continue;
     }
+    if (head2 && headNext && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
     ctx = [];
     bare = false;
-    head2 = "";
+    if (!headNext) head2 = "";
     const k2 = booking ? "location" : kindOf(rest, section2);
     plates.forEach((p) => add2(p, k2, rest, { booking }));
   }
   return out;
+}
+var ETA = /\beta\b\s*(?:to\s+)?([a-z][a-z ]{0,20}?)?\s*[:\-–=]?\s*(\d{1,2})\s*[./-]\s*(\d{1,2})(?:\s*[./-]\s*(\d{2,4}))?(?![\d.])/i;
+function etaOf(n2) {
+  const m2 = n2.text.match(ETA);
+  if (!m2) return null;
+  const d2 = +m2[2], mo2 = +m2[3];
+  if (d2 < 1 || d2 > 31 || mo2 < 1 || mo2 > 12) return null;
+  let y2 = m2[4] ? +m2[4] < 100 ? 2e3 + +m2[4] : +m2[4] : new Date(n2.t).getUTCFullYear();
+  if (!m2[4]) {
+    const at2 = Date.UTC(y2, mo2 - 1, d2);
+    if (at2 < n2.t - 60 * 864e5) y2++;
+    else if (at2 > n2.t + 300 * 864e5) y2--;
+  }
+  const word = (m2[1] || "").trim();
+  const to2 = TOWN.test(word) ? word : n2.place;
+  return { date: y2 + "-" + String(mo2).padStart(2, "0") + "-" + String(d2).padStart(2, "0"), to: to2 ? /^dar\b/i.test(to2) ? "Dar es Salaam" : to2[0].toUpperCase() + to2.slice(1).toLowerCase() : "" };
 }
 var norm = (s2) => s2.toLowerCase().replace(/\bday\s*\d+\b/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function buildNotes(msgs, fleetPlates2) {
@@ -60704,6 +60739,14 @@ function liveDb(db, I2) {
         ...v2?.lat == null && note.place ? { near: note.place } : {}
       };
     }
+    const started = Date.parse(String(t2.created || "")) || 0;
+    for (const n2 of I2.notes?.get(t2.plate) || []) {
+      if (now2 - n2.t > 14 * DAY || n2.t < started) break;
+      const e2 = etaOf(n2);
+      if (!e2) continue;
+      if (out.eta !== e2.date || out.etaKey !== n2.key) out = { ...out, eta: e2.date, etaTo: e2.to, etaBy: n2.who, etaAt: new Date(n2.t).toISOString(), etaGroup: n2.g, etaText: n2.text, etaKey: n2.key };
+      break;
+    }
     return out;
   });
   const tripOf = /* @__PURE__ */ new Map();
@@ -61270,6 +61313,7 @@ function truckLine(w2, v2, trip, driver, finance) {
     v2.km24 != null ? `${num(v2.km24)} km in 24 h` : "",
     v2.owner ? `owner ${v2.owner}` : "",
     trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ""} for ${trip.customer || "customer not stated"}, cargo ${trip.cargo || "\u2014"}, ${trip.tstatus || trip.status}${trip.near ? " (" + trip.near + ")" : ""}, day ${trip.day ?? "\u2014"}${trip.health ? " " + trip.health : ""}${finance && tripMoney(trip) ? ", " + tripMoney(trip) : ""}` : "no active trip",
+    trip?.eta ? `ETA${trip.etaTo ? " " + trip.etaTo : ""} ${trip.eta} (given in WhatsApp${trip.etaBy ? " by " + trip.etaBy : ""}${trip.etaAt ? " " + ago(trip.etaAt) : ""})` : "",
     trip?.why ? `latest remark${trip.waAt ? " " + ago(trip.waAt) : ""}${trip.waBy ? " by " + trip.waBy : ""}: "${clip(trip.why, 160)}"` : ""
   ];
   return "- " + parts.filter(Boolean).join(" | ");
@@ -62344,7 +62388,8 @@ function tripInfo({ w: w2 }, p) {
 ${t2.direction} \xB7 ${t2.route || "\u2014"} \xB7 ${t2.customer || "customer not stated"}
 Cargo: ${t2.cargo || "\u2014"} \xB7 Status: ${t2.tstatus || t2.status}${t2.near ? " \xB7 " + t2.near : ""}
 Started: ${t2.created ? date(t2.created) : "\u2014"} \xB7 day ${t2.day ?? "\u2014"}${t2.health ? " (" + t2.health + ")" : ""}` + (t2.why ? `
-Remarks: ${t2.why}` : "") + (cps.length ? `
+Remarks: ${t2.why}` : "") + (t2.eta ? `
+ETA${t2.etaTo ? " " + t2.etaTo : ""}: ${date(t2.eta)} (said by ${t2.etaBy || "the group"} in ${t2.etaGroup || "WhatsApp"})` : "") + (cps.length ? `
 Last checkpoint: ${cps[cps.length - 1].name} on ${date(cps[cps.length - 1].in, true)}` : "") + asOf(w2)
   );
 }

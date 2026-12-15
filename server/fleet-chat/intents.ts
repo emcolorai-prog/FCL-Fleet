@@ -152,6 +152,7 @@ function tripInfo({ w }: Ctx, p: Params): Reply {
       `Cargo: ${t.cargo || '—'} · Status: ${t.tstatus || t.status}${t.near ? ' · ' + t.near : ''}\n` +
       `Started: ${t.created ? date(t.created) : '—'} · day ${t.day ?? '—'}${t.health ? ' (' + t.health + ')' : ''}` +
       (t.why ? `\nRemarks: ${t.why}` : '') +
+      (t.eta ? `\nETA${t.etaTo ? ' ' + t.etaTo : ''}: ${date(t.eta)} (said by ${t.etaBy || 'the group'} in ${t.etaGroup || 'WhatsApp'})` : '') +
       (cps.length ? `\nLast checkpoint: ${cps[cps.length - 1].name} on ${date(cps[cps.length - 1].in, true)}` : '') + asOf(w),
   );
 }

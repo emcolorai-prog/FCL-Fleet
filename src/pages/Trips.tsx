@@ -97,6 +97,7 @@ export function Transit({ act }: { act: Trip[] }) {
           { key: 'near', label: 'Current location', render: (t) => <><div className="cell-main">{t.near || '—'}</div><div className="cell-sub">updated {ago(t.statusAt || t.created)}</div></> },
           { key: 'tstatus', label: 'Transit status', render: (t) => <><Badge tone={tstatTone(t.tstatus)}>{t.tstatus || t.status}</Badge>{t.why && t.why !== 'On plan' ? <div className="cell-sub" style={{ maxWidth: 220, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={t.why}>{t.why}</div> : null}</> },
           { key: 'day', label: 'Trip day', sortVal: (t) => tripDay(t).day || 0, render: (t) => <DayBadge t={t} /> },
+          { key: 'eta', label: 'ETA', sortVal: (t) => String(t.eta || ''), render: (t) => (t.eta ? <><div className="cell-main" title={t.etaText}>{date(t.eta)}</div><div className="cell-sub">{(t.etaTo ? t.etaTo + ' · ' : '') + (t.etaBy || 'WhatsApp')}</div></> : <span className="muted">—</span>) },
           { key: 'cps', label: 'Checkpoints', sort: false, csv: false, render: (t) => <CheckpointMini t={t} /> },
           { key: 'late', label: 'Health', sortVal: (t) => t.late, render: (t) => <Forecast t={t} /> },
         ]}

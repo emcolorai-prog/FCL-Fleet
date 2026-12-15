@@ -11,7 +11,7 @@
 import type { Breakdown, Db, Driver, JobCard, Trip, Vehicle } from '../data/types';
 import { GPS_SOURCE, type GpsTrip } from './gpsTrips';
 import { ACTIVE } from './tripRules';
-import type { TruckNote } from './truckNotes';
+import { etaOf, type TruckNote } from './truckNotes';
 
 const H = 36e5, DAY = 864e5;
 /** Day number in East Africa Time. */
@@ -114,6 +114,15 @@ export function liveDb(db: Db, I: LiveInputs): Db {
         tstatus: note.kind === 'fixed' ? ((v?.speed ?? 0) > 5 ? 'Moving' : 'Back on road') : tstatusOf(note.text, (v?.speed ?? 0) > 5, !!v?.border, out.tstatus ?? null),
         ...(v?.lat == null && note.place ? { near: note.place } : {}),
       };
+    }
+    // the newest ETA the groups gave for the truck since the trip started ("Eta dar : 15.12"), in 14 days
+    const started = Date.parse(String(t.created || '')) || 0;
+    for (const n of I.notes?.get(t.plate) || []) {
+      if (now - n.t > 14 * DAY || n.t < started) break;
+      const e = etaOf(n);
+      if (!e) continue;
+      if (out.eta !== e.date || out.etaKey !== n.key) out = { ...out, eta: e.date, etaTo: e.to, etaBy: n.who, etaAt: new Date(n.t).toISOString(), etaGroup: n.g, etaText: n.text, etaKey: n.key };
+      break;
     }
     return out;
   });

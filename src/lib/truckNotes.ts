@@ -60,6 +60,9 @@ const MONEY = /\b(tsh|tzs|usd|zmw|kwacha)\b|\$\s?\d|\bk\s?\d|\d\s?k\b|\/=|\/-|\d
 const TOWN = /\b(tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka)\b/i;
 const PLACE = /\b(yard|offloading(?: point)?|loading(?: point)?|loaded|tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|dcg|mine|border|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka|parking|garage|workshop)\b/i;
 const PLATE = /\bT\s?(\d{3})\s?([A-Z]{3})\b/gi;
+/* "Kindly find report for the truck at the border here below;", "GPS Today travel summary report": the
+   opening of a report, not news about the trucks under it */
+const INTRO = /\b(kindly find|find (the )?(report|below|attached)|here below|summary report|report (for|of) (the|this|today)|as (per )?below|as follows)\b/i;
 
 /** Phones, @mentions and WhatsApp masking out; the M-Pesa ad line out. */
 const clean = (t: string) => t
@@ -141,18 +144,34 @@ export function notesOf(m: NoteMsg, F: Fleet, paysFor?: { plates: string[]; line
   let ctx: string[] = []; // a plate on its own line: the lines under it are about that truck
   let bare = false; // the line before was only truck numbers: plates one per line make one list of trucks
   let head = ''; // "Below trucks are waiting for the exit note": a line with no truck, said of the list of trucks under it
-  for (const raw of text.split(/\n/)) {
-    const line = raw.replace(/\s+/g, ' ').trim();
-    if (!line || /^[*\-_=~.\s]+$/.test(line)) { if (/^[*\-_=~]{3,}/.test(line)) ctx = []; continue; }
+  let headNext = false; // the heading is right above (no empty line since): a "T703EPB , T215ERQ …" line under it gets it too
+  const lines = text.split(/\n/).map((raw) => raw.replace(/\s+/g, ' ').trim());
+  const blank = (l: string) => !l || /^[*\-_=~.\s]+$/.test(l);
+  /** Does the next line with something in it name a truck? */
+  const trucksNext = (i: number) => { for (let j = i + 1; j < lines.length; j++) if (!blank(lines[j])) return trucksIn(lines[j], F).plates.length > 0; return false; };
+  let afterBlank = true;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (blank(line)) { if (/^[*\-_=~]{3,}/.test(line)) ctx = []; afterBlank = true; headNext = false; continue; }
+    const wasBlank = afterBlank;
+    afterBlank = false;
     const { plates, rest } = trucksIn(line, F);
     if (!plates.length) {
       const sec = SECTIONS.find(([re]) => re.test(line));
-      if (sec) { const k = sec[1]; if (k === 'booked' || k === 'unbooked') { booking = k; section = 'location'; } else { section = k; booking = ''; } ctx = []; continue; }
+      // "Breakdown" under "T793ECE - Lubumbashi" with no trucks after it is about that truck, not a section title
+      if (sec && (trucksNext(i) || !ctx.length)) { const k = sec[1]; if (k === 'booked' || k === 'unbooked') { booking = k; section = 'location'; } else { section = k; booking = ''; } ctx = []; continue; }
       bare = false;
       const k0 = kindOf(line, '');
       const nameOnly = k0 === 'update' && /^[\p{L}'. ]+$/u.test(line) && line.split(' ').length <= 3;
+      // A line with no truck is either about the truck above it (".T 413 EEH / Waiting for mechanic") or a
+      // heading for the trucks under it ("Comika mine closed" / T372ERL / T375ERL…). It is a heading when
+      // trucks follow and it starts a new block (after an empty line, or with no truck above): then it goes
+      // to the trucks under it only, never also to the ones above.
+      const heading = trucksNext(i) && (wasBlank || !ctx.length);
+      if (heading) ctx = [];
       // a greeting, a question or a request for news says nothing about the trucks under it
-      head = !nameOnly && line.replace(/[^\p{L}]/gu, '').length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line) ? line : '';
+      head = heading && !nameOnly && line.replace(/[^\p{L}]/gu, '').length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line) && !INTRO.test(line) ? line : '';
+      headNext = !!head;
       if (ctx.length && line.length > 2 && !nameOnly) ctx.forEach((p) => add(p, k0, line));
       continue;
     }
@@ -161,15 +180,36 @@ export function notesOf(m: NoteMsg, F: Fleet, paysFor?: { plates: string[]; line
       const only = rest.replace(/\W/g, '').length <= 2;
       ctx = bare && only ? [...new Set([...ctx, ...plates])] : plates;
       bare = only;
-      if (rest.replace(/\W/g, '').length > 2) plates.forEach((p) => add(p, booking ? 'location' : kindOf(rest, section), rest, { booking }));
-      else if (head && !section && !booking) plates.forEach((p) => add(p, kindOf(head, ''), head));
+      if (rest.replace(/\W/g, '').length > 2) {
+        plates.forEach((p) => add(p, booking ? 'location' : kindOf(rest, section), rest, { booking }));
+        if (head && headNext && !section && !booking) plates.forEach((p) => add(p, kindOf(head, ''), head));
+      } else if (head && !section && !booking) plates.forEach((p) => add(p, kindOf(head, ''), head));
       continue;
     }
-    ctx = []; bare = false; head = '';
+    // "Eta dar 20.12" / "T703EPB , T215ERQ commus mine closed": the heading right above is said of these trucks too
+    if (head && headNext && !section && !booking) plates.forEach((p) => add(p, kindOf(head, ''), head));
+    ctx = []; bare = false;
+    if (!headNext) head = '';
     const k = booking ? 'location' : kindOf(rest, section);
     plates.forEach((p) => add(p, k, rest, { booking }));
   }
   return out;
+}
+
+/* "Eta dar : 15.12", "moving today to dar - ETA 17.12", "ETA Lubumbashi 2/1": an arrival date ops give for a truck */
+const ETA = /\beta\b\s*(?:to\s+)?([a-z][a-z ]{0,20}?)?\s*[:\-–=]?\s*(\d{1,2})\s*[./-]\s*(\d{1,2})(?:\s*[./-]\s*(\d{2,4}))?(?![\d.])/i;
+/** The ETA a note gives: the date (YYYY-MM-DD; the year is the one nearest the message) and where to,
+    or null. Day first, as FCL writes dates. */
+export function etaOf(n: Pick<TruckNote, 'text' | 't' | 'place'>): { date: string; to: string } | null {
+  const m = n.text.match(ETA);
+  if (!m) return null;
+  const d = +m[2], mo = +m[3];
+  if (d < 1 || d > 31 || mo < 1 || mo > 12) return null;
+  let y = m[4] ? (+m[4] < 100 ? 2000 + +m[4] : +m[4]) : new Date(n.t).getUTCFullYear();
+  if (!m[4]) { const at = Date.UTC(y, mo - 1, d); if (at < n.t - 60 * 864e5) y++; else if (at > n.t + 300 * 864e5) y--; }
+  const word = (m[1] || '').trim();
+  const to = TOWN.test(word) ? word : n.place;
+  return { date: y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'), to: to ? (/^dar\b/i.test(to) ? 'Dar es Salaam' : to[0].toUpperCase() + to.slice(1).toLowerCase()) : '' };
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/\bday\s*\d+\b/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();

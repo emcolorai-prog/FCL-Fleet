@@ -82,6 +82,7 @@ function truckLine(w: Workspace, v: Vehicle, trip: Trip | undefined, driver: str
     v.km24 != null ? `${num(v.km24)} km in 24 h` : '',
     v.owner ? `owner ${v.owner}` : '',
     trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ''} for ${trip.customer || 'customer not stated'}, cargo ${trip.cargo || '—'}, ${trip.tstatus || trip.status}${trip.near ? ' (' + trip.near + ')' : ''}, day ${trip.day ?? '—'}${trip.health ? ' ' + trip.health : ''}${finance && tripMoney(trip) ? ', ' + tripMoney(trip) : ''}` : 'no active trip',
+    trip?.eta ? `ETA${trip.etaTo ? ' ' + trip.etaTo : ''} ${trip.eta} (given in WhatsApp${trip.etaBy ? ' by ' + trip.etaBy : ''}${trip.etaAt ? ' ' + ago(trip.etaAt) : ''})` : '',
     trip?.why ? `latest remark${trip.waAt ? ' ' + ago(trip.waAt) : ''}${trip.waBy ? ' by ' + trip.waBy : ''}: "${clip(trip.why, 160)}"` : '',
   ];
   return '- ' + parts.filter(Boolean).join(' | ');

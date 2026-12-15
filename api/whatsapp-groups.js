@@ -59759,171 +59759,6 @@ var GPS_SOURCE = "GPS (Trakzee)";
 // src/lib/tripRules.ts
 var ACTIVE = ["Loading", "In transit", "At border"];
 
-// src/lib/liveData.ts
-var H = 36e5;
-var DAY = 864e5;
-var eat2 = (t2) => Math.floor((t2 + 3 * H) / DAY);
-var eatOf = (s2) => {
-  if (!s2) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s2)) return Math.floor(Date.parse(s2 + "T00:00:00Z") / DAY);
-  const t2 = Date.parse(s2);
-  return isNaN(t2) ? null : eat2(t2);
-};
-var healthOf = (day) => day == null ? null : day <= 44 ? "On track" : day <= 60 ? "Watch" : day <= 100 ? "Overdue" : "Urgent";
-var MOVED_KM = 40;
-function kmSince(km, plate, since) {
-  const from = Math.floor(since / H);
-  return (km[plate] || []).filter(([h2]) => h2 >= from).reduce((a2, [, k2]) => a2 + k2, 0);
-}
-var fromDar = (lat, lng) => {
-  const r3 = Math.PI / 180, dLat = (lat + 6.82) * r3, dLng = (lng - 39.27) * r3;
-  const h2 = Math.sin(dLat / 2) ** 2 + Math.cos(lat * r3) * Math.cos(-6.82 * r3) * Math.sin(dLng / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h2));
-};
-var isReport = (t2) => /^Tracking report/.test(String(t2.source || ""));
-var isGps = (t2) => t2.source === GPS_SOURCE;
-var TRIP_NOTE = /* @__PURE__ */ new Set(["location", "issue", "fixed", "police"]);
-var HELD = /\b(wait\w*|pending|missing|stuck|delay\w*|bado|subiri|hold)\b/i;
-function tstatusOf(remark, moving, atBorder, fallback) {
-  if (/queue|foleni/i.test(remark)) return "In queue at border";
-  if (/licen|new driver|dereva/i.test(remark)) return "Stopped \u2013 driver issue";
-  if (/e ?seal|gate ?pass|docs|documents|clearance/i.test(remark)) return /loaded/i.test(remark) ? "Loaded \u2013 waiting for documents" : "Waiting for clearance";
-  if (/offloading point|offloading|kushusha/i.test(remark) && !/en route/i.test(remark)) return "Waiting to offload";
-  if (/loading|kupakia/i.test(remark) && !moving) return "Loading";
-  if (/breakdown|repair|tyre|tire|pancha|imeharibika/i.test(remark) && !moving) return "Stopped \u2013 repair";
-  if (atBorder) return "Waiting for clearance";
-  return moving ? "Moving" : fallback;
-}
-function liveDb(db, I2) {
-  const { now: now2 } = I2;
-  const today2 = eat2(now2);
-  const since24 = now2 - 24 * H;
-  const vBy = new Map(db.vehicles.map((v2) => [v2.plate, v2]));
-  const openBd = /* @__PURE__ */ new Map();
-  db.breakdowns.forEach((b2) => {
-    if (b2.status !== "Back on road") {
-      const o2 = openBd.get(b2.plate);
-      if (!o2 || b2.reported > o2.reported) openBd.set(b2.plate, b2);
-    }
-  });
-  const drivingAgain = (plate, from) => {
-    const t2 = from ? Date.parse(from) : NaN;
-    if (!isNaN(t2) && now2 - t2 < 2 * H) return false;
-    return kmSince(I2.km, plate, Math.max(isNaN(t2) ? since24 : t2, since24)) >= MOVED_KM;
-  };
-  const trips = db.trips.map((t2) => {
-    if (t2.status === "Delivered" || !(isReport(t2) || isGps(t2))) return t2;
-    let day = t2.day;
-    if (isGps(t2)) {
-      const g2 = t2.gps;
-      const left = eatOf(g2?.stages?.DRV_TUN);
-      day = left != null ? Math.max(0, today2 - left) : null;
-    } else {
-      const d2 = t2.dates || {};
-      const start = eatOf(d2.start || d2.exitPort || d2.loaded || d2.atLoading || null);
-      const base2 = t2.liveBase ?? { day: t2.day, at: eatOf(I2.snap) ?? today2 };
-      day = start != null ? Math.max(0, today2 - start) : base2.day != null ? base2.day + (today2 - base2.at) : null;
-      if (!t2.liveBase) t2 = { ...t2, liveBase: base2 };
-    }
-    const health2 = healthOf(day);
-    const late = day != null && day > 44 ? (day - 44) * 24 : 0;
-    let out = day !== t2.day || health2 !== t2.health || late !== t2.late ? { ...t2, day, health: health2, late } : t2;
-    const note = I2.notes?.get(t2.plate)?.find((n2) => (TRIP_NOTE.has(n2.kind) || n2.kind === "docs" && HELD.test(n2.text)) && !n2.amount && !/^\W*📄|\.pdf\b/i.test(n2.text) && n2.text.trim().length > 2);
-    const after = Date.parse(String(out.waAt || out.trackerAt || out.created || "")) || 0;
-    if (note && note.t > after - 1 && now2 - note.t < 14 * DAY && out.waKey !== note.key) {
-      const v2 = vBy.get(t2.plate);
-      const text2 = (note.place && !note.text.toLowerCase().includes(note.place.toLowerCase()) ? note.place + ": " : "") + note.text;
-      out = {
-        ...out,
-        why: text2,
-        waAt: new Date(note.t).toISOString(),
-        waKey: note.key,
-        waBy: note.who,
-        waGroup: note.g,
-        tstatus: note.kind === "fixed" ? (v2?.speed ?? 0) > 5 ? "Moving" : "Back on road" : tstatusOf(note.text, (v2?.speed ?? 0) > 5, !!v2?.border, out.tstatus ?? null),
-        ...v2?.lat == null && note.place ? { near: note.place } : {}
-      };
-    }
-    return out;
-  });
-  const tripOf = /* @__PURE__ */ new Map();
-  trips.forEach((t2) => {
-    if (ACTIVE.includes(t2.status)) {
-      const o2 = tripOf.get(t2.plate);
-      if (!o2 || String(t2.created) > String(o2.created)) tripOf.set(t2.plate, t2);
-    }
-  });
-  const drvByName = new Map(db.drivers.map((d2) => [d2.name.toUpperCase().replace(/\s+/g, " ").trim(), d2]));
-  const vehicles = db.vehicles.map((v2) => {
-    const patch = {};
-    const end = v2.ins && v2.ins.end || v2.insuranceExp;
-    if (end) {
-      const insDays = Math.floor((Date.parse(end) - now2) / DAY);
-      const docs = v2.ins && v2.ins.status === "expired" ? "Expired" : insDays < 0 ? "Expired" : insDays <= 30 ? "Expiring" : "Valid";
-      if (insDays !== v2.insDays) patch.insDays = insDays;
-      if (docs !== v2.docs) patch.docs = docs;
-    }
-    let status = v2.status;
-    const stopped = status === "Workshop" || status === "Breakdown";
-    if (stopped && !v2.oos && drivingAgain(v2.plate, status === "Breakdown" ? openBd.get(v2.plate)?.reported : null)) {
-      status = "liveFree";
-      patch.liveNote = (v2.status === "Workshop" ? "Out of the workshop" : "Back on the road") + ": GPS shows it driving again";
-    }
-    if (!stopped || status === "liveFree") {
-      const t2 = tripOf.get(v2.plate);
-      if (v2.border) status = "At border";
-      else if (t2) status = t2.status === "Loading" ? "Loading" : t2.status === "At border" ? "At border" : "On trip";
-      else if (v2.lat != null && v2.lng != null && v2.gps === "Online") {
-        const out = fromDar(v2.lat, v2.lng) > 60;
-        status = out ? "On trip" : v2.status === "Loading" ? "Loading" : "Idle";
-        if (out && v2.status !== "On trip" && !patch.liveNote) patch.liveNote = "On the road (GPS) with no trip ticket open";
-      } else if (status === "liveFree") status = "Idle";
-    }
-    if (status !== v2.status) patch.status = status;
-    const dr2 = I2.drivers?.[v2.plate];
-    if (dr2 && now2 - Date.parse(dr2[1]) < 2 * DAY) {
-      const d2 = drvByName.get(dr2[0].toUpperCase().replace(/\s+/g, " ").trim());
-      if (d2 && d2.id !== v2.driverId) patch.driverId = d2.id;
-    }
-    return Object.keys(patch).length ? { ...v2, ...patch } : v2;
-  });
-  const truckOf = /* @__PURE__ */ new Map();
-  vehicles.forEach((v2) => {
-    if (v2.driverId) truckOf.set(v2.driverId, v2);
-  });
-  const drivers2 = db.drivers.map((d2) => {
-    const v2 = truckOf.get(d2.id);
-    const seen = v2 ? I2.drivers?.[v2.plate]?.[1] || v2.lastPing : null;
-    if (!v2 || !seen) return d2;
-    const lastSeen = !d2.lastSeen || seen > d2.lastSeen ? seen : d2.lastSeen;
-    const status = now2 - Date.parse(lastSeen) < 2 * DAY ? "Active (GPS)" : "Not seen 48 h";
-    return lastSeen !== d2.lastSeen || status !== d2.status || d2.plate !== v2.plate ? { ...d2, lastSeen, status, plate: v2.plate, lastTruck: v2.plate } : d2;
-  });
-  const STOP_CARD = /^(WS-|BT-)/;
-  const jobCards = db.jobCards.map((j2) => {
-    if (j2.stage === "Closed") return j2;
-    const ageH = j2.opened ? Math.max(0, Math.round((now2 - Date.parse(j2.opened)) / H)) : j2.ageH;
-    let out = ageH !== j2.ageH ? { ...j2, ageH } : j2;
-    const v2 = vBy.get(j2.plate);
-    const oosCard = j2.type === "Out of service" || !!v2?.oos;
-    if ((STOP_CARD.test(j2.id) || j2.type === "Breakdown") && !oosCard && drivingAgain(j2.plate, j2.type === "Breakdown" ? j2.opened : null)) {
-      out = { ...out, stage: "Closed", liveNote: "GPS shows the truck driving again", fixed: out.fixed || null };
-    }
-    return out;
-  });
-  const breakdowns = db.breakdowns.map((b2) => {
-    if (b2.status === "Back on road") return b2;
-    const newest = openBd.get(b2.plate);
-    if (newest && newest !== b2) return { ...b2, status: "Back on road", resolved: null, via: "Same stop as " + newest.id + " (newer report)", liveNote: "Repeated report of the stop in " + newest.id };
-    const downH = Math.max(0, Math.round((now2 - Date.parse(b2.reported)) / H));
-    if (drivingAgain(b2.plate, b2.reported)) return { ...b2, status: "Back on road", resolved: null, downH, via: "GPS shows the truck driving again", liveNote: "GPS shows the truck driving again" };
-    return downH !== b2.downH ? { ...b2, downH } : b2;
-  });
-  const same2 = (a2, b2) => a2.length === b2.length && a2.every((x3, i2) => x3 === b2[i2]);
-  if (same2(trips, db.trips) && same2(vehicles, db.vehicles) && same2(drivers2, db.drivers) && same2(jobCards, db.jobCards) && same2(breakdowns, db.breakdowns)) return db;
-  return { ...db, trips, vehicles, drivers: drivers2, jobCards, breakdowns };
-}
-
 // src/lib/waAgents.ts
 var BUILTIN = [
   { id: "fuel", name: "Fuel issued", about: "Litres given to trucks \u2014 loading fuel, return fuel, top-ups", color: "#2E90FA", words: ["fuel", "diesel", "mafuta", "litre", "liter", "ltr", "lts"], skip: ["fuel price"], needTruck: true, extract: "litres", groups: [], on: true, builtin: true },
@@ -60017,6 +59852,7 @@ var MONEY2 = /\b(tsh|tzs|usd|zmw|kwacha)\b|\$\s?\d|\bk\s?\d|\d\s?k\b|\/=|\/-|\d{
 var TOWN = /\b(tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka)\b/i;
 var PLACE = /\b(yard|offloading(?: point)?|loading(?: point)?|loaded|tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|dcg|mine|border|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka|parking|garage|workshop)\b/i;
 var PLATE2 = /\bT\s?(\d{3})\s?([A-Z]{3})\b/gi;
+var INTRO = /\b(kindly find|find (the )?(report|below|attached)|here below|summary report|report (for|of) (the|this|today)|as (per )?below|as follows)\b/i;
 var clean = (t2) => t2.replace(/\+?\d{3}\s?•+[\s•]*\d*/g, " ").replace(/•+[\s•]*\d*/g, " ").replace(/\b0\d{3}\s?\d{3}\s?\d{3}\b/g, " ").replace(/\b255\d{9}\b/g, " ").replace(/@[\p{L}\p{N}_]+(\s+user)?/gu, " ").replace(/^your next ride could be[^\n]*?win\.\s*/i, "");
 function fleetOf(plates) {
   const count = /* @__PURE__ */ new Map();
@@ -60092,16 +59928,28 @@ function notesOf(m2, F2, paysFor) {
   let ctx = [];
   let bare = false;
   let head2 = "";
-  for (const raw of text2.split(/\n/)) {
-    const line2 = raw.replace(/\s+/g, " ").trim();
-    if (!line2 || /^[*\-_=~.\s]+$/.test(line2)) {
+  let headNext = false;
+  const lines = text2.split(/\n/).map((raw) => raw.replace(/\s+/g, " ").trim());
+  const blank = (l2) => !l2 || /^[*\-_=~.\s]+$/.test(l2);
+  const trucksNext = (i2) => {
+    for (let j2 = i2 + 1; j2 < lines.length; j2++) if (!blank(lines[j2])) return trucksIn(lines[j2], F2).plates.length > 0;
+    return false;
+  };
+  let afterBlank = true;
+  for (let i2 = 0; i2 < lines.length; i2++) {
+    const line2 = lines[i2];
+    if (blank(line2)) {
       if (/^[*\-_=~]{3,}/.test(line2)) ctx = [];
+      afterBlank = true;
+      headNext = false;
       continue;
     }
+    const wasBlank = afterBlank;
+    afterBlank = false;
     const { plates, rest } = trucksIn(line2, F2);
     if (!plates.length) {
       const sec = SECTIONS.find(([re2]) => re2.test(line2));
-      if (sec) {
+      if (sec && (trucksNext(i2) || !ctx.length)) {
         const k3 = sec[1];
         if (k3 === "booked" || k3 === "unbooked") {
           booking = k3;
@@ -60116,7 +59964,10 @@ function notesOf(m2, F2, paysFor) {
       bare = false;
       const k0 = kindOf(line2, "");
       const nameOnly = k0 === "update" && /^[\p{L}'. ]+$/u.test(line2) && line2.split(" ").length <= 3;
-      head2 = !nameOnly && line2.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line2) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line2) ? line2 : "";
+      const heading = trucksNext(i2) && (wasBlank || !ctx.length);
+      if (heading) ctx = [];
+      head2 = heading && !nameOnly && line2.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line2) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line2) && !INTRO.test(line2) ? line2 : "";
+      headNext = !!head2;
       if (ctx.length && line2.length > 2 && !nameOnly) ctx.forEach((p) => add2(p, k0, line2));
       continue;
     }
@@ -60124,17 +59975,36 @@ function notesOf(m2, F2, paysFor) {
       const only = rest.replace(/\W/g, "").length <= 2;
       ctx = bare && only ? [.../* @__PURE__ */ new Set([...ctx, ...plates])] : plates;
       bare = only;
-      if (rest.replace(/\W/g, "").length > 2) plates.forEach((p) => add2(p, booking ? "location" : kindOf(rest, section2), rest, { booking }));
-      else if (head2 && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
+      if (rest.replace(/\W/g, "").length > 2) {
+        plates.forEach((p) => add2(p, booking ? "location" : kindOf(rest, section2), rest, { booking }));
+        if (head2 && headNext && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
+      } else if (head2 && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
       continue;
     }
+    if (head2 && headNext && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
     ctx = [];
     bare = false;
-    head2 = "";
+    if (!headNext) head2 = "";
     const k2 = booking ? "location" : kindOf(rest, section2);
     plates.forEach((p) => add2(p, k2, rest, { booking }));
   }
   return out;
+}
+var ETA = /\beta\b\s*(?:to\s+)?([a-z][a-z ]{0,20}?)?\s*[:\-–=]?\s*(\d{1,2})\s*[./-]\s*(\d{1,2})(?:\s*[./-]\s*(\d{2,4}))?(?![\d.])/i;
+function etaOf(n2) {
+  const m2 = n2.text.match(ETA);
+  if (!m2) return null;
+  const d2 = +m2[2], mo2 = +m2[3];
+  if (d2 < 1 || d2 > 31 || mo2 < 1 || mo2 > 12) return null;
+  let y2 = m2[4] ? +m2[4] < 100 ? 2e3 + +m2[4] : +m2[4] : new Date(n2.t).getUTCFullYear();
+  if (!m2[4]) {
+    const at2 = Date.UTC(y2, mo2 - 1, d2);
+    if (at2 < n2.t - 60 * 864e5) y2++;
+    else if (at2 > n2.t + 300 * 864e5) y2--;
+  }
+  const word = (m2[1] || "").trim();
+  const to2 = TOWN.test(word) ? word : n2.place;
+  return { date: y2 + "-" + String(mo2).padStart(2, "0") + "-" + String(d2).padStart(2, "0"), to: to2 ? /^dar\b/i.test(to2) ? "Dar es Salaam" : to2[0].toUpperCase() + to2.slice(1).toLowerCase() : "" };
 }
 var norm = (s2) => s2.toLowerCase().replace(/\bday\s*\d+\b/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function buildNotes(msgs, fleetPlates2) {
@@ -60169,6 +60039,179 @@ function buildNotes(msgs, fleetPlates2) {
     (by.get(n2.plate) || by.set(n2.plate, []).get(n2.plate)).push(n2);
   }
   return by;
+}
+
+// src/lib/liveData.ts
+var H = 36e5;
+var DAY = 864e5;
+var eat2 = (t2) => Math.floor((t2 + 3 * H) / DAY);
+var eatOf = (s2) => {
+  if (!s2) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s2)) return Math.floor(Date.parse(s2 + "T00:00:00Z") / DAY);
+  const t2 = Date.parse(s2);
+  return isNaN(t2) ? null : eat2(t2);
+};
+var healthOf = (day) => day == null ? null : day <= 44 ? "On track" : day <= 60 ? "Watch" : day <= 100 ? "Overdue" : "Urgent";
+var MOVED_KM = 40;
+function kmSince(km, plate, since) {
+  const from = Math.floor(since / H);
+  return (km[plate] || []).filter(([h2]) => h2 >= from).reduce((a2, [, k2]) => a2 + k2, 0);
+}
+var fromDar = (lat, lng) => {
+  const r3 = Math.PI / 180, dLat = (lat + 6.82) * r3, dLng = (lng - 39.27) * r3;
+  const h2 = Math.sin(dLat / 2) ** 2 + Math.cos(lat * r3) * Math.cos(-6.82 * r3) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h2));
+};
+var isReport = (t2) => /^Tracking report/.test(String(t2.source || ""));
+var isGps = (t2) => t2.source === GPS_SOURCE;
+var TRIP_NOTE = /* @__PURE__ */ new Set(["location", "issue", "fixed", "police"]);
+var HELD = /\b(wait\w*|pending|missing|stuck|delay\w*|bado|subiri|hold)\b/i;
+function tstatusOf(remark, moving, atBorder, fallback) {
+  if (/queue|foleni/i.test(remark)) return "In queue at border";
+  if (/licen|new driver|dereva/i.test(remark)) return "Stopped \u2013 driver issue";
+  if (/e ?seal|gate ?pass|docs|documents|clearance/i.test(remark)) return /loaded/i.test(remark) ? "Loaded \u2013 waiting for documents" : "Waiting for clearance";
+  if (/offloading point|offloading|kushusha/i.test(remark) && !/en route/i.test(remark)) return "Waiting to offload";
+  if (/loading|kupakia/i.test(remark) && !moving) return "Loading";
+  if (/breakdown|repair|tyre|tire|pancha|imeharibika/i.test(remark) && !moving) return "Stopped \u2013 repair";
+  if (atBorder) return "Waiting for clearance";
+  return moving ? "Moving" : fallback;
+}
+function liveDb(db, I2) {
+  const { now: now2 } = I2;
+  const today2 = eat2(now2);
+  const since24 = now2 - 24 * H;
+  const vBy = new Map(db.vehicles.map((v2) => [v2.plate, v2]));
+  const openBd = /* @__PURE__ */ new Map();
+  db.breakdowns.forEach((b2) => {
+    if (b2.status !== "Back on road") {
+      const o2 = openBd.get(b2.plate);
+      if (!o2 || b2.reported > o2.reported) openBd.set(b2.plate, b2);
+    }
+  });
+  const drivingAgain = (plate, from) => {
+    const t2 = from ? Date.parse(from) : NaN;
+    if (!isNaN(t2) && now2 - t2 < 2 * H) return false;
+    return kmSince(I2.km, plate, Math.max(isNaN(t2) ? since24 : t2, since24)) >= MOVED_KM;
+  };
+  const trips = db.trips.map((t2) => {
+    if (t2.status === "Delivered" || !(isReport(t2) || isGps(t2))) return t2;
+    let day = t2.day;
+    if (isGps(t2)) {
+      const g2 = t2.gps;
+      const left = eatOf(g2?.stages?.DRV_TUN);
+      day = left != null ? Math.max(0, today2 - left) : null;
+    } else {
+      const d2 = t2.dates || {};
+      const start = eatOf(d2.start || d2.exitPort || d2.loaded || d2.atLoading || null);
+      const base2 = t2.liveBase ?? { day: t2.day, at: eatOf(I2.snap) ?? today2 };
+      day = start != null ? Math.max(0, today2 - start) : base2.day != null ? base2.day + (today2 - base2.at) : null;
+      if (!t2.liveBase) t2 = { ...t2, liveBase: base2 };
+    }
+    const health2 = healthOf(day);
+    const late = day != null && day > 44 ? (day - 44) * 24 : 0;
+    let out = day !== t2.day || health2 !== t2.health || late !== t2.late ? { ...t2, day, health: health2, late } : t2;
+    const note = I2.notes?.get(t2.plate)?.find((n2) => (TRIP_NOTE.has(n2.kind) || n2.kind === "docs" && HELD.test(n2.text)) && !n2.amount && !/^\W*📄|\.pdf\b/i.test(n2.text) && n2.text.trim().length > 2);
+    const after = Date.parse(String(out.waAt || out.trackerAt || out.created || "")) || 0;
+    if (note && note.t > after - 1 && now2 - note.t < 14 * DAY && out.waKey !== note.key) {
+      const v2 = vBy.get(t2.plate);
+      const text2 = (note.place && !note.text.toLowerCase().includes(note.place.toLowerCase()) ? note.place + ": " : "") + note.text;
+      out = {
+        ...out,
+        why: text2,
+        waAt: new Date(note.t).toISOString(),
+        waKey: note.key,
+        waBy: note.who,
+        waGroup: note.g,
+        tstatus: note.kind === "fixed" ? (v2?.speed ?? 0) > 5 ? "Moving" : "Back on road" : tstatusOf(note.text, (v2?.speed ?? 0) > 5, !!v2?.border, out.tstatus ?? null),
+        ...v2?.lat == null && note.place ? { near: note.place } : {}
+      };
+    }
+    const started = Date.parse(String(t2.created || "")) || 0;
+    for (const n2 of I2.notes?.get(t2.plate) || []) {
+      if (now2 - n2.t > 14 * DAY || n2.t < started) break;
+      const e2 = etaOf(n2);
+      if (!e2) continue;
+      if (out.eta !== e2.date || out.etaKey !== n2.key) out = { ...out, eta: e2.date, etaTo: e2.to, etaBy: n2.who, etaAt: new Date(n2.t).toISOString(), etaGroup: n2.g, etaText: n2.text, etaKey: n2.key };
+      break;
+    }
+    return out;
+  });
+  const tripOf = /* @__PURE__ */ new Map();
+  trips.forEach((t2) => {
+    if (ACTIVE.includes(t2.status)) {
+      const o2 = tripOf.get(t2.plate);
+      if (!o2 || String(t2.created) > String(o2.created)) tripOf.set(t2.plate, t2);
+    }
+  });
+  const drvByName = new Map(db.drivers.map((d2) => [d2.name.toUpperCase().replace(/\s+/g, " ").trim(), d2]));
+  const vehicles = db.vehicles.map((v2) => {
+    const patch = {};
+    const end = v2.ins && v2.ins.end || v2.insuranceExp;
+    if (end) {
+      const insDays = Math.floor((Date.parse(end) - now2) / DAY);
+      const docs = v2.ins && v2.ins.status === "expired" ? "Expired" : insDays < 0 ? "Expired" : insDays <= 30 ? "Expiring" : "Valid";
+      if (insDays !== v2.insDays) patch.insDays = insDays;
+      if (docs !== v2.docs) patch.docs = docs;
+    }
+    let status = v2.status;
+    const stopped = status === "Workshop" || status === "Breakdown";
+    if (stopped && !v2.oos && drivingAgain(v2.plate, status === "Breakdown" ? openBd.get(v2.plate)?.reported : null)) {
+      status = "liveFree";
+      patch.liveNote = (v2.status === "Workshop" ? "Out of the workshop" : "Back on the road") + ": GPS shows it driving again";
+    }
+    if (!stopped || status === "liveFree") {
+      const t2 = tripOf.get(v2.plate);
+      if (v2.border) status = "At border";
+      else if (t2) status = t2.status === "Loading" ? "Loading" : t2.status === "At border" ? "At border" : "On trip";
+      else if (v2.lat != null && v2.lng != null && v2.gps === "Online") {
+        const out = fromDar(v2.lat, v2.lng) > 60;
+        status = out ? "On trip" : v2.status === "Loading" ? "Loading" : "Idle";
+        if (out && v2.status !== "On trip" && !patch.liveNote) patch.liveNote = "On the road (GPS) with no trip ticket open";
+      } else if (status === "liveFree") status = "Idle";
+    }
+    if (status !== v2.status) patch.status = status;
+    const dr2 = I2.drivers?.[v2.plate];
+    if (dr2 && now2 - Date.parse(dr2[1]) < 2 * DAY) {
+      const d2 = drvByName.get(dr2[0].toUpperCase().replace(/\s+/g, " ").trim());
+      if (d2 && d2.id !== v2.driverId) patch.driverId = d2.id;
+    }
+    return Object.keys(patch).length ? { ...v2, ...patch } : v2;
+  });
+  const truckOf = /* @__PURE__ */ new Map();
+  vehicles.forEach((v2) => {
+    if (v2.driverId) truckOf.set(v2.driverId, v2);
+  });
+  const drivers2 = db.drivers.map((d2) => {
+    const v2 = truckOf.get(d2.id);
+    const seen = v2 ? I2.drivers?.[v2.plate]?.[1] || v2.lastPing : null;
+    if (!v2 || !seen) return d2;
+    const lastSeen = !d2.lastSeen || seen > d2.lastSeen ? seen : d2.lastSeen;
+    const status = now2 - Date.parse(lastSeen) < 2 * DAY ? "Active (GPS)" : "Not seen 48 h";
+    return lastSeen !== d2.lastSeen || status !== d2.status || d2.plate !== v2.plate ? { ...d2, lastSeen, status, plate: v2.plate, lastTruck: v2.plate } : d2;
+  });
+  const STOP_CARD = /^(WS-|BT-)/;
+  const jobCards = db.jobCards.map((j2) => {
+    if (j2.stage === "Closed") return j2;
+    const ageH = j2.opened ? Math.max(0, Math.round((now2 - Date.parse(j2.opened)) / H)) : j2.ageH;
+    let out = ageH !== j2.ageH ? { ...j2, ageH } : j2;
+    const v2 = vBy.get(j2.plate);
+    const oosCard = j2.type === "Out of service" || !!v2?.oos;
+    if ((STOP_CARD.test(j2.id) || j2.type === "Breakdown") && !oosCard && drivingAgain(j2.plate, j2.type === "Breakdown" ? j2.opened : null)) {
+      out = { ...out, stage: "Closed", liveNote: "GPS shows the truck driving again", fixed: out.fixed || null };
+    }
+    return out;
+  });
+  const breakdowns = db.breakdowns.map((b2) => {
+    if (b2.status === "Back on road") return b2;
+    const newest = openBd.get(b2.plate);
+    if (newest && newest !== b2) return { ...b2, status: "Back on road", resolved: null, via: "Same stop as " + newest.id + " (newer report)", liveNote: "Repeated report of the stop in " + newest.id };
+    const downH = Math.max(0, Math.round((now2 - Date.parse(b2.reported)) / H));
+    if (drivingAgain(b2.plate, b2.reported)) return { ...b2, status: "Back on road", resolved: null, downH, via: "GPS shows the truck driving again", liveNote: "GPS shows the truck driving again" };
+    return downH !== b2.downH ? { ...b2, downH } : b2;
+  });
+  const same2 = (a2, b2) => a2.length === b2.length && a2.every((x3, i2) => x3 === b2[i2]);
+  if (same2(trips, db.trips) && same2(vehicles, db.vehicles) && same2(drivers2, db.drivers) && same2(jobCards, db.jobCards) && same2(breakdowns, db.breakdowns)) return db;
+  return { ...db, trips, vehicles, drivers: drivers2, jobCards, breakdowns };
 }
 
 // src/lib/liveApply.ts
@@ -61270,6 +61313,7 @@ function truckLine(w2, v2, trip, driver, finance) {
     v2.km24 != null ? `${num(v2.km24)} km in 24 h` : "",
     v2.owner ? `owner ${v2.owner}` : "",
     trip ? `trip ${trip.id} ${trip.direction} ${trip.route || ""} for ${trip.customer || "customer not stated"}, cargo ${trip.cargo || "\u2014"}, ${trip.tstatus || trip.status}${trip.near ? " (" + trip.near + ")" : ""}, day ${trip.day ?? "\u2014"}${trip.health ? " " + trip.health : ""}${finance && tripMoney(trip) ? ", " + tripMoney(trip) : ""}` : "no active trip",
+    trip?.eta ? `ETA${trip.etaTo ? " " + trip.etaTo : ""} ${trip.eta} (given in WhatsApp${trip.etaBy ? " by " + trip.etaBy : ""}${trip.etaAt ? " " + ago(trip.etaAt) : ""})` : "",
     trip?.why ? `latest remark${trip.waAt ? " " + ago(trip.waAt) : ""}${trip.waBy ? " by " + trip.waBy : ""}: "${clip(trip.why, 160)}"` : ""
   ];
   return "- " + parts.filter(Boolean).join(" | ");
@@ -62344,7 +62388,8 @@ function tripInfo({ w: w2 }, p) {
 ${t2.direction} \xB7 ${t2.route || "\u2014"} \xB7 ${t2.customer || "customer not stated"}
 Cargo: ${t2.cargo || "\u2014"} \xB7 Status: ${t2.tstatus || t2.status}${t2.near ? " \xB7 " + t2.near : ""}
 Started: ${t2.created ? date(t2.created) : "\u2014"} \xB7 day ${t2.day ?? "\u2014"}${t2.health ? " (" + t2.health + ")" : ""}` + (t2.why ? `
-Remarks: ${t2.why}` : "") + (cps.length ? `
+Remarks: ${t2.why}` : "") + (t2.eta ? `
+ETA${t2.etaTo ? " " + t2.etaTo : ""}: ${date(t2.eta)} (said by ${t2.etaBy || "the group"} in ${t2.etaGroup || "WhatsApp"})` : "") + (cps.length ? `
 Last checkpoint: ${cps[cps.length - 1].name} on ${date(cps[cps.length - 1].in, true)}` : "") + asOf(w2)
   );
 }

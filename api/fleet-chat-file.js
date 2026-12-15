@@ -23070,6 +23070,223 @@ var GPS_SOURCE = "GPS (Trakzee)";
 // src/lib/tripRules.ts
 var ACTIVE = ["Loading", "In transit", "At border"];
 
+// src/lib/waAgents.ts
+var normPlate = (s) => {
+  const c = String(s || "").replace(/\s+/g, "").toUpperCase();
+  return /^T\d{3}[A-Z]{3}$/.test(c) ? "T " + c.slice(1, 4) + " " + c.slice(4) : c;
+};
+
+// src/lib/truckNotes.ts
+var W = (words) => new RegExp("(^|[^\\p{L}\\p{N}])(" + words + ")", "iu");
+var SECTIONS = [
+  [/^\W*un-?booked\b/i, "unbooked"],
+  [/^\W*booked\b/i, "booked"],
+  [/^\W*(repairs?|matengenezo|workshop|breakdowns?)\W*$/i, "issue"],
+  [/^\W*pending\s+(rcts?|receipts?|risiti)|^\W*(rcts?|receipts?|risiti)\s+pending/i, "receipt"],
+  [/^\W*insurance|^\W*claims?\b|^\W*bima\b/i, "insurance"]
+];
+var FIXED = W("sorted|fixed|repaired|resolved|done|completed|released|back on (the )?road|imetengenezwa|imepona|tayari|imeachiliwa|imekamilika");
+var NOT_FIXED = W("not (yet )?(sorted|fixed|done|repaired)|bado|to be fixed|waiting|to fix|will sort|tutatengeneza");
+var INSURANCE = W("insurance|claim|stolen|missing|theft|bima|imeibiwa|wizi");
+var POLICE = W("police|polisi|trafiki|traffic|fine|faini|notification|admission of guilt");
+var RECEIPT = W("rcts?|receipts?|risiti|risit");
+var ISSUE = W("repairs?|issues?|problems?|tyres?|tires?|pancha|puncture|brake|brakeshoe|battery|fuel system|boya|engine|injini|gear|clutch|leak|fundi|mechanic|service|breakdown|break down|haribika|imeharibika|imekufa|overheat|spring|radiator|alternator|starter|flasher|welding|bearing|hose|kiper|propeller|differential|shock|door|mirror|light|taa|imeungua");
+var REFUND = W("refund|advance|allowance|posho|lipa|paid|payment");
+var DRIVER = W("driver|dereva|madereva");
+var DOCS = W("pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?|exit note|exit notes|staff ?room");
+var MONEY = /\b(tsh|tzs|usd|zmw|kwacha)\b|\$\s?\d|\bk\s?\d|\d\s?k\b|\/=|\/-|\d{1,3}(,\d{3})+/i;
+var TOWN = /\b(tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka)\b/i;
+var PLACE = /\b(yard|offloading(?: point)?|loading(?: point)?|loaded|tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|dcg|mine|border|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka|parking|garage|workshop)\b/i;
+var PLATE = /\bT\s?(\d{3})\s?([A-Z]{3})\b/gi;
+var INTRO = /\b(kindly find|find (the )?(report|below|attached)|here below|summary report|report (for|of) (the|this|today)|as (per )?below|as follows)\b/i;
+var clean = (t) => t.replace(/\+?\d{3}\s?•+[\s•]*\d*/g, " ").replace(/•+[\s•]*\d*/g, " ").replace(/\b0\d{3}\s?\d{3}\s?\d{3}\b/g, " ").replace(/\b255\d{9}\b/g, " ").replace(/@[\p{L}\p{N}_]+(\s+user)?/gu, " ").replace(/^your next ride could be[^\n]*?win\.\s*/i, "");
+function fleetOf(plates) {
+  const count = /* @__PURE__ */ new Map();
+  for (const p of plates) {
+    const n = normPlate(p);
+    if (!/^T \d{3} [A-Z]{3}$/.test(n)) continue;
+    const d = n.slice(2, 5);
+    count.set(d, [.../* @__PURE__ */ new Set([...count.get(d) || [], n])]);
+  }
+  return { byDigits: new Map([...count].filter(([, v]) => v.length === 1).map(([d, v]) => [d, v[0]])) };
+}
+function trucksIn(line, F) {
+  const plates = [];
+  let rest = line.replace(PLATE, (_m, d, l) => {
+    plates.push("T " + d + " " + l.toUpperCase());
+    return " ";
+  });
+  rest = rest.replace(/(^|[^\d,.:/\\$])(\d{3})(?![\d,.:]|\s?(?:k\b|kg|km|tons?|ltrs?|litres?|liters?|lts|l\b|\/=|\/-|000|pcs|hrs?|days?|mins?))/gi, (m, pre, d) => {
+    if (/(day|siku|tsh|tzs|usd|zmw|rct of|of)\s*$/i.test(line.slice(0, line.indexOf(m) + pre.length))) return m;
+    const p = F.byDigits.get(d);
+    if (!p) return m;
+    plates.push(p);
+    return pre + " ";
+  });
+  if (plates.length) rest = rest.replace(/(^|\s)[Tt](?=\s|$)/g, " ");
+  return { plates: [...new Set(plates)], rest: rest.replace(/^[\s.\-–—•*_:)(]*(?:\d{1,2}[.)]\s+)?/, "").replace(/\s*[/,&]+\s*(?=[/,&\s]*$)/, "").replace(/\s{2,}/g, " ").replace(/^[-–—_:,.\s/]+|[-–—_:,\s/]+$/g, "").trim() };
+}
+function money(s) {
+  const m = s.match(/(tsh|tzs|usd|zmw|\$|k)\s?([\d,]+(?:\.\d+)?)|([\d,]{3,}(?:\.\d+)?)\s?(k\b|\/=|\/-|tsh|tzs)?/i);
+  if (!m) return "";
+  if (m[2]) {
+    const c = m[1].toLowerCase();
+    return (c === "k" || c === "zmw" ? "ZMW" : c === "$" || c === "usd" ? "USD" : "TZS") + " " + m[2].replace(/\.00$/, "");
+  }
+  if (m[4] && /^k$/i.test(m[4])) return "TZS " + m[3] + "k";
+  return /,\d{3}/.test(m[3]) ? "TZS " + m[3].replace(/\.00$/, "").replace(/\/[=-]$/, "") : "";
+}
+function kindOf(rest, section) {
+  if (section && section !== "update") return section;
+  if (FIXED.test(rest) && !NOT_FIXED.test(rest)) return "fixed";
+  if (INSURANCE.test(rest)) return DOCS.test(rest) && !/insurance|claim|bima|stolen|theft|imeibiwa|wizi/i.test(rest) ? "docs" : "insurance";
+  if (RECEIPT.test(rest)) return "receipt";
+  if (POLICE.test(rest)) return "police";
+  if (REFUND.test(rest)) return "money";
+  if (DRIVER.test(rest)) return "driver";
+  if (ISSUE.test(rest)) return "issue";
+  if (DOCS.test(rest)) return "docs";
+  if (MONEY.test(rest)) return "money";
+  if (PLACE.test(rest)) return "location";
+  return "update";
+}
+function notesOf(m, F, paysFor) {
+  const text = clean(m.text);
+  const out = [];
+  const add = (plate, kind, line, extra = {}) => {
+    const lit = line.match(/(\d+(?:\.\d+)?)\s*(ltrs?|litres?|liters?|lts)\b/i);
+    const day = line.match(/\b(?:day|siku)\s*(\d{1,3})\b/i);
+    const place2 = line.match(TOWN)?.[0] || line.match(PLACE)?.[0] || "";
+    out.push({ key: m.id + ":" + out.length, plate, kind, t: m.t, g: m.g, who: m.who, text: line.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money(line), litres: lit ? +lit[1] : 0, days: day ? +day[1] : 0, booking: "", seen: 1, first: m.t, msg: m, ...extra });
+  };
+  const pay = text.match(/confirmed\.?\s*tsh\s?([\d,]+(?:\.\d+)?)\s+(?:sent to|paid to)\s+(.+?)\s+on\s+\d/i);
+  if (pay) {
+    const trucks = /* @__PURE__ */ new Set();
+    text.split("\n").forEach((l) => trucksIn(l, F).plates.forEach((p) => trucks.add(p)));
+    const linked = !trucks.size && paysFor ? paysFor : null;
+    if (linked) linked.plates.forEach((p) => trucks.add(p));
+    const to = pay[2].replace(/[-–\s]+$/, "").replace(/^\W+/, "").trim();
+    trucks.forEach((p) => add(p, "payment", "M-Pesa TZS " + pay[1].replace(/\.00$/, "") + " sent to " + to + (linked ? " \xB7 for \u201C" + linked.line.slice(0, 60) + "\u201D" : "") + (trucks.size > 1 ? " (for " + trucks.size + " trucks)" : ""), { amount: "TZS " + pay[1].replace(/\.00$/, "") }));
+    return out;
+  }
+  let section = "";
+  let booking = "";
+  let ctx = [];
+  let bare = false;
+  let head2 = "";
+  let headNext = false;
+  const lines = text.split(/\n/).map((raw) => raw.replace(/\s+/g, " ").trim());
+  const blank = (l) => !l || /^[*\-_=~.\s]+$/.test(l);
+  const trucksNext = (i) => {
+    for (let j = i + 1; j < lines.length; j++) if (!blank(lines[j])) return trucksIn(lines[j], F).plates.length > 0;
+    return false;
+  };
+  let afterBlank = true;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (blank(line)) {
+      if (/^[*\-_=~]{3,}/.test(line)) ctx = [];
+      afterBlank = true;
+      headNext = false;
+      continue;
+    }
+    const wasBlank = afterBlank;
+    afterBlank = false;
+    const { plates, rest } = trucksIn(line, F);
+    if (!plates.length) {
+      const sec = SECTIONS.find(([re]) => re.test(line));
+      if (sec && (trucksNext(i) || !ctx.length)) {
+        const k2 = sec[1];
+        if (k2 === "booked" || k2 === "unbooked") {
+          booking = k2;
+          section = "location";
+        } else {
+          section = k2;
+          booking = "";
+        }
+        ctx = [];
+        continue;
+      }
+      bare = false;
+      const k0 = kindOf(line, "");
+      const nameOnly = k0 === "update" && /^[\p{L}'. ]+$/u.test(line) && line.split(" ").length <= 3;
+      const heading = trucksNext(i) && (wasBlank || !ctx.length);
+      if (heading) ctx = [];
+      head2 = heading && !nameOnly && line.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line) && !INTRO.test(line) ? line : "";
+      headNext = !!head2;
+      if (ctx.length && line.length > 2 && !nameOnly) ctx.forEach((p) => add(p, k0, line));
+      continue;
+    }
+    if (rest.replace(/\W/g, "").length <= 2 || rest.length < 40 && PLACE.test(rest) && !/\s\w+\s\w+\s\w+\s\w+/.test(rest)) {
+      const only = rest.replace(/\W/g, "").length <= 2;
+      ctx = bare && only ? [.../* @__PURE__ */ new Set([...ctx, ...plates])] : plates;
+      bare = only;
+      if (rest.replace(/\W/g, "").length > 2) {
+        plates.forEach((p) => add(p, booking ? "location" : kindOf(rest, section), rest, { booking }));
+        if (head2 && headNext && !section && !booking) plates.forEach((p) => add(p, kindOf(head2, ""), head2));
+      } else if (head2 && !section && !booking) plates.forEach((p) => add(p, kindOf(head2, ""), head2));
+      continue;
+    }
+    if (head2 && headNext && !section && !booking) plates.forEach((p) => add(p, kindOf(head2, ""), head2));
+    ctx = [];
+    bare = false;
+    if (!headNext) head2 = "";
+    const k = booking ? "location" : kindOf(rest, section);
+    plates.forEach((p) => add(p, k, rest, { booking }));
+  }
+  return out;
+}
+var ETA = /\beta\b\s*(?:to\s+)?([a-z][a-z ]{0,20}?)?\s*[:\-–=]?\s*(\d{1,2})\s*[./-]\s*(\d{1,2})(?:\s*[./-]\s*(\d{2,4}))?(?![\d.])/i;
+function etaOf(n) {
+  const m = n.text.match(ETA);
+  if (!m) return null;
+  const d = +m[2], mo = +m[3];
+  if (d < 1 || d > 31 || mo < 1 || mo > 12) return null;
+  let y = m[4] ? +m[4] < 100 ? 2e3 + +m[4] : +m[4] : new Date(n.t).getUTCFullYear();
+  if (!m[4]) {
+    const at = Date.UTC(y, mo - 1, d);
+    if (at < n.t - 60 * 864e5) y++;
+    else if (at > n.t + 300 * 864e5) y--;
+  }
+  const word = (m[1] || "").trim();
+  const to = TOWN.test(word) ? word : n.place;
+  return { date: y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0"), to: to ? /^dar\b/i.test(to) ? "Dar es Salaam" : to[0].toUpperCase() + to.slice(1).toLowerCase() : "" };
+}
+var norm = (s) => s.toLowerCase().replace(/\bday\s*\d+\b/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function buildNotes(msgs, fleetPlates) {
+  const F = fleetOf(fleetPlates);
+  const last = /* @__PURE__ */ new Map();
+  const all = [];
+  for (const m of [...msgs].sort((a, b) => a.t - b.t)) {
+    const prev = last.get(m.g);
+    const open = prev && !prev.paid && m.t - prev.t <= 3 * 36e5 ? prev : void 0;
+    const ns = notesOf(m, F, open);
+    all.push(...ns);
+    if (ns.some((n) => n.kind === "payment")) {
+      if (open && ns.some((n) => n.text.includes(" \xB7 for \u201C"))) open.paid = true;
+      continue;
+    }
+    const asks = ns.filter((n) => n.kind === "money" || n.amount && n.kind !== "insurance");
+    if (asks.length) last.set(m.g, { plates: [...new Set(asks.map((n) => n.plate))], line: ns.map((n) => n.text).find((x2) => !/^\W*(tsh|tzs|k|usd)?\s?[\d,.]+\W*$/i.test(x2)) || asks[0].text, t: m.t, paid: false });
+  }
+  all.sort((a, b) => b.t - a.t);
+  const by = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Map();
+  for (const n of all) {
+    const claim = n.kind === "insurance" ? n.text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b/) : null;
+    const k = n.plate + "|" + n.kind + "|" + (claim ? "claim " + +claim[1] + "." + +claim[2] + "." + claim[3].slice(-2) : norm(n.text));
+    const newer = seen.get(k);
+    if (newer) {
+      newer.seen++;
+      newer.first = n.t;
+      continue;
+    }
+    seen.set(k, n);
+    (by.get(n.plate) || by.set(n.plate, []).get(n.plate)).push(n);
+  }
+  return by;
+}
+
 // src/lib/liveData.ts
 var H = 36e5;
 var DAY = 864e5;
@@ -23155,6 +23372,14 @@ function liveDb(db, I) {
         ...v?.lat == null && note.place ? { near: note.place } : {}
       };
     }
+    const started = Date.parse(String(t.created || "")) || 0;
+    for (const n of I.notes?.get(t.plate) || []) {
+      if (now - n.t > 14 * DAY || n.t < started) break;
+      const e = etaOf(n);
+      if (!e) continue;
+      if (out.eta !== e.date || out.etaKey !== n.key) out = { ...out, eta: e.date, etaTo: e.to, etaBy: n.who, etaAt: new Date(n.t).toISOString(), etaGroup: n.g, etaText: n.text, etaKey: n.key };
+      break;
+    }
     return out;
   });
   const tripOf = /* @__PURE__ */ new Map();
@@ -23233,188 +23458,6 @@ function liveDb(db, I) {
   const same = (a, b) => a.length === b.length && a.every((x2, i) => x2 === b[i]);
   if (same(trips, db.trips) && same(vehicles, db.vehicles) && same(drivers, db.drivers) && same(jobCards, db.jobCards) && same(breakdowns, db.breakdowns)) return db;
   return { ...db, trips, vehicles, drivers, jobCards, breakdowns };
-}
-
-// src/lib/waAgents.ts
-var normPlate = (s) => {
-  const c = String(s || "").replace(/\s+/g, "").toUpperCase();
-  return /^T\d{3}[A-Z]{3}$/.test(c) ? "T " + c.slice(1, 4) + " " + c.slice(4) : c;
-};
-
-// src/lib/truckNotes.ts
-var W = (words) => new RegExp("(^|[^\\p{L}\\p{N}])(" + words + ")", "iu");
-var SECTIONS = [
-  [/^\W*un-?booked\b/i, "unbooked"],
-  [/^\W*booked\b/i, "booked"],
-  [/^\W*(repairs?|matengenezo|workshop|breakdowns?)\W*$/i, "issue"],
-  [/^\W*pending\s+(rcts?|receipts?|risiti)|^\W*(rcts?|receipts?|risiti)\s+pending/i, "receipt"],
-  [/^\W*insurance|^\W*claims?\b|^\W*bima\b/i, "insurance"]
-];
-var FIXED = W("sorted|fixed|repaired|resolved|done|completed|released|back on (the )?road|imetengenezwa|imepona|tayari|imeachiliwa|imekamilika");
-var NOT_FIXED = W("not (yet )?(sorted|fixed|done|repaired)|bado|to be fixed|waiting|to fix|will sort|tutatengeneza");
-var INSURANCE = W("insurance|claim|stolen|missing|theft|bima|imeibiwa|wizi");
-var POLICE = W("police|polisi|trafiki|traffic|fine|faini|notification|admission of guilt");
-var RECEIPT = W("rcts?|receipts?|risiti|risit");
-var ISSUE = W("repairs?|issues?|problems?|tyres?|tires?|pancha|puncture|brake|brakeshoe|battery|fuel system|boya|engine|injini|gear|clutch|leak|fundi|mechanic|service|breakdown|break down|haribika|imeharibika|imekufa|overheat|spring|radiator|alternator|starter|flasher|welding|bearing|hose|kiper|propeller|differential|shock|door|mirror|light|taa|imeungua");
-var REFUND = W("refund|advance|allowance|posho|lipa|paid|payment");
-var DRIVER = W("driver|dereva|madereva");
-var DOCS = W("pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?|exit note|exit notes|staff ?room");
-var MONEY = /\b(tsh|tzs|usd|zmw|kwacha)\b|\$\s?\d|\bk\s?\d|\d\s?k\b|\/=|\/-|\d{1,3}(,\d{3})+/i;
-var TOWN = /\b(tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka)\b/i;
-var PLACE = /\b(yard|offloading(?: point)?|loading(?: point)?|loaded|tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|dcg|mine|border|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka|parking|garage|workshop)\b/i;
-var PLATE = /\bT\s?(\d{3})\s?([A-Z]{3})\b/gi;
-var clean = (t) => t.replace(/\+?\d{3}\s?•+[\s•]*\d*/g, " ").replace(/•+[\s•]*\d*/g, " ").replace(/\b0\d{3}\s?\d{3}\s?\d{3}\b/g, " ").replace(/\b255\d{9}\b/g, " ").replace(/@[\p{L}\p{N}_]+(\s+user)?/gu, " ").replace(/^your next ride could be[^\n]*?win\.\s*/i, "");
-function fleetOf(plates) {
-  const count = /* @__PURE__ */ new Map();
-  for (const p of plates) {
-    const n = normPlate(p);
-    if (!/^T \d{3} [A-Z]{3}$/.test(n)) continue;
-    const d = n.slice(2, 5);
-    count.set(d, [.../* @__PURE__ */ new Set([...count.get(d) || [], n])]);
-  }
-  return { byDigits: new Map([...count].filter(([, v]) => v.length === 1).map(([d, v]) => [d, v[0]])) };
-}
-function trucksIn(line, F) {
-  const plates = [];
-  let rest = line.replace(PLATE, (_m, d, l) => {
-    plates.push("T " + d + " " + l.toUpperCase());
-    return " ";
-  });
-  rest = rest.replace(/(^|[^\d,.:/\\$])(\d{3})(?![\d,.:]|\s?(?:k\b|kg|km|tons?|ltrs?|litres?|liters?|lts|l\b|\/=|\/-|000|pcs|hrs?|days?|mins?))/gi, (m, pre, d) => {
-    if (/(day|siku|tsh|tzs|usd|zmw|rct of|of)\s*$/i.test(line.slice(0, line.indexOf(m) + pre.length))) return m;
-    const p = F.byDigits.get(d);
-    if (!p) return m;
-    plates.push(p);
-    return pre + " ";
-  });
-  if (plates.length) rest = rest.replace(/(^|\s)[Tt](?=\s|$)/g, " ");
-  return { plates: [...new Set(plates)], rest: rest.replace(/^[\s.\-–—•*_:)(]*(?:\d{1,2}[.)]\s+)?/, "").replace(/\s*[/,&]+\s*(?=[/,&\s]*$)/, "").replace(/\s{2,}/g, " ").replace(/^[-–—_:,.\s/]+|[-–—_:,\s/]+$/g, "").trim() };
-}
-function money(s) {
-  const m = s.match(/(tsh|tzs|usd|zmw|\$|k)\s?([\d,]+(?:\.\d+)?)|([\d,]{3,}(?:\.\d+)?)\s?(k\b|\/=|\/-|tsh|tzs)?/i);
-  if (!m) return "";
-  if (m[2]) {
-    const c = m[1].toLowerCase();
-    return (c === "k" || c === "zmw" ? "ZMW" : c === "$" || c === "usd" ? "USD" : "TZS") + " " + m[2].replace(/\.00$/, "");
-  }
-  if (m[4] && /^k$/i.test(m[4])) return "TZS " + m[3] + "k";
-  return /,\d{3}/.test(m[3]) ? "TZS " + m[3].replace(/\.00$/, "").replace(/\/[=-]$/, "") : "";
-}
-function kindOf(rest, section) {
-  if (section && section !== "update") return section;
-  if (FIXED.test(rest) && !NOT_FIXED.test(rest)) return "fixed";
-  if (INSURANCE.test(rest)) return DOCS.test(rest) && !/insurance|claim|bima|stolen|theft|imeibiwa|wizi/i.test(rest) ? "docs" : "insurance";
-  if (RECEIPT.test(rest)) return "receipt";
-  if (POLICE.test(rest)) return "police";
-  if (REFUND.test(rest)) return "money";
-  if (DRIVER.test(rest)) return "driver";
-  if (ISSUE.test(rest)) return "issue";
-  if (DOCS.test(rest)) return "docs";
-  if (MONEY.test(rest)) return "money";
-  if (PLACE.test(rest)) return "location";
-  return "update";
-}
-function notesOf(m, F, paysFor) {
-  const text = clean(m.text);
-  const out = [];
-  const add = (plate, kind, line, extra = {}) => {
-    const lit = line.match(/(\d+(?:\.\d+)?)\s*(ltrs?|litres?|liters?|lts)\b/i);
-    const day = line.match(/\b(?:day|siku)\s*(\d{1,3})\b/i);
-    const place2 = line.match(TOWN)?.[0] || line.match(PLACE)?.[0] || "";
-    out.push({ key: m.id + ":" + out.length, plate, kind, t: m.t, g: m.g, who: m.who, text: line.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money(line), litres: lit ? +lit[1] : 0, days: day ? +day[1] : 0, booking: "", seen: 1, first: m.t, msg: m, ...extra });
-  };
-  const pay = text.match(/confirmed\.?\s*tsh\s?([\d,]+(?:\.\d+)?)\s+(?:sent to|paid to)\s+(.+?)\s+on\s+\d/i);
-  if (pay) {
-    const trucks = /* @__PURE__ */ new Set();
-    text.split("\n").forEach((l) => trucksIn(l, F).plates.forEach((p) => trucks.add(p)));
-    const linked = !trucks.size && paysFor ? paysFor : null;
-    if (linked) linked.plates.forEach((p) => trucks.add(p));
-    const to = pay[2].replace(/[-–\s]+$/, "").replace(/^\W+/, "").trim();
-    trucks.forEach((p) => add(p, "payment", "M-Pesa TZS " + pay[1].replace(/\.00$/, "") + " sent to " + to + (linked ? " \xB7 for \u201C" + linked.line.slice(0, 60) + "\u201D" : "") + (trucks.size > 1 ? " (for " + trucks.size + " trucks)" : ""), { amount: "TZS " + pay[1].replace(/\.00$/, "") }));
-    return out;
-  }
-  let section = "";
-  let booking = "";
-  let ctx = [];
-  let bare = false;
-  let head2 = "";
-  for (const raw of text.split(/\n/)) {
-    const line = raw.replace(/\s+/g, " ").trim();
-    if (!line || /^[*\-_=~.\s]+$/.test(line)) {
-      if (/^[*\-_=~]{3,}/.test(line)) ctx = [];
-      continue;
-    }
-    const { plates, rest } = trucksIn(line, F);
-    if (!plates.length) {
-      const sec = SECTIONS.find(([re]) => re.test(line));
-      if (sec) {
-        const k2 = sec[1];
-        if (k2 === "booked" || k2 === "unbooked") {
-          booking = k2;
-          section = "location";
-        } else {
-          section = k2;
-          booking = "";
-        }
-        ctx = [];
-        continue;
-      }
-      bare = false;
-      const k0 = kindOf(line, "");
-      const nameOnly = k0 === "update" && /^[\p{L}'. ]+$/u.test(line) && line.split(" ").length <= 3;
-      head2 = !nameOnly && line.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line) ? line : "";
-      if (ctx.length && line.length > 2 && !nameOnly) ctx.forEach((p) => add(p, k0, line));
-      continue;
-    }
-    if (rest.replace(/\W/g, "").length <= 2 || rest.length < 40 && PLACE.test(rest) && !/\s\w+\s\w+\s\w+\s\w+/.test(rest)) {
-      const only = rest.replace(/\W/g, "").length <= 2;
-      ctx = bare && only ? [.../* @__PURE__ */ new Set([...ctx, ...plates])] : plates;
-      bare = only;
-      if (rest.replace(/\W/g, "").length > 2) plates.forEach((p) => add(p, booking ? "location" : kindOf(rest, section), rest, { booking }));
-      else if (head2 && !section && !booking) plates.forEach((p) => add(p, kindOf(head2, ""), head2));
-      continue;
-    }
-    ctx = [];
-    bare = false;
-    head2 = "";
-    const k = booking ? "location" : kindOf(rest, section);
-    plates.forEach((p) => add(p, k, rest, { booking }));
-  }
-  return out;
-}
-var norm = (s) => s.toLowerCase().replace(/\bday\s*\d+\b/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-function buildNotes(msgs, fleetPlates) {
-  const F = fleetOf(fleetPlates);
-  const last = /* @__PURE__ */ new Map();
-  const all = [];
-  for (const m of [...msgs].sort((a, b) => a.t - b.t)) {
-    const prev = last.get(m.g);
-    const open = prev && !prev.paid && m.t - prev.t <= 3 * 36e5 ? prev : void 0;
-    const ns = notesOf(m, F, open);
-    all.push(...ns);
-    if (ns.some((n) => n.kind === "payment")) {
-      if (open && ns.some((n) => n.text.includes(" \xB7 for \u201C"))) open.paid = true;
-      continue;
-    }
-    const asks = ns.filter((n) => n.kind === "money" || n.amount && n.kind !== "insurance");
-    if (asks.length) last.set(m.g, { plates: [...new Set(asks.map((n) => n.plate))], line: ns.map((n) => n.text).find((x2) => !/^\W*(tsh|tzs|k|usd)?\s?[\d,.]+\W*$/i.test(x2)) || asks[0].text, t: m.t, paid: false });
-  }
-  all.sort((a, b) => b.t - a.t);
-  const by = /* @__PURE__ */ new Map();
-  const seen = /* @__PURE__ */ new Map();
-  for (const n of all) {
-    const claim = n.kind === "insurance" ? n.text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b/) : null;
-    const k = n.plate + "|" + n.kind + "|" + (claim ? "claim " + +claim[1] + "." + +claim[2] + "." + claim[3].slice(-2) : norm(n.text));
-    const newer = seen.get(k);
-    if (newer) {
-      newer.seen++;
-      newer.first = n.t;
-      continue;
-    }
-    seen.set(k, n);
-    (by.get(n.plate) || by.set(n.plate, []).get(n.plate)).push(n);
-  }
-  return by;
 }
 
 // src/lib/liveApply.ts

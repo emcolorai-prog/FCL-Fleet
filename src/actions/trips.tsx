@@ -70,6 +70,7 @@ function FclTripBody({ t }: { t: Trip }) {
             <>
               <KV k="Trip day (FCL rule)"><DayBadge t={t} /> <Forecast t={t} /></KV>
               <KV k="Transit status"><Badge tone={tstatTone(t.tstatus)}>{t.tstatus || '—'}</Badge></KV>
+              <KV k="ETA (WhatsApp)">{t.eta ? <>{date(t.eta)}{t.etaTo ? ' · ' + t.etaTo : ''} <span className="small muted" title={t.etaText}>· {t.etaBy || 'group'}, {ago(t.etaAt)}</span></> : '—'}</KV>
               <KV k="Position (GPS)">Near {t.near} <span className="small muted">· {ago(t.statusAt)}</span>{veh?.gps === 'Offline' ? <> <Badge tone="red">GPS silent</Badge></> : null}</KV>
               <KV k="Tracker location">{t.trackerLoc ? titleWords(t.trackerLoc) : '—'}{t.daysAtLoc != null ? <span className="small muted"> · {t.daysAtLoc} d there</span> : null}</KV>
               <KV k={'Tracker remarks (' + date(t.trackerAt) + ')'} full><span style={{ fontWeight: 500 }}>{t.why || '—'}</span></KV>
@@ -142,6 +143,7 @@ function AppTripBody({ t }: { t: Trip }) {
           <KV k="Route">{t.route}</KV>
           <KV k="Cargo · customer">{t.cargo} · {t.weight} t<br /><span className="muted" style={{ fontWeight: 500 }}>{t.customer}</span></KV>
           <KV k="Delivery deadline">{date(t.deadline, true)}</KV>
+          {t.eta ? <KV k="ETA (WhatsApp)">{t.eta ? <>{date(t.eta)}{t.etaTo ? ' · ' + t.etaTo : ''} <span className="small muted" title={t.etaText}>· {t.etaBy || 'group'}, {ago(t.etaAt)}</span></> : '—'}</KV> : null}
           <KV k="Forecast"><Forecast t={t} /></KV>
           <KV k="Current position">{t.stage >= 4 ? 'Delivered' : 'Near ' + t.near}</KV>
           <KV k="Seal number"><span className="mono">{t.seal}</span></KV>
