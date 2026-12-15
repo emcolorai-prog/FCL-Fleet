@@ -8,6 +8,7 @@ import { fromRow, toRow } from '../../src/data/schema';
 import { GPS_SOURCE, advance, carryRecord, carryStep, seedCarry, tripRecord, zoneOf, type At, type Carry, type GpsTrip, type Pos } from '../../src/lib/gpsTrips';
 import { isBadLogin, login, readLive, type Fix } from './client';
 import { eventsBetween, placeOf, type Fence, type Place } from './places';
+import { MOVED_KM, kmSince } from '../../src/lib/liveData';
 
 export const LOCK = 'trakzee_login_failed_at', LOCK_MIN = 30;
 export const LAST = 'gps_last_poll';
@@ -213,10 +214,29 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
   const keep: { key: string; value: unknown }[] = [{ key: PLACES, value: { ...(placesBefore || {}), ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...(zonesBefore || {}), ...zones } }, { key: DRIVERS, value: drivers }];
   if (carryChanged) keep.push({ key: CARRY, value: carry });
   await sb.from('workspace_settings').upsert(keep);
+  await closeMoved(sb, kmNow);
 
   const newest = fixes.map((f) => f.at).filter(Boolean).sort().pop() || null;
   const r: PollResult = { ok: true, at: now, trucks: live.length, matched, newest, events: notes.length, trips: tripUps.length };
   await sb.from('workspace_settings').upsert({ key: LAST, value: r });
   if (failedAt) await sb.from('workspace_settings').delete().eq('key', LOCK);
   return r;
+}
+
+/** A breakdown is over once GPS shows its truck driving again: MOVED_KM in the last 24 h, after the report
+    (2 h after it at the earliest). Written to the breakdown, so every page, report and the WhatsApp agent
+    see it closed, not only the screens that work it out from live GPS (lib/liveData). Never throws. */
+async function closeMoved(sb: SupabaseClient, kmNow: Record<string, [number, number][]>) {
+  try {
+    const { data, error } = await sb.from('breakdowns').select('id,plate,reported').neq('status', 'Back on road');
+    if (error) throw new Error(error.message);
+    const now = Date.now();
+    for (const b of data || []) {
+      const t = Date.parse(b.reported as string);
+      if (isNaN(t) || now - t < 2 * 3600e3) continue;
+      if (kmSince(kmNow, b.plate as string, Math.max(t, now - 24 * 3600e3)) < MOVED_KM) continue;
+      const { error: e2 } = await sb.from('breakdowns').update({ status: 'Back on road', resolved: new Date(now).toISOString(), down_h: Math.round((now - t) / 3600e3), via: 'GPS showed the truck driving again' }).eq('id', b.id).neq('status', 'Back on road');
+      if (e2) console.error('gps close breakdown', b.id, e2.message);
+    }
+  } catch (e) { console.error('gps close breakdowns', (e as Error).message); }
 }

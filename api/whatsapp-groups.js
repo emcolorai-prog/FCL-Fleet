@@ -59913,6 +59913,8 @@ function liveDb(db, I2) {
   });
   const breakdowns = db.breakdowns.map((b2) => {
     if (b2.status === "Back on road") return b2;
+    const newest = openBd.get(b2.plate);
+    if (newest && newest !== b2) return { ...b2, status: "Back on road", resolved: null, via: "Same stop as " + newest.id + " (newer report)", liveNote: "Repeated report of the stop in " + newest.id };
     const downH = Math.max(0, Math.round((now2 - Date.parse(b2.reported)) / H));
     if (drivingAgain(b2.plate, b2.reported)) return { ...b2, status: "Back on road", resolved: null, downH, via: "GPS shows the truck driving again", liveNote: "GPS shows the truck driving again" };
     return downH !== b2.downH ? { ...b2, downH } : b2;
@@ -60382,7 +60384,7 @@ var RULES = [
   { kind: "fixed", label: "Back on road", does: "Closes the truck's open breakdown; downtime from the two message times", words: ["back on road", "back on the road", "fixed", "repaired", "sorted", "resumed", "moving again", "imetengenezwa", "imepona"], skip: ["not fixed", "be fixed", "get fixed", "being fixed", "not repaired", "be repaired", "not yet", "bado"] },
   { kind: "accident", label: "Accident", does: "Opens an incident (Collision) and alerts Insurance & fines", words: W2("accident") },
   { kind: "breakdown", label: "Breakdown", does: "Opens a breakdown and a job card, marks the truck Breakdown", words: ["breakdown", "break down", "broke down", "broken down", "haribika", "imeharibika", "imekufa", "overheat", "towing", "tow truck", "stranded", "burst", "puncture", "engine failure", "not starting", "failed to start", "won't start", "hazimi"] },
-  { kind: "job", label: "Repair / job card", does: "Opens a job card (or adds to the repair job card opened from WhatsApp in the last 48 h)", words: ["job card", "jobcard", "service", "servicing", "repair", "mechanic", "fundi", "garage", "workshop", "spare", "replace", "tyre", "tire", "gearbox", "clutch", "brake", "alternator", "starter", "battery", "radiator", "turbo", "oil change", "grease", "welding", "leak", "matengenezo"] },
+  { kind: "job", label: "Repair / job card", does: "Opens a job card (or adds to the repair job card opened from WhatsApp in the last 48 h)", words: ["job card", "jobcard", "service", "servicing", "repair", "mechanic", "fundi", "garage", "workshop", "spare", "replace", "tyre", "tire", "gearbox", "clutch", "brake", "alternator", "starter", "battery", "radiator", "turbo", "oil change", "grease", "welding", "leak", "matengenezo"], skip: ["customs service", "customs services", "pay service", "pay services", "clearing service", "clearing services", "agency services", "customer service"] },
   { kind: "fine", label: "Police & fines", does: "Kept with the amounts read; no record", words: W2("police"), skip: BUILTIN.find((b2) => b2.id === "police")?.skip, extract: "money" },
   { kind: "fuel", label: "Fuel", does: "Kept with the litres read; no record", words: W2("fuel"), skip: ["fuel price"], extract: "litres" },
   { kind: "money", label: "Money", does: "Kept with the amounts read; no record", words: W2("money"), extract: "money" },
@@ -60447,19 +60449,44 @@ function trucksIn2(db, text2) {
     const p = normPlate("T" + x3[1] + x3[2].toUpperCase());
     if (!named.includes(p) && findTruck(db, p)) named.push(p);
   }
-  const fleet = named.map((p) => findTruck(db, p)).filter((v2) => !!v2);
+  const fleet = named.map((p) => findTruck(db, p) || db.vehicles.find((v2) => v2.trailer && compact2(v2.trailer) === compact2(p))).filter((v2) => !!v2);
   for (const v2 of shortTrucks(db, text2)) if (!fleet.includes(v2)) {
     fleet.push(v2);
     named.push(v2.plate);
   }
-  return { named, fleet };
+  if (!named.length) {
+    const v2 = loneTruck(db, text2);
+    if (v2) {
+      fleet.push(v2);
+      named.push(v2.plate);
+    }
+  }
+  return { named: named.filter((p) => !fleet.some((v2) => v2.trailer && compact2(v2.trailer) === compact2(p))), fleet: [...new Set(fleet)] };
 }
-function shortTrucks(db, text2) {
+function fleetNumbers(db) {
   const byNum = /* @__PURE__ */ new Map();
   db.vehicles.forEach((v2) => {
     const d2 = compact2(v2.plate).slice(1, 4);
     if (/^\d{3}$/.test(d2)) byNum.set(d2, byNum.has(d2) ? null : v2);
   });
+  return byNum;
+}
+var LONE = /(?<![\w,.+/:#-])(?<!\d\s)\d{3}(?![\w%])(?!\s\d)(?![,.:/-]\d)/g;
+var LONE_UNIT = /^\s*(?:l\b|lit|ltr|lts|km|kg|tsh|tzs|usd|zmw|kwacha|dollars?|\$|days?|hrs?|hours?|h\b|pcs?|pic|\/=|\/-|%|k\b)/i;
+var LONE_BEFORE = /(?:tsh|tzs|usd|zmw|\$|k|rate|no\.?|lpo|inv|invoice|day|days|ref|receipt|rct|km)\s*$/i;
+function loneTruck(db, text2) {
+  const byNum = fleetNumbers(db);
+  const hits = /* @__PURE__ */ new Set();
+  for (const x3 of text2.matchAll(LONE)) {
+    const i2 = x3.index || 0;
+    if (LONE_UNIT.test(text2.slice(i2 + 3)) || LONE_BEFORE.test(text2.slice(Math.max(0, i2 - 12), i2))) continue;
+    const v2 = byNum.get(x3[0]);
+    if (v2) hits.add(v2);
+  }
+  return hits.size === 1 ? [...hits][0] : null;
+}
+function shortTrucks(db, text2) {
+  const byNum = fleetNumbers(db);
   const plain = text2.replace(PLATE_ANY_CASE, (s2) => " ".repeat(s2.length));
   const out = [];
   for (const x3 of plain.matchAll(SHORT)) {
@@ -60512,6 +60539,10 @@ function trail(db, ops, m2, action, record, notif) {
 }
 var origin = (m2) => ({ group: m2.group, jid: m2.jid, msg: m2.id, sender: m2.senderName || m2.sender, at: iso(m2.t) });
 var updates = (rec, m2) => [...rec.waUpdates || [], { at: iso(m2.t), group: m2.group, sender: m2.senderName || m2.sender, text: summary(m2.text, 600) }].slice(-30);
+function openRepair(db, plate, t2) {
+  const lastWord = (j2) => Math.max(Date.parse(String(j2.opened || "")) || 0, ...(j2.waUpdates || []).map((u2) => Date.parse(u2.at) || 0));
+  return db.jobCards.find((j2) => j2.plate === plate && j2.type === "Repair" && j2.stage !== "Closed" && j2.source === "WhatsApp group" && Math.abs(t2 - lastWord(j2)) < 72 * 36e5);
+}
 var openBreakdown = (db, plate) => (db.breakdowns || []).filter((b2) => b2.plate === plate && b2.status !== "Back on road").sort((a2, b2) => a2.reported < b2.reported ? 1 : -1)[0];
 function apply(db, m2, kind, v2, ops) {
   const base2 = { kind, plates: [v2.plate] };
@@ -60524,11 +60555,13 @@ function apply(db, m2, kind, v2, ops) {
     const t2 = db.trips.find((x3) => x3.plate === v2.plate && ACTIVE2.includes(x3.status));
     const reason = summary(m2.text);
     const location2 = placeIn(m2.text) || (v2.near ? "near " + v2.near.name : "\u2014");
-    const jid = add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v2.plate, issue: reason + " \xB7 " + location2, who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "High", type: "Breakdown", opened: iso(m2.t), source: "WhatsApp group", wa: origin(m2) });
+    const card = openRepair(db, v2.plate, m2.t);
+    if (card) change(ops, "jobCards", card, { waUpdates: updates(card, m2) });
+    const jid = card ? card.id : add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v2.plate, issue: reason + " \xB7 " + location2, who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "High", type: "Breakdown", opened: iso(m2.t), source: "WhatsApp group", wa: origin(m2) });
     const bid = add(db, ops, "breakdowns", "BD-", 640, 0, { plate: v2.plate, trip: t2?.id || null, reason, location: location2, reported: iso(m2.t), etd: null, mechanic: "Unassigned", load: t2 ? t2.direction === "Return" ? "Empty" : "Loaded" : "\u2014", status: "Reported", resolved: null, downH: 0, supervisor: v2.supervisor || "", jobCard: jid, via: "WhatsApp group", source: "WhatsApp group", wa: origin(m2) });
     setStatus(ops, v2, "Breakdown");
     trail(db, ops, m2, "Breakdown read from WhatsApp group", bid, { mod: "workshop", title: "Breakdown from WhatsApp", text: bid + " \xB7 " + v2.plate + " \xB7 " + location2 + " \xB7 " + summary(m2.text, 90), route: "workshop" });
-    return { ...base2, status: "recorded", records: [{ type: "breakdown", id: bid }, { type: "jobCard", id: jid }], note: "Breakdown " + bid + " and job card " + jid + " opened; truck marked Breakdown" };
+    return { ...base2, status: "recorded", records: [{ type: "breakdown", id: bid }, { type: "jobCard", id: jid }], note: "Breakdown " + bid + (card ? " opened with the open job card " + jid : " and job card " + jid + " opened") + "; truck marked Breakdown" };
   }
   if (kind === "fixed") {
     const open = openBreakdown(db, v2.plate);
@@ -60540,10 +60573,10 @@ function apply(db, m2, kind, v2, ops) {
     return { ...base2, status: "updated", records: [{ type: "breakdown", id: open.id }], note: open.id + " closed: back on road after " + downH + " h" };
   }
   if (kind === "job") {
-    const recent = db.jobCards.find((j2) => j2.plate === v2.plate && j2.type === "Repair" && j2.stage !== "Closed" && j2.source === "WhatsApp group" && j2.opened && Math.abs(m2.t - Date.parse(j2.opened)) < 48 * 36e5);
+    const recent = openRepair(db, v2.plate, m2.t);
     if (recent) {
       change(ops, "jobCards", recent, { waUpdates: updates(recent, m2) });
-      return { ...base2, status: "linked", records: [{ type: "jobCard", id: recent.id }], note: "Added to job card " + recent.id + " (opened from WhatsApp in the last 48 h)" };
+      return { ...base2, status: "linked", records: [{ type: "jobCard", id: recent.id }], note: "Added to job card " + recent.id + " (open, talked about in the last 72 h)" };
     }
     const id = add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v2.plate, issue: summary(m2.text), who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "Normal", type: "Repair", opened: iso(m2.t), loc: placeIn(m2.text) || "", source: "WhatsApp group", wa: origin(m2) });
     trail(db, ops, m2, "Job card read from WhatsApp group", id);
@@ -60629,23 +60662,50 @@ function fuelFrom(db, m2, ops) {
   if (made.length) trail(db, ops, m2, "Fuel request read from WhatsApp group", made.map((r3) => r3.id).join(", "), { mod: "fuel", title: "Fuel from WhatsApp", text: notes2.join("; "), route: "fuel" });
   return { kind: "fuel", status: unsure ? "review" : "recorded", plates: [...new Set(items.map((i2) => i2.v.plate))], records, note: notes2.join("; ") + (unsure ? " \xB7 some lines give litres with no clear truck: check them" : "") };
 }
-function fixedEach(db, m2, ops, all) {
-  const parts = m2.text.split(/\n|[.;•](?=\s*[Tt]\s?\d{3})/);
-  const done = [];
-  for (const p of parts) {
+function truckPieces(db, text2) {
+  const out = [];
+  let cur = null;
+  for (const raw of text2.split(/\n|[.;•](?=\s*[Tt]\s?\d{3})/)) {
+    const p = raw.trim();
+    if (!p) {
+      if (cur?.body) cur = null;
+      continue;
+    }
     const { fleet } = trucksIn2(db, p);
-    if (fleet.length !== 1 || p.includes("?") || classify(p)?.kind !== "fixed") continue;
-    done.push(apply(db, { ...m2, text: p.trim() }, "fixed", fleet[0], ops));
+    if (fleet.length === 1) {
+      cur = { v: fleet[0], text: p, body: false };
+      out.push(cur);
+      continue;
+    }
+    if (fleet.length > 1) {
+      cur = null;
+      continue;
+    }
+    if (cur) {
+      cur.text += "\n" + p;
+      cur.body = true;
+    }
+  }
+  return out.map(({ v: v2, text: t2 }) => ({ v: v2, text: t2 }));
+}
+function eachTruck(db, m2, ops, all) {
+  const done = [];
+  for (const p of truckPieces(db, m2.text)) {
+    const kind = classify(p.text)?.kind;
+    if (!kind || !RECORDING.includes(kind) || asksQuestion(p.text)) continue;
+    done.push(apply(db, { ...m2, text: p.text }, kind, p.v, ops));
   }
   if (!done.length) return null;
-  const closed = done.flatMap((d2) => d2.plates);
-  const rest = all.filter((p) => !closed.includes(p));
+  const did = done.flatMap((d2) => d2.plates);
+  const rest = all.filter((p) => !did.includes(p));
+  const rank = ["recorded", "updated", "linked", "noted"];
   return {
-    kind: "fixed",
-    status: done.some((d2) => d2.status === "updated") ? "updated" : "noted",
+    kind: done[0].kind,
+    status: rank.find((s2) => done.some((d2) => d2.status === s2)) || "noted",
     plates: all,
     records: done.flatMap((d2) => d2.records),
-    note: done.map((d2) => d2.note).join("; ") + (rest.length ? " \xB7 not marked fixed in the message: " + rest.join(", ") : "")
+    parts: done,
+    note: done.map((d2) => d2.plates[0] + ": " + d2.note).join("; ") + (rest.length ? " \xB7 nothing to record for " + rest.join(", ") : "")
   };
 }
 var ASKS = /^\W*(?:where|which|who|whose|what|when|how|why|is|are|does|did|can|could|any|list|show|tell me|status of|open (?:job ?cards|breakdowns|trips|alerts)\b|je|vipi|wapi|ngapi|gani|lini)\b/i;
@@ -60659,6 +60719,10 @@ function decide(db, m2, ops) {
     const f2 = fuelFrom(db, m2, ops);
     if (f2) return f2;
   }
+  if (fleet.length > 1 && !asks) {
+    const e2 = eachTruck(db, m2, ops, plates);
+    if (e2) return e2;
+  }
   if (!rule) {
     const u2 = truckUpdate(m2.text, db.vehicles.map((v2) => v2.plate));
     return u2 ? { kind: "update", status: "noted", plates: [.../* @__PURE__ */ new Set([...plates, ...u2.plates])], records: [], note: u2.note } : { kind: "other", status: "skipped", plates, records: [], note: "" };
@@ -60670,19 +60734,30 @@ function decide(db, m2, ops) {
   }
   const review = (note, why) => ({ kind: rule.kind, status: "review", plates, records: [], note, why });
   if (asks) return review("Reads as a question", "question");
-  if (!fleet.length) return named.length ? review(named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet", "unknown") : review("No truck number in the message", "none");
-  if (fleet.length > 1 && rule.kind === "fixed") {
-    const f2 = fixedEach(db, m2, ops, plates);
-    if (f2) return f2;
+  if (!fleet.length && !named.length && m2.context) {
+    const c2 = trucksIn2(db, m2.context).fleet;
+    if (c2.length === 1) {
+      const out = apply(db, m2, rule.kind, c2[0], ops);
+      return { ...out, note: out.note + (out.note ? " \xB7 " : "") + "truck from the message it follows" };
+    }
   }
+  if (!fleet.length) return named.length ? review(named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet", "unknown") : review("No truck number in the message", "none");
   if (fleet.length > 1) return review("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record", "multi");
   return apply(db, m2, rule.kind, fleet[0], ops);
+}
+function needsTruck(db, text2) {
+  const rule = classify(text2);
+  return !!rule && RECORDING.includes(rule.kind) && !asksQuestion(text2) && !trucksIn2(db, text2).named.length;
 }
 var MARK = "*FCL Fleet*";
 var isOwnReply = (text2) => /^\W{0,4}\*?FCL Fleet\*?\s·/.test(text2.trim()) || /OpenStreetMap contributors_?\s*$/.test(text2.trim());
 var REPLY_WINDOW = 30 * 6e4;
 var ref = (out, type) => out.records.find((r3) => r3.type === type)?.id;
 function replyText(out) {
+  if (out.parts) {
+    const rs2 = out.parts.map(replyText).filter(Boolean);
+    return rs2.length ? rs2.join("\n") : null;
+  }
   const plate = out.plates[0] ? "*" + out.plates[0] + "*" : "the truck";
   if (out.status === "recorded") {
     if (out.kind === "breakdown") return `\u2705 ${MARK} \xB7 Breakdown *${ref(out, "breakdown")}* recorded for ${plate}` + (ref(out, "jobCard") ? ` (job card ${ref(out, "jobCard")})` : "") + ". Truck marked Breakdown.";
@@ -64297,7 +64372,8 @@ var fromWhapi = (m2) => {
   const caption = messageText(m2);
   const text2 = pdf ? [caption, "\u{1F4C4} " + pdf.name].filter(Boolean).join("\n") : caption;
   if (!jid.endsWith("@g.us") || !groupAllowed(jid) || !text2 || !m2.id || isOwnReply(text2)) return null;
-  return { id: String(m2.id), jid, group: String(m2.chat_name || ""), sender: String(m2.from || ""), senderName: String(m2.from_name || ""), text: text2, t: (m2.timestamp || Date.now() / 1e3) * 1e3, ...m2.from_me ? { fromMe: true } : {}, ...pdf ? { doc: { ...pdf, caption } } : {} };
+  const q2 = m2.context?.quoted_id ? { id: String(m2.context.quoted_id), text: String(m2.context.quoted_content?.body || m2.context.quoted_content?.caption || "") } : null;
+  return { id: String(m2.id), jid, group: String(m2.chat_name || ""), sender: String(m2.from || ""), senderName: String(m2.from_name || ""), text: text2, t: (m2.timestamp || Date.now() / 1e3) * 1e3, ...m2.from_me ? { fromMe: true } : {}, ...pdf ? { doc: { ...pdf, caption } } : {}, ...q2 ? { quoted: q2 } : {} };
 };
 async function context(origin2) {
   if (!supabaseAdmin()) return null;
@@ -64402,6 +64478,12 @@ async function answerInGroup(sb, m2, question, originUrl) {
     return "failed: " + e2.message;
   }
 }
+async function contextFor(c2, m2) {
+  if (!m2.quoted || !needsTruck(c2.db, m2.text)) return void 0;
+  if (m2.quoted.text) return m2.quoted.text;
+  const { data } = await c2.sb.from("wa_messages").select("text").eq("id", m2.quoted.id).maybeSingle();
+  return data?.text || void 0;
+}
 async function handle(c2, m2, by) {
   const ops = [];
   try {
@@ -64453,7 +64535,7 @@ async function ingest(msgs, originUrl) {
       rep = !replies.has(m2.jid) ? "replies off" : Date.now() - m2.t > REPLY_WINDOW ? "not sent: older than 30 min when read" : await sendGroupReport(m2.jid, m2.id, cmd, originUrl);
     } else if (m2.doc) {
       const cap = m2.doc.caption;
-      out = cap ? await handle(c2, { ...m2, text: cap }) : { kind: "money", status: "noted", plates: [], records: [], note: "" };
+      out = cap ? await handle(c2, { ...m2, text: cap, context: await contextFor(c2, { ...m2, text: cap }) }) : { kind: "money", status: "noted", plates: [], records: [], note: "" };
       const p = await pdfMessage(sb, m2, fleet);
       if (p.rc) await saveExpenses(sb, [p.rc]);
       const plates = [.../* @__PURE__ */ new Set([...out.plates, ...p.rc?.lines.map((l2) => l2.plate).filter(Boolean) || []])];
@@ -64461,7 +64543,7 @@ async function ingest(msgs, originUrl) {
       out = { ...out, kind: out.records.length ? out.kind : "money", plates, note: [out.note, p.note].filter(Boolean).join(" \xB7 "), status: out.records.length ? out.status : unsure ? "review" : "noted" };
       rep = "";
     } else {
-      out = await handle(c2, m2);
+      out = await handle(c2, { ...m2, context: await contextFor(c2, m2) });
       const rc = out.records.some((r3) => r3.type === "fuel") ? null : expenseOf(m2, fleet) || await paymentExpense(sb, m2, fleet);
       if (rc) {
         await saveExpenses(sb, [rc]);

@@ -22759,6 +22759,14 @@ function carryRecord(old, g, here, at, done) {
   };
 }
 
+// src/lib/liveData.ts
+var H = 36e5;
+var MOVED_KM = 40;
+function kmSince(km3, plate, since) {
+  const from = Math.floor(since / H);
+  return (km3[plate] || []).filter(([h]) => h >= from).reduce((a, [, k]) => a + k, 0);
+}
+
 // src/lib/truckNotes.ts
 var W = (words) => new RegExp("(^|[^\\p{L}\\p{N}])(" + words + ")", "iu");
 var FIXED = W("sorted|fixed|repaired|resolved|done|completed|released|back on (the )?road|imetengenezwa|imepona|tayari|imeachiliwa|imekamilika");
@@ -23143,11 +23151,28 @@ async function poll(sb, force = false) {
   const keep = [{ key: PLACES, value: { ...placesBefore || {}, ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...zonesBefore || {}, ...zones } }, { key: DRIVERS, value: drivers }];
   if (carryChanged) keep.push({ key: CARRY, value: carry });
   await sb.from("workspace_settings").upsert(keep);
+  await closeMoved(sb, kmNow);
   const newest = fixes.map((f) => f.at).filter(Boolean).sort().pop() || null;
   const r = { ok: true, at: now, trucks: live.length, matched, newest, events: notes.length, trips: tripUps.length };
   await sb.from("workspace_settings").upsert({ key: LAST, value: r });
   if (failedAt) await sb.from("workspace_settings").delete().eq("key", LOCK);
   return r;
+}
+async function closeMoved(sb, kmNow) {
+  try {
+    const { data, error } = await sb.from("breakdowns").select("id,plate,reported").neq("status", "Back on road");
+    if (error) throw new Error(error.message);
+    const now = Date.now();
+    for (const b of data || []) {
+      const t = Date.parse(b.reported);
+      if (isNaN(t) || now - t < 2 * 36e5) continue;
+      if (kmSince(kmNow, b.plate, Math.max(t, now - 24 * 36e5)) < MOVED_KM) continue;
+      const { error: e2 } = await sb.from("breakdowns").update({ status: "Back on road", resolved: new Date(now).toISOString(), down_h: Math.round((now - t) / 36e5), via: "GPS showed the truck driving again" }).eq("id", b.id).neq("status", "Back on road");
+      if (e2) console.error("gps close breakdown", b.id, e2.message);
+    }
+  } catch (e) {
+    console.error("gps close breakdowns", e.message);
+  }
 }
 
 // server/api/gps.ts

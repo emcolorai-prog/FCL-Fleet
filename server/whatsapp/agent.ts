@@ -9,7 +9,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { TABLES, toRow } from '../../src/data/schema';
 import type { Db } from '../../src/data/types';
-import { REPLY_WINDOW, apply, decide, findTruck, isOwnReply, replyText, type GroupMsg, type Op, type Outcome } from '../../src/lib/groupAgent';
+import { REPLY_WINDOW, apply, decide, findTruck, isOwnReply, needsTruck, replyText, type GroupMsg, type Op, type Outcome } from '../../src/lib/groupAgent';
 import { RECORDING, REPORT_HELP, classify, reportCommand, type Kind, type ReportCmd } from '../../src/lib/groupAgentRules';
 import { buildXlsx } from '../../src/lib/xlsx';
 import { aiConfigured } from '../fleet-chat/ask';
@@ -49,7 +49,8 @@ export const fromWhapi = (m: WhapiMessage): GroupMsg | null => {
   const caption = messageText(m);
   const text = pdf ? [caption, '📄 ' + pdf.name].filter(Boolean).join('\n') : caption;
   if (!jid.endsWith('@g.us') || !groupAllowed(jid) || !text || !m.id || isOwnReply(text)) return null;
-  return { id: String(m.id), jid, group: String(m.chat_name || ''), sender: String(m.from || ''), senderName: String(m.from_name || ''), text, t: (m.timestamp || Date.now() / 1000) * 1000, ...(m.from_me ? { fromMe: true } : {}), ...(pdf ? { doc: { ...pdf, caption } } : {}) };
+  const q = m.context?.quoted_id ? { id: String(m.context.quoted_id), text: String(m.context.quoted_content?.body || m.context.quoted_content?.caption || '') } : null;
+  return { id: String(m.id), jid, group: String(m.chat_name || ''), sender: String(m.from || ''), senderName: String(m.from_name || ''), text, t: (m.timestamp || Date.now() / 1000) * 1000, ...(m.from_me ? { fromMe: true } : {}), ...(pdf ? { doc: { ...pdf, caption } } : {}), ...(q ? { quoted: q } : {}) };
 };
 
 export interface IngestResult { mode: 'demo' | 'supabase'; received: number; marked: number; processed: number; recorded: number; review: number }
@@ -166,6 +167,16 @@ async function answerInGroup(sb: SupabaseClient, m: GroupMsg, question: string, 
   }
 }
 
+/** For a message that would be recorded but names no truck ("Fundi wamefika", "Sorted") and answers
+    another message: the text of that message (from Whapi, else as stored). Guessing from the sender's
+    earlier messages was tried on the stored messages and picked the wrong truck too often. */
+async function contextFor(c: Ctx, m: GroupMsg): Promise<string | undefined> {
+  if (!m.quoted || !needsTruck(c.db, m.text)) return undefined;
+  if (m.quoted.text) return m.quoted.text;
+  const { data } = await c.sb.from('wa_messages').select('text').eq('id', m.quoted.id).maybeSingle();
+  return (data?.text as string) || undefined;
+}
+
 /** Decides and writes one message. A failed write drops the cached workspace (it already holds the
     change) and, for the agent, leaves the message for review. */
 async function handle(c: Ctx, m: GroupMsg, by?: { kind: Kind; plate: string }): Promise<Outcome> {
@@ -231,7 +242,7 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
     } else if (m.doc) {
       // a PDF: the caption is read like any message (a breakdown, a job); the money comes from the file
       const cap = m.doc.caption;
-      out = cap ? await handle(c, { ...m, text: cap }) : { kind: 'money', status: 'noted', plates: [], records: [], note: '' };
+      out = cap ? await handle(c, { ...m, text: cap, context: await contextFor(c, { ...m, text: cap }) }) : { kind: 'money', status: 'noted', plates: [], records: [], note: '' };
       const p = await pdfMessage(sb, m, fleet);
       if (p.rc) await saveExpenses(sb, [p.rc]);
       const plates = [...new Set([...out.plates, ...(p.rc?.lines.map((l) => l.plate).filter(Boolean) || [])])];
@@ -239,7 +250,7 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
       out = { ...out, kind: out.records.length ? out.kind : 'money', plates, note: [out.note, p.note].filter(Boolean).join(' · '), status: out.records.length ? out.status : unsure ? 'review' : 'noted' };
       rep = '';
     } else {
-      out = await handle(c, m);
+      out = await handle(c, { ...m, context: await contextFor(c, m) });
       // FCL rule: money posted in the group goes onto the truck's file as an expense, no approval
       // a fuel request saved from the message is its cost already (Fuel page): not saved twice as an expense
       const rc = out.records.some((r) => r.type === 'fuel') ? null : expenseOf(m, fleet) || await paymentExpense(sb, m, fleet);

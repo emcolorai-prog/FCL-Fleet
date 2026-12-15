@@ -15,6 +15,8 @@ export interface WhapiMessage {
   image?: { caption?: string }; video?: { caption?: string };
   document?: { id?: string; link?: string; mime_type?: string; file_name?: string; filename?: string; file_size?: number; caption?: string };
   link_preview?: { body?: string };
+  /** A reply: the message it answers (its id, and its text or caption when Whapi gives it). */
+  context?: { quoted_id?: string; quoted_content?: { body?: string; caption?: string } };
 }
 
 /* The groups the app may use. WHAPI_GROUPS: comma-separated group ids, or "all" for every group the

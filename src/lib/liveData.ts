@@ -186,6 +186,10 @@ export function liveDb(db: Db, I: LiveInputs): Db {
   });
   const breakdowns = db.breakdowns.map((b) => {
     if (b.status === 'Back on road') return b;
+    // ops repeat an open stop every day ("T387ERL workshop, waiting insurance"): one open breakdown per
+    // truck, the newest; the older reports of the same stop are shown as part of it, not as more breakdowns
+    const newest = openBd.get(b.plate);
+    if (newest && newest !== b) return { ...b, status: 'Back on road', resolved: null, via: 'Same stop as ' + newest.id + ' (newer report)', liveNote: 'Repeated report of the stop in ' + newest.id };
     const downH = Math.max(0, Math.round((now - Date.parse(b.reported)) / H));
     if (drivingAgain(b.plate, b.reported)) return { ...b, status: 'Back on road', resolved: null, downH, via: 'GPS shows the truck driving again', liveNote: 'GPS shows the truck driving again' };
     return downH !== b.downH ? { ...b, downH } : b;

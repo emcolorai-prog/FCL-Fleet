@@ -5,8 +5,11 @@
      repair work  → a job card
      accident     → an incident (Collision)
      fuel, money, fines, documents, border → kept with what was read (litres, amounts), no record
-   A record is only made when the message names exactly one fleet truck. Several trucks, an unknown
-   truck or none, or a question, gives "review" for a person to record or dismiss. A repeat about a
+   A record is made for one fleet truck: the one the message names (a full plate, "T939", a lone "939"
+   when only one truck has that number, or a trailer's plate for the truck it is paired with); for a
+   message naming several, truck by truck from its lines (truckPieces); for one naming none, the truck of
+   the message it answers (GroupMsg.context, server only). An unknown
+   truck, no truck, or a question gives "review" for a person to record or dismiss. A repeat about a
    truck is added to its open record. Every record keeps the group, sender and message it came from.
 
    decide() / apply() change the workspace `db` they are given (in the browser, an immer draft) and
@@ -35,11 +38,18 @@ export interface GroupMsg {
   fromMe?: boolean;
   /** A PDF posted with the message (server only): read by server/whatsapp/pdf.ts. */
   doc?: { id: string; link: string; name: string; size: number; caption: string };
+  /** The message this one answers (WhatsApp reply). */
+  quoted?: { id: string; text: string };
+  /** Server only, for a message that names no truck ("Fundi wamefika", "Sorted"): the text of the message
+      it answers. When that names one truck, it is the one meant. */
+  context?: string;
 }
 export interface Outcome {
   kind: Kind; status: Exclude<Status, 'pending'>; plates: string[]; records: RecRef[]; note: string;
   /** Why a message went to review: several trucks, a truck not in the fleet, no truck, a question. */
   why?: 'multi' | 'unknown' | 'none' | 'question';
+  /** A message about several trucks read truck by truck: what was done for each. */
+  parts?: Outcome[];
 }
 export type Op =
   | { op: 'insert' | 'upsert'; key: CollectionKey; rec: Record<string, unknown> }
@@ -69,15 +79,41 @@ function trucksIn(db: Db, text: string): { named: string[]; fleet: Vehicle[] } {
     const p = normPlate('T' + x[1] + x[2].toUpperCase());
     if (!named.includes(p) && findTruck(db, p)) named.push(p);
   }
-  const fleet = named.map((p) => findTruck(db, p)).filter((v): v is Vehicle => !!v);
+  // a trailer's plate names the truck it is paired with (Fleet → Trailers & danglers)
+  const fleet = named.map((p) => findTruck(db, p) || db.vehicles.find((v) => v.trailer && compact(v.trailer) === compact(p))).filter((v): v is Vehicle => !!v);
   for (const v of shortTrucks(db, text)) if (!fleet.includes(v)) { fleet.push(v); named.push(v.plate); }
-  return { named, fleet };
+  if (!named.length) { const v = loneTruck(db, text); if (v) { fleet.push(v); named.push(v.plate); } }
+  return { named: named.filter((p) => !fleet.some((v) => v.trailer && compact(v.trailer) === compact(p))), fleet: [...new Set(fleet)] };
+}
+
+/** The fleet number of each truck, when only one truck has it ("939" → T 939 EQK). */
+function fleetNumbers(db: Db): Map<string, Vehicle | null> {
+  const byNum = new Map<string, Vehicle | null>();
+  db.vehicles.forEach((v) => { const d = compact(v.plate).slice(1, 4); if (/^\d{3}$/.test(d)) byNum.set(d, byNum.has(d) ? null : v); });
+  return byNum;
+}
+
+/* "fundi 413 wamefika", "797 repairs", "702 ulisema sorted": one bare three-digit number that is one fleet
+   truck's. Not a part of a phone number, amount or date ("+255 672 492", "180,000", "12/12"), not a
+   quantity ("300 ltrs", "500 kwacha", "33 days") and not after a currency or a reference word. */
+const LONE = /(?<![\w,.+/:#-])(?<!\d\s)\d{3}(?![\w%])(?!\s\d)(?![,.:/-]\d)/g;
+const LONE_UNIT = /^\s*(?:l\b|lit|ltr|lts|km|kg|tsh|tzs|usd|zmw|kwacha|dollars?|\$|days?|hrs?|hours?|h\b|pcs?|pic|\/=|\/-|%|k\b)/i;
+const LONE_BEFORE = /(?:tsh|tzs|usd|zmw|\$|k|rate|no\.?|lpo|inv|invoice|day|days|ref|receipt|rct|km)\s*$/i;
+function loneTruck(db: Db, text: string): Vehicle | null {
+  const byNum = fleetNumbers(db);
+  const hits = new Set<Vehicle>();
+  for (const x of text.matchAll(LONE)) {
+    const i = x.index || 0;
+    if (LONE_UNIT.test(text.slice(i + 3)) || LONE_BEFORE.test(text.slice(Math.max(0, i - 12), i))) continue;
+    const v = byNum.get(x[0]);
+    if (v) hits.add(v);
+  }
+  return hits.size === 1 ? [...hits][0] : null;
 }
 
 /** Trucks written by their number only ("T939", "939 na 379"), when the number is one fleet truck's. */
 function shortTrucks(db: Db, text: string): Vehicle[] {
-  const byNum = new Map<string, Vehicle | null>();
-  db.vehicles.forEach((v) => { const d = compact(v.plate).slice(1, 4); if (/^\d{3}$/.test(d)) byNum.set(d, byNum.has(d) ? null : v); });
+  const byNum = fleetNumbers(db);
   const plain = text.replace(PLATE_ANY_CASE, (s) => ' '.repeat(s.length));
   const out: Vehicle[] = [];
   for (const x of plain.matchAll(SHORT)) { const v = byNum.get(x[1]); if (v) out.push(v); }
@@ -140,6 +176,11 @@ const origin = (m: GroupMsg) => ({ group: m.group, jid: m.jid, msg: m.id, sender
 const updates = (rec: Rec, m: GroupMsg) =>
   [...((rec.waUpdates as unknown[]) || []), { at: iso(m.t), group: m.group, sender: m.senderName || m.sender, text: summary(m.text, 600) }].slice(-30);
 
+/** The truck's open repair job card from WhatsApp, while the groups still talk about it (72 h since the last word). */
+function openRepair(db: Db, plate: string, t: number) {
+  const lastWord = (j: Rec) => Math.max(Date.parse(String(j.opened || '')) || 0, ...((j.waUpdates as { at: string }[]) || []).map((u) => Date.parse(u.at) || 0));
+  return db.jobCards.find((j) => j.plate === plate && j.type === 'Repair' && j.stage !== 'Closed' && j.source === 'WhatsApp group' && Math.abs(t - lastWord(j as Rec)) < 72 * 36e5);
+}
 const openBreakdown = (db: Db, plate: string) => (db.breakdowns || []).filter((b) => b.plate === plate && b.status !== 'Back on road').sort((a, b) => (a.reported < b.reported ? 1 : -1))[0];
 
 /** Records the message as `kind` for truck `v`. Used by the agent and by "Record by hand". */
@@ -154,11 +195,14 @@ export function apply(db: Db, m: GroupMsg, kind: Kind, v: Vehicle, ops: Op[]): O
     const t = db.trips.find((x) => x.plate === v.plate && ACTIVE.includes(x.status));
     const reason = summary(m.text);
     const location = placeIn(m.text) || (v.near ? 'near ' + v.near.name : '—');
-    const jid = add(db, ops, 'jobCards', 'JC-', 2301, 0, { plate: v.plate, issue: reason + ' · ' + location, who: 'Unassigned', cost: null, ageH: 0, stage: 'Reported', prio: 'High', type: 'Breakdown', opened: iso(m.t), source: 'WhatsApp group', wa: origin(m) });
+    // the repair the groups already opened a job card for is this breakdown's job card
+    const card = openRepair(db, v.plate, m.t);
+    if (card) change(ops, 'jobCards', card as Rec, { waUpdates: updates(card as Rec, m) });
+    const jid = card ? card.id : add(db, ops, 'jobCards', 'JC-', 2301, 0, { plate: v.plate, issue: reason + ' · ' + location, who: 'Unassigned', cost: null, ageH: 0, stage: 'Reported', prio: 'High', type: 'Breakdown', opened: iso(m.t), source: 'WhatsApp group', wa: origin(m) });
     const bid = add(db, ops, 'breakdowns', 'BD-', 640, 0, { plate: v.plate, trip: t?.id || null, reason, location, reported: iso(m.t), etd: null, mechanic: 'Unassigned', load: t ? (t.direction === 'Return' ? 'Empty' : 'Loaded') : '—', status: 'Reported', resolved: null, downH: 0, supervisor: v.supervisor || '', jobCard: jid, via: 'WhatsApp group', source: 'WhatsApp group', wa: origin(m) });
     setStatus(ops, v, 'Breakdown');
     trail(db, ops, m, 'Breakdown read from WhatsApp group', bid, { mod: 'workshop', title: 'Breakdown from WhatsApp', text: bid + ' · ' + v.plate + ' · ' + location + ' · ' + summary(m.text, 90), route: 'workshop' });
-    return { ...base, status: 'recorded', records: [{ type: 'breakdown', id: bid }, { type: 'jobCard', id: jid }], note: 'Breakdown ' + bid + ' and job card ' + jid + ' opened; truck marked Breakdown' };
+    return { ...base, status: 'recorded', records: [{ type: 'breakdown', id: bid }, { type: 'jobCard', id: jid }], note: 'Breakdown ' + bid + (card ? ' opened with the open job card ' + jid : ' and job card ' + jid + ' opened') + '; truck marked Breakdown' };
   }
   if (kind === 'fixed') {
     const open = openBreakdown(db, v.plate);
@@ -170,10 +214,10 @@ export function apply(db: Db, m: GroupMsg, kind: Kind, v: Vehicle, ops: Op[]): O
     return { ...base, status: 'updated', records: [{ type: 'breakdown', id: open.id }], note: open.id + ' closed: back on road after ' + downH + ' h' };
   }
   if (kind === 'job') {
-    const recent = db.jobCards.find((j) => j.plate === v.plate && j.type === 'Repair' && j.stage !== 'Closed' && j.source === 'WhatsApp group' && j.opened && Math.abs(m.t - Date.parse(j.opened)) < 48 * 36e5);
+    const recent = openRepair(db, v.plate, m.t);
     if (recent) {
       change(ops, 'jobCards', recent as Rec, { waUpdates: updates(recent as Rec, m) });
-      return { ...base, status: 'linked', records: [{ type: 'jobCard', id: recent.id }], note: 'Added to job card ' + recent.id + ' (opened from WhatsApp in the last 48 h)' };
+      return { ...base, status: 'linked', records: [{ type: 'jobCard', id: recent.id }], note: 'Added to job card ' + recent.id + ' (open, talked about in the last 72 h)' };
     }
     const id = add(db, ops, 'jobCards', 'JC-', 2301, 0, { plate: v.plate, issue: summary(m.text), who: 'Unassigned', cost: null, ageH: 0, stage: 'Reported', prio: 'Normal', type: 'Repair', opened: iso(m.t), loc: placeIn(m.text) || '', source: 'WhatsApp group', wa: origin(m) });
     trail(db, ops, m, 'Job card read from WhatsApp group', id);
@@ -261,23 +305,42 @@ function fuelFrom(db: Db, m: GroupMsg, ops: Op[]): Outcome | null {
   return { kind: 'fuel', status: unsure ? 'review' : 'recorded', plates: [...new Set(items.map((i) => i.v.plate))], records, note: notes.join('; ') + (unsure ? ' · some lines give litres with no clear truck: check them' : '') };
 }
 
-/** "T 708 EPB sorted . T 702 EPB sorted . T 219 EPB small repair remaining": a message naming several
-    trucks is read part by part, and each part that names one truck and says it is fixed closes that
-    truck's breakdown. Nothing else is recorded from such a message. */
-function fixedEach(db: Db, m: GroupMsg, ops: Op[], all: string[]): Outcome | null {
-  const parts = m.text.split(/\n|[.;•](?=\s*[Tt]\s?\d{3})/);
-  const done: Outcome[] = [];
-  for (const p of parts) {
+/** A message about several trucks cut into one piece per truck. A line that names one truck starts a
+    piece and the lines under it, up to the next truck or an empty line, belong to it:
+      "T205ERQ - Lubumbashi breakdown"            one line, one truck
+      ".T 702 EPB\nGear issues sorted"            the truck above, what happened below
+      "T 708 EPB sorted . T 702 EPB sorted"       several trucks on one line
+    A line naming two or more trucks ("T703EPB , T215ERQ … breakdown") is not anyone's: it is left out. */
+export function truckPieces(db: Db, text: string): { v: Vehicle; text: string }[] {
+  const out: { v: Vehicle; text: string }[] = [];
+  let cur: { v: Vehicle; text: string; body: boolean } | null = null;
+  for (const raw of text.split(/\n|[.;•](?=\s*[Tt]\s?\d{3})/)) {
+    const p = raw.trim();
+    if (!p) { if (cur?.body) cur = null; continue; }
     const { fleet } = trucksIn(db, p);
-    if (fleet.length !== 1 || p.includes('?') || classify(p)?.kind !== 'fixed') continue;
-    done.push(apply(db, { ...m, text: p.trim() }, 'fixed', fleet[0], ops));
+    if (fleet.length === 1) { cur = { v: fleet[0], text: p, body: false }; out.push(cur); continue; }
+    if (fleet.length > 1) { cur = null; continue; }
+    if (cur) { cur.text += '\n' + p; cur.body = true; }
+  }
+  return out.map(({ v, text: t }) => ({ v, text: t }));
+}
+
+/** A message naming several trucks, read truck by truck: each piece that says a breakdown, a fix, a repair
+    or an accident about its one truck is recorded for that truck. Null when no piece says any. */
+function eachTruck(db: Db, m: GroupMsg, ops: Op[], all: string[]): Outcome | null {
+  const done: Outcome[] = [];
+  for (const p of truckPieces(db, m.text)) {
+    const kind = classify(p.text)?.kind;
+    if (!kind || !RECORDING.includes(kind) || asksQuestion(p.text)) continue;
+    done.push(apply(db, { ...m, text: p.text }, kind, p.v, ops));
   }
   if (!done.length) return null;
-  const closed = done.flatMap((d) => d.plates);
-  const rest = all.filter((p) => !closed.includes(p));
+  const did = done.flatMap((d) => d.plates);
+  const rest = all.filter((p) => !did.includes(p));
+  const rank: Outcome['status'][] = ['recorded', 'updated', 'linked', 'noted'];
   return {
-    kind: 'fixed', status: done.some((d) => d.status === 'updated') ? 'updated' : 'noted', plates: all, records: done.flatMap((d) => d.records),
-    note: done.map((d) => d.note).join('; ') + (rest.length ? ' · not marked fixed in the message: ' + rest.join(', ') : ''),
+    kind: done[0].kind, status: rank.find((s) => done.some((d) => d.status === s)) || 'noted', plates: all, records: done.flatMap((d) => d.records), parts: done,
+    note: done.map((d) => d.plates[0] + ': ' + d.note).join('; ') + (rest.length ? ' · nothing to record for ' + rest.join(', ') : ''),
   };
 }
 
@@ -297,6 +360,8 @@ export function decide(db: Db, m: GroupMsg, ops: Op[]): Outcome {
     const f = fuelFrom(db, m, ops);
     if (f) return f;
   }
+  // several trucks: each truck's lines are read on their own ("T205ERQ - Lubumbashi breakdown" in a daily list)
+  if (fleet.length > 1 && !asks) { const e = eachTruck(db, m, ops, plates); if (e) return e; }
   if (!rule) {
     const u = truckUpdate(m.text, db.vehicles.map((v) => v.plate));
     return u ? { kind: 'update', status: 'noted', plates: [...new Set([...plates, ...u.plates])], records: [], note: u.note } : { kind: 'other', status: 'skipped', plates, records: [], note: '' };
@@ -309,10 +374,22 @@ export function decide(db: Db, m: GroupMsg, ops: Op[]): Outcome {
   const review = (note: string, why: Outcome['why']): Outcome => ({ kind: rule.kind, status: 'review', plates, records: [], note, why });
   // a question records nothing and gets no "not recorded" warning: the bot answers it where it may
   if (asks) return review('Reads as a question', 'question');
+  if (!fleet.length && !named.length && m.context) {
+    // "Fundi wamefika", "Sorted" sent as a reply: the truck of the message it answers
+    const c = trucksIn(db, m.context).fleet;
+    if (c.length === 1) { const out = apply(db, m, rule.kind, c[0], ops); return { ...out, note: out.note + (out.note ? ' · ' : '') + 'truck from the message it follows' }; }
+  }
   if (!fleet.length) return named.length ? review(named.join(', ') + (named.length > 1 ? ' are' : ' is') + ' not in the FCL fleet', 'unknown') : review('No truck number in the message', 'none');
-  if (fleet.length > 1 && rule.kind === 'fixed') { const f = fixedEach(db, m, ops, plates); if (f) return f; }
   if (fleet.length > 1) return review('Names ' + fleet.length + ' trucks (' + plates.join(', ') + '): pick the one to record', 'multi');
   return apply(db, m, rule.kind, fleet[0], ops);
+}
+
+/** Whether the message would be recorded if only it named its truck: a breakdown, fix, repair or
+    accident that is not a question and names no truck. The server then looks for the truck in the
+    message it answers (GroupMsg.context). */
+export function needsTruck(db: Db, text: string): boolean {
+  const rule = classify(text);
+  return !!rule && RECORDING.includes(rule.kind) && !asksQuestion(text) && !trucksIn(db, text).named.length;
 }
 
 /* ---------------- replies in the group ---------------- */
@@ -328,6 +405,7 @@ const ref = (out: Outcome, type: RecRef['type']) => out.records.find((r) => r.ty
 
 /** The reply for an outcome, or null when the message gets none (chat, fuel, follow-ups, questions…). */
 export function replyText(out: Outcome): string | null {
+  if (out.parts) { const rs = out.parts.map(replyText).filter(Boolean); return rs.length ? rs.join('\n') : null; }
   const plate = out.plates[0] ? '*' + out.plates[0] + '*' : 'the truck';
   if (out.status === 'recorded') {
     if (out.kind === 'breakdown') return `✅ ${MARK} · Breakdown *${ref(out, 'breakdown')}* recorded for ${plate}` + (ref(out, 'jobCard') ? ` (job card ${ref(out, 'jobCard')})` : '') + '. Truck marked Breakdown.';
