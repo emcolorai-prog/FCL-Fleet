@@ -56,7 +56,7 @@ const TYPE_WORDS: [RType, RegExp][] = [
   ['Parking', /\b(parking|park)\b/i],
   ['Border & permits', /\b(gate\s?pass|docs?|document|certificate|cheti|paper\s?work|inspector|permit|carbon\s?tax|customs|zra|tra|t1|bond|clearance|kingamuzi|e-?seal|seal|sticker|border|whisky|wisky|visa|immigration)\b/i],
   ['Road toll', /\b(toll|peage|council|tanroads?|checkpoint|manisapa|bridge)\b/i],
-  ['Loading & offloading', /\b(mzigo|kupanga|kupakia|kupakua|kupakuwa|kushusha|lashing|offload\w*|loading fee|forklift|rearrangement|turubai|tarpaulin|kamba|vigogo|jerk|tipping|discharge)/i],
+  ['Loading & offloading', /\b(mzigo|kupanga|kupakia|kupakua|kupakuwa|kushusha|lashing|offload\w*|loading fee|forklift|rearrangement|turubai|tarpaulin|kamba|ratchet|lashing straps?|belts?\s*\(?\d+\s?t\d|vigogo|jerk|tipping|discharge)/i],
   ['Repairs & parts', /\b(mechanic|fundi|ufundi|paint|rangi|kunyosha|body\s?work|filter|bulb|light|welding|electric|relay|mirror|kioo|align|service|spare|oil|clutch|brake|repair|fix\w*|gear|battery|spring|hose|towing|garage|bolt|bearing|radiator|adjuster|bush|pin\b|axel|shoe|door|window|connector|pipe|airdry|separator|tank|grease|greasing|wiper|wipes|horn|machine|laba|starter|alternator|pump|cleaner|sensor|separator)/i],
   ['Fuel', /\b(fuel|diesel|mafuta|sheli|filling station|petrol|litre|liter|ltr)/i],
   ['Driver & allowances', /\b(allowance|posho|food|chakula|transport|boda|bodaboda|bajaji|nauli|usafiri|medicine|hospital|handover|rescue|driver|salary|advance|accommodation|medic\w*|fare|lodging|guest)/i],

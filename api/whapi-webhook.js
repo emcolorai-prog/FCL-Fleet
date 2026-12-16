@@ -18999,16 +18999,16 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
     let r4 = n3 % e3.blocksPerLine;
     t3(e3, getBlockBufferOffset(e3, b2, r4));
   }
-  let x3 = i2.length, S2, C3, w2, T2, E2, D2;
+  let x3 = i2.length, S3, C3, w2, T2, E2, D2;
   D2 = f2 ? o2 === 0 ? c2 === 0 ? decodeDCFirst : decodeDCSuccessive : c2 === 0 ? decodeACFirst : decodeACSuccessive : decodeBaseline;
-  let O2 = 0, k2, j2 = x3 === 1 ? i2[0].blocksPerLine * i2[0].blocksPerColumn : d2 * r3.mcusPerColumn, M2, N2;
+  let O2 = 0, k2, j2 = x3 === 1 ? i2[0].blocksPerLine * i2[0].blocksPerColumn : d2 * r3.mcusPerColumn, M2, N3;
   for (; O2 <= j2; ) {
     let r4 = a2 ? Math.min(j2 - O2, a2) : j2;
     if (r4 > 0) {
       for (C3 = 0; C3 < x3; C3++) i2[C3].pred = 0;
-      if (_2 = 0, x3 === 1) for (S2 = i2[0], E2 = 0; E2 < r4; E2++) decodeBlock(S2, D2, O2), O2++;
+      if (_2 = 0, x3 === 1) for (S3 = i2[0], E2 = 0; E2 < r4; E2++) decodeBlock(S3, D2, O2), O2++;
       else for (E2 = 0; E2 < r4; E2++) {
-        for (C3 = 0; C3 < x3; C3++) for (S2 = i2[C3], M2 = S2.h, N2 = S2.v, w2 = 0; w2 < N2; w2++) for (T2 = 0; T2 < M2; T2++) decodeMcu(S2, D2, O2, w2, T2);
+        for (C3 = 0; C3 < x3; C3++) for (S3 = i2[C3], M2 = S3.h, N3 = S3.v, w2 = 0; w2 < N3; w2++) for (T2 = 0; T2 < M2; T2++) decodeMcu(S3, D2, O2, w2, T2);
         O2++;
       }
     }
@@ -19019,10 +19019,10 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
   return n2 - m2;
 }
 function quantizeAndInverse(e2, t2, n2) {
-  let r3 = e2.quantizationTable, i2 = e2.blockData, a2, o2, s2, c2, l2, u2, d2, f2, m2, h2, g2, _2, v2, y2, b2, x3, S2;
+  let r3 = e2.quantizationTable, i2 = e2.blockData, a2, o2, s2, c2, l2, u2, d2, f2, m2, h2, g2, _2, v2, y2, b2, x3, S3;
   if (!r3) throw new JpegError(`missing required Quantization Table.`);
-  for (let e3 = 0; e3 < 64; e3 += 8) m2 = i2[t2 + e3], h2 = i2[t2 + e3 + 1], g2 = i2[t2 + e3 + 2], _2 = i2[t2 + e3 + 3], v2 = i2[t2 + e3 + 4], y2 = i2[t2 + e3 + 5], b2 = i2[t2 + e3 + 6], x3 = i2[t2 + e3 + 7], m2 *= r3[e3], (h2 | g2 | _2 | v2 | y2 | b2 | x3) === 0 ? (S2 = Be * m2 + 512 >> 10, n2[e3] = S2, n2[e3 + 1] = S2, n2[e3 + 2] = S2, n2[e3 + 3] = S2, n2[e3 + 4] = S2, n2[e3 + 5] = S2, n2[e3 + 6] = S2, n2[e3 + 7] = S2) : (h2 *= r3[e3 + 1], g2 *= r3[e3 + 2], _2 *= r3[e3 + 3], v2 *= r3[e3 + 4], y2 *= r3[e3 + 5], b2 *= r3[e3 + 6], x3 *= r3[e3 + 7], a2 = Be * m2 + 128 >> 8, o2 = Be * v2 + 128 >> 8, s2 = g2, c2 = b2, l2 = Ve * (h2 - x3) + 128 >> 8, f2 = Ve * (h2 + x3) + 128 >> 8, u2 = _2 << 4, d2 = y2 << 4, a2 = a2 + o2 + 1 >> 1, o2 = a2 - o2, S2 = s2 * ze + c2 * Re + 128 >> 8, s2 = s2 * Re - c2 * ze + 128 >> 8, c2 = S2, l2 = l2 + d2 + 1 >> 1, d2 = l2 - d2, f2 = f2 + u2 + 1 >> 1, u2 = f2 - u2, a2 = a2 + c2 + 1 >> 1, c2 = a2 - c2, o2 = o2 + s2 + 1 >> 1, s2 = o2 - s2, S2 = l2 * Le + f2 * Ie + 2048 >> 12, l2 = l2 * Ie - f2 * Le + 2048 >> 12, f2 = S2, S2 = u2 * 799 + d2 * Fe + 2048 >> 12, u2 = u2 * Fe - d2 * 799 + 2048 >> 12, d2 = S2, n2[e3] = a2 + f2, n2[e3 + 7] = a2 - f2, n2[e3 + 1] = o2 + d2, n2[e3 + 6] = o2 - d2, n2[e3 + 2] = s2 + u2, n2[e3 + 5] = s2 - u2, n2[e3 + 3] = c2 + l2, n2[e3 + 4] = c2 - l2);
-  for (let e3 = 0; e3 < 8; ++e3) m2 = n2[e3], h2 = n2[e3 + 8], g2 = n2[e3 + 16], _2 = n2[e3 + 24], v2 = n2[e3 + 32], y2 = n2[e3 + 40], b2 = n2[e3 + 48], x3 = n2[e3 + 56], (h2 | g2 | _2 | v2 | y2 | b2 | x3) === 0 ? (S2 = Be * m2 + 8192 >> 14, S2 = S2 < -2040 ? 0 : S2 >= 2024 ? 255 : S2 + 2056 >> 4, i2[t2 + e3] = S2, i2[t2 + e3 + 8] = S2, i2[t2 + e3 + 16] = S2, i2[t2 + e3 + 24] = S2, i2[t2 + e3 + 32] = S2, i2[t2 + e3 + 40] = S2, i2[t2 + e3 + 48] = S2, i2[t2 + e3 + 56] = S2) : (a2 = Be * m2 + 2048 >> 12, o2 = Be * v2 + 2048 >> 12, s2 = g2, c2 = b2, l2 = Ve * (h2 - x3) + 2048 >> 12, f2 = Ve * (h2 + x3) + 2048 >> 12, u2 = _2, d2 = y2, a2 = (a2 + o2 + 1 >> 1) + 4112, o2 = a2 - o2, S2 = s2 * ze + c2 * Re + 2048 >> 12, s2 = s2 * Re - c2 * ze + 2048 >> 12, c2 = S2, l2 = l2 + d2 + 1 >> 1, d2 = l2 - d2, f2 = f2 + u2 + 1 >> 1, u2 = f2 - u2, a2 = a2 + c2 + 1 >> 1, c2 = a2 - c2, o2 = o2 + s2 + 1 >> 1, s2 = o2 - s2, S2 = l2 * Le + f2 * Ie + 2048 >> 12, l2 = l2 * Ie - f2 * Le + 2048 >> 12, f2 = S2, S2 = u2 * 799 + d2 * Fe + 2048 >> 12, u2 = u2 * Fe - d2 * 799 + 2048 >> 12, d2 = S2, m2 = a2 + f2, x3 = a2 - f2, h2 = o2 + d2, b2 = o2 - d2, g2 = s2 + u2, y2 = s2 - u2, _2 = c2 + l2, v2 = c2 - l2, m2 < 16 ? m2 = 0 : m2 >= 4080 ? m2 = 255 : m2 >>= 4, h2 < 16 ? h2 = 0 : h2 >= 4080 ? h2 = 255 : h2 >>= 4, g2 < 16 ? g2 = 0 : g2 >= 4080 ? g2 = 255 : g2 >>= 4, _2 < 16 ? _2 = 0 : _2 >= 4080 ? _2 = 255 : _2 >>= 4, v2 < 16 ? v2 = 0 : v2 >= 4080 ? v2 = 255 : v2 >>= 4, y2 < 16 ? y2 = 0 : y2 >= 4080 ? y2 = 255 : y2 >>= 4, b2 < 16 ? b2 = 0 : b2 >= 4080 ? b2 = 255 : b2 >>= 4, x3 < 16 ? x3 = 0 : x3 >= 4080 ? x3 = 255 : x3 >>= 4, i2[t2 + e3] = m2, i2[t2 + e3 + 8] = h2, i2[t2 + e3 + 16] = g2, i2[t2 + e3 + 24] = _2, i2[t2 + e3 + 32] = v2, i2[t2 + e3 + 40] = y2, i2[t2 + e3 + 48] = b2, i2[t2 + e3 + 56] = x3);
+  for (let e3 = 0; e3 < 64; e3 += 8) m2 = i2[t2 + e3], h2 = i2[t2 + e3 + 1], g2 = i2[t2 + e3 + 2], _2 = i2[t2 + e3 + 3], v2 = i2[t2 + e3 + 4], y2 = i2[t2 + e3 + 5], b2 = i2[t2 + e3 + 6], x3 = i2[t2 + e3 + 7], m2 *= r3[e3], (h2 | g2 | _2 | v2 | y2 | b2 | x3) === 0 ? (S3 = Be * m2 + 512 >> 10, n2[e3] = S3, n2[e3 + 1] = S3, n2[e3 + 2] = S3, n2[e3 + 3] = S3, n2[e3 + 4] = S3, n2[e3 + 5] = S3, n2[e3 + 6] = S3, n2[e3 + 7] = S3) : (h2 *= r3[e3 + 1], g2 *= r3[e3 + 2], _2 *= r3[e3 + 3], v2 *= r3[e3 + 4], y2 *= r3[e3 + 5], b2 *= r3[e3 + 6], x3 *= r3[e3 + 7], a2 = Be * m2 + 128 >> 8, o2 = Be * v2 + 128 >> 8, s2 = g2, c2 = b2, l2 = Ve * (h2 - x3) + 128 >> 8, f2 = Ve * (h2 + x3) + 128 >> 8, u2 = _2 << 4, d2 = y2 << 4, a2 = a2 + o2 + 1 >> 1, o2 = a2 - o2, S3 = s2 * ze + c2 * Re + 128 >> 8, s2 = s2 * Re - c2 * ze + 128 >> 8, c2 = S3, l2 = l2 + d2 + 1 >> 1, d2 = l2 - d2, f2 = f2 + u2 + 1 >> 1, u2 = f2 - u2, a2 = a2 + c2 + 1 >> 1, c2 = a2 - c2, o2 = o2 + s2 + 1 >> 1, s2 = o2 - s2, S3 = l2 * Le + f2 * Ie + 2048 >> 12, l2 = l2 * Ie - f2 * Le + 2048 >> 12, f2 = S3, S3 = u2 * 799 + d2 * Fe + 2048 >> 12, u2 = u2 * Fe - d2 * 799 + 2048 >> 12, d2 = S3, n2[e3] = a2 + f2, n2[e3 + 7] = a2 - f2, n2[e3 + 1] = o2 + d2, n2[e3 + 6] = o2 - d2, n2[e3 + 2] = s2 + u2, n2[e3 + 5] = s2 - u2, n2[e3 + 3] = c2 + l2, n2[e3 + 4] = c2 - l2);
+  for (let e3 = 0; e3 < 8; ++e3) m2 = n2[e3], h2 = n2[e3 + 8], g2 = n2[e3 + 16], _2 = n2[e3 + 24], v2 = n2[e3 + 32], y2 = n2[e3 + 40], b2 = n2[e3 + 48], x3 = n2[e3 + 56], (h2 | g2 | _2 | v2 | y2 | b2 | x3) === 0 ? (S3 = Be * m2 + 8192 >> 14, S3 = S3 < -2040 ? 0 : S3 >= 2024 ? 255 : S3 + 2056 >> 4, i2[t2 + e3] = S3, i2[t2 + e3 + 8] = S3, i2[t2 + e3 + 16] = S3, i2[t2 + e3 + 24] = S3, i2[t2 + e3 + 32] = S3, i2[t2 + e3 + 40] = S3, i2[t2 + e3 + 48] = S3, i2[t2 + e3 + 56] = S3) : (a2 = Be * m2 + 2048 >> 12, o2 = Be * v2 + 2048 >> 12, s2 = g2, c2 = b2, l2 = Ve * (h2 - x3) + 2048 >> 12, f2 = Ve * (h2 + x3) + 2048 >> 12, u2 = _2, d2 = y2, a2 = (a2 + o2 + 1 >> 1) + 4112, o2 = a2 - o2, S3 = s2 * ze + c2 * Re + 2048 >> 12, s2 = s2 * Re - c2 * ze + 2048 >> 12, c2 = S3, l2 = l2 + d2 + 1 >> 1, d2 = l2 - d2, f2 = f2 + u2 + 1 >> 1, u2 = f2 - u2, a2 = a2 + c2 + 1 >> 1, c2 = a2 - c2, o2 = o2 + s2 + 1 >> 1, s2 = o2 - s2, S3 = l2 * Le + f2 * Ie + 2048 >> 12, l2 = l2 * Ie - f2 * Le + 2048 >> 12, f2 = S3, S3 = u2 * 799 + d2 * Fe + 2048 >> 12, u2 = u2 * Fe - d2 * 799 + 2048 >> 12, d2 = S3, m2 = a2 + f2, x3 = a2 - f2, h2 = o2 + d2, b2 = o2 - d2, g2 = s2 + u2, y2 = s2 - u2, _2 = c2 + l2, v2 = c2 - l2, m2 < 16 ? m2 = 0 : m2 >= 4080 ? m2 = 255 : m2 >>= 4, h2 < 16 ? h2 = 0 : h2 >= 4080 ? h2 = 255 : h2 >>= 4, g2 < 16 ? g2 = 0 : g2 >= 4080 ? g2 = 255 : g2 >>= 4, _2 < 16 ? _2 = 0 : _2 >= 4080 ? _2 = 255 : _2 >>= 4, v2 < 16 ? v2 = 0 : v2 >= 4080 ? v2 = 255 : v2 >>= 4, y2 < 16 ? y2 = 0 : y2 >= 4080 ? y2 = 255 : y2 >>= 4, b2 < 16 ? b2 = 0 : b2 >= 4080 ? b2 = 255 : b2 >>= 4, x3 < 16 ? x3 = 0 : x3 >= 4080 ? x3 = 255 : x3 >>= 4, i2[t2 + e3] = m2, i2[t2 + e3 + 8] = h2, i2[t2 + e3 + 16] = g2, i2[t2 + e3 + 24] = _2, i2[t2 + e3 + 32] = v2, i2[t2 + e3 + 40] = y2, i2[t2 + e3 + 48] = b2, i2[t2 + e3 + 56] = x3);
 }
 function buildComponentData(e2, t2) {
   let n2 = t2.blocksPerLine, r3 = t2.blocksPerColumn, i2 = /* @__PURE__ */ new Int16Array(64);
@@ -19649,13 +19649,13 @@ function compileType3Glyph({ data: e2, width: t2, height: n2 }) {
   }
   for (f2 = u2 * (n2 - 1), l2 = s2 * a2, d2[f2] !== 0 && (o2[l2] = 8, ++m2), c2 = 1; c2 < t2; c2++) d2[f2] !== d2[f2 + 1] && (o2[l2 + c2] = d2[f2] ? 4 : 8, ++m2), f2++;
   if (d2[f2] !== 0 && (o2[l2 + c2] = 4, ++m2), m2 > r3) return null;
-  let h2 = new Int32Array([0, a2, -1, 0, -a2, 0, 0, 0, 1]), g2 = [], { a: _2, b: v2, c: y2, d: b2, e: x3, f: S2 } = new DOMMatrix().scaleSelf(1 / t2, -1 / n2).translateSelf(0, -n2);
+  let h2 = new Int32Array([0, a2, -1, 0, -a2, 0, 0, 0, 1]), g2 = [], { a: _2, b: v2, c: y2, d: b2, e: x3, f: S3 } = new DOMMatrix().scaleSelf(1 / t2, -1 / n2).translateSelf(0, -n2);
   for (s2 = 0; m2 && s2 <= n2; s2++) {
     let e3 = s2 * a2, n3 = e3 + t2;
     for (; e3 < n3 && !o2[e3]; ) e3++;
     if (e3 === n3) continue;
     let r4 = e3 % a2, i3 = s2;
-    g2.push(O.moveTo, _2 * r4 + y2 * i3 + x3, v2 * r4 + b2 * i3 + S2);
+    g2.push(O.moveTo, _2 * r4 + y2 * i3 + x3, v2 * r4 + b2 * i3 + S3);
     let c3 = e3, l3 = o2[e3];
     do {
       let t3 = h2[l3];
@@ -19663,7 +19663,7 @@ function compileType3Glyph({ data: e2, width: t2, height: n2 }) {
         e3 += t3;
       while (!o2[e3]);
       let n4 = o2[e3];
-      n4 !== 5 && n4 !== 10 ? (l3 = n4, o2[e3] = 0) : (l3 = n4 & 51 * l3 >> 4, o2[e3] &= l3 >> 2 | l3 << 2), r4 = e3 % a2, i3 = e3 / a2 | 0, g2.push(O.lineTo, _2 * r4 + y2 * i3 + x3, v2 * r4 + b2 * i3 + S2), o2[e3] || --m2;
+      n4 !== 5 && n4 !== 10 ? (l3 = n4, o2[e3] = 0) : (l3 = n4 & 51 * l3 >> 4, o2[e3] &= l3 >> 2 | l3 << 2), r4 = e3 % a2, i3 = e3 / a2 | 0, g2.push(O.lineTo, _2 * r4 + y2 * i3 + x3, v2 * r4 + b2 * i3 + S3), o2[e3] || --m2;
     } while (c3 !== e3);
     --s2;
   }
@@ -20298,7 +20298,7 @@ function createCmapTable(e2, t2, n2) {
   l2 > 0 && (h2.setArray([255, 255]), m2.setArray([255, 255]), g2.setArray([0, 1]), _2.skip(2));
   let x3 = new DataBuilder({ exactLength: 12 + m2.length + h2.length + g2.length + _2.length + v2.length });
   x3.skip(2), x3.setInt16(2 * u2), x3.setInt16(d2.range), x3.setInt16(d2.entry), x3.setInt16(d2.rangeShift), x3.setArray(h2.data), x3.skip(2), x3.setArray(m2.data), x3.setArray(g2.data), x3.setArray(_2.data), x3.setArray(v2.data);
-  let S2 = !b2 && x3.length + 4 <= 65535, C3 = i2 || !S2, w2 = +!!S2 + +!!C3, T2 = null, E2 = null;
+  let S3 = !b2 && x3.length + 4 <= 65535, C3 = i2 || !S3, w2 = +!!S3 + +!!C3, T2 = null, E2 = null;
   if (C3) {
     T2 = new DataBuilder({});
     for (let e3 of r3) {
@@ -20311,12 +20311,12 @@ function createCmapTable(e2, t2, n2) {
     }
     E2 = new DataBuilder({ exactLength: 16 }), E2.setArray([0, 12]), E2.skip(2), E2.setInt32(T2.length + 16), E2.skip(4), E2.setInt32(T2.length / 12);
   }
-  let D2 = 4 + w2 * 8, O2 = S2 ? 4 + x3.length : 0, k2 = new DataBuilder({ exactLength: D2 });
+  let D2 = 4 + w2 * 8, O2 = S3 ? 4 + x3.length : 0, k2 = new DataBuilder({ exactLength: D2 });
   k2.skip(2), k2.setInt16(w2);
   let j2 = D2;
-  S2 && (k2.setArray([0, 3]), k2.setArray([0, 1]), k2.setInt32(j2), j2 += O2), C3 && (k2.setArray([0, 3]), k2.setArray([0, 10]), k2.setInt32(j2));
+  S3 && (k2.setArray([0, 3]), k2.setArray([0, 1]), k2.setInt32(j2), j2 += O2), C3 && (k2.setArray([0, 3]), k2.setArray([0, 10]), k2.setInt32(j2));
   let M2 = new DataBuilder({ exactLength: k2.length + O2 + (E2?.length ?? 0) + (T2?.length ?? 0) });
-  return M2.setArray(k2.data), S2 && (M2.setArray([0, 4]), M2.setInt16(x3.length + 4), M2.setArray(x3.data)), C3 && (M2.setArray(E2.data), M2.setArray(T2.data)), M2.data;
+  return M2.setArray(k2.data), S3 && (M2.setArray([0, 4]), M2.setInt16(x3.length + 4), M2.setArray(x3.data)), C3 && (M2.setArray(E2.data), M2.setArray(T2.data)), M2.data;
 }
 function validateOS2Table(e2, t2) {
   t2.pos = (t2.start || 0) + e2.offset;
@@ -21831,12 +21831,12 @@ function calculateSHA512(e2, t2, n2, r3 = false) {
   g2 < v2 && (g2 = v2), g2 += 11, m2[g2++] = n2 >>> 29, m2[g2++] = n2 >> 21, m2[g2++] = n2 >> 13, m2[g2++] = n2 >> 5, m2[g2++] = n2 << 3;
   let y2 = Array(80);
   for (g2 = 0; g2 < 80; g2++) y2[g2] = new Word64(0, 0);
-  let { k: b2 } = Oo, x3 = new Word64(0, 0), S2 = new Word64(0, 0), C3 = new Word64(0, 0), w2 = new Word64(0, 0), T2 = new Word64(0, 0), E2 = new Word64(0, 0), D2 = new Word64(0, 0), O2 = new Word64(0, 0), k2 = new Word64(0, 0), j2 = new Word64(0, 0), M2 = new Word64(0, 0), N2 = new Word64(0, 0), ee2;
+  let { k: b2 } = Oo, x3 = new Word64(0, 0), S3 = new Word64(0, 0), C3 = new Word64(0, 0), w2 = new Word64(0, 0), T2 = new Word64(0, 0), E2 = new Word64(0, 0), D2 = new Word64(0, 0), O2 = new Word64(0, 0), k2 = new Word64(0, 0), j2 = new Word64(0, 0), M2 = new Word64(0, 0), N3 = new Word64(0, 0), ee2;
   for (g2 = 0; g2 < f2; ) {
     for (_2 = 0; _2 < 16; ++_2, g2 += 8) y2[_2].high = h2.getInt32(g2), y2[_2].low = h2.getInt32(g2 + 4);
-    for (_2 = 16; _2 < 80; ++_2) ee2 = y2[_2], littleSigmaPrime$1(ee2, y2[_2 - 2], N2), ee2.add(y2[_2 - 7]), littleSigma$1(M2, y2[_2 - 15], N2), ee2.add(M2), ee2.add(y2[_2 - 16]);
-    for (x3.assign(i2), S2.assign(a2), C3.assign(o2), w2.assign(s2), T2.assign(c2), E2.assign(l2), D2.assign(u2), O2.assign(d2), _2 = 0; _2 < 80; ++_2) k2.assign(O2), sigmaPrime$1(M2, T2, N2), k2.add(M2), ch$1(M2, T2, E2, D2, N2), k2.add(M2), k2.add(b2[_2]), k2.add(y2[_2]), sigma$1(j2, x3, N2), maj$1(M2, x3, S2, C3, N2), j2.add(M2), ee2 = O2, O2 = D2, D2 = E2, E2 = T2, w2.add(k2), T2 = w2, w2 = C3, C3 = S2, S2 = x3, ee2.assign(k2), ee2.add(j2), x3 = ee2;
-    i2.add(x3), a2.add(S2), o2.add(C3), s2.add(w2), c2.add(T2), l2.add(E2), u2.add(D2), d2.add(O2);
+    for (_2 = 16; _2 < 80; ++_2) ee2 = y2[_2], littleSigmaPrime$1(ee2, y2[_2 - 2], N3), ee2.add(y2[_2 - 7]), littleSigma$1(M2, y2[_2 - 15], N3), ee2.add(M2), ee2.add(y2[_2 - 16]);
+    for (x3.assign(i2), S3.assign(a2), C3.assign(o2), w2.assign(s2), T2.assign(c2), E2.assign(l2), D2.assign(u2), O2.assign(d2), _2 = 0; _2 < 80; ++_2) k2.assign(O2), sigmaPrime$1(M2, T2, N3), k2.add(M2), ch$1(M2, T2, E2, D2, N3), k2.add(M2), k2.add(b2[_2]), k2.add(y2[_2]), sigma$1(j2, x3, N3), maj$1(M2, x3, S3, C3, N3), j2.add(M2), ee2 = O2, O2 = D2, D2 = E2, E2 = T2, w2.add(k2), T2 = w2, w2 = C3, C3 = S3, S3 = x3, ee2.assign(k2), ee2.add(j2), x3 = ee2;
+    i2.add(x3), a2.add(S3), o2.add(C3), s2.add(w2), c2.add(T2), l2.add(E2), u2.add(D2), d2.add(O2);
   }
   let te2;
   if (r3) {
@@ -21883,8 +21883,8 @@ function calculateSHA256(e2, t2, n2) {
   for (h2 = 0; h2 < d2; ) {
     for (g2 = 0; g2 < 16; ++g2, h2 += 4) v2[g2] = m2.getInt32(h2);
     for (g2 = 16; g2 < 64; ++g2) v2[g2] = littleSigmaPrime(v2[g2 - 2]) + v2[g2 - 7] + littleSigma(v2[g2 - 15]) + v2[g2 - 16] | 0;
-    let e3 = r3, t3 = i2, n3 = a2, d3 = o2, f3 = s2, _3 = c2, b2 = l2, x3 = u2, S2, C3;
-    for (g2 = 0; g2 < 64; ++g2) S2 = x3 + sigmaPrime(f3) + ch(f3, _3, b2) + y2[g2] + v2[g2], C3 = sigma(e3) + maj(e3, t3, n3), x3 = b2, b2 = _3, _3 = f3, f3 = d3 + S2 | 0, d3 = n3, n3 = t3, t3 = e3, e3 = S2 + C3 | 0;
+    let e3 = r3, t3 = i2, n3 = a2, d3 = o2, f3 = s2, _3 = c2, b2 = l2, x3 = u2, S3, C3;
+    for (g2 = 0; g2 < 64; ++g2) S3 = x3 + sigmaPrime(f3) + ch(f3, _3, b2) + y2[g2] + v2[g2], C3 = sigma(e3) + maj(e3, t3, n3), x3 = b2, b2 = _3, _3 = f3, f3 = d3 + S3 | 0, d3 = n3, n3 = t3, t3 = e3, e3 = S3 + C3 | 0;
     r3 = r3 + e3 | 0, i2 = i2 + t3 | 0, a2 = a2 + n3 | 0, o2 = o2 + d3 | 0, s2 = s2 + f3 | 0, c2 = c2 + _3 | 0, l2 = l2 + b2 | 0, u2 = u2 + x3 | 0;
   }
   return new Uint8Array([r3 >> 24, r3 >> 16, r3 >> 8, r3, i2 >> 24, i2 >> 16, i2 >> 8, i2, a2 >> 24, a2 >> 16, a2 >> 8, a2, o2 >> 24, o2 >> 16, o2 >> 8, o2, s2 >> 24, s2 >> 16, s2 >> 8, s2, c2 >> 24, c2 >> 16, c2 >> 8, c2, l2 >> 24, l2 >> 16, l2 >> 8, l2, u2 >> 24, u2 >> 16, u2 >> 8, u2]);
@@ -22413,19 +22413,19 @@ function drawTriangle(e2, t2, n2, r3, i2, a2, o2, s2) {
   c2[n2 * 2 + 1] > c2[r3 * 2 + 1] && (f2 = n2, n2 = r3, r3 = f2, f2 = a2, a2 = o2, o2 = f2), c2[r3 * 2 + 1] > c2[i2 * 2 + 1] && (f2 = r3, r3 = i2, i2 = f2, f2 = o2, o2 = s2, s2 = f2), c2[n2 * 2 + 1] > c2[r3 * 2 + 1] && (f2 = n2, n2 = r3, r3 = f2, f2 = a2, a2 = o2, o2 = f2);
   let m2 = (c2[n2 * 2] + t2.offsetX) * t2.scaleX, h2 = (c2[n2 * 2 + 1] + t2.offsetY) * t2.scaleY, g2 = (c2[r3 * 2] + t2.offsetX) * t2.scaleX, _2 = (c2[r3 * 2 + 1] + t2.offsetY) * t2.scaleY, v2 = (c2[i2 * 2] + t2.offsetX) * t2.scaleX, y2 = (c2[i2 * 2 + 1] + t2.offsetY) * t2.scaleY;
   if (h2 >= y2) return;
-  let b2 = l2[a2 * 4], x3 = l2[a2 * 4 + 1], S2 = l2[a2 * 4 + 2], C3 = l2[o2 * 4], w2 = l2[o2 * 4 + 1], T2 = l2[o2 * 4 + 2], E2 = l2[s2 * 4], D2 = l2[s2 * 4 + 1], O2 = l2[s2 * 4 + 2], k2 = Math.round(h2), j2 = Math.round(y2), M2, N2, ee2, te2, ne2, re2, ie2, ae2;
+  let b2 = l2[a2 * 4], x3 = l2[a2 * 4 + 1], S3 = l2[a2 * 4 + 2], C3 = l2[o2 * 4], w2 = l2[o2 * 4 + 1], T2 = l2[o2 * 4 + 2], E2 = l2[s2 * 4], D2 = l2[s2 * 4 + 1], O2 = l2[s2 * 4 + 2], k2 = Math.round(h2), j2 = Math.round(y2), M2, N3, ee2, te2, ne2, re2, ie2, ae2;
   for (let e3 = k2; e3 <= j2; e3++) {
     if (e3 < _2) {
       let t4 = e3 < h2 ? 0 : (h2 - e3) / (h2 - _2);
-      M2 = m2 - (m2 - g2) * t4, N2 = b2 - (b2 - C3) * t4, ee2 = x3 - (x3 - w2) * t4, te2 = S2 - (S2 - T2) * t4;
+      M2 = m2 - (m2 - g2) * t4, N3 = b2 - (b2 - C3) * t4, ee2 = x3 - (x3 - w2) * t4, te2 = S3 - (S3 - T2) * t4;
     } else {
       let t4;
-      t4 = e3 > y2 ? 1 : _2 === y2 ? 0 : (_2 - e3) / (_2 - y2), M2 = g2 - (g2 - v2) * t4, N2 = C3 - (C3 - E2) * t4, ee2 = w2 - (w2 - D2) * t4, te2 = T2 - (T2 - O2) * t4;
+      t4 = e3 > y2 ? 1 : _2 === y2 ? 0 : (_2 - e3) / (_2 - y2), M2 = g2 - (g2 - v2) * t4, N3 = C3 - (C3 - E2) * t4, ee2 = w2 - (w2 - D2) * t4, te2 = T2 - (T2 - O2) * t4;
     }
     let t3;
-    t3 = e3 < h2 ? 0 : e3 > y2 ? 1 : (h2 - e3) / (h2 - y2), ne2 = m2 - (m2 - v2) * t3, re2 = b2 - (b2 - E2) * t3, ie2 = x3 - (x3 - D2) * t3, ae2 = S2 - (S2 - O2) * t3;
+    t3 = e3 < h2 ? 0 : e3 > y2 ? 1 : (h2 - e3) / (h2 - y2), ne2 = m2 - (m2 - v2) * t3, re2 = b2 - (b2 - E2) * t3, ie2 = x3 - (x3 - D2) * t3, ae2 = S3 - (S3 - O2) * t3;
     let n3 = Math.round(Math.min(M2, ne2)), r4 = Math.round(Math.max(M2, ne2)), i3 = d2 * e3 + n3 * 4;
-    for (let e4 = n3; e4 <= r4; e4++) t3 = (M2 - e4) / (M2 - ne2), t3 < 0 ? t3 = 0 : t3 > 1 && (t3 = 1), u2[i3++] = N2 - (N2 - re2) * t3 | 0, u2[i3++] = ee2 - (ee2 - ie2) * t3 | 0, u2[i3++] = te2 - (te2 - ae2) * t3 | 0, u2[i3++] = 255;
+    for (let e4 = n3; e4 <= r4; e4++) t3 = (M2 - e4) / (M2 - ne2), t3 < 0 ? t3 = 0 : t3 > 1 && (t3 = 1), u2[i3++] = N3 - (N3 - re2) * t3 | 0, u2[i3++] = ee2 - (ee2 - ie2) * t3 | 0, u2[i3++] = te2 - (te2 - ae2) * t3 | 0, u2[i3++] = 255;
   }
 }
 function getShadingPattern(e2) {
@@ -22456,12 +22456,12 @@ function mirrorContextOperations(e2, t2) {
 function drawImageAtIntegerCoords(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2) {
   let [u2, d2, f2, m2, h2, g2] = getCurrentTransform(e2);
   if (d2 === 0 && f2 === 0) {
-    let _3 = o2 * u2 + h2, v3 = Math.round(_3), y2 = s2 * m2 + g2, b2 = Math.round(y2), x3 = (o2 + c2) * u2 + h2, S2 = Math.abs(Math.round(x3) - v3) || 1, C3 = (s2 + l2) * m2 + g2, w2 = Math.abs(Math.round(C3) - b2) || 1;
-    return e2.setTransform(Math.sign(u2), 0, 0, Math.sign(m2), v3, b2), e2.drawImage(t2, n2, r3, i2, a2, 0, 0, S2, w2), e2.setTransform(u2, d2, f2, m2, h2, g2), [S2, w2];
+    let _3 = o2 * u2 + h2, v3 = Math.round(_3), y2 = s2 * m2 + g2, b2 = Math.round(y2), x3 = (o2 + c2) * u2 + h2, S3 = Math.abs(Math.round(x3) - v3) || 1, C3 = (s2 + l2) * m2 + g2, w2 = Math.abs(Math.round(C3) - b2) || 1;
+    return e2.setTransform(Math.sign(u2), 0, 0, Math.sign(m2), v3, b2), e2.drawImage(t2, n2, r3, i2, a2, 0, 0, S3, w2), e2.setTransform(u2, d2, f2, m2, h2, g2), [S3, w2];
   }
   if (u2 === 0 && m2 === 0) {
-    let _3 = s2 * f2 + h2, v3 = Math.round(_3), y2 = o2 * d2 + g2, b2 = Math.round(y2), x3 = (s2 + l2) * f2 + h2, S2 = Math.abs(Math.round(x3) - v3) || 1, C3 = (o2 + c2) * d2 + g2, w2 = Math.abs(Math.round(C3) - b2) || 1;
-    return e2.setTransform(0, Math.sign(d2), Math.sign(f2), 0, v3, b2), e2.drawImage(t2, n2, r3, i2, a2, 0, 0, w2, S2), e2.setTransform(u2, d2, f2, m2, h2, g2), [w2, S2];
+    let _3 = s2 * f2 + h2, v3 = Math.round(_3), y2 = o2 * d2 + g2, b2 = Math.round(y2), x3 = (s2 + l2) * f2 + h2, S3 = Math.abs(Math.round(x3) - v3) || 1, C3 = (o2 + c2) * d2 + g2, w2 = Math.abs(Math.round(C3) - b2) || 1;
+    return e2.setTransform(0, Math.sign(d2), Math.sign(f2), 0, v3, b2), e2.drawImage(t2, n2, r3, i2, a2, 0, 0, w2, S3), e2.setTransform(u2, d2, f2, m2, h2, g2), [w2, S3];
   }
   e2.drawImage(t2, n2, r3, i2, a2, o2, s2, c2, l2);
   let _2 = Math.hypot(u2, d2), v2 = Math.hypot(f2, m2);
@@ -22658,9 +22658,9 @@ function closeFrame({ bitmap: e2, annotationBitmaps: t2 }) {
   if (e2?.close(), t2) for (let [, , e3] of t2) e3.close();
 }
 function getDocument(t2 = {}) {
-  let n2 = new vs(), { docId: r3 } = n2, i2 = t2.url ? getUrlProp(t2.url) : null, a2 = t2.data ? getDataProp(t2.data) : null, o2 = t2.httpHeaders || null, s2 = t2.withCredentials === true, c2 = t2.password ?? null, l2 = t2.range instanceof PDFDataRangeTransport ? t2.range : null, u2 = Number.isInteger(t2.rangeChunkSize) && t2.rangeChunkSize > 0 ? t2.rangeChunkSize : 2 ** 16, d2 = t2.worker instanceof bs ? t2.worker : null, f2 = t2.verbosity, m2 = typeof t2.docBaseUrl == `string` && !isDataScheme(t2.docBaseUrl) ? t2.docBaseUrl : null, h2 = getFactoryUrlProp(t2.cMapUrl), g2 = t2.cMapPacked !== false, _2 = getFactoryUrlProp(t2.iccUrl), v2 = getFactoryUrlProp(t2.standardFontDataUrl), y2 = getFactoryUrlProp(t2.wasmUrl), b2 = t2.stopAtErrors !== true, x3 = Number.isInteger(t2.maxImageSize) && t2.maxImageSize > -1 ? t2.maxImageSize : -1, S2 = typeof t2.isOffscreenCanvasSupported == `boolean` ? t2.isOffscreenCanvasSupported : !e, C3 = typeof t2.isImageDecoderSupported == `boolean` ? t2.isImageDecoderSupported : !e, w2 = Number.isInteger(t2.canvasMaxAreaInBytes) ? t2.canvasMaxAreaInBytes : -1, T2 = typeof t2.disableFontFace == `boolean` ? t2.disableFontFace : e, E2 = t2.fontExtraProperties === true, D2 = t2.enableXfa === true, O2 = t2.ownerDocument || globalThis.document, k2 = t2.disableRange === true, j2 = t2.disableStream === true, M2 = t2.disableAutoFetch === true, N2 = t2.pdfBug === true, ee2 = t2.CanvasFactory || (e ? NodeCanvasFactory : DOMCanvasFactory), te2 = t2.FilterFactory || (e ? NodeFilterFactory : DOMFilterFactory), ne2 = t2.BinaryDataFactory || (e ? NodeBinaryDataFactory : DOMBinaryDataFactory), re2 = t2.enableHWA === true, ie2 = t2.enableWebGPU === true;
+  let n2 = new vs(), { docId: r3 } = n2, i2 = t2.url ? getUrlProp(t2.url) : null, a2 = t2.data ? getDataProp(t2.data) : null, o2 = t2.httpHeaders || null, s2 = t2.withCredentials === true, c2 = t2.password ?? null, l2 = t2.range instanceof PDFDataRangeTransport ? t2.range : null, u2 = Number.isInteger(t2.rangeChunkSize) && t2.rangeChunkSize > 0 ? t2.rangeChunkSize : 2 ** 16, d2 = t2.worker instanceof bs ? t2.worker : null, f2 = t2.verbosity, m2 = typeof t2.docBaseUrl == `string` && !isDataScheme(t2.docBaseUrl) ? t2.docBaseUrl : null, h2 = getFactoryUrlProp(t2.cMapUrl), g2 = t2.cMapPacked !== false, _2 = getFactoryUrlProp(t2.iccUrl), v2 = getFactoryUrlProp(t2.standardFontDataUrl), y2 = getFactoryUrlProp(t2.wasmUrl), b2 = t2.stopAtErrors !== true, x3 = Number.isInteger(t2.maxImageSize) && t2.maxImageSize > -1 ? t2.maxImageSize : -1, S3 = typeof t2.isOffscreenCanvasSupported == `boolean` ? t2.isOffscreenCanvasSupported : !e, C3 = typeof t2.isImageDecoderSupported == `boolean` ? t2.isImageDecoderSupported : !e, w2 = Number.isInteger(t2.canvasMaxAreaInBytes) ? t2.canvasMaxAreaInBytes : -1, T2 = typeof t2.disableFontFace == `boolean` ? t2.disableFontFace : e, E2 = t2.fontExtraProperties === true, D2 = t2.enableXfa === true, O2 = t2.ownerDocument || globalThis.document, k2 = t2.disableRange === true, j2 = t2.disableStream === true, M2 = t2.disableAutoFetch === true, N3 = t2.pdfBug === true, ee2 = t2.CanvasFactory || (e ? NodeCanvasFactory : DOMCanvasFactory), te2 = t2.FilterFactory || (e ? NodeFilterFactory : DOMFilterFactory), ne2 = t2.BinaryDataFactory || (e ? NodeBinaryDataFactory : DOMBinaryDataFactory), re2 = t2.enableHWA === true, ie2 = t2.enableWebGPU === true;
   ie2 && initGPU();
-  let ae2 = t2.useWasm !== false, F2 = t2.pagesMapper || new PagesMapper(), oe2 = typeof t2.useSystemFonts == `boolean` ? t2.useSystemFonts : !e && !T2, L2 = typeof t2.useWorkerFetch == `boolean` ? t2.useWorkerFetch : !!(ne2 === DOMBinaryDataFactory && h2 && g2 && v2 && y2 && isValidFetchUrl(h2, document.baseURI) && isValidFetchUrl(v2, document.baseURI) && isValidFetchUrl(y2, document.baseURI)), R2 = t2.disableWorkerRendering === true || !S2 || O2 !== globalThis.document || !_s.isAvailable;
+  let ae2 = t2.useWasm !== false, F2 = t2.pagesMapper || new PagesMapper(), oe2 = typeof t2.useSystemFonts == `boolean` ? t2.useSystemFonts : !e && !T2, L2 = typeof t2.useWorkerFetch == `boolean` ? t2.useWorkerFetch : !!(ne2 === DOMBinaryDataFactory && h2 && g2 && v2 && y2 && isValidFetchUrl(h2, document.baseURI) && isValidFetchUrl(v2, document.baseURI) && isValidFetchUrl(y2, document.baseURI)), R2 = t2.disableWorkerRendering === true || !S3 || O2 !== globalThis.document || !_s.isAvailable;
   setVerbosityLevel(f2);
   let se2 = { canvasFactory: new ee2({ ownerDocument: O2, enableHWA: re2 }), filterFactory: new te2({ docId: r3, ownerDocument: O2 }), binaryDataFactory: L2 ? null : new ne2({ cMapUrl: h2, standardFontDataUrl: v2, wasmUrl: y2 }) };
   if (d2 || (d2 = bs.create({ verbosity: f2, port: GlobalWorkerOptions.workerPort }), n2._worker = d2), !R2) {
@@ -22669,7 +22669,7 @@ function getDocument(t2 = {}) {
       e2.destroyed || (warn(`Renderer worker disabled: ${t3.message}`), e2.destroy());
     }), n2._rendererWorker = e2;
   }
-  let ce2 = { docId: r3, apiVersion: `6.5.438`, data: a2, password: c2, disableAutoFetch: M2, rangeChunkSize: u2, docBaseUrl: m2, enableXfa: D2, evaluatorOptions: { maxImageSize: x3, disableFontFace: T2, ignoreErrors: b2, isOffscreenCanvasSupported: S2, isImageDecoderSupported: C3, canvasMaxAreaInBytes: w2, fontExtraProperties: E2, useSystemFonts: oe2, useWasm: ae2, useWorkerFetch: L2, cMapUrl: h2, cMapPacked: g2, iccUrl: _2, standardFontDataUrl: v2, wasmUrl: y2 } }, le2 = { ownerDocument: O2, pdfBug: N2, styleElement: null, rendererWorker: n2._rendererWorker, enableWebGPU: ie2, loadingParams: { disableAutoFetch: M2, enableXfa: D2 } };
+  let ce2 = { docId: r3, apiVersion: `6.5.438`, data: a2, password: c2, disableAutoFetch: M2, rangeChunkSize: u2, docBaseUrl: m2, enableXfa: D2, evaluatorOptions: { maxImageSize: x3, disableFontFace: T2, ignoreErrors: b2, isOffscreenCanvasSupported: S3, isImageDecoderSupported: C3, canvasMaxAreaInBytes: w2, fontExtraProperties: E2, useSystemFonts: oe2, useWasm: ae2, useWorkerFetch: L2, cMapUrl: h2, cMapPacked: g2, iccUrl: _2, standardFontDataUrl: v2, wasmUrl: y2 } }, le2 = { ownerDocument: O2, pdfBug: N3, styleElement: null, rendererWorker: n2._rendererWorker, enableWebGPU: ie2, loadingParams: { disableAutoFetch: M2, enableXfa: D2 } };
   return d2.promise.then(function() {
     if (d2.destroyed) throw Error(`Worker was destroyed`);
     let e2 = d2.messageHandler.sendWithPromise(`GetDocRequest`, ce2, a2 ? [a2.buffer] : null), t3;
@@ -24302,8 +24302,8 @@ var init_pdfjs = __esm({
               return new AlternateCS(s2, c2, x3);
             case `Lab`:
               o2 = n2.fetchIfRef(e2[1]), l2 = o2.getArray(`WhitePoint`), u2 = o2.getArray(`BlackPoint`);
-              let S2 = o2.getArray(`Range`);
-              return new LabCS(l2, u2, S2);
+              let S3 = o2.getArray(`Range`);
+              return new LabCS(l2, u2, S3);
             default:
               return warn(`Unimplemented ColorSpace object: ${r4}`), this.gray;
           }
@@ -24411,11 +24411,11 @@ var init_pdfjs = __esm({
             case 65499:
               let b2 = n2.getUint16(i2);
               i2 += 2;
-              let x3 = b2 + i2 - 2, S2;
+              let x3 = b2 + i2 - 2, S3;
               for (; i2 < x3; ) {
                 let t3 = e2[i2++], r4 = /* @__PURE__ */ new Uint16Array(64);
-                if (!(t3 >> 4)) for (g2 = 0; g2 < 64; g2++) S2 = Pe[g2], r4[S2] = e2[i2++];
-                else if (t3 >> 4 == 1) for (g2 = 0; g2 < 64; g2++) S2 = Pe[g2], r4[S2] = n2.getUint16(i2), i2 += 2;
+                if (!(t3 >> 4)) for (g2 = 0; g2 < 64; g2++) S3 = Pe[g2], r4[S3] = e2[i2++];
+                else if (t3 >> 4 == 1) for (g2 = 0; g2 < 64; g2++) S3 = Pe[g2], r4[S3] = n2.getUint16(i2), i2 += 2;
                 else throw new JpegError(`DQT - invalid table spec`);
                 u2[t3 & 15] = r4;
               }
@@ -24459,9 +24459,9 @@ var init_pdfjs = __esm({
                 let a3 = e2[i2++];
                 r4.huffmanTableDC = f2[a3 >> 4], r4.huffmanTableAC = d2[a3 & 15], j2.push(r4);
               }
-              let M2 = e2[i2++], N2 = e2[i2++], ee2 = e2[i2++];
+              let M2 = e2[i2++], N3 = e2[i2++], ee2 = e2[i2++];
               try {
-                let t3 = decodeScan(e2, n2, i2, s2, j2, c2, M2, N2, ee2 >> 4, ee2 & 15, O2);
+                let t3 = decodeScan(e2, n2, i2, s2, j2, c2, M2, N3, ee2 >> 4, ee2 & 15, O2);
                 i2 += t3;
               } catch (t3) {
                 if (t3 instanceof DNLMarkerError) return warn(`${t3.message} -- attempting to re-parse the JPEG image.`), this.parse(e2, { dnlScanLines: t3.scanLines });
@@ -25633,42 +25633,42 @@ var init_pdfjs = __esm({
       function transformDictionaryWord(e3, t3, n3, r4, i3, a3, o3) {
         let s3 = t3, c3 = a3.triplets, l3 = a3.prefixSuffixStorage, u3 = a3.prefixSuffixHeads, d3 = 3 * o3, f3 = c3[d3], m3 = c3[d3 + 1], h3 = c3[d3 + 2], g2 = u3[f3], _2 = u3[f3 + 1], v2 = u3[h3], y2 = u3[h3 + 1], b2 = m3 - 11, x3 = m3;
         for ((b2 < 1 || b2 > 9) && (b2 = 0), (x3 < 1 || x3 > 9) && (x3 = 0); g2 !== _2; ) e3[s3++] = l3[g2++];
-        let S2 = i3;
-        b2 > S2 && (b2 = S2);
+        let S3 = i3;
+        b2 > S3 && (b2 = S3);
         let C3 = r4 + b2;
-        S2 -= b2, S2 -= x3;
-        let w2 = S2;
+        S3 -= b2, S3 -= x3;
+        let w2 = S3;
         for (; w2 > 0; ) e3[s3++] = n3[C3++], w2--;
         if (m3 === 10 || m3 === 11) {
-          let t4 = s3 - S2;
-          for (m3 === 10 && (S2 = 1); S2 > 0; ) {
+          let t4 = s3 - S3;
+          for (m3 === 10 && (S3 = 1); S3 > 0; ) {
             let n4 = e3[t4] & 255;
-            n4 < 192 ? (n4 >= 97 && n4 <= 122 && (e3[t4] = e3[t4] ^ 32), t4 += 1, --S2) : n4 < 224 ? (e3[t4 + 1] = e3[t4 + 1] ^ 32, t4 += 2, S2 -= 2) : (e3[t4 + 2] = e3[t4 + 2] ^ 5, t4 += 3, S2 -= 3);
+            n4 < 192 ? (n4 >= 97 && n4 <= 122 && (e3[t4] = e3[t4] ^ 32), t4 += 1, --S3) : n4 < 224 ? (e3[t4 + 1] = e3[t4 + 1] ^ 32, t4 += 2, S3 -= 2) : (e3[t4 + 2] = e3[t4 + 2] ^ 5, t4 += 3, S3 -= 3);
           }
         } else if (m3 === 21 || m3 === 22) {
-          let t4 = s3 - S2, n4 = a3.params[o3], r6 = (n4 & 32767) + (16777216 - (n4 & 32768));
-          for (; S2 > 0; ) {
+          let t4 = s3 - S3, n4 = a3.params[o3], r6 = (n4 & 32767) + (16777216 - (n4 & 32768));
+          for (; S3 > 0; ) {
             let n5 = 1, i4 = e3[t4] & 255;
             if (i4 < 128) r6 += i4, e3[t4] = r6 & 127;
             else if (!(i4 < 192)) {
               if (i4 < 224) {
-                if (S2 >= 2) {
+                if (S3 >= 2) {
                   let a4 = e3[t4 + 1];
                   r6 += a4 & 63 | (i4 & 31) << 6, e3[t4] = 192 | r6 >> 6 & 31, e3[t4 + 1] = a4 & 192 | r6 & 63, n5 = 2;
-                } else n5 = S2;
+                } else n5 = S3;
               } else if (i4 < 240) {
-                if (S2 >= 3) {
+                if (S3 >= 3) {
                   let a4 = e3[t4 + 1], o4 = e3[t4 + 2];
                   r6 += o4 & 63 | (a4 & 63) << 6 | (i4 & 15) << 12, e3[t4] = 224 | r6 >> 12 & 15, e3[t4 + 1] = a4 & 192 | r6 >> 6 & 63, e3[t4 + 2] = o4 & 192 | r6 & 63, n5 = 3;
-                } else n5 = S2;
+                } else n5 = S3;
               } else if (i4 < 248) {
-                if (S2 >= 4) {
+                if (S3 >= 4) {
                   let a4 = e3[t4 + 1], o4 = e3[t4 + 2], s4 = e3[t4 + 3];
                   r6 += s4 & 63 | (o4 & 63) << 6 | (a4 & 63) << 12 | (i4 & 7) << 18, e3[t4] = 240 | r6 >> 18 & 7, e3[t4 + 1] = a4 & 192 | r6 >> 12 & 63, e3[t4 + 2] = o4 & 192 | r6 >> 6 & 63, e3[t4 + 3] = s4 & 192 | r6 & 63, n5 = 4;
-                } else n5 = S2;
+                } else n5 = S3;
               }
             }
-            t4 += n5, S2 -= n5, m3 === 21 && (S2 = 0);
+            t4 += n5, S3 -= n5, m3 === 21 && (S3 = 0);
           }
         }
         for (; v2 !== y2; ) e3[s3++] = l3[v2++];
@@ -28801,19 +28801,19 @@ var init_pdfjs = __esm({
             r4 > v2.length || r4 < n3 ? x3[t3] = /* @__PURE__ */ new Uint8Array() : x3[t3] = this.readCharStrings(v2.subarray(n3, r4), y2);
           }
         }
-        let S2 = [], C3 = readUint(a2 + o2, s2);
+        let S3 = [], C3 = readUint(a2 + o2, s2);
         for (let e3 = 0; e3 < i2; e3++) {
           let t3 = readUint(a2 + (e3 + 1) * b2 + o2, s2), n3 = e3 === 0 ? `.notdef` : `cid${e3}`;
           if (t3 > C3 && t3 <= v2.length) {
             let e4 = this.readCharStrings(v2.subarray(C3, t3), y2), r4 = new Type1CharString(), i3 = r4.convert(e4, x3, this.seacAnalysisEnabled);
-            S2.push({ glyphName: n3, charstring: i3 ? [14] : r4.output, width: r4.width, lsb: r4.lsb, seac: r4.seac });
+            S3.push({ glyphName: n3, charstring: i3 ? [14] : r4.output, width: r4.width, lsb: r4.lsb, seac: r4.seac });
           } else {
-            let e4 = S2[0];
-            S2.push({ glyphName: n3, charstring: e4?.charstring.slice() || [139, 14], width: e4?.width || 0, lsb: e4?.lsb || 0 });
+            let e4 = S3[0];
+            S3.push({ glyphName: n3, charstring: e4?.charstring.slice() || [139, 14], width: e4?.width || 0, lsb: e4?.lsb || 0 });
           }
           C3 = t3;
         }
-        return r3.subrs = x3, r3.charstrings = S2, r3;
+        return r3.subrs = x3, r3.charstrings = S3, r3;
       }
       extractFontHeader(e2) {
         let t2;
@@ -29307,10 +29307,10 @@ var init_pdfjs = __esm({
           }
           let b3 = y3.at(-2);
           b3.offset !== 0 && b3.endOffset === 0 && (b3.endOffset = h3);
-          let x4 = pruneCompositeGlyphCycles(m3, y3, n3), S3 = new Uint8Array(n3), C4 = 0;
+          let x4 = pruneCompositeGlyphCycles(m3, y3, n3), S4 = new Uint8Array(n3), C4 = 0;
           for (l3(f3, 0, C4), _3 = 0, v3 = s3; _3 < n3; _3++, v3 += s3) {
             let e4 = x4.has(_3) ? { length: 0, sizeOfInstructions: 0 } : sanitizeGlyph(m3, y3[_3].offset, y3[_3].endOffset, g3, C4, i3), t4 = e4.length;
-            t4 === 0 && (S3[_3] = 1), e4.sizeOfInstructions > o3 && (o3 = e4.sizeOfInstructions), C4 += t4, l3(f3, v3, C4);
+            t4 === 0 && (S4[_3] = 1), e4.sizeOfInstructions > o3 && (o3 = e4.sizeOfInstructions), C4 += t4, l3(f3, v3, C4);
           }
           if (C4 === 0) {
             let e4 = new Uint8Array([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 49, 0]);
@@ -29320,7 +29320,7 @@ var init_pdfjs = __esm({
             let n4 = c3(f3, s3);
             g3.length > n4 + C4 ? t3.data = g3.subarray(0, n4 + C4) : (t3.data = new Uint8Array(n4 + C4), t3.data.set(g3.subarray(0, C4))), t3.data.set(g3.subarray(0, n4), C4), l3(e3.data, f3.length - s3, C4 + n4);
           } else t3.data = g3.subarray(0, C4);
-          return { missingGlyphs: S3, maxSizeOfInstructions: o3 };
+          return { missingGlyphs: S4, maxSizeOfInstructions: o3 };
         }
         function readPostScriptTable(e3, n3, r4) {
           let i3 = (t2.start || 0) + e3.offset;
@@ -29615,9 +29615,9 @@ var init_pdfjs = __esm({
           !n2.isInternalFont && !x3.has(0) && hasGlyph(0) && x3.set(0, 0);
         }
         x3.size || x3.set(0, 0);
-        let S2 = h2 ? m2 - 1 : 0;
+        let S3 = h2 ? m2 - 1 : 0;
         if (!n2.cssFontInfo) {
-          let e3 = adjustMapping(x3, hasGlyph, S2, this.toUnicode);
+          let e3 = adjustMapping(x3, hasGlyph, S3, this.toUnicode);
           this.toFontChar = e3.toFontChar, o2.cmap = { tag: `cmap`, data: createCmapTable(e3.charCodeToGlyphId, e3.toUnicodeExtraMap, m2) }, o2[`OS/2`] && validateOS2Table(o2[`OS/2`], t2) || (o2[`OS/2`] = { tag: `OS/2`, data: createOS2Table(n2, e3.charCodeToGlyphId, b2) });
         }
         if (!o2.name) o2.name = { tag: `name`, data: createNameTable(this.name) };
@@ -29837,20 +29837,20 @@ var init_pdfjs = __esm({
           info(`Bad shading domain.`);
           return;
         }
-        let { numComps: v2 } = s2, y2 = /* @__PURE__ */ new Float32Array(1), b2 = getColorConversionBatchSize(840, v2), x3 = new Float32Array(b2 * v2), S2 = /* @__PURE__ */ new Uint8ClampedArray(2520);
+        let { numComps: v2 } = s2, y2 = /* @__PURE__ */ new Float32Array(1), b2 = getColorConversionBatchSize(840, v2), x3 = new Float32Array(b2 * v2), S3 = /* @__PURE__ */ new Uint8ClampedArray(2520);
         for (let e3 = 0; e3 < 840; e3 += b2) {
           let t3 = Math.min(b2, 840 - e3);
           for (let n3 = 0, r4 = 0; n3 < t3; n3++, r4 += v2) y2[0] = l2 + (e3 + n3) * g2, h2(y2, 0, x3, r4);
-          s2.getRgbItems(x3, t3, S2, e3 * 3, 0);
+          s2.getRgbItems(x3, t3, S3, e3 * 3, 0);
         }
-        let C3 = 0, w2 = S2[0], T2 = S2[1], E2 = S2[2];
+        let C3 = 0, w2 = S3[0], T2 = S3[1], E2 = S3[2];
         _2.push([0, Util.makeHexColor(w2, T2, E2)]);
-        let D2 = 1, O2 = S2[3], k2 = S2[4], j2 = S2[5], M2 = O2 - w2 + 1, N2 = k2 - T2 + 1, ee2 = j2 - E2 + 1, te2 = O2 - w2 - 1, ne2 = k2 - T2 - 1, re2 = j2 - E2 - 1;
+        let D2 = 1, O2 = S3[3], k2 = S3[4], j2 = S3[5], M2 = O2 - w2 + 1, N3 = k2 - T2 + 1, ee2 = j2 - E2 + 1, te2 = O2 - w2 - 1, ne2 = k2 - T2 - 1, re2 = j2 - E2 - 1;
         for (let e3 = 2; e3 < 840; e3++) {
-          let t3 = e3 * 3, n3 = S2[t3], r4 = S2[t3 + 1], i3 = S2[t3 + 2], a3 = e3 - C3;
-          if (M2 = Math.min(M2, (n3 - w2 + 1) / a3), N2 = Math.min(N2, (r4 - T2 + 1) / a3), ee2 = Math.min(ee2, (i3 - E2 + 1) / a3), te2 = Math.max(te2, (n3 - w2 - 1) / a3), ne2 = Math.max(ne2, (r4 - T2 - 1) / a3), re2 = Math.max(re2, (i3 - E2 - 1) / a3), !(te2 <= M2 && ne2 <= N2 && re2 <= ee2)) {
+          let t3 = e3 * 3, n3 = S3[t3], r4 = S3[t3 + 1], i3 = S3[t3 + 2], a3 = e3 - C3;
+          if (M2 = Math.min(M2, (n3 - w2 + 1) / a3), N3 = Math.min(N3, (r4 - T2 + 1) / a3), ee2 = Math.min(ee2, (i3 - E2 + 1) / a3), te2 = Math.max(te2, (n3 - w2 - 1) / a3), ne2 = Math.max(ne2, (r4 - T2 - 1) / a3), re2 = Math.max(re2, (i3 - E2 - 1) / a3), !(te2 <= M2 && ne2 <= N3 && re2 <= ee2)) {
             let e4 = Util.makeHexColor(O2, k2, j2);
-            _2.push([D2 / 840, e4]), M2 = n3 - O2 + 1, N2 = r4 - k2 + 1, ee2 = i3 - j2 + 1, te2 = n3 - O2 - 1, ne2 = r4 - k2 - 1, re2 = i3 - j2 - 1, C3 = D2, w2 = O2, T2 = k2, E2 = j2;
+            _2.push([D2 / 840, e4]), M2 = n3 - O2 + 1, N3 = r4 - k2 + 1, ee2 = i3 - j2 + 1, te2 = n3 - O2 - 1, ne2 = r4 - k2 - 1, re2 = i3 - j2 - 1, C3 = D2, w2 = O2, T2 = k2, E2 = j2;
           }
           D2 = e3, O2 = n3, k2 = r4, j2 = i3;
         }
@@ -29873,18 +29873,18 @@ var init_pdfjs = __esm({
         if (!c2) throw new FormatError(`FunctionBasedShading: missing /Function`);
         let l2 = parseShadingFunction(c2, i2, 2, s2.numComps), [u2, d2, f2, h2] = lookupRect(e2.getArray(`Domain`), [0, 1, 0, 1]), g2 = lookupMatrix(e2.getArray(`Matrix`), fe);
         this.bounds = t.slice(), Util.axialAlignedBoundingBox([u2, f2, d2, h2], g2, this.bounds);
-        let _2 = this.bounds[2] - this.bounds[0], v2 = this.bounds[3] - this.bounds[1], y2 = MathClamp(Math.ceil(_2), 1, FunctionBasedShading.MAX_STEP_COUNT), b2 = MathClamp(Math.ceil(v2), 1, FunctionBasedShading.MAX_STEP_COUNT), x3 = y2 + 1, S2 = (b2 + 1) * x3, C3 = this.coords = new Float32Array(S2 * 2), w2 = this.colors = new Uint8ClampedArray(S2 * 4), { numComps: T2 } = s2, E2 = /* @__PURE__ */ new Float32Array(2), D2 = getColorConversionBatchSize(S2, T2), O2 = new Float32Array(D2 * T2), k2 = (d2 - u2) / y2, j2 = (h2 - f2) / b2, M2 = k2 / 2, N2 = j2 / 2, ee2 = 0, te2 = 0, ne2 = 0, re2 = 0;
+        let _2 = this.bounds[2] - this.bounds[0], v2 = this.bounds[3] - this.bounds[1], y2 = MathClamp(Math.ceil(_2), 1, FunctionBasedShading.MAX_STEP_COUNT), b2 = MathClamp(Math.ceil(v2), 1, FunctionBasedShading.MAX_STEP_COUNT), x3 = y2 + 1, S3 = (b2 + 1) * x3, C3 = this.coords = new Float32Array(S3 * 2), w2 = this.colors = new Uint8ClampedArray(S3 * 4), { numComps: T2 } = s2, E2 = /* @__PURE__ */ new Float32Array(2), D2 = getColorConversionBatchSize(S3, T2), O2 = new Float32Array(D2 * T2), k2 = (d2 - u2) / y2, j2 = (h2 - f2) / b2, M2 = k2 / 2, N3 = j2 / 2, ee2 = 0, te2 = 0, ne2 = 0, re2 = 0;
         for (let e3 = 0; e3 <= b2; e3++) {
           let t2 = f2 + j2 * e3;
-          E2[1] = e3 === b2 ? t2 - N2 : t2;
+          E2[1] = e3 === b2 ? t2 - N3 : t2;
           for (let e4 = 0; e4 <= y2; e4++) {
             let n3 = u2 + k2 * e4;
             E2[0] = e4 === y2 ? n3 - M2 : n3, l2(E2, 0, O2, te2), te2 += T2, ne2++, C3[ee2] = n3, C3[ee2 + 1] = t2, Util.applyTransform(C3, g2, ee2), ee2 += 2, ne2 === D2 && (s2.getRgbItems(O2, ne2, w2, re2, 1), re2 += ne2 * 4, te2 = ne2 = 0);
           }
         }
         ne2 > 0 && s2.getRgbItems(O2, ne2, w2, re2, 1);
-        let ie2 = new Uint32Array(S2);
-        for (let e3 = 0; e3 < S2; e3++) ie2[e3] = e3;
+        let ie2 = new Uint32Array(S3);
+        for (let e3 = 0; e3 < S3; e3++) ie2[e3] = e3;
         this.figures = [{ type: m.LATTICE, coords: ie2, colors: new Uint32Array(ie2), verticesPerRow: x3 }];
       }
       getIR() {
@@ -30065,9 +30065,9 @@ var init_pdfjs = __esm({
         u2 = MathClamp(u2, MeshShading.MIN_SPLIT_PATCH_CHUNKS_AMOUNT, MeshShading.MAX_SPLIT_PATCH_CHUNKS_AMOUNT);
         let d2 = Math.ceil((l2 - s2) * MeshShading.TRIANGLE_DENSITY / (this.bounds[3] - this.bounds[1]));
         d2 = MathClamp(d2, MeshShading.MIN_SPLIT_PATCH_CHUNKS_AMOUNT, MeshShading.MAX_SPLIT_PATCH_CHUNKS_AMOUNT);
-        let f2 = u2 + 1, h2 = new Int32Array((d2 + 1) * f2), g2 = new Int32Array((d2 + 1) * f2), _2 = 0, v2 = /* @__PURE__ */ new Uint8Array(3), y2 = /* @__PURE__ */ new Uint8Array(3), b2 = r3[a2[0]], x3 = r3[a2[1]], S2 = r3[a2[2]], C3 = r3[a2[3]], w2 = getB(d2), T2 = getB(u2);
+        let f2 = u2 + 1, h2 = new Int32Array((d2 + 1) * f2), g2 = new Int32Array((d2 + 1) * f2), _2 = 0, v2 = /* @__PURE__ */ new Uint8Array(3), y2 = /* @__PURE__ */ new Uint8Array(3), b2 = r3[a2[0]], x3 = r3[a2[1]], S3 = r3[a2[2]], C3 = r3[a2[3]], w2 = getB(d2), T2 = getB(u2);
         for (let e3 = 0; e3 <= d2; e3++) {
-          v2[0] = (b2[0] * (d2 - e3) + S2[0] * e3) / d2 | 0, v2[1] = (b2[1] * (d2 - e3) + S2[1] * e3) / d2 | 0, v2[2] = (b2[2] * (d2 - e3) + S2[2] * e3) / d2 | 0, y2[0] = (x3[0] * (d2 - e3) + C3[0] * e3) / d2 | 0, y2[1] = (x3[1] * (d2 - e3) + C3[1] * e3) / d2 | 0, y2[2] = (x3[2] * (d2 - e3) + C3[2] * e3) / d2 | 0;
+          v2[0] = (b2[0] * (d2 - e3) + S3[0] * e3) / d2 | 0, v2[1] = (b2[1] * (d2 - e3) + S3[1] * e3) / d2 | 0, v2[2] = (b2[2] * (d2 - e3) + S3[2] * e3) / d2 | 0, y2[0] = (x3[0] * (d2 - e3) + C3[0] * e3) / d2 | 0, y2[1] = (x3[1] * (d2 - e3) + C3[1] * e3) / d2 | 0, y2[2] = (x3[2] * (d2 - e3) + C3[2] * e3) / d2 | 0;
           for (let t3 = 0; t3 <= u2; t3++, _2++) {
             if ((e3 === 0 || e3 === d2) && (t3 === 0 || t3 === u2)) continue;
             let a3 = 0, o3 = 0, s3 = 0;
@@ -31808,32 +31808,32 @@ var init_pdfjs = __esm({
         }
         let d2 = toNumberArray(n2.getArray(`Decode`)) || i2, f2 = this.getSampleArray(s2, o2, c2, t2), m2 = a2 > PDFFunction.MAX_MULTILINEAR_INPUTS, h2 = new Float64Array(a2), g2 = new Float64Array(a2), _2 = new Float64Array(a2), v2 = m2 ? new Uint32Array(a2) : null, y2 = m2 ? a2 + 1 : 1 << a2, b2 = new Uint32Array(y2), x3 = new Float64Array(y2);
         function constructSampledFn(e3, t3, n3, c3) {
-          let l3 = 0, y3 = o2, S2 = 0;
+          let l3 = 0, y3 = o2, S3 = 0;
           for (let n4 = 0; n4 < a2; ++n4) {
             let i3 = r3[2 * n4], a3 = r3[2 * n4 + 1], o3 = interpolate(MathClamp(e3[t3 + n4], i3, a3), i3, a3, u2[2 * n4], u2[2 * n4 + 1]), c4 = s2[n4];
             o3 = MathClamp(o3, 0, c4 - 1);
             let d3 = Math.floor(o3);
-            l3 += d3 * y3, o3 !== d3 && (h2[S2] = y3, g2[S2] = d3 + 1 - o3, _2[S2] = o3 - d3, S2++), y3 *= c4;
+            l3 += d3 * y3, o3 !== d3 && (h2[S3] = y3, g2[S3] = d3 + 1 - o3, _2[S3] = o3 - d3, S3++), y3 *= c4;
           }
           b2[0] = l3, x3[0] = 1;
           let C3 = 1;
-          if (!m2) for (let e4 = 0; e4 < S2; e4++) {
+          if (!m2) for (let e4 = 0; e4 < S3; e4++) {
             let t4 = h2[e4], n4 = g2[e4], r4 = _2[e4];
             for (let e5 = 0; e5 < C3; e5++) b2[C3 + e5] = b2[e5] + t4, x3[C3 + e5] = x3[e5] * r4, x3[e5] *= n4;
             C3 <<= 1;
           }
-          else if (S2 > 0) {
-            for (let e4 = 0; e4 < S2; e4++) {
+          else if (S3 > 0) {
+            for (let e4 = 0; e4 < S3; e4++) {
               let t4 = _2[e4], n4 = e4;
               for (; n4 > 0 && _2[v2[n4 - 1]] < t4; n4--) v2[n4] = v2[n4 - 1];
               v2[n4] = e4;
             }
             x3[0] = g2[v2[0]];
-            for (let e4 = 0; e4 < S2; e4++) {
+            for (let e4 = 0; e4 < S3; e4++) {
               let t4 = v2[e4];
-              b2[e4 + 1] = b2[e4] + h2[t4], x3[e4 + 1] = e4 + 1 < S2 ? _2[t4] - _2[v2[e4 + 1]] : _2[t4];
+              b2[e4 + 1] = b2[e4] + h2[t4], x3[e4 + 1] = e4 + 1 < S3 ? _2[t4] - _2[v2[e4 + 1]] : _2[t4];
             }
-            C3 = S2 + 1;
+            C3 = S3 + 1;
           }
           for (let e4 = 0; e4 < o2; ++e4) {
             let t4 = 0;
@@ -32174,22 +32174,22 @@ var init_pdfjs = __esm({
           x3 = new Uint32Array(h2);
           for (let t3 = 0; t3 < h2; t3++) x3[t3] = Math.floor(t3 * e3);
         }
-        let S2 = r3 ? 255 : 0;
+        let S3 = r3 ? 255 : 0;
         if (u2 === 1) {
           if (x3) {
             let t3 = x3, n3 = a2;
             if (this.needsDecode) for (let r4 = 0; r4 < v2; r4++) {
               let i3 = Math.floor(r4 * b2) * c2;
-              for (let r6 = 0; r6 < y2; r6++) e2[n3] = m2[i3 + t3[r6]] - 1 & 255 ^ S2, n3 += o2;
+              for (let r6 = 0; r6 < y2; r6++) e2[n3] = m2[i3 + t3[r6]] - 1 & 255 ^ S3, n3 += o2;
             }
             else for (let r4 = 0; r4 < v2; r4++) {
               let i3 = Math.floor(r4 * b2) * c2;
-              for (let r6 = 0; r6 < y2; r6++) e2[n3] = -m2[i3 + t3[r6]] & 255 ^ S2, n3 += o2;
+              for (let r6 = 0; r6 < y2; r6++) e2[n3] = -m2[i3 + t3[r6]] & 255 ^ S3, n3 += o2;
             }
           } else {
             let t3 = y2 * v2;
-            if (this.needsDecode) for (let n3 = 0; n3 < t3; ++n3) e2[n3 * o2 + a2] = m2[n3] - 1 & 255 ^ S2;
-            else for (let n3 = 0; n3 < t3; ++n3) e2[n3 * o2 + a2] = -m2[n3] & 255 ^ S2;
+            if (this.needsDecode) for (let n3 = 0; n3 < t3; ++n3) e2[n3 * o2 + a2] = m2[n3] - 1 & 255 ^ S3;
+            else for (let n3 = 0; n3 < t3; ++n3) e2[n3 * o2 + a2] = -m2[n3] & 255 ^ S3;
           }
           return;
         }
@@ -32199,11 +32199,11 @@ var init_pdfjs = __esm({
           let t3 = x3, n3 = a2;
           for (let r4 = 0; r4 < v2; r4++) {
             let i3 = Math.floor(r4 * b2) * c2;
-            for (let r6 = 0; r6 < y2; r6++) e2[n3] = C3 * m2[i3 + t3[r6]] ^ S2, n3 += o2;
+            for (let r6 = 0; r6 < y2; r6++) e2[n3] = C3 * m2[i3 + t3[r6]] ^ S3, n3 += o2;
           }
         } else {
           let t3 = y2 * v2;
-          for (let n3 = 0; n3 < t3; ++n3) e2[n3 * o2 + a2] = C3 * m2[n3] ^ S2;
+          for (let n3 = 0; n3 < t3; ++n3) e2[n3 * o2 + a2] = C3 * m2[n3] ^ S3;
         }
       }
       #t(e2, t2, n2, r3, i2) {
@@ -32234,9 +32234,9 @@ var init_pdfjs = __esm({
         }
         let h2 = this.smask || this.mask, g2 = null, _2 = 0, v2 = 0;
         h2 && ({ width: _2, height: v2 } = h2, g2 = new Uint8ClampedArray(_2 * v2), await h2.fillGrayBuffer(g2, { invertOutput: !this.smask }));
-        let y2 = this.smask?.matte, b2 = y2 ? s2.getRgb(y2, 0) : null, x3 = new Uint32Array(c2), S2 = new Uint32Array(g2 ? c2 : 0);
+        let y2 = this.smask?.matte, b2 = y2 ? s2.getRgb(y2, 0) : null, x3 = new Uint32Array(c2), S3 = new Uint32Array(g2 ? c2 : 0);
         for (let e3 = 0; e3 < c2; e3++) x3[e3] = Math.floor(e3 * r3 / c2) * 3;
-        for (let e3 = 0, t3 = S2.length; e3 < t3; e3++) S2[e3] = Math.floor(e3 * _2 / c2);
+        for (let e3 = 0, t3 = S3.length; e3 < t3; e3++) S3[e3] = Math.floor(e3 * _2 / c2);
         let C3 = new Uint32Array(t2 + 1);
         for (let e3 = 0; e3 <= t2; e3++) C3[e3] = Math.floor(e3 * c2 / t2);
         let w2 = r3 * a2, T2 = Math.min(i2, Math.ceil(2 ** 20 / r3)), E2 = new Uint8ClampedArray(T2 * r3 * 3), D2 = 0, O2 = 0, k2 = new Float64Array(c2 * 4), j2 = 0;
@@ -32256,7 +32256,7 @@ var init_pdfjs = __esm({
               continue;
             }
             let a4 = Math.floor(e3 * v2 / l2) * _2;
-            b2 ? sumPreblendedRow(k2, n3, x3, g2, a4, S2, b2) : sumTransparentRow(k2, n3, x3, g2, a4, S2);
+            b2 ? sumPreblendedRow(k2, n3, x3, g2, a4, S3, b2) : sumTransparentRow(k2, n3, x3, g2, a4, S3);
           }
           for (let n3 = 0; n3 < t2; n3++, j2 += 4) {
             let t3 = C3[n3], r4 = C3[n3 + 1], i3 = 0, a4 = 0, o3 = 0, s3 = 0;
@@ -32445,15 +32445,15 @@ var init_pdfjs = __esm({
           }
           return;
         }
-        let x3 = `img_${this.idFactory.createObjId()}`, S2 = false, C3 = false, w2 = null;
-        if (this.parsingType3Font ? x3 = `${this.idFactory.getDocId()}_type3_${x3}` : i2 && d2 && (S2 = this.globalImageCache.shouldCache(d2, this.pageIndex), S2 ? (assert(!n2, `Cannot cache an inline image globally.`), x3 = `${this.idFactory.getDocId()}_${x3}`) : this.pageProxyId !== null && (this.globalImageCache.startDecodedImage(d2, this.pageProxyId), C3 = true)), r3.addDependency(x3), v2 = D.paintImageXObject, y2 = [x3, f2, m2], r3.addImageOps(v2, y2, h2, b2), S2) {
+        let x3 = `img_${this.idFactory.createObjId()}`, S3 = false, C3 = false, w2 = null;
+        if (this.parsingType3Font ? x3 = `${this.idFactory.getDocId()}_type3_${x3}` : i2 && d2 && (S3 = this.globalImageCache.shouldCache(d2, this.pageIndex), S3 ? (assert(!n2, `Cannot cache an inline image globally.`), x3 = `${this.idFactory.getDocId()}_${x3}`) : this.pageProxyId !== null && (this.globalImageCache.startDecodedImage(d2, this.pageProxyId), C3 = true)), r3.addDependency(x3), v2 = D.paintImageXObject, y2 = [x3, f2, m2], r3.addImageOps(v2, y2, h2, b2), S3) {
           if (w2 = { objId: x3, fn: v2, args: y2, optionalContent: h2, hasMask: b2, byteSize: 0 }, this.globalImageCache.hasDecodeFailed(d2)) {
-            this.globalImageCache.setData(d2, w2), this._sendImgData(x3, null, S2);
+            this.globalImageCache.setData(d2, w2), this._sendImgData(x3, null, S3);
             return;
           }
           let e3 = this.globalImageCache.takeDecodedImage(d2);
           if (e3) {
-            this.globalImageCache.setData(d2, w2), this.globalImageCache.addByteSize(d2, e3.dataLen), this._sendImgData(x3, e3, S2);
+            this.globalImageCache.setData(d2, w2), this.globalImageCache.addByteSize(d2, e3.dataLen), this._sendImgData(x3, e3, S3);
             return;
           }
           if (f2 * m2 > 25e4 || b2) {
@@ -32464,9 +32464,9 @@ var init_pdfjs = __esm({
             }
           }
         }
-        if (Lr.buildImage({ xref: this.xref, res: e2, image: t2, isInline: n2, pdfFunctionFactory: this._pdfFunctionFactory, globalColorSpaceCache: this.globalColorSpaceCache, localColorSpaceCache: o2 }).then(async (e3) => (_2 = await e3.createImageData(false, l2), _2.dataLen = _2.bitmap ? _2.width * _2.height * 4 : _2.data.length, _2.ref = d2, S2 ? this.globalImageCache.addByteSize(d2, _2.dataLen) : C3 && this.globalImageCache.setDecodedImage(d2, _2), this._sendImgData(x3, _2, S2))).catch((e3) => (warn(`Unable to decode image "${x3}": "${e3}".`), d2 && this.globalImageCache.addDecodeFailed(d2), this._sendImgData(x3, null, S2))), i2) {
+        if (Lr.buildImage({ xref: this.xref, res: e2, image: t2, isInline: n2, pdfFunctionFactory: this._pdfFunctionFactory, globalColorSpaceCache: this.globalColorSpaceCache, localColorSpaceCache: o2 }).then(async (e3) => (_2 = await e3.createImageData(false, l2), _2.dataLen = _2.bitmap ? _2.width * _2.height * 4 : _2.data.length, _2.ref = d2, S3 ? this.globalImageCache.addByteSize(d2, _2.dataLen) : C3 && this.globalImageCache.setDecodedImage(d2, _2), this._sendImgData(x3, _2, S3))).catch((e3) => (warn(`Unable to decode image "${x3}": "${e3}".`), d2 && this.globalImageCache.addDecodeFailed(d2), this._sendImgData(x3, null, S3))), i2) {
           let e3 = { objId: x3, fn: v2, args: y2, optionalContent: h2, hasMask: b2 };
-          a2.set(i2, d2, e3), d2 && (this._regionalImageCache.set(null, d2, e3), S2 && (assert(w2, `The global cache-data must be available.`), this.globalImageCache.setData(d2, w2)));
+          a2.set(i2, d2, e3), d2 && (this._regionalImageCache.set(null, d2, e3), S3 && (assert(w2, `The global cache-data must be available.`), this.globalImageCache.setData(d2, w2)));
         }
       }
       #e(e2) {
@@ -32740,7 +32740,7 @@ var init_pdfjs = __esm({
           l2.put(c2);
         }
         if (r3 ||= L.empty, a2 ||= new EvalState(), !i2) throw Error(`getOperatorList: missing "operatorList" parameter`);
-        let u2 = this, d2 = this.xref, f2 = new LocalImageCache(), m2 = new LocalColorSpaceCache(), h2 = new LocalGStateCache(), g2 = new LocalTilingPatternCache(), _2 = /* @__PURE__ */ new Map(), v2 = r3.get(`XObject`) || L.empty, y2 = r3.get(`Pattern`) || L.empty, b2 = new StateManager(a2), x3 = new Wr(e2, d2, b2), S2 = new Hr(), C3 = 0;
+        let u2 = this, d2 = this.xref, f2 = new LocalImageCache(), m2 = new LocalColorSpaceCache(), h2 = new LocalGStateCache(), g2 = new LocalTilingPatternCache(), _2 = /* @__PURE__ */ new Map(), v2 = r3.get(`XObject`) || L.empty, y2 = r3.get(`Pattern`) || L.empty, b2 = new StateManager(a2), x3 = new Wr(e2, d2, b2), S3 = new Hr(), C3 = 0;
         function closePendingRestoreOPS(e3) {
           for (let e4 = 0, t2 = x3.savedStatesDepth; e4 < t2; e4++) i2.addOp(D.restore, []);
         }
@@ -32757,9 +32757,9 @@ var init_pdfjs = __esm({
               }
             }, a3);
           };
-          n2.ensureNotTerminated(), S2.reset();
+          n2.ensureNotTerminated(), S3.reset();
           let s3 = {}, c3, w2, T2, E2;
-          for (; !(c3 = S2.check()) && (s3.args = null, x3.read(s3)); ) {
+          for (; !(c3 = S3.check()) && (s3.args = null, x3.read(s3)); ) {
             let e4 = s3.args, a4 = s3.fn;
             switch (a4 | 0) {
               case D.paintXObject:
@@ -32829,8 +32829,8 @@ var init_pdfjs = __esm({
                   u2.ensureStateFont(b2.state);
                   continue;
                 }
-                let x4 = [], S3 = b2.state;
-                for (let t2 of e4[0]) typeof t2 == `string` ? x4.push(...u2.handleText(t2, S3)) : typeof t2 == `number` && x4.push(t2);
+                let x4 = [], S4 = b2.state;
+                for (let t2 of e4[0]) typeof t2 == `string` ? x4.push(...u2.handleText(t2, S4)) : typeof t2 == `number` && x4.push(t2);
                 e4[0] = x4, a4 = D.showText;
                 break;
               case D.nextLineShowText:
@@ -33092,32 +33092,32 @@ var init_pdfjs = __esm({
           g2.put(h2);
         }
         n2 ||= L.empty, i2 ||= new StateManager(new TextState());
-        let _2 = 0, v2 = null, y2 = { items: [], styles: /* @__PURE__ */ Object.create(null), lang: l2 }, b2 = { initialized: false, str: [], totalWidth: 0, totalHeight: 0, width: 0, height: 0, vertical: false, prevTransform: null, prevTextRise: 0, textAdvanceScale: 0, spaceInFlowMin: 0, spaceInFlowMax: 0, trackingSpaceMin: 1 / 0, negativeSpaceMax: -1 / 0, notASpace: -1 / 0, transform: null, fontName: null, hasEOL: false }, x3 = [` `, ` `], S2 = 0;
+        let _2 = 0, v2 = null, y2 = { items: [], styles: /* @__PURE__ */ Object.create(null), lang: l2 }, b2 = { initialized: false, str: [], totalWidth: 0, totalHeight: 0, width: 0, height: 0, vertical: false, prevTransform: null, prevTextRise: 0, textAdvanceScale: 0, spaceInFlowMin: 0, spaceInFlowMax: 0, trackingSpaceMin: 1 / 0, negativeSpaceMax: -1 / 0, notASpace: -1 / 0, transform: null, fontName: null, hasEOL: false }, x3 = [` `, ` `], S3 = 0;
         function saveLastChar(e3) {
-          let t3 = (S2 + 1) % 2, n3 = x3[S2] !== ` ` && x3[t3] === ` `;
-          return x3[S2] = e3, S2 = t3, !d2 && n3;
+          let t3 = (S3 + 1) % 2, n3 = x3[S3] !== ` ` && x3[t3] === ` `;
+          return x3[S3] = e3, S3 = t3, !d2 && n3;
         }
         function shouldAddWhitepsace() {
-          return !d2 && x3[S2] !== ` ` && x3[(S2 + 1) % 2] === ` `;
+          return !d2 && x3[S3] !== ` ` && x3[(S3 + 1) % 2] === ` `;
         }
         function resetLastChars() {
-          x3[0] = x3[1] = ` `, S2 = 0;
+          x3[0] = x3[1] = ` `, S3 = 0;
         }
-        let C3 = 0.25, w2 = this, T2 = this.xref, E2 = [], O2 = null, k2 = new LocalImageCache(), j2 = new LocalGStateCache(), M2 = new Wr(e2, T2, i2), N2, ee2;
+        let C3 = 0.25, w2 = this, T2 = this.xref, E2 = [], O2 = null, k2 = new LocalImageCache(), j2 = new LocalGStateCache(), M2 = new Wr(e2, T2, i2), N3, ee2;
         function pushWhitespace({ width: e3 = 0, height: t3 = 0, transform: n3 = b2.prevTransform, fontName: r3 = b2.fontName }) {
           m2?.addExtraChar(` `), y2.items.push({ str: ` `, dir: `ltr`, width: e3, height: t3, transform: n3, fontName: r3, hasEOL: false });
         }
         function getCurrentTextTransform() {
-          let e3 = N2.font, t3 = [N2.fontSize * N2.textHScale, 0, 0, N2.fontSize, 0, N2.textRise];
-          if (e3.isType3Font && (N2.fontSize <= 1 || e3.isCharBBox) && !isArrayEqual(N2.fontMatrix, r)) {
+          let e3 = N3.font, t3 = [N3.fontSize * N3.textHScale, 0, 0, N3.fontSize, 0, N3.textRise];
+          if (e3.isType3Font && (N3.fontSize <= 1 || e3.isCharBBox) && !isArrayEqual(N3.fontMatrix, r)) {
             let n3 = e3.bbox[3] - e3.bbox[1];
-            n3 > 0 && (t3[3] *= n3 * N2.fontMatrix[3]);
+            n3 > 0 && (t3[3] *= n3 * N3.fontMatrix[3]);
           }
-          return Util.transform(N2.ctm, Util.transform(N2.textMatrix, t3));
+          return Util.transform(N3.ctm, Util.transform(N3.textMatrix, t3));
         }
         function ensureTextContentItem() {
           if (b2.initialized) return b2;
-          let { font: e3, loadedName: t3 } = N2;
+          let { font: e3, loadedName: t3 } = N3;
           if (!s2.has(t3) && (s2.add(t3), y2.styles[t3] = { fontFamily: e3.fallbackName, ascent: e3.ascent, descent: e3.descent, vertical: e3.vertical }, w2.options.fontExtraProperties && e3.systemFontInfo)) {
             let n4 = y2.styles[t3];
             n4.fontSubstitution = e3.systemFontInfo.css, n4.fontSubstitutionLoadedName = e3.systemFontInfo.loadedName;
@@ -33125,14 +33125,14 @@ var init_pdfjs = __esm({
           b2.fontName = t3;
           let n3 = b2.transform = getCurrentTextTransform();
           e3.vertical ? (b2.width = b2.totalWidth = Math.hypot(n3[0], n3[1]), b2.height = b2.totalHeight = 0, b2.vertical = true) : (b2.width = b2.totalWidth = 0, b2.height = b2.totalHeight = Math.hypot(n3[2], n3[3]), b2.vertical = false);
-          let r3 = Math.hypot(N2.textLineMatrix[0], N2.textLineMatrix[1]), i3 = Math.hypot(N2.ctm[0], N2.ctm[1]);
+          let r3 = Math.hypot(N3.textLineMatrix[0], N3.textLineMatrix[1]), i3 = Math.hypot(N3.ctm[0], N3.ctm[1]);
           b2.textAdvanceScale = i3 * r3;
-          let { fontSize: a3 } = N2;
+          let { fontSize: a3 } = N3;
           return b2.trackingSpaceMin = a3 * 0.102, b2.notASpace = a3 * 0.03, b2.negativeSpaceMax = a3 * -0.2, b2.spaceInFlowMin = a3 * 0.102, b2.spaceInFlowMax = a3 * 0.6, b2.hasEOL = false, b2.initialized = true, b2;
         }
         function updateAdvanceScale() {
           if (!b2.initialized) return;
-          let e3 = Math.hypot(N2.textLineMatrix[0], N2.textLineMatrix[1]), t3 = Math.hypot(N2.ctm[0], N2.ctm[1]) * e3;
+          let e3 = Math.hypot(N3.textLineMatrix[0], N3.textLineMatrix[1]), t3 = Math.hypot(N3.ctm[0], N3.ctm[1]) * e3;
           t3 !== b2.textAdvanceScale && (b2.vertical ? (b2.totalHeight += b2.height * b2.textAdvanceScale, b2.height = 0) : (b2.totalWidth += b2.width * b2.textAdvanceScale, b2.width = 0), b2.textAdvanceScale = t3);
         }
         function runBidiTransform(e3) {
@@ -33143,7 +33143,7 @@ var init_pdfjs = __esm({
         }
         async function handleSetFont(e3, i3) {
           let a3 = await w2.loadFont(e3, i3, n2, t2, null, null, g2);
-          N2.loadedName = a3.loadedName, N2.font = a3.font, N2.fontMatrix = a3.font.fontMatrix || r;
+          N3.loadedName = a3.loadedName, N3.font = a3.font, N3.fontMatrix = a3.font.fontMatrix || r;
         }
         function applyInverseRotation(e3, t3, n3) {
           let r3 = Math.hypot(n3[0], n3[1]);
@@ -33151,10 +33151,10 @@ var init_pdfjs = __esm({
         }
         function compareWithLastPosition(e3) {
           let t3 = getCurrentTextTransform(), n3 = t3[4], r3 = t3[5];
-          if (N2.font?.vertical) {
+          if (N3.font?.vertical) {
             if (n3 < c2[0] || n3 > c2[2] || r3 + e3 < c2[1] || r3 > c2[3]) return false;
           } else if (n3 + e3 < c2[0] || n3 > c2[2] || r3 < c2[1] || r3 > c2[3]) return false;
-          if (!N2.font || !b2.prevTransform) return true;
+          if (!N3.font || !b2.prevTransform) return true;
           let i3 = b2.prevTransform[4], a3 = b2.prevTransform[5];
           if (i3 === n3 && a3 === r3) return true;
           let o3 = -1;
@@ -33173,45 +33173,45 @@ var init_pdfjs = __esm({
             default:
               [n3, r3] = applyInverseRotation(n3, r3, t3), [i3, a3] = applyInverseRotation(i3, a3, b2.prevTransform);
           }
-          if (N2.font.vertical) {
+          if (N3.font.vertical) {
             let e4 = (a3 - r3) / b2.textAdvanceScale, t4 = n3 - i3, o4 = Math.sign(b2.height || b2.totalHeight);
             return e4 < o4 * b2.negativeSpaceMax ? Math.abs(t4) > 0.5 * b2.width ? (appendEOL(), true) : (resetLastChars(), flushTextContentItem(), true) : Math.abs(t4) > b2.width ? (appendEOL(), true) : (e4 <= o4 * b2.notASpace && resetLastChars(), e4 <= o4 * b2.trackingSpaceMin ? shouldAddWhitepsace() ? (resetLastChars(), flushTextContentItem(), pushWhitespace({ height: Math.abs(e4) })) : b2.height += e4 : addFakeSpaces(e4, b2.prevTransform, o4) || (b2.str.length === 0 ? (resetLastChars(), pushWhitespace({ height: Math.abs(e4) })) : b2.height += e4), Math.abs(t4) > b2.width * C3 && flushTextContentItem(), true);
           }
           let s3 = (n3 - i3) / b2.textAdvanceScale, l3 = r3 - a3, u3 = Math.sign(b2.width || b2.totalWidth);
           if (s3 < u3 * b2.negativeSpaceMax) return Math.abs(l3) > 0.5 * b2.height ? (appendEOL(), true) : (resetLastChars(), flushTextContentItem(), true);
-          let d3 = N2.textRise - b2.prevTextRise, f3 = d3 === 0 ? l3 : l3 - t3[3] / N2.fontSize * d3;
+          let d3 = N3.textRise - b2.prevTextRise, f3 = d3 === 0 ? l3 : l3 - t3[3] / N3.fontSize * d3;
           return Math.abs(f3) > b2.height ? (appendEOL(), true) : (s3 <= u3 * b2.notASpace && resetLastChars(), s3 <= u3 * b2.trackingSpaceMin ? shouldAddWhitepsace() ? (resetLastChars(), flushTextContentItem(), pushWhitespace({ width: Math.abs(s3) })) : b2.width += s3 : addFakeSpaces(s3, b2.prevTransform, u3) || (b2.str.length === 0 ? (resetLastChars(), pushWhitespace({ width: Math.abs(s3) })) : b2.width += s3), Math.abs(l3) > b2.height * C3 && flushTextContentItem(), true);
         }
         function buildTextContentItem({ chars: e3, extraSpacing: t3 }) {
-          ee2 !== N2 && (ee2.fontSize !== N2.fontSize || ee2.fontName !== N2.fontName && (ee2.font?.name !== N2.font.name || ee2.font.vertical !== N2.font.vertical)) && (flushTextContentItem(), ee2 = N2.clone());
-          let n3 = N2.font, r3 = n3.vertical ? -N2.charSpacing : N2.charSpacing;
+          ee2 !== N3 && (ee2.fontSize !== N3.fontSize || ee2.fontName !== N3.fontName && (ee2.font?.name !== N3.font.name || ee2.font.vertical !== N3.font.vertical)) && (flushTextContentItem(), ee2 = N3.clone());
+          let n3 = N3.font, r3 = n3.vertical ? -N3.charSpacing : N3.charSpacing;
           if (!e3) {
             let e4 = r3 + t3;
-            e4 && (n3.vertical ? N2.translateTextMatrix(0, -e4) : N2.translateTextMatrix(e4 * N2.textHScale, 0)), d2 && compareWithLastPosition(0);
+            e4 && (n3.vertical ? N3.translateTextMatrix(0, -e4) : N3.translateTextMatrix(e4 * N3.textHScale, 0)), d2 && compareWithLastPosition(0);
             return;
           }
-          let i3 = n3.charsToGlyphs(e3), a3 = N2.fontMatrix[0] * N2.fontSize;
+          let i3 = n3.charsToGlyphs(e3), a3 = N3.fontMatrix[0] * N3.fontSize;
           for (let e4 = 0, o3 = i3.length; e4 < o3; e4++) {
             let s3 = i3[e4], { category: c3 } = s3;
             if (c3.isInvisibleFormatMark) continue;
             let l3 = r3 + (e4 + 1 === o3 ? t3 : 0), u3 = (n3.vertical ? s3.vmetric[0] : s3.width) * a3;
-            if (s3.isSpace && (l3 += N2.wordSpacing), !d2 && c3.isWhitespace) {
-              n3.vertical ? (l3 += -u3, N2.translateTextMatrix(0, -l3)) : (l3 += u3, N2.translateTextMatrix(l3 * N2.textHScale, 0)), saveLastChar(` `);
+            if (s3.isSpace && (l3 += N3.wordSpacing), !d2 && c3.isWhitespace) {
+              n3.vertical ? (l3 += -u3, N3.translateTextMatrix(0, -l3)) : (l3 += u3, N3.translateTextMatrix(l3 * N3.textHScale, 0)), saveLastChar(` `);
               continue;
             }
             if (!c3.isZeroWidthDiacritic && !compareWithLastPosition(u3)) {
-              n3.vertical ? N2.translateTextMatrix(0, u3) : N2.translateTextMatrix(u3 * N2.textHScale, 0);
+              n3.vertical ? N3.translateTextMatrix(0, u3) : N3.translateTextMatrix(u3 * N3.textHScale, 0);
               continue;
             }
             let f3 = ensureTextContentItem();
-            c3.isZeroWidthDiacritic && (u3 = 0), n3.vertical ? (m2?.addGlyph(getCurrentTextTransform(), 0, u3, s3.unicode), N2.translateTextMatrix(0, u3), u3 = Math.abs(u3), f3.height += u3) : (u3 *= N2.textHScale, m2?.addGlyph(getCurrentTextTransform(), u3, 0, s3.unicode), N2.translateTextMatrix(u3, 0), f3.width += u3), u3 && (f3.prevTransform = getCurrentTextTransform(), f3.prevTextRise = N2.textRise);
+            c3.isZeroWidthDiacritic && (u3 = 0), n3.vertical ? (m2?.addGlyph(getCurrentTextTransform(), 0, u3, s3.unicode), N3.translateTextMatrix(0, u3), u3 = Math.abs(u3), f3.height += u3) : (u3 *= N3.textHScale, m2?.addGlyph(getCurrentTextTransform(), u3, 0, s3.unicode), N3.translateTextMatrix(u3, 0), f3.width += u3), u3 && (f3.prevTransform = getCurrentTextTransform(), f3.prevTextRise = N3.textRise);
             let h3 = s3.unicode;
-            saveLastChar(h3) && (f3.str.push(` `), m2?.addExtraChar(` `)), m2 || f3.str.push(h3), l3 && (n3.vertical ? N2.translateTextMatrix(0, -l3) : N2.translateTextMatrix(l3 * N2.textHScale, 0));
+            saveLastChar(h3) && (f3.str.push(` `), m2?.addExtraChar(` `)), m2 || f3.str.push(h3), l3 && (n3.vertical ? N3.translateTextMatrix(0, -l3) : N3.translateTextMatrix(l3 * N3.textHScale, 0));
           }
         }
         function appendEOL() {
           m2?.addExtraChar(`
-`), resetLastChars(), b2.initialized ? (b2.hasEOL = true, flushTextContentItem()) : y2.items.push({ str: ``, dir: `ltr`, width: 0, height: 0, transform: getCurrentTextTransform(), fontName: N2.loadedName, hasEOL: true });
+`), resetLastChars(), b2.initialized ? (b2.hasEOL = true, flushTextContentItem()) : y2.items.push({ str: ``, dir: `ltr`, width: 0, height: 0, transform: getCurrentTextTransform(), fontName: N3.loadedName, hasEOL: true });
         }
         function addFakeSpaces(e3, t3, n3) {
           if (n3 * b2.spaceInFlowMin <= e3 && e3 <= n3 * b2.spaceInFlowMax) return b2.initialized && (resetLastChars(), b2.str.push(` `), m2?.addExtraChar(` `)), false;
@@ -33242,43 +33242,43 @@ var init_pdfjs = __esm({
           t2.ensureNotTerminated(), te2.reset();
           let f3 = {}, m3, h3, b3, x4 = [];
           for (; !(m3 = te2.check()) && (x4.length = 0, f3.args = x4, M2.read(f3)); ) {
-            N2 = i2.state, ee2 ||= N2.clone();
+            N3 = i2.state, ee2 ||= N3.clone();
             let e4 = f3.fn;
             switch (x4 = f3.args, e4 | 0) {
               case D.setFont:
                 let e5 = x4[0].name, r4 = x4[1];
-                if (N2.font && e5 === N2.fontName && r4 === N2.fontSize) break;
-                N2.fontName = e5, N2.fontSize = r4, next(handleSetFont(e5, null));
+                if (N3.font && e5 === N3.fontName && r4 === N3.fontSize) break;
+                N3.fontName = e5, N3.fontSize = r4, next(handleSetFont(e5, null));
                 return;
               case D.setTextRise:
-                N2.textRise = x4[0];
+                N3.textRise = x4[0];
                 break;
               case D.setHScale:
-                N2.textHScale = x4[0] / 100;
+                N3.textHScale = x4[0] / 100;
                 break;
               case D.setLeading:
-                N2.leading = x4[0];
+                N3.leading = x4[0];
                 break;
               case D.moveText:
-                N2.translateTextLineMatrix(x4[0], x4[1]), N2.textMatrix = N2.textLineMatrix.slice();
+                N3.translateTextLineMatrix(x4[0], x4[1]), N3.textMatrix = N3.textLineMatrix.slice();
                 break;
               case D.setLeadingMoveText:
-                N2.leading = -x4[1], N2.translateTextLineMatrix(x4[0], x4[1]), N2.textMatrix = N2.textLineMatrix.slice();
+                N3.leading = -x4[1], N3.translateTextLineMatrix(x4[0], x4[1]), N3.textMatrix = N3.textLineMatrix.slice();
                 break;
               case D.nextLine:
-                N2.carriageReturn();
+                N3.carriageReturn();
                 break;
               case D.setTextMatrix:
-                N2.setTextMatrix(x4[0], x4[1], x4[2], x4[3], x4[4], x4[5]), N2.setTextLineMatrix(x4[0], x4[1], x4[2], x4[3], x4[4], x4[5]), updateAdvanceScale();
+                N3.setTextMatrix(x4[0], x4[1], x4[2], x4[3], x4[4], x4[5]), N3.setTextLineMatrix(x4[0], x4[1], x4[2], x4[3], x4[4], x4[5]), updateAdvanceScale();
                 break;
               case D.setCharSpacing:
-                N2.charSpacing = x4[0];
+                N3.charSpacing = x4[0];
                 break;
               case D.setWordSpacing:
-                N2.wordSpacing = x4[0];
+                N3.wordSpacing = x4[0];
                 break;
               case D.beginText:
-                N2.textMatrix = fe.slice(), N2.textLineMatrix = fe.slice(), v2 = _2;
+                N3.textMatrix = fe.slice(), N3.textLineMatrix = fe.slice(), v2 = _2;
                 break;
               case D.endText:
                 v2 !== null && (closePendingMarkedContentItems(v2), v2 = null);
@@ -33288,7 +33288,7 @@ var init_pdfjs = __esm({
                   w2.ensureStateFont(i2.state);
                   continue;
                 }
-                let f4 = (N2.font.vertical ? 1 : -1) * N2.fontSize / 1e3;
+                let f4 = (N3.font.vertical ? 1 : -1) * N3.fontSize / 1e3;
                 for (let e6 of x4[0]) if (typeof e6 == `string`) E2.push(e6);
                 else if (typeof e6 == `number` && e6 !== 0) {
                   let t3 = E2.join(``);
@@ -33311,14 +33311,14 @@ var init_pdfjs = __esm({
                   w2.ensureStateFont(i2.state);
                   continue;
                 }
-                N2.carriageReturn(), buildTextContentItem({ chars: x4[0], extraSpacing: 0 });
+                N3.carriageReturn(), buildTextContentItem({ chars: x4[0], extraSpacing: 0 });
                 break;
               case D.nextLineSetSpacingShowText:
                 if (!i2.state.font) {
                   w2.ensureStateFont(i2.state);
                   continue;
                 }
-                N2.wordSpacing = x4[0], N2.charSpacing = x4[1], N2.carriageReturn(), buildTextContentItem({ chars: x4[2], extraSpacing: 0 });
+                N3.wordSpacing = x4[0], N3.charSpacing = x4[1], N3.carriageReturn(), buildTextContentItem({ chars: x4[2], extraSpacing: 0 });
                 break;
               case D.paintXObject:
                 if (flushTextContentItem(), O2 ??= n2.get(`XObject`) || L.empty, b3 = x4[0] instanceof F, h3 = x4[0].name, b3 && k2.getByName(h3)) break;
@@ -33343,9 +33343,9 @@ var init_pdfjs = __esm({
                   y3 && v3.transform(y3);
                   let x5 = m4.get(`Resources`);
                   enqueueChunk();
-                  let S3 = textSinkWrapper(o2);
-                  w2.getTextContent({ stream: f5, task: t2, resources: x5 instanceof L ? x5 : n2, stateManager: v3, includeMarkedContent: a2, sink: S3, seenStyles: s2, viewBox: c2, lang: l2, disableNormalization: u2, keepWhiteSpace: d2, prevRefs: g2 }).then(function() {
-                    S3.enqueueInvoked || k2.set(h3, m4.objId, true), e6();
+                  let S4 = textSinkWrapper(o2);
+                  w2.getTextContent({ stream: f5, task: t2, resources: x5 instanceof L ? x5 : n2, stateManager: v3, includeMarkedContent: a2, sink: S4, seenStyles: s2, viewBox: c2, lang: l2, disableNormalization: u2, keepWhiteSpace: d2, prevRefs: g2 }).then(function() {
+                    S4.enqueueInvoked || k2.set(h3, m4.objId, true), e6();
                   }, r6);
                 }).catch((e6) => {
                   if (!(e6 instanceof AbortException)) {
@@ -33363,7 +33363,7 @@ var init_pdfjs = __esm({
                   let i3 = r6.get(h3);
                   if (!(i3 instanceof L)) throw new FormatError(`GState should be a dictionary.`);
                   let a3 = i3.get(`Font`);
-                  a3 ? (flushTextContentItem(), N2.fontName = null, N2.fontSize = a3[1], handleSetFont(null, a3[0]).then(e6, t3)) : (j2.set(h3, i3.objId, true), e6());
+                  a3 ? (flushTextContentItem(), N3.fontName = null, N3.fontSize = a3[1], handleSetFont(null, a3[0]).then(e6, t3)) : (j2.set(h3, i3.objId, true), e6());
                 }).catch((e6) => {
                   if (!(e6 instanceof AbortException)) {
                     if (w2.options.ignoreErrors) warn(`getTextContent - ignoring ExtGState: "${e6}".`);
@@ -33763,7 +33763,7 @@ var init_pdfjs = __esm({
           if (!this.options.ignoreErrors) throw e3;
           warn(`translateFont - fetching "${d2.name}" font file: "${e3}".`), g2 = null;
         }
-        let S2 = false, C3 = null, w2 = null;
+        let S3 = false, C3 = null, w2 = null;
         if (g2) {
           if (g2.dict) {
             let e3 = g2.dict.get(`Subtype`);
@@ -33771,10 +33771,10 @@ var init_pdfjs = __esm({
           }
         } else if (l2) {
           let e3 = getXfaFontName(d2.name);
-          e3 && (l2.fontFamily = `${l2.fontFamily}-PdfJS-XFA`, l2.metrics = e3.metrics || null, C3 = e3.factors || null, g2 = await this.fetchStandardFontData(e3.name), S2 = !!g2, n2 = t2 = getXfaFontDict(d2.name), i2 = true);
+          e3 && (l2.fontFamily = `${l2.fontFamily}-PdfJS-XFA`, l2.metrics = e3.metrics || null, C3 = e3.factors || null, g2 = await this.fetchStandardFontData(e3.name), S3 = !!g2, n2 = t2 = getXfaFontDict(d2.name), i2 = true);
         } else if (!u2) {
           let e3 = getStandardFontName(d2.name);
-          e3 && (g2 = await this.fetchStandardFontData(e3), S2 = !!g2), !S2 && this.options.useSystemFonts && (w2 = getFontSubstitution(this.systemFontCache, this.idFactory, this.options.standardFontDataUrl, d2.name, e3, a2));
+          e3 && (g2 = await this.fetchStandardFontData(e3), S3 = !!g2), !S3 && this.options.useSystemFonts && (w2 = getFontSubstitution(this.systemFontCache, this.idFactory, this.options.standardFontDataUrl, d2.name, e3, a2));
         }
         let T2 = lookupMatrix(t2.getArray(`FontMatrix`), r), E2 = lookupNormalRect(e2.getArray(`FontBBox`) || t2.getArray(`FontBBox`), u2 ? [0, 0, 0, 0] : void 0), D2 = e2.get(`Ascent`);
         typeof D2 != `number` && (D2 = void 0);
@@ -33786,9 +33786,9 @@ var init_pdfjs = __esm({
         typeof j2 != `number` && (j2 = 0);
         let M2 = e2.get(`Flags`);
         Number.isInteger(M2) || (M2 = 0);
-        let N2 = e2.get(`ItalicAngle`);
-        typeof N2 != `number` && (N2 = 0);
-        let ee2 = { type: a2, name: d2.name, subtype: v2, file: g2, fontFileN: _2, length1: y2, length2: b2, length3: x3, isInternalFont: S2, loadedName: n2.loadedName, composite: i2, fixedPitch: false, fontMatrix: T2, firstChar: o2, lastChar: s2, toUnicode: c2, bbox: E2, ascent: D2, descent: O2, xHeight: k2, capHeight: j2, flags: M2, italicAngle: N2, isType3Font: u2, cssFontInfo: l2, scaleFactors: C3, systemFontInfo: w2 };
+        let N3 = e2.get(`ItalicAngle`);
+        typeof N3 != `number` && (N3 = 0);
+        let ee2 = { type: a2, name: d2.name, subtype: v2, file: g2, fontFileN: _2, length1: y2, length2: b2, length3: x3, isInternalFont: S3, loadedName: n2.loadedName, composite: i2, fixedPitch: false, fontMatrix: T2, firstChar: o2, lastChar: s2, toUnicode: c2, bbox: E2, ascent: D2, descent: O2, xHeight: k2, capHeight: j2, flags: M2, italicAngle: N3, isType3Font: u2, cssFontInfo: l2, scaleFactors: C3, systemFontInfo: w2 };
         if (i2) {
           let e3 = n2.get(`Encoding`);
           e3 instanceof F && (ee2.cidEncoding = e3.name), ee2.cMap = await CMapFactory.create({ encoding: e3, fetchBuiltInCMap: this._fetchBuiltInCMapBound, useCMap: null }), ee2.vertical = ee2.cMap.vertical;
@@ -34219,8 +34219,8 @@ var init_pdfjs = __esm({
         u2 *= r3 / 1e3;
         let [d2, f2, m2, h2] = t2, g2 = m2 - d2, _2 = h2 - f2;
         n2 % 180 != 0 && ([g2, _2] = [_2, g2]);
-        let v2 = u2 > g2 ? g2 / u2 : 1, y2 = 1, b2 = i * r3, x3 = a * r3, S2 = b2 * l2.length;
-        S2 > _2 && (y2 = _2 / S2);
+        let v2 = u2 > g2 ? g2 / u2 : 1, y2 = 1, b2 = i * r3, x3 = a * r3, S3 = b2 * l2.length;
+        S3 > _2 && (y2 = _2 / S3);
         let C3 = r3 * Math.min(v2, y2), w2 = [`q`, `0 0 ${numberToString(g2)} ${numberToString(_2)} re W n`, `BT`, `1 0 0 1 0 ${numberToString(_2 + x3)} Tm 0 Tc ${getPdfColor(o2, true)}`, `/${this.fontName.name} ${numberToString(C3)} Tf`], { resources: T2 } = this;
         if (s2 = typeof s2 == `number` && s2 >= 0 && s2 <= 1 ? s2 : 1, s2 !== 1) {
           w2.push(`/R0 gs`);
@@ -34832,8 +34832,8 @@ var init_pdfjs = __esm({
             u2 = Math.max(u2, v2);
             let b2 = a2.getNewTemporaryRef(), x3 = new L(a2);
             StructTreeRoot.#r(x3, o3), await this.#a({ structTreeParent: y2, tagDict: x3, newTagRef: b2, structTreeRootRef: t2, fallbackKids: r3, xref: a2, cache: c2 });
-            let S2 = new L(a2);
-            x3.set(`K`, S2), S2.set(`Type`, l2), g2 && S2.set(`Pg`, h2), S2.set(`Obj`, _2), c2.put(b2, x3), i2.push(v2, b2);
+            let S3 = new L(a2);
+            x3.set(`K`, S3), S3.set(`Type`, l2), g2 && S3.set(`Pg`, h2), S3.set(`Obj`, _2), c2.put(b2, x3), i2.push(v2, b2);
           }
         }
         return u2 + 1;
@@ -35996,9 +35996,9 @@ var init_pdfjs = __esm({
             case `JavaScript`:
               let b2 = i2.get(`JS`), x3;
               b2 instanceof BaseStream ? x3 = b2.getString() : typeof b2 == `string` && (x3 = b2);
-              let S2 = x3 && recoverJsURL(stringToPDFString(x3, true));
-              if (S2) {
-                a2 = S2.url, t2.newWindow = S2.newWindow;
+              let S3 = x3 && recoverJsURL(stringToPDFString(x3, true));
+              if (S3) {
+                a2 = S3.url, t2.newWindow = S3.newWindow;
                 break;
               }
             default:
@@ -41535,12 +41535,12 @@ var init_pdfjs = __esm({
           let c2 = Object.assign(/* @__PURE__ */ Object.create(null), this.data.defaultAppearanceData);
           this.data.defaultAppearanceData.fontSize = 0, this.data.defaultAppearanceData.fontName = o2, [_2, v2, y2] = this._computeFontSize(h2 - 2, m2 - 4, s2, g2, d2, m2 - 2), this.data.defaultAppearanceData = c2;
         } else this._isOffscreenCanvasSupported || warn(`_getAppearance: OffscreenCanvas is not supported, annotation may not render correctly.`), [_2, v2, y2] = this._computeFontSize(h2 - 2, m2 - 4, s2, g2, d2, m2 - 2);
-        let S2 = g2.descent;
-        S2 = isNaN(S2) ? o * y2 : Math.max(o * y2, Math.abs(S2) * v2);
+        let S3 = g2.descent;
+        S3 = isNaN(S3) ? o * y2 : Math.max(o * y2, Math.abs(S3) * v2);
         let C3 = Math.min(Math.floor((h2 - v2) / 2), 1), w2 = this.data.textAlignment, { ascent: T2, descent: E2 } = g2;
         isNaN(T2) || isNaN(E2) || !T2 && !E2 ? (T2 = 1, E2 = a) : E2 = Math.abs(E2);
         let D2 = (h2 - (T2 + E2) * v2) / 2 + E2 * v2;
-        if (this.data.multiLine) return this._getMultilineAppearance(_2, b2, g2, v2, m2, h2, w2, 2, C3, S2, y2, r3);
+        if (this.data.multiLine) return this._getMultilineAppearance(_2, b2, g2, v2, m2, h2, w2, 2, C3, S3, y2, r3);
         if (this.data.comb) return this._getCombAppearance(_2, g2, b2[0], v2, m2, D2, w2, bidi(f2[0]).dir === `rtl`, r3);
         let O2 = D2;
         if (w2 === 0 || w2 > 2) return `/Tx BMC q ${u2}BT ` + _2 + ` 1 0 0 1 ${numberToString(2)} ${numberToString(O2)} Tm (${escapeString(b2[0])}) Tj ET Q EMC`;
@@ -41955,10 +41955,10 @@ var init_pdfjs = __esm({
           for (let e3 of d2) y2 <= e3 && e3 < b2 && x3.push(`1 ${l2 - (e3 - y2 + 1) * g2} ${c2} ${g2} re f`);
         }
         x3.push(`BT`, m2, `1 0 0 1 0 ${l2} Tm`);
-        let S2 = { shift: 0 };
+        let S3 = { shift: 0 };
         for (let e3 = y2; e3 < b2; e3++) {
           let { displayValue: t3 } = this.data.options[e3], n3 = e3 === y2 ? _2 : 0;
-          x3.push(this._renderText(t3, f2, h2, c2, 0, S2, 2, -g2 + n3));
+          x3.push(this._renderText(t3, f2, h2, c2, 0, S3, 2, -g2 + n3));
         }
         return x3.push(`ET Q EMC`), x3.join(`
 `);
@@ -42064,9 +42064,9 @@ var init_pdfjs = __esm({
         f2.set(`Font`, m2);
         let h2 = await So._getFontData(a2, o2, { fontName: `Helv`, fontSize: c2 }, f2), [g2, _2, v2, y2] = l2, b2 = v2 - g2, x3 = y2 - _2;
         u2 % 180 != 0 && ([b2, x3] = [x3, b2]);
-        let S2 = d2.split(`
+        let S3 = d2.split(`
 `), C3 = c2 / 1e3, w2 = -1 / 0, T2 = [];
-        for (let e3 of S2) {
+        for (let e3 of S3) {
           let t3 = h2.encodeString(e3);
           if (t3.length > 1) return null;
           e3 = t3.join(``), T2.push(e3);
@@ -42074,24 +42074,24 @@ var init_pdfjs = __esm({
           for (let e4 of r4) n3 += e4.width * C3;
           w2 = Math.max(w2, n3);
         }
-        let E2 = w2 > b2 ? b2 / w2 : 1, D2 = 1, O2 = i * c2, k2 = 1 * c2, j2 = O2 * S2.length;
+        let E2 = w2 > b2 ? b2 / w2 : 1, D2 = 1, O2 = i * c2, k2 = 1 * c2, j2 = O2 * S3.length;
         j2 > x3 && (D2 = x3 / j2);
-        let M2 = c2 * Math.min(E2, D2), N2, ee2, te2;
+        let M2 = c2 * Math.min(E2, D2), N3, ee2, te2;
         switch (u2) {
           case 0:
-            te2 = [1, 0, 0, 1], ee2 = [l2[0], l2[1], b2, x3], N2 = [l2[0], l2[3] - k2];
+            te2 = [1, 0, 0, 1], ee2 = [l2[0], l2[1], b2, x3], N3 = [l2[0], l2[3] - k2];
             break;
           case 90:
-            te2 = [0, 1, -1, 0], ee2 = [l2[1], -l2[2], b2, x3], N2 = [l2[1], -l2[0] - k2];
+            te2 = [0, 1, -1, 0], ee2 = [l2[1], -l2[2], b2, x3], N3 = [l2[1], -l2[0] - k2];
             break;
           case 180:
-            te2 = [-1, 0, 0, -1], ee2 = [-l2[2], -l2[3], b2, x3], N2 = [-l2[2], -l2[1] - k2];
+            te2 = [-1, 0, 0, -1], ee2 = [-l2[2], -l2[3], b2, x3], N3 = [-l2[2], -l2[1] - k2];
             break;
           case 270:
-            te2 = [0, -1, 1, 0], ee2 = [-l2[3], l2[0], b2, x3], N2 = [-l2[3], l2[2] - k2];
+            te2 = [0, -1, 1, 0], ee2 = [-l2[3], l2[0], b2, x3], N3 = [-l2[3], l2[2] - k2];
         }
         let ne2 = [`q`, `${te2.join(` `)} 0 0 cm`, `${ee2.join(` `)} re W n`, `BT`, `${getPdfColor(s2, true)}`, `0 Tc /Helv ${numberToString(M2)} Tf`];
-        ne2.push(`${N2.join(` `)} Td (${escapeString(T2[0])}) Tj`);
+        ne2.push(`${N3.join(` `)} Td (${escapeString(T2[0])}) Tj`);
         let re2 = numberToString(O2);
         for (let e3 = 1, t3 = T2.length; e3 < t3; e3++) {
           let t4 = T2[e3];
@@ -43620,8 +43620,8 @@ var init_pdfjs = __esm({
           v2.flush(true);
           return;
         }
-        let x3 = !!(r3 & c.ANNOTATIONS_FORMS), S2 = !!(r3 & c.IS_EDITING), C3 = !!(r3 & c.ANY), w2 = !!(r3 & c.DISPLAY), T2 = !!(r3 & c.PRINT), E2 = [];
-        for (let e3 of y2) (C3 || w2 && e3.mustBeViewed(s2, x3) && e3.mustBeViewedWhenEditing(S2, l2) || T2 && e3.mustBePrinted(s2)) && E2.push(e3.getOperatorList(f2, n2, r3, s2).catch((e4) => (warn(`getOperatorList - ignoring annotation data during "${n2.name}" task: "${e4}".`), { opList: null, separateForm: false, separateCanvas: false })));
+        let x3 = !!(r3 & c.ANNOTATIONS_FORMS), S3 = !!(r3 & c.IS_EDITING), C3 = !!(r3 & c.ANY), w2 = !!(r3 & c.DISPLAY), T2 = !!(r3 & c.PRINT), E2 = [];
+        for (let e3 of y2) (C3 || w2 && e3.mustBeViewed(s2, x3) && e3.mustBeViewedWhenEditing(S3, l2) || T2 && e3.mustBePrinted(s2)) && E2.push(e3.getOperatorList(f2, n2, r3, s2).catch((e4) => (warn(`getOperatorList - ignoring annotation data during "${n2.name}" task: "${e4}".`), { opList: null, separateForm: false, separateCanvas: false })));
         let D2 = await Promise.all(E2), O2 = false, k2 = false;
         for (let { opList: e3, separateForm: t3, separateCanvas: n3 } of D2) v2.addOpList(e3), O2 ||= t3, k2 ||= n3;
         v2.flush(true, { form: O2, canvas: k2 });
@@ -44920,12 +44920,12 @@ var init_pdfjs = __esm({
             }
             i2.set(n4, t4);
           }
-          let S2 = /* @__PURE__ */ new Map();
+          let S3 = /* @__PURE__ */ new Map();
           if (h2?.size > 0) for (let [t4, n4] of h2) {
             if (n4 = await this.#i(n4, true, e3), a2.has(t4)) for (let e4 = 1; ; e4++) {
               let n5 = `${t4}_${e4}`;
               if (!a2.has(n5)) {
-                S2.set(t4, n5), t4 = n5;
+                S3.set(t4, n5), t4 = n5;
                 break;
               }
             }
@@ -44963,7 +44963,7 @@ var init_pdfjs = __esm({
               if (!isName(t4.get(`S`), `Link`)) continue;
               a3 = true;
             }
-            let o3 = await this.#f(i3, t4, e3, b2, x3, S2, C3);
+            let o3 = await this.#f(i3, t4, e3, b2, x3, S3, C3);
             o3 && (r3.push(o3), i3 && n3.put(i3, o3), a3 && this.xref[o3.num].setIfName(`S`, `Span`));
           }
           for (let [e4, t4] of m2 || []) {
@@ -45352,10 +45352,10 @@ var init_pdfjs = __esm({
         y2.set(`Im0`, v2);
         let b2 = new L(this.xrefWrapper);
         b2.set(`XObject`, y2), b2.set(`ProcSet`, [F.get(`PDF`), F.get(`ImageC`)]);
-        let x3 = new StringStream(`q ${numberToString(m2)} 0 0 ${numberToString(h2)} ${numberToString(g2)} ${numberToString(_2)} cm /Im0 Do Q`, new L(this.xrefWrapper)), S2 = this.newRef;
-        this.xref[S2.num] = x3;
+        let x3 = new StringStream(`q ${numberToString(m2)} 0 0 ${numberToString(h2)} ${numberToString(g2)} ${numberToString(_2)} cm /Im0 Do Q`, new L(this.xrefWrapper)), S3 = this.newRef;
+        this.xref[S3.num] = x3;
         let C3 = this.newRef, w2 = this.xref[C3.num] = new L(this.xrefWrapper);
-        if (w2.setIfName(`Type`, `Page`), w2.set(`MediaBox`, [0, 0, n2, r3]), w2.set(`Resources`, b2), w2.set(`Contents`, S2), this.useObjectStreams) {
+        if (w2.setIfName(`Type`, `Page`), w2.set(`MediaBox`, [0, 0, n2, r3]), w2.set(`Resources`, b2), w2.set(`Contents`, S3), this.useObjectStreams) {
           let e3 = this.newRefCount, t3 = [];
           for (let n3 = s2; n3 < e3; n3++) this.xref[n3] instanceof BaseStream || t3.push(R.get(n3, 0));
           for (let e4 = 0; e4 < t3.length; e4 += 65535) {
@@ -45930,7 +45930,7 @@ var init_pdfjs = __esm({
           if (e3) {
             if (x3 = b2[0], !x3) return d2.bytes;
           } else if (s3.size === 0) return d2.bytes;
-          let S2 = m2 && f2 instanceof L && s3.values().some((e4) => e4.needAppearances), C3 = f2 instanceof L && f2.get(`XFA`) || null, w2 = null, T2 = false;
+          let S3 = m2 && f2 instanceof L && s3.values().some((e4) => e4.needAppearances), C3 = f2 instanceof L && f2.get(`XFA`) || null, w2 = null, T2 = false;
           if (Array.isArray(C3)) {
             for (let e4 = 0, t4 = C3.length; e4 < t4; e4 += 2) C3[e4] === `datasets` && (w2 = C3[e4 + 1], T2 = true);
             w2 === null && (w2 = g2.getNewTemporaryRef());
@@ -45941,7 +45941,7 @@ var init_pdfjs = __esm({
             if (t4 instanceof L) for (let [n3, r6] of t4) typeof r6 == `string` && e4.set(n3, stringToPDFString(r6));
             E2 = { rootRef: v2, encryptRef: g2.trailer.getRaw(`Encrypt`) || null, newRef: g2.getNewTemporaryRef(), infoRef: g2.trailer.getRaw(`Info`) || null, infoMap: e4, fileIds: g2.trailer.get(`ID`) || null, startXRef: h2, filename: a3 };
           }
-          return incrementalUpdate({ originalData: d2.bytes, xrefInfo: E2, changes: s3, xref: g2, hasXfa: !!C3, xfaDatasetsRef: w2, hasXfaDatasetsEntry: T2, needAppearances: S2, acroFormRef: m2, acroForm: f2, xfaData: x3, useXrefStream: isDict(g2.topDict, `XRef`) }).finally(() => {
+          return incrementalUpdate({ originalData: d2.bytes, xrefInfo: E2, changes: s3, xref: g2, hasXfa: !!C3, xfaDatasetsRef: w2, hasXfaDatasetsEntry: T2, needAppearances: S3, acroFormRef: m2, acroForm: f2, xfaData: x3, useXrefStream: isDict(g2.topDict, `XRef`) }).finally(() => {
             g2.resetNewTemporaryRef();
           });
         }), l2.on(`GetOperatorList`, function({ pageId: e3, pageIndex: t3, pageProxyId: r4, intent: i3, cacheKey: a3, annotationStorage: o3, modifiedIds: s3 }, c3) {
@@ -46353,8 +46353,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         c2.queue.writeBuffer(g2, 0, new Float32Array([l2, u2, d2, f2, a2, o2, s2, 0]));
         let _2 = c2.createBindGroup({ layout: this.#n.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: g2 } }] }), v2 = new OffscreenCanvas(a2, o2), y2 = v2.getContext(`webgpu`);
         y2.configure({ device: c2, format: this.#r, alphaMode: i2 ? `opaque` : `premultiplied` });
-        let b2 = i2 ? { r: i2[0] / 255, g: i2[1] / 255, b: i2[2] / 255, a: 1 } : { r: 0, g: 0, b: 0, a: 0 }, x3 = c2.createCommandEncoder(), S2 = x3.beginRenderPass({ colorAttachments: [{ view: y2.getCurrentTexture().createView(), clearValue: b2, loadOp: `clear`, storeOp: `store` }] });
-        return n2 > 0 && (S2.setPipeline(this.#n), S2.setBindGroup(0, _2), S2.setVertexBuffer(0, m2), S2.setVertexBuffer(1, h2), S2.draw(n2)), S2.end(), c2.queue.submit([x3.finish()]), m2.destroy(), h2.destroy(), g2.destroy(), v2.transferToImageBitmap();
+        let b2 = i2 ? { r: i2[0] / 255, g: i2[1] / 255, b: i2[2] / 255, a: 1 } : { r: 0, g: 0, b: 0, a: 0 }, x3 = c2.createCommandEncoder(), S3 = x3.beginRenderPass({ colorAttachments: [{ view: y2.getCurrentTexture().createView(), clearValue: b2, loadOp: `clear`, storeOp: `store` }] });
+        return n2 > 0 && (S3.setPipeline(this.#n), S3.setBindGroup(0, _2), S3.setVertexBuffer(0, m2), S3.setVertexBuffer(1, h2), S3.draw(n2)), S3.end(), c2.queue.submit([x3.finish()]), m2.destroy(), h2.destroy(), g2.destroy(), v2.transferToImageBitmap();
       }
     };
     Yo = new WebGPU();
@@ -47078,14 +47078,14 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         if (h2 || g2) {
           let t3 = y2.canvas;
           h2 && (f2 = c2), g2 && (m2 = l2);
-          let i3 = this.getSizeAndScale(f2, this.ctx.canvas.width, u2), a3 = this.getSizeAndScale(m2, this.ctx.canvas.height, d2), _3 = i3.size, v3 = a3.size, b2 = e2.canvasFactory.create(_3, v3), x3 = b2.context, S2 = h2 ? Math.min(Math.floor(o2 / c2), Math.ceil(t3.width / _3)) : 0, C3 = g2 ? Math.min(Math.floor(s2 / l2), Math.ceil(t3.height / v3)) : 0, w2 = t3, T2 = null;
+          let i3 = this.getSizeAndScale(f2, this.ctx.canvas.width, u2), a3 = this.getSizeAndScale(m2, this.ctx.canvas.height, d2), _3 = i3.size, v3 = a3.size, b2 = e2.canvasFactory.create(_3, v3), x3 = b2.context, S3 = h2 ? Math.min(Math.floor(o2 / c2), Math.ceil(t3.width / _3)) : 0, C3 = g2 ? Math.min(Math.floor(s2 / l2), Math.ceil(t3.height / v3)) : 0, w2 = t3, T2 = null;
           if (g2) {
             T2 = e2.canvasFactory.create(t3.width, v3);
             let n3 = T2.context;
             for (let e3 = C3; e3 >= 0; e3--) n3.drawImage(t3, 0, v3 * e3, t3.width, v3, 0, 0, t3.width, v3);
             w2 = T2.canvas;
           }
-          for (let e3 = S2; e3 >= 0; e3--) x3.drawImage(w2, _3 * e3, 0, _3, v3, 0, 0, _3, v3);
+          for (let e3 = S3; e3 >= 0; e3--) x3.drawImage(w2, _3 * e3, 0, _3, v3, 0, 0, _3, v3);
           return T2 && e2.canvasFactory.destroy(T2), e2.canvasFactory.destroy(y2), { canvas: b2.canvas, canvasEntry: b2, scaleX: i3.scale, scaleY: a3.scale, offsetX: n2, offsetY: r3 };
         }
         return { canvas: y2.canvas, canvasEntry: y2, scaleX: _2.scale, scaleY: v2.scale, offsetX: n2, offsetY: r3 };
@@ -47322,7 +47322,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         m2 = Util.transform(m2, [1, 0, 0, 1, 0, -a2]);
         let h2 = n.slice();
         Util.axialAlignedBoundingBox([0, 0, i2, a2], m2, h2);
-        let [g2, _2, v2, y2] = h2, b2 = Math.round(v2 - g2) || 1, x3 = Math.round(y2 - _2) || 1, S2 = this.canvasFactory.create(b2, x3), C3 = S2.context, w2 = g2, T2 = _2;
+        let [g2, _2, v2, y2] = h2, b2 = Math.round(v2 - g2) || 1, x3 = Math.round(y2 - _2) || 1, S3 = this.canvasFactory.create(b2, x3), C3 = S3.context, w2 = g2, T2 = _2;
         C3.translate(-w2, -T2), C3.transform(...m2);
         let E2 = null;
         if (!d2) {
@@ -47331,7 +47331,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         C3.imageSmoothingEnabled = getImageSmoothingEnabled(getCurrentTransform(C3), t2.interpolate, this.pixelRatio), drawImageAtIntegerCoords(C3, d2, 0, 0, d2.width, d2.height, 0, 0, i2, a2), E2 && this.canvasFactory.destroy(E2), f2 && this.canvasFactory.destroy(f2), C3.globalCompositeOperation = `source-in`;
         let D2 = Util.transform(getCurrentTransformInverse(C3), [1, 0, 0, 1, -w2, -T2]);
-        return C3.fillStyle = o2 ? s2.getPattern(r3, this, D2, is.FILL, e2) : s2, C3.fillRect(0, 0, i2, a2), l2 && !o2 && l2.set(u2, S2.canvas), this.dependencyTracker?.recordDependencies(e2, ns.transformAndFill), { canvas: S2.canvas, canvasEntry: l2 && !o2 ? null : S2, offsetX: Math.round(w2), offsetY: Math.round(T2) };
+        return C3.fillStyle = o2 ? s2.getPattern(r3, this, D2, is.FILL, e2) : s2, C3.fillRect(0, 0, i2, a2), l2 && !o2 && l2.set(u2, S3.canvas), this.dependencyTracker?.recordDependencies(e2, ns.transformAndFill), { canvas: S3.canvas, canvasEntry: l2 && !o2 ? null : S3, offsetX: Math.round(w2), offsetY: Math.round(T2) };
       }
       setLineWidth(e2, t2) {
         this.dependencyTracker?.recordSimpleData(`lineWidth`, e2), t2 !== this.current.lineWidth && (this._cachedScaleForStroking[0] = -1), this.current.lineWidth = t2, this.ctx.lineWidth = t2;
@@ -47764,8 +47764,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         let a2 = this.#_(n2.fillAlpha), o2 = this.ctx, s2 = n2.fontSizeScale, c2 = n2.charSpacing, l2 = n2.wordSpacing, u2 = n2.fontDirection, d2 = n2.textHScale * u2, f2 = t2.length, m2 = r3.vertical, g2 = m2 ? 1 : -1, _2 = i2 * n2.fontMatrix[0], v2 = n2.textRenderingMode === h.FILL && !r3.disableFontFace && !n2.patternFill;
         o2.save(), n2.textMatrix && o2.transform(...n2.textMatrix), o2.translate(n2.x, n2.y + n2.textRise), u2 > 0 ? o2.scale(d2, -1) : o2.scale(d2, 1);
-        let y2, b2, x3 = n2.textRenderingMode & h.FILL_STROKE_MASK, S2 = x3 === h.FILL || x3 === h.FILL_STROKE, C3 = x3 === h.STROKE || x3 === h.FILL_STROKE, w2 = n2.lineWidth, T2 = n2.textMatrixScale;
-        if (T2 === 0 || w2 === 0 ? C3 && (w2 = this.getSinglePixelWidth()) : w2 /= T2, s2 !== 1 && (o2.scale(s2, s2), w2 /= s2), o2.lineWidth = w2, S2 && n2.patternFill && ([o2.fillStyle, y2] = this.#b(n2.fillColor, is.FILL, e2)), C3 && n2.patternStroke && ([o2.strokeStyle, b2] = this.#b(n2.strokeColor, is.STROKE, e2)), r3.isInvalidPDFjsFont) {
+        let y2, b2, x3 = n2.textRenderingMode & h.FILL_STROKE_MASK, S3 = x3 === h.FILL || x3 === h.FILL_STROKE, C3 = x3 === h.STROKE || x3 === h.FILL_STROKE, w2 = n2.lineWidth, T2 = n2.textMatrixScale;
+        if (T2 === 0 || w2 === 0 ? C3 && (w2 = this.getSinglePixelWidth()) : w2 /= T2, s2 !== 1 && (o2.scale(s2, s2), w2 /= s2), o2.lineWidth = w2, S3 && n2.patternFill && ([o2.fillStyle, y2] = this.#b(n2.fillColor, is.FILL, e2)), C3 && n2.patternStroke && ([o2.strokeStyle, b2] = this.#b(n2.strokeColor, is.STROKE, e2)), r3.isInvalidPDFjsFont) {
           let r4 = [], i3 = 0;
           for (let e3 of t2) r4.push(e3.unicode), i3 += e3.width;
           let s3 = r4.join(``);
@@ -47783,25 +47783,25 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             E2 += g2 * a3 * i2 / 1e3;
             continue;
           }
-          let d3 = false, f3 = (a3.isSpace ? l2 : 0) + c2, h2 = a3.fontChar, x4 = a3.accent, S3, C4, w3, T3 = a3.width;
+          let d3 = false, f3 = (a3.isSpace ? l2 : 0) + c2, h2 = a3.fontChar, x4 = a3.accent, S4, C4, w3, T3 = a3.width;
           if (m2) {
             let e3 = a3.vmetric, t3 = -e3[1] * _2, n3 = e3[2] * _2;
-            if (T3 = -e3[0], S3 = t3 / s2, C4 = (E2 + n3) / s2, a3.isRotated) {
+            if (T3 = -e3[0], S4 = t3 / s2, C4 = (E2 + n3) / s2, a3.isRotated) {
               w3 = o2.measureText(h2);
-              let e4 = _2 / s2, t4 = a3.width / 2 * e4, n4 = S3 + t4;
-              S3 = C4 - 380 * e4 - t4, C4 = (w3.actualBoundingBoxAscent - w3.actualBoundingBoxDescent) / 2 - n4, d3 = true, o2.save(), o2.rotate(Math.PI / 2);
+              let e4 = _2 / s2, t4 = a3.width / 2 * e4, n4 = S4 + t4;
+              S4 = C4 - 380 * e4 - t4, C4 = (w3.actualBoundingBoxAscent - w3.actualBoundingBoxDescent) / 2 - n4, d3 = true, o2.save(), o2.rotate(Math.PI / 2);
             }
-          } else S3 = E2 / s2, C4 = 0;
+          } else S4 = E2 / s2, C4 = 0;
           let k2 = a3.isRotated ? a3.width : T3, j2 = 1;
           if ((r3.remeasure || a3.isRotated) && k2 > 0) {
             w3 ??= o2.measureText(h2);
             let e3 = w3.width * 1e3 / i2 * s2;
-            k2 < e3 && this.isFontSubpixelAAEnabled ? (j2 = k2 / e3, d3 || (d3 = true, o2.save()), o2.scale(j2, 1), S3 /= j2) : k2 !== e3 && (S3 += (k2 - e3) / 2e3 * i2 / s2);
+            k2 < e3 && this.isFontSubpixelAAEnabled ? (j2 = k2 / e3, d3 || (d3 = true, o2.save()), o2.scale(j2, 1), S4 /= j2) : k2 !== e3 && (S4 += (k2 - e3) / 2e3 * i2 / s2);
           }
           if (d3 && r3.missingFile && (y2 || b2) && (O2 ||= /* @__PURE__ */ new Map(), [o2.fillStyle, o2.strokeStyle] = O2.getOrInsertComputed(a3.isRotated ? -j2 : j2, () => [y2 ? this.#b(n2.fillColor, is.FILL, e2)[0] : o2.fillStyle, b2 ? this.#b(n2.strokeColor, is.STROKE, e2)[0] : o2.strokeStyle])), this.contentVisible && (a3.isInFont || r3.missingFile)) {
-            if (v2 && !x4) o2.fillText(h2, S3, C4), this.dependencyTracker?.recordCharacterBBox(e2, o2, w3 ? { bbox: null } : r3, i2 / s2, S3, C4, () => w3 ?? o2.measureText(h2));
-            else if (this.paintChar(e2, h2, S3, C4, y2, b2), x4) {
-              let t3 = S3 + i2 * x4.offset.x / s2, n3 = C4 - i2 * x4.offset.y / s2;
+            if (v2 && !x4) o2.fillText(h2, S4, C4), this.dependencyTracker?.recordCharacterBBox(e2, o2, w3 ? { bbox: null } : r3, i2 / s2, S4, C4, () => w3 ?? o2.measureText(h2));
+            else if (this.paintChar(e2, h2, S4, C4, y2, b2), x4) {
+              let t3 = S4 + i2 * x4.offset.x / s2, n3 = C4 - i2 * x4.offset.y / s2;
               this.paintChar(e2, x4.fontChar, t3, n3, y2, b2);
             }
           }
@@ -50011,20 +50011,20 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         this._stats?.time(`Overall`);
         let y2 = this._transport.getRenderingIntent(r3, i2, f2, m2), { renderingIntent: b2, cacheKey: x3 } = y2;
         this.#e = false, s2 ||= this._transport.getOptionalContentConfig(b2);
-        let S2 = this._intentStates.getOrInsertComputed(x3, makeObj);
-        S2.streamReaderCancelTimeout &&= (clearTimeout(S2.streamReaderCancelTimeout), null);
+        let S3 = this._intentStates.getOrInsertComputed(x3, makeObj);
+        S3.streamReaderCancelTimeout &&= (clearTimeout(S3.streamReaderCancelTimeout), null);
         let C3 = !!(b2 & c.PRINT);
-        S2.displayReadyCapability || (S2.displayReadyCapability = Promise.withResolvers(), S2.operatorList = { fnArray: [], argsArray: [], lastChunk: false, separateAnnots: null }, this._stats?.time(`Page Request`), this._pumpOperatorList(y2));
+        S3.displayReadyCapability || (S3.displayReadyCapability = Promise.withResolvers(), S3.operatorList = { fnArray: [], argsArray: [], lastChunk: false, separateAnnots: null }, this._stats?.time(`Page Request`), this._pumpOperatorList(y2));
         let w2 = !!(this._pdfBug && globalThis.StepperManager?.enabled), T2 = !!t2 && !this.recordedBBoxes && (g2 || w2), E2 = !!t2 && !this.imageCoordinates && h2, complete = (e3) => {
-          if (S2.renderTasks.delete(D2), T2) {
+          if (S3.renderTasks.delete(D2), T2) {
             let { recordedBBoxes: e4 } = D2;
             e4 && (D2.stepper?.setOperatorBBoxes(e4, D2.debugMetadata), g2 && (this.recordedBBoxes = e4));
           }
-          E2 && !e3 && (this.imageCoordinates = D2.imageCoordinates), C3 && (this.#e = true), this.#r(), e3 ? (D2.capability.reject(e3), this._abortOperatorList({ intentState: S2, reason: e3 instanceof Error ? e3 : Error(e3) })) : D2.capability.resolve(), this._stats && (this._stats.timeEnd(`Rendering`), this._stats.timeEnd(`Overall`), globalThis.Stats?.enabled && globalThis.Stats.add(this.pageNumber, this._stats));
-        }, D2 = new xs({ callback: complete, params: { canvas: t2, canvasContext: e2, viewport: n2, transform: a2, background: o2, recordOperations: T2, recordImages: E2, partialFrames: _2, recordForDebugger: w2 }, objs: this.objs, commonObjs: this.commonObjs, annotationCanvasMap: u2, operatorList: S2.operatorList, pageIndex: this._pageIndex, pageProxyId: this._id, canvasFactory: this._transport.canvasFactory, filterFactory: this._transport.filterFactory, useRequestAnimationFrame: !C3, pdfBug: this._pdfBug, pageColors: d2, operationsFilter: v2, rendererWorker: this._transport.rendererWorker, waitForGPU: () => this._transport.waitForGPU() });
-        (S2.renderTasks ||= /* @__PURE__ */ new Set()).add(D2);
+          E2 && !e3 && (this.imageCoordinates = D2.imageCoordinates), C3 && (this.#e = true), this.#r(), e3 ? (D2.capability.reject(e3), this._abortOperatorList({ intentState: S3, reason: e3 instanceof Error ? e3 : Error(e3) })) : D2.capability.resolve(), this._stats && (this._stats.timeEnd(`Rendering`), this._stats.timeEnd(`Overall`), globalThis.Stats?.enabled && globalThis.Stats.add(this.pageNumber, this._stats));
+        }, D2 = new xs({ callback: complete, params: { canvas: t2, canvasContext: e2, viewport: n2, transform: a2, background: o2, recordOperations: T2, recordImages: E2, partialFrames: _2, recordForDebugger: w2 }, objs: this.objs, commonObjs: this.commonObjs, annotationCanvasMap: u2, operatorList: S3.operatorList, pageIndex: this._pageIndex, pageProxyId: this._id, canvasFactory: this._transport.canvasFactory, filterFactory: this._transport.filterFactory, useRequestAnimationFrame: !C3, pdfBug: this._pdfBug, pageColors: d2, operationsFilter: v2, rendererWorker: this._transport.rendererWorker, waitForGPU: () => this._transport.waitForGPU() });
+        (S3.renderTasks ||= /* @__PURE__ */ new Set()).add(D2);
         let O2 = D2.task;
-        return Promise.all([S2.displayReadyCapability.promise, s2]).then(async ([e3, t3]) => {
+        return Promise.all([S3.displayReadyCapability.promise, s2]).then(async ([e3, t3]) => {
           if (this.destroyed) complete();
           else {
             if (this._stats?.time(`Rendering`), !(t3.renderingIntent & b2)) throw Error("Must use the same `intent`-argument when calling the `PDFPageProxy.render` and `PDFDocumentProxy.getOptionalContentConfig` methods.");
@@ -50632,7 +50632,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
 });
 
 // server/api/whapi-webhook.ts
-import crypto3 from "node:crypto";
+import crypto4 from "node:crypto";
 
 // src/data/schema.ts
 var TABLES = {
@@ -51061,11 +51061,11 @@ function kindOf(rest, section2) {
 function notesOf(m2, F2, paysFor) {
   const text2 = clean(m2.text);
   const out = [];
-  const add2 = (plate, kind, line2, extra = {}) => {
+  const add2 = (plate2, kind, line2, extra = {}) => {
     const lit = line2.match(/(\d+(?:\.\d+)?)\s*(ltrs?|litres?|liters?|lts)\b/i);
-    const day = line2.match(/\b(?:day|siku)\s*(\d{1,3})\b/i);
+    const day2 = line2.match(/\b(?:day|siku)\s*(\d{1,3})\b/i);
     const place2 = line2.match(TOWN)?.[0] || line2.match(PLACE)?.[0] || "";
-    out.push({ key: m2.id + ":" + out.length, plate, kind, t: m2.t, g: m2.g, who: m2.who, text: line2.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money2(line2), litres: lit ? +lit[1] : 0, days: day ? +day[1] : 0, booking: "", seen: 1, first: m2.t, msg: m2, ...extra });
+    out.push({ key: m2.id + ":" + out.length, plate: plate2, kind, t: m2.t, g: m2.g, who: m2.who, text: line2.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money2(line2), litres: lit ? +lit[1] : 0, days: day2 ? +day2[1] : 0, booking: "", seen: 1, first: m2.t, msg: m2, ...extra });
   };
   const pay = text2.match(/confirmed\.?\s*tsh\s?([\d,]+(?:\.\d+)?)\s+(?:sent to|paid to)\s+(.+?)\s+on\s+\d/i);
   if (pay) {
@@ -51209,7 +51209,7 @@ var UNIT_AFTER = /^\s*(?:l\b|lit|ltr|lts|km|kg|tsh|tzs|usd|\/=|\/-|%|k\b)/i;
 var compact = (s2) => String(s2 || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 var iso = (t2) => new Date(t2).toISOString();
 var ACTIVE = ["Loading", "In transit", "At border"];
-var findTruck = (db, plate) => db.vehicles.find((v2) => compact(v2.plate) === compact(plate));
+var findTruck = (db, plate2) => db.vehicles.find((v2) => compact(v2.plate) === compact(plate2));
 function trucksIn2(db, text2) {
   const named = [...new Set([...text2.matchAll(PLATE3)].map((x3) => normPlate("T" + x3[1] + x3[2])))];
   for (const x3 of text2.matchAll(PLATE_ANY_CASE)) {
@@ -51306,11 +51306,11 @@ function trail(db, ops, m2, action, record, notif) {
 }
 var origin = (m2) => ({ group: m2.group, jid: m2.jid, msg: m2.id, sender: m2.senderName || m2.sender, at: iso(m2.t) });
 var updates = (rec, m2) => [...rec.waUpdates || [], { at: iso(m2.t), group: m2.group, sender: m2.senderName || m2.sender, text: summary(m2.text, 600) }].slice(-30);
-function openRepair(db, plate, t2) {
+function openRepair(db, plate2, t2) {
   const lastWord = (j2) => Math.max(Date.parse(String(j2.opened || "")) || 0, ...(j2.waUpdates || []).map((u2) => Date.parse(u2.at) || 0));
-  return db.jobCards.find((j2) => j2.plate === plate && j2.type === "Repair" && j2.stage !== "Closed" && j2.source === "WhatsApp group" && Math.abs(t2 - lastWord(j2)) < 72 * 36e5);
+  return db.jobCards.find((j2) => j2.plate === plate2 && j2.type === "Repair" && j2.stage !== "Closed" && j2.source === "WhatsApp group" && Math.abs(t2 - lastWord(j2)) < 72 * 36e5);
 }
-var openBreakdown = (db, plate) => (db.breakdowns || []).filter((b2) => b2.plate === plate && b2.status !== "Back on road").sort((a2, b2) => a2.reported < b2.reported ? 1 : -1)[0];
+var openBreakdown = (db, plate2) => (db.breakdowns || []).filter((b2) => b2.plate === plate2 && b2.status !== "Back on road").sort((a2, b2) => a2.reported < b2.reported ? 1 : -1)[0];
 function apply(db, m2, kind, v2, ops) {
   const base2 = { kind, plates: [v2.plate] };
   if (kind === "breakdown") {
@@ -51525,15 +51525,15 @@ function replyText(out) {
     const rs2 = out.parts.map(replyText).filter(Boolean);
     return rs2.length ? rs2.join("\n") : null;
   }
-  const plate = out.plates[0] ? "*" + out.plates[0] + "*" : "the truck";
+  const plate2 = out.plates[0] ? "*" + out.plates[0] + "*" : "the truck";
   if (out.status === "recorded") {
-    if (out.kind === "breakdown") return `\u2705 ${MARK} \xB7 Breakdown *${ref(out, "breakdown")}* recorded for ${plate}` + (ref(out, "jobCard") ? ` (job card ${ref(out, "jobCard")})` : "") + ". Truck marked Breakdown.";
-    if (out.kind === "job") return `\u2705 ${MARK} \xB7 Job card *${ref(out, "jobCard")}* opened for ${plate}.`;
-    if (out.kind === "accident") return `\u{1F6A8} ${MARK} \xB7 Accident recorded for ${plate}: incident *${ref(out, "incident")}*.`;
+    if (out.kind === "breakdown") return `\u2705 ${MARK} \xB7 Breakdown *${ref(out, "breakdown")}* recorded for ${plate2}` + (ref(out, "jobCard") ? ` (job card ${ref(out, "jobCard")})` : "") + ". Truck marked Breakdown.";
+    if (out.kind === "job") return `\u2705 ${MARK} \xB7 Job card *${ref(out, "jobCard")}* opened for ${plate2}.`;
+    if (out.kind === "accident") return `\u{1F6A8} ${MARK} \xB7 Accident recorded for ${plate2}: incident *${ref(out, "incident")}*.`;
   }
   if (out.status === "updated" && out.kind === "fixed") {
     const h2 = out.note.match(/after (\d+) h/);
-    return `\u2705 ${MARK} \xB7 ${plate} back on road. Breakdown ${ref(out, "breakdown")} closed` + (h2 ? ` after ${h2[1]} h down.` : ".");
+    return `\u2705 ${MARK} \xB7 ${plate2} back on road. Breakdown ${ref(out, "breakdown")} closed` + (h2 ? ` after ${h2[1]} h down.` : ".");
   }
   if (out.status === "review" && out.why === "multi") return `\u26A0\uFE0F ${MARK} \xB7 Not recorded: this message names ${out.plates.length} trucks (${out.plates.join(", ")}). Send one truck per message.`;
   if (out.status === "review" && out.why === "unknown") return `\u26A0\uFE0F ${MARK} \xB7 Not recorded: ${out.note}. Check the truck number.`;
@@ -51784,7 +51784,7 @@ var FCLMAP = {
   water: ["M 300 -10 Q 330 80 360 150 T 420 250", "M 620 260 Q 640 330 650 420 T 680 560", "M 270 230 Q 268 260 276 290"]
 };
 var FCL_RULE = { target: 44, allowed: 60, overdue: 100, text: "FCL tracking rule: on track up to day 44 of a round trip, watch to day 60, overdue to day 100, urgent beyond." };
-var health = (day) => day == null ? null : day <= 44 ? "On track" : day <= 60 ? "Watch" : day <= 100 ? "Overdue" : "Urgent";
+var health = (day2) => day2 == null ? null : day2 <= 44 ? "On track" : day2 <= 60 ? "Watch" : day2 <= 100 ? "Overdue" : "Urgent";
 var compact2 = (reg) => reg.replace(/\s+/g, "");
 var titleCase = (s2) => (s2 || "").toLowerCase().replace(/\b([a-z])/g, (m2) => m2.toUpperCase());
 var FUEL_RULES = ["Consumption above route norm + 8%", "Fill larger than tank capacity", "Fill with no GPS stop at station", "Odometer on LPO differs from GPS by > 2%", "Fuel-level sensor drop while parked", "Two fills within 150 km"];
@@ -51939,8 +51939,8 @@ function buildFcl(F2) {
       const going2 = tr2.phase === "OUTBOUND";
       const dt2 = tr2.dates;
       const start = dt2.start || dt2.exitPort || dt2.loaded || dt2.atLoading || null;
-      const day = start ? dayOf2(start) : tr2.tripDays != null ? tr2.tripDays + Math.floor((SNAP - Date.parse(tr2.at)) / 864e5) : null;
-      const h2 = health(day);
+      const day2 = start ? dayOf2(start) : tr2.tripDays != null ? tr2.tripDays + Math.floor((SNAP - Date.parse(tr2.at)) / 864e5) : null;
+      const h2 = health(day2);
       let prog = xy ? along(xy[0], xy[1]) : 0;
       if (!going2) prog = 1 - prog;
       prog = Math.max(0.01, Math.min(0.99, prog));
@@ -51968,9 +51968,9 @@ function buildFcl(F2) {
         weight: going2 ? tr2.tonsOut : tr2.tonsIn,
         created: start ? (/* @__PURE__ */ new Date(start + "T06:00:00+03:00")).toISOString() : tr2.at,
         deadline: start ? new Date(Date.parse(start + "T18:00:00+03:00") + 60 * 864e5).toISOString() : null,
-        day,
+        day: day2,
         health: h2,
-        late: day != null && day > 44 ? (day - 44) * 24 : 0,
+        late: day2 != null && day2 > 44 ? (day2 - 44) * 24 : 0,
         progress: +prog.toFixed(2),
         stage: status === "Loading" ? 1 : status === "At border" ? 3 : 2,
         status: status === "At border" ? "At border" : status === "Loading" ? "Loading" : "In transit",
@@ -60664,11 +60664,11 @@ var eatOf = (s2) => {
   const t2 = Date.parse(s2);
   return isNaN(t2) ? null : eat2(t2);
 };
-var healthOf = (day) => day == null ? null : day <= 44 ? "On track" : day <= 60 ? "Watch" : day <= 100 ? "Overdue" : "Urgent";
+var healthOf = (day2) => day2 == null ? null : day2 <= 44 ? "On track" : day2 <= 60 ? "Watch" : day2 <= 100 ? "Overdue" : "Urgent";
 var MOVED_KM = 40;
-function kmSince(km, plate, since) {
+function kmSince(km, plate2, since) {
   const from = Math.floor(since / H);
-  return (km[plate] || []).filter(([h2]) => h2 >= from).reduce((a2, [, k2]) => a2 + k2, 0);
+  return (km[plate2] || []).filter(([h2]) => h2 >= from).reduce((a2, [, k2]) => a2 + k2, 0);
 }
 var fromDar = (lat, lng) => {
   const r3 = Math.PI / 180, dLat = (lat + 6.82) * r3, dLng = (lng - 39.27) * r3;
@@ -60701,28 +60701,28 @@ function liveDb(db, I2) {
       if (!o2 || b2.reported > o2.reported) openBd.set(b2.plate, b2);
     }
   });
-  const drivingAgain = (plate, from) => {
+  const drivingAgain = (plate2, from) => {
     const t2 = from ? Date.parse(from) : NaN;
     if (!isNaN(t2) && now2 - t2 < 2 * H) return false;
-    return kmSince(I2.km, plate, Math.max(isNaN(t2) ? since24 : t2, since24)) >= MOVED_KM;
+    return kmSince(I2.km, plate2, Math.max(isNaN(t2) ? since24 : t2, since24)) >= MOVED_KM;
   };
   const trips = db.trips.map((t2) => {
     if (t2.status === "Delivered" || !(isReport(t2) || isGps(t2))) return t2;
-    let day = t2.day;
+    let day2 = t2.day;
     if (isGps(t2)) {
       const g2 = t2.gps;
       const left = eatOf(g2?.stages?.DRV_TUN);
-      day = left != null ? Math.max(0, today2 - left) : null;
+      day2 = left != null ? Math.max(0, today2 - left) : null;
     } else {
       const d2 = t2.dates || {};
       const start = eatOf(d2.start || d2.exitPort || d2.loaded || d2.atLoading || null);
       const base2 = t2.liveBase ?? { day: t2.day, at: eatOf(I2.snap) ?? today2 };
-      day = start != null ? Math.max(0, today2 - start) : base2.day != null ? base2.day + (today2 - base2.at) : null;
+      day2 = start != null ? Math.max(0, today2 - start) : base2.day != null ? base2.day + (today2 - base2.at) : null;
       if (!t2.liveBase) t2 = { ...t2, liveBase: base2 };
     }
-    const health2 = healthOf(day);
-    const late = day != null && day > 44 ? (day - 44) * 24 : 0;
-    let out = day !== t2.day || health2 !== t2.health || late !== t2.late ? { ...t2, day, health: health2, late } : t2;
+    const health2 = healthOf(day2);
+    const late = day2 != null && day2 > 44 ? (day2 - 44) * 24 : 0;
+    let out = day2 !== t2.day || health2 !== t2.health || late !== t2.late ? { ...t2, day: day2, health: health2, late } : t2;
     const note = I2.notes?.get(t2.plate)?.find((n2) => (TRIP_NOTE.has(n2.kind) || n2.kind === "docs" && HELD.test(n2.text)) && !n2.amount && !/^\W*📄|\.pdf\b/i.test(n2.text) && n2.text.trim().length > 2);
     const after = Date.parse(String(out.waAt || out.trackerAt || out.created || "")) || 0;
     if (note && note.t > after - 1 && now2 - note.t < 14 * DAY && out.waKey !== note.key) {
@@ -60893,7 +60893,7 @@ async function readNotes(sb, F2) {
 function withLive(db, F2, L2, notes2, now2 = Date.now()) {
   const { rows, km, drivers: drivers2 } = L2;
   const hour = Math.floor(now2 / 36e5);
-  const km24 = (plate) => Math.round((km[plate] || []).filter(([h2]) => h2 > hour - 24).reduce((a2, [, k2]) => a2 + k2, 0));
+  const km24 = (plate2) => Math.round((km[plate2] || []).filter(([h2]) => h2 > hour - 24).reduce((a2, [, k2]) => a2 + k2, 0));
   const vehicles = applyLive(db.vehicles, rows, F2, now2).map((v2) => km[v2.plate] && v2.km24 !== km24(v2.plate) ? { ...v2, km24: km24(v2.plate) } : v2);
   const base2 = vehicles.some((v2, i2) => v2 !== db.vehicles[i2]) ? { ...db, vehicles } : db;
   return db.source === "fcl" ? liveDb(base2, { now: now2, snap: F2?.meta?.snapshot ?? null, km, drivers: drivers2, notes: notes2 }) : base2;
@@ -61026,7 +61026,7 @@ function dayRows({ F: F2, s: s2 }, p) {
   });
   return out;
 }
-var bdCount = (db, plate, p) => (db.breakdowns || []).filter((b2) => b2.plate === plate && b2.reported && (() => {
+var bdCount = (db, plate2, p) => (db.breakdowns || []).filter((b2) => b2.plate === plate2 && b2.reported && (() => {
   const d2 = eatDate(Date.parse(b2.reported));
   return d2 >= p.from && d2 <= p.to;
 })()).length;
@@ -61191,7 +61191,7 @@ function spendIn(all, from, to2, only) {
   const income = inside2.filter((r3) => r3.checked && isIncome(r3));
   const byType = TYPES.map((type) => ({ type, total: byCurrency(lines.filter((l2) => l2.type === type)) })).filter((x3) => x3.total.length);
   const plates = [...new Set(lines.map((l2) => l2.plate).filter(Boolean))];
-  const byTruck = plates.map((plate) => ({ plate, total: byCurrency(lines.filter((l2) => l2.plate === plate)) }));
+  const byTruck = plates.map((plate2) => ({ plate: plate2, total: byCurrency(lines.filter((l2) => l2.plate === plate2)) }));
   const main = byCurrency(lines)[0]?.[0];
   const mainOf = (t2) => t2.find(([c2]) => c2 === main)?.[1] || 0;
   byType.sort((a2, b2) => mainOf(b2.total) - mainOf(a2.total));
@@ -61331,7 +61331,7 @@ function fleetBrief(w2, finance, onFile = []) {
   db.vehicles.forEach((v2) => by[v2.status] = (by[v2.status] || 0) + 1);
   const act = [...tripOf.values()];
   const out = [];
-  const section2 = (title3, lines, empty = "none") => out.push("", `## ${title3}`, ...lines.length ? lines : [empty]);
+  const section2 = (title4, lines, empty = "none") => out.push("", `## ${title4}`, ...lines.length ? lines : [empty]);
   out.push(
     `FLEET DATA \xB7 now ${date(new Date(now2).toISOString(), true)} EAT \xB7 ` + (w2.mode === "demo" ? `demo snapshot of ${date(w2.F?.meta.snapshot, true)}, not live` : w2.live ? `live GPS updated ${date(w2.live.at, true)}` : `records as of ${date(w2.F?.meta.snapshot, true)}, live GPS not available`),
     `Trucks: ${db.vehicles.length} \xB7 ` + Object.entries(by).sort((a2, b2) => b2[1] - a2[1]).map(([s2, n2]) => `${s2} ${n2}`).join(", "),
@@ -61472,13 +61472,13 @@ var MONEY_DAYS = 31;
 function moneySection(all, section2) {
   const today2 = eatDay();
   const [w0] = periodRange("week", today2), [m0] = periodRange("month", today2);
-  const day = spentByTruck(all, today2, today2), week = spentByTruck(all, w0, today2), month = spentByTruck(all, m0, today2);
+  const day2 = spentByTruck(all, today2, today2), week = spentByTruck(all, w0, today2), month = spentByTruck(all, m0, today2);
   const sum2 = (t2, label) => `${label}: ${fmtCur(t2.total, "nothing")} spent on ${t2.n} expenses` + (t2.income.length ? `, money in ${fmtCur(t2.income)}` : "") + (t2.waiting ? ` (${t2.waiting} more waiting to be checked, not counted)` : "");
   section2(`TRUCK MONEY: totals (EAT days; today is ${today2}; amounts in their own currency, no exchange rate)`, [
     sum2(spendIn(all, today2, today2), "Today"),
     sum2(spendIn(all, w0, today2), "This week (from Monday " + w0 + ")"),
     sum2(spendIn(all, m0, today2), "This month (from " + m0 + ")"),
-    ...[...month.keys()].sort().map((p) => `- ${p}: today ${fmtCur(day.get(p)?.total || [], "0")} | this week ${fmtCur(week.get(p)?.total || [], "0")} | this month ${fmtCur(month.get(p).total)}`)
+    ...[...month.keys()].sort().map((p) => `- ${p}: today ${fmtCur(day2.get(p)?.total || [], "0")} | this week ${fmtCur(week.get(p)?.total || [], "0")} | this month ${fmtCur(month.get(p).total)}`)
   ]);
   const recent = all.filter((r3) => dayOfReceipt(r3) >= addDays(today2, -MONEY_DAYS)).sort((a2, b2) => dayOfReceipt(b2).localeCompare(dayOfReceipt(a2)));
   section2(`TRUCK MONEY: every expense and payment of the last ${MONEY_DAYS} days, newest first (month-day | truck | type | what | amount | posted by)`, recent.flatMap((r3) => {
@@ -61797,8 +61797,8 @@ function trackDays(F2, pts, from, to2, truckDrivers = {}) {
   const borders = fences.filter((g2) => g2.type === "border" && Array.isArray(g2.poly) && g2.poly.length > 2);
   const drivers2 = [...F2.drivers || []];
   const ix = new Map(drivers2.map((d2, i3) => [String(d2?.name || "").toUpperCase().replace(/\s+/g, " ").trim(), i3]));
-  const driverOf = (plate) => {
-    const hit = Object.entries(truckDrivers).find(([p]) => key2(p) === key2(plate));
+  const driverOf = (plate2) => {
+    const hit = Object.entries(truckDrivers).find(([p]) => key2(p) === key2(plate2));
     const name = hit ? String(hit[1][0] || "").replace(/\s+/g, " ").trim().toUpperCase() : "";
     if (!name) return null;
     if (!ix.has(name)) {
@@ -61811,11 +61811,11 @@ function trackDays(F2, pts, from, to2, truckDrivers = {}) {
   const geoVisits = [];
   let i2 = 0;
   while (i2 < pts.length) {
-    const plate = pts[i2].plate;
+    const plate2 = pts[i2].plate;
     let j2 = i2;
-    while (j2 < pts.length && pts[j2].plate === plate) j2++;
-    const tid = tidOf.get(key2(plate));
-    if (tid) one(tid, pts.slice(i2, j2), driverOf(plate));
+    while (j2 < pts.length && pts[j2].plate === plate2) j2++;
+    const tid = tidOf.get(key2(plate2));
+    if (tid) one(tid, pts.slice(i2, j2), driverOf(plate2));
     i2 = j2;
   }
   return { gpsDays: gpsDays2, geoVisits, drivers: drivers2 };
@@ -62048,8 +62048,8 @@ function explicitDates(t2, today2) {
   const out = [];
   const take = (re2, f2) => {
     for (let m2 = re2.exec(t2); m2; m2 = re2.exec(t2)) {
-      const day = f2(m2);
-      if (day && !out.some((o2) => Math.abs(o2.at - m2.index) < 3)) out.push({ at: m2.index, day });
+      const day2 = f2(m2);
+      if (day2 && !out.some((o2) => Math.abs(o2.at - m2.index) < 3)) out.push({ at: m2.index, day: day2 });
     }
   };
   take(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g, (m2) => ymd(today2, +m2[3], +m2[2], +m2[1]));
@@ -62174,10 +62174,10 @@ async function setup(c2, p) {
   if (typeof per === "string") return { status: "not_found", type: "text", message: per };
   const F2 = await reportData(c2.w, per);
   const s2 = { ...RP_DEFAULT };
-  const plate = String(p.vehicle_plate || "").trim();
-  if (plate && plate.toLowerCase() !== "all") {
-    const v2 = c2.w.db.vehicles.find((x3) => x3.plate.replace(/\s/g, "").toUpperCase() === plate.replace(/\s/g, "").toUpperCase());
-    if (!v2) return { status: "not_found", type: "text", message: `I could not find a truck with plate "${plate}".` };
+  const plate2 = String(p.vehicle_plate || "").trim();
+  if (plate2 && plate2.toLowerCase() !== "all") {
+    const v2 = c2.w.db.vehicles.find((x3) => x3.plate.replace(/\s/g, "").toUpperCase() === plate2.replace(/\s/g, "").toUpperCase());
+    if (!v2) return { status: "not_found", type: "text", message: `I could not find a truck with plate "${plate2}".` };
     s2.scope = "truck";
     s2.truck = v2.plate;
   }
@@ -62295,7 +62295,7 @@ function findVehicle(db, q2) {
   return { msg: `I could not find a truck with plate "${q2}" in the FCL fleet.` };
 }
 var driverName = (db, v2) => db.drivers.find((d2) => d2.id === v2.driverId)?.name || null;
-var activeTrip = (db, plate) => db.trips.find((t2) => t2.plate === plate && ACTIVE4.includes(t2.status));
+var activeTrip = (db, plate2) => db.trips.find((t2) => t2.plate === plate2 && ACTIVE4.includes(t2.status));
 var tripLine = (t2) => `\u2022 *${t2.plate}* \xB7 ${t2.direction} \xB7 ${t2.tstatus || t2.status}${t2.near ? " \xB7 " + t2.near : ""}${t2.day != null ? ` \xB7 day ${t2.day}${t2.health ? " (" + t2.health + ")" : ""}` : ""}`;
 var where = (v2) => v2.border ? `at ${v2.border.replace(/_/g, " ")} border` : v2.inYard ? "in the HQ yard" : v2.near ? `near ${v2.near.name}${v2.near.km ? ` (${num(v2.near.km)} km)` : ""}` : "position unknown";
 var mapLink = (v2) => v2.lat != null && v2.lng != null ? `
@@ -63658,7 +63658,7 @@ var TYPE_WORDS = [
   ["Parking", /\b(parking|park)\b/i],
   ["Border & permits", /\b(gate\s?pass|docs?|document|certificate|cheti|paper\s?work|inspector|permit|carbon\s?tax|customs|zra|tra|t1|bond|clearance|kingamuzi|e-?seal|seal|sticker|border|whisky|wisky|visa|immigration)\b/i],
   ["Road toll", /\b(toll|peage|council|tanroads?|checkpoint|manisapa|bridge)\b/i],
-  ["Loading & offloading", /\b(mzigo|kupanga|kupakia|kupakua|kupakuwa|kushusha|lashing|offload\w*|loading fee|forklift|rearrangement|turubai|tarpaulin|kamba|vigogo|jerk|tipping|discharge)/i],
+  ["Loading & offloading", /\b(mzigo|kupanga|kupakia|kupakua|kupakuwa|kushusha|lashing|offload\w*|loading fee|forklift|rearrangement|turubai|tarpaulin|kamba|ratchet|lashing straps?|belts?\s*\(?\d+\s?t\d|vigogo|jerk|tipping|discharge)/i],
   ["Repairs & parts", /\b(mechanic|fundi|ufundi|paint|rangi|kunyosha|body\s?work|filter|bulb|light|welding|electric|relay|mirror|kioo|align|service|spare|oil|clutch|brake|repair|fix\w*|gear|battery|spring|hose|towing|garage|bolt|bearing|radiator|adjuster|bush|pin\b|axel|shoe|door|window|connector|pipe|airdry|separator|tank|grease|greasing|wiper|wipes|horn|machine|laba|starter|alternator|pump|cleaner|sensor|separator)/i],
   ["Fuel", /\b(fuel|diesel|mafuta|sheli|filling station|petrol|litre|liter|ltr)/i],
   ["Driver & allowances", /\b(allowance|posho|food|chakula|transport|boda|bodaboda|bajaji|nauli|usafiri|medicine|hospital|handover|rescue|driver|salary|advance|accommodation|medic\w*|fare|lodging|guest)/i]
@@ -63974,6 +63974,9 @@ var expenseNote = (r3) => {
   return "Expense saved" + (plates.length ? " on " + plates.join(", ") : " (no truck named)") + ": " + Object.entries(cur).map(([c2, n2]) => c2 + " " + Math.round(n2).toLocaleString("en-US")).join(" + ");
 };
 
+// server/whatsapp/pdf.ts
+import crypto3 from "node:crypto";
+
 // node_modules/unpdf/dist/index.mjs
 function polyfillDOMMatrix2() {
   if (typeof globalThis.DOMMatrix !== "undefined") return;
@@ -64152,8 +64155,22 @@ var plateOf3 = (d2, l2) => "T " + d2 + " " + l2.toUpperCase();
 var num3 = (s2) => +s2.replace(/,/g, "");
 var r2 = (n2) => Math.round(n2 * 100) / 100;
 var platesIn = (s2) => [...new Set([...s2.matchAll(PLATE5)].map((m2) => plateOf3(m2[1], m2[2])))];
+var PLATE_LIST = /\bT\s?(\d{3})((?:\s?[,/&]\s?\d{3})+)\b(?!\s?[A-Z]{3}\b)/gi;
+function plateList(s2, fleet) {
+  const plates = [], unsure = [];
+  for (const m2 of s2.matchAll(PLATE_LIST)) {
+    for (const n2 of [m2[1], ...m2[2].split(/[,/&]/).map((x3) => x3.trim()).filter(Boolean)]) {
+      const hit = [...fleet].filter((p) => p.slice(2, 5) === n2);
+      if (hit.length === 1) {
+        if (!plates.includes(hit[0])) plates.push(hit[0]);
+      } else if (!unsure.includes("T " + n2)) unsure.push("T " + n2);
+    }
+  }
+  return { plates, unsure };
+}
+var SCANNER = /\b(any\s?scanner|cam\s?scanner|tap\s?scanner|genius scan|adobe scan|microsoft lens|scanned (?:with|by) [\w ]{2,20}|scan)\b/gi;
 function tidyItem(s2) {
-  const t2 = s2.replace(PLATE5, " ").replace(/([-–])\s*[-–]/g, "$1").replace(/\s*[-–:,/]\s*$/, "").replace(/^\s*[-–:,/]\s*/, "").replace(/\s{2,}/g, " ").trim();
+  const t2 = s2.replace(PLATE5, " ").replace(PLATE_LIST, " ").replace(/([-–])\s*[-–]/g, "$1").replace(/\s*[-–:,/]\s*$/, "").replace(/^\s*[-–:,/]\s*/, "").replace(/\s{2,}/g, " ").trim();
   const low = t2 === t2.toUpperCase() ? t2.toLowerCase() : t2;
   return low.charAt(0).toUpperCase() + low.slice(1);
 }
@@ -64172,14 +64189,16 @@ function dateOf(s2) {
   if (mo2 < 1 || mo2 > 12 || d2 < 1 || d2 > 31 || y2 < 2e3 || y2 > 2100) return "";
   return y2 + "-" + String(mo2).padStart(2, "0") + "-" + String(d2).padStart(2, "0");
 }
-function placeLines(items, docPlates, fleet, typeOf) {
+function placeLines(items, docPlates2, fleet, typeOf) {
   const out = [];
   const unknown = /* @__PURE__ */ new Set();
   for (const it2 of items) {
-    const own = platesIn(it2.desc);
+    const list = plateList(it2.desc, fleet);
+    const own = [.../* @__PURE__ */ new Set([...platesIn(it2.desc), ...list.plates])];
     own.filter((p) => !fleet.has(p)).forEach((p) => unknown.add(p));
+    list.unsure.forEach((p) => unknown.add(p));
     const mine = own.filter((p) => fleet.has(p));
-    const ps2 = mine.length ? mine : own.length ? [] : docPlates;
+    const ps2 = mine.length ? mine : own.length ? [] : docPlates2;
     const description = tidyItem(it2.desc);
     if (!ps2.length) {
       out.push({ plate: "", amount: it2.amount, description, type: typeOf(it2.desc) });
@@ -64199,10 +64218,10 @@ function readPdf(text2, extra, fleet) {
   const body = String(text2 || "").replace(/ /g, " ");
   const L2 = body.split(/\r?\n/).map((s2) => s2.replace(/\s+/g, " ").trim()).filter(Boolean);
   const blank = { dir: "none", form: "other", vendor: "", customer: "", docNo: "", date: "", currency: "", lines: [], total: 0, doubt: "" };
-  if (L2.join("").replace(/\W/g, "").length < 20) return { ...blank, form: "scanned", doubt: "The PDF has no text the app can read (a scan or photo, or a damaged file). Fill in the amount and truck from the file" };
+  if (L2.join(" ").replace(SCANNER, " ").replace(/\W/g, "").length < 20) return { ...blank, form: "scanned", doubt: "The PDF has no text the app can read (a scan or photo, or a damaged file). Fill in the amount and truck from the file" };
   const all = L2.join("\n");
   const known2 = (ps2) => ps2.filter((p) => fleet.has(p));
-  const docPlates = known2(platesIn(all + "\n" + extra));
+  const docPlates2 = known2([.../* @__PURE__ */ new Set([...platesIn(all + "\n" + extra), ...plateList(all + "\n" + extra, fleet).plates])]);
   const currency = /\b(USD|US\$)\b|\$\s?\d/i.test(all) ? "USD" : /\b(ZMW|kwacha)\b/i.test(all) ? "ZMW" : /\b(TZS|TSH|shillings?)\b/i.test(all) ? "TZS" : "";
   const typeOf = (vendor2) => (d2) => {
     const t2 = guessType(d2);
@@ -64217,38 +64236,38 @@ function readPdf(text2, extra, fleet) {
     const incl = all.match(/TOTAL INCL(?:USIVE)?\.? OF TAX\s*:?\s*([\d,]+(?:\.\d+)?)/i);
     const excl = all.match(/TOTAL EXCL(?:USIVE)?\.? OF TAX\s*:?\s*([\d,]+(?:\.\d+)?)/i);
     const total2 = incl ? num3(incl[1]) : 0;
-    const net = excl ? num3(excl[1]) : total2;
+    const net2 = excl ? num3(excl[1]) : total2;
     const dir2 = FCL_NAME.test(vendor2) && !FCL_NAME.test(customer2) ? "income" : "expense";
     const doubts = [];
     const h2 = L2.findIndex((l2) => /^DESCRIPTION\b/i.test(l2));
     const e2 = L2.findIndex((l2, i2) => i2 > h2 && /^TOTAL EXCL/i.test(l2));
-    const items = [];
+    const items2 = [];
     let desc = [];
     if (h2 >= 0 && e2 > h2) {
       for (const l2 of L2.slice(h2 + 1, e2)) {
         const m2 = l2.match(/^(.*?)(?:^|\s)(\d+(?:\.\d+)?)\s+([\d,]+\.\d{2})(?:\s+[A-Z])?$/);
         if (m2) {
-          items.push({ desc: [...desc, m2[1]].join(" ").trim(), qty: +m2[2], amt: num3(m2[3]) });
+          items2.push({ desc: [...desc, m2[1]].join(" ").trim(), qty: +m2[2], amt: num3(m2[3]) });
           desc = [];
         } else desc.push(l2);
       }
       if (desc.join("").trim()) doubts.push("part of the item list could not be read");
     } else doubts.push("the item list could not be found");
     let amounts = [];
-    const sumA = items.reduce((a2, x3) => a2 + x3.amt, 0), sumQ = items.reduce((a2, x3) => a2 + x3.amt * x3.qty, 0);
-    if (items.length && Math.abs(sumA - net) < 0.5) amounts = items.map((x3) => x3.amt);
-    else if (items.length && Math.abs(sumQ - net) < 0.5) amounts = items.map((x3) => r2(x3.amt * x3.qty));
-    else if (items.length) doubts.push("the item amounts do not add up to the total");
-    if (amounts.length && net > 0 && Math.abs(total2 - net) >= 0.01) {
-      const k2 = total2 / net;
+    const sumA = items2.reduce((a2, x3) => a2 + x3.amt, 0), sumQ = items2.reduce((a2, x3) => a2 + x3.amt * x3.qty, 0);
+    if (items2.length && Math.abs(sumA - net2) < 0.5) amounts = items2.map((x3) => x3.amt);
+    else if (items2.length && Math.abs(sumQ - net2) < 0.5) amounts = items2.map((x3) => r2(x3.amt * x3.qty));
+    else if (items2.length) doubts.push("the item amounts do not add up to the total");
+    if (amounts.length && net2 > 0 && Math.abs(total2 - net2) >= 0.01) {
+      const k2 = total2 / net2;
       amounts = amounts.map((a2) => r2(a2 * k2));
       amounts[amounts.length - 1] = r2(amounts[amounts.length - 1] + total2 - amounts.reduce((a2, b2) => a2 + b2, 0));
     }
-    const its = amounts.length ? items.map((x3, i2) => ({ desc: x3.desc, amount: amounts[i2] })) : [{ desc: items.map((x3) => x3.desc).join(", ") || "Legal receipt " + docNo2, amount: total2 }];
-    const { out: out2, unknown } = placeLines(its, docPlates, fleet, typeOf(vendor2));
+    const its2 = amounts.length ? items2.map((x3, i2) => ({ desc: x3.desc, amount: amounts[i2] })) : [{ desc: items2.map((x3) => x3.desc).join(", ") || "Legal receipt " + docNo2, amount: total2 }];
+    const { out: out2, unknown: unknown2 } = placeLines(its2, docPlates2, fleet, typeOf(vendor2));
     if (!total2) doubts.push("no total printed");
     if (!date3) doubts.push("no date printed");
-    if (unknown.length) doubts.push(unknown.join(", ") + (unknown.length > 1 ? " are" : " is") + " not in the FCL fleet");
+    if (unknown2.length) doubts.push(unknown2.join(", ") + (unknown2.length > 1 ? " are" : " is") + " not in the FCL fleet");
     if (out2.some((l2) => !l2.plate)) doubts.push("no FCL truck named on " + (out2.length > 1 ? "every item" : "it"));
     if (currency && currency !== "TZS") doubts.push("the amount is in " + currency);
     return { dir: dir2, form: "tra", vendor: vendor2, customer: customer2, docNo: docNo2, date: date3, currency: currency || "TZS", lines: out2, total: total2, doubt: doubts.join("; ") };
@@ -64263,17 +64282,165 @@ function readPdf(text2, extra, fleet) {
     }
     if (total) break;
   }
+  const items = [];
+  for (const l2 of L2) {
+    const m2 = l2.match(/^(.*?[A-Za-z].*?)\s+(\d+(?:\.\d+)?)\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/);
+    if (m2 && Math.abs(+m2[2] * num3(m2[3]) - num3(m2[4])) < 1) items.push({ desc: m2[1], amount: num3(m2[4]) });
+  }
+  const itemSum = r2(items.reduce((a2, x3) => a2 + x3.amount, 0));
+  const alone = L2.filter((l2) => /^[\d,]+\.\d{2}$/.test(l2)).map(num3);
+  let net = 0;
+  for (let i2 = 0; i2 + 2 < alone.length; i2++) {
+    const [a2, b2, c2] = alone.slice(i2, i2 + 3);
+    if (a2 > 0 && b2 > 0 && Math.abs(a2 + b2 - c2) < 0.5 && (!total || Math.abs(c2 - total) < 0.5)) {
+      net = a2;
+      total = c2;
+      break;
+    }
+  }
+  if (!total && itemSum > 0 && alone.some((x3) => Math.abs(x3 - itemSum) < 0.5)) total = itemSum;
+  if (!net) net = total;
+  const lpo = /\blocal purchase order\b|\bL\.?P\.?O\.?\s*(?:no|number|#)\b/i.test(all);
   const money3 = total > 0 || /\b(invoice|receipt|risiti|amount|total|paid|payment|bill)\b/i.test(all);
   if (!money3) return { ...blank, doubt: "No amount in this PDF." };
-  const vendor = L2.find((l2) => /[A-Za-z]{3}/.test(l2) && !/^(tax\s+)?(invoice|receipt|cash sale|bill|quotation|proforma|statement)\b/i.test(l2) && l2.length <= 60) || "";
-  const customer = (all.match(/\b(?:bill(?:ed)? to|customer(?: name)?|client)\s*:?\s*(.+)/i)?.[1] || "").trim().slice(0, 80);
-  const docNo = all.match(/\b(?:invoice|receipt|bill|voucher|document)\s*(?:no\.?|number|#)\s*:?\s*([A-Z0-9][A-Z0-9/-]*)/i)?.[1] || "";
+  const to2 = lpo ? L2.findIndex((l2) => /^(dr\s?\/\s?cr\s+to|supplier|to)\b\s*:?/i.test(l2)) : -1;
+  const vendor = (to2 >= 0 ? L2[to2 + 1]?.replace(/\s+(date|lpo\s*no|tin\s*no|vat\s*no|currency|p\.?\s?o\.?\s*box)\b.*$/i, "").trim() : "") || L2.find((l2) => /[A-Za-z]{3}/.test(l2) && !/^(tax\s+)?(invoice|receipt|cash sale|bill|quotation|proforma|statement|dr\s?\/\s?cr)\b/i.test(l2) && l2.length <= 60) || "";
+  const customer = lpo ? "" : (all.match(/\b(?:bill(?:ed)? to|customer(?: name)?|client)\s*:?\s*(.+)/i)?.[1] || "").trim().slice(0, 80);
+  const docNo = all.match(/\b(?:invoice|receipt|bill|voucher|document|lpo|p\.?o\.?)\s*(?:no\.?|number|#)\s*:?\s*([A-Z0-9][A-Z0-9/-]*)/i)?.[1] || "";
   const date2 = dateOf(all);
-  const dir = FCL_NAME.test(vendor) && !FCL_NAME.test(customer) ? "income" : "expense";
-  const typ = typeOf(vendor)(L2.filter((l2) => platesIn(l2).length).join(" ") || vendor);
-  const { out } = placeLines([{ desc: (vendor || "PDF document") + (docNo ? " " + docNo : ""), amount: total }], docPlates, fleet, () => typ);
-  const why = [/\b(quotation|proforma|pro-forma|statement)\b/i.test(all) ? "it looks like a quotation or statement, not a payment" : "", total ? "" : "no total found", currency ? "" : "no currency printed"].filter(Boolean);
-  return { dir, form: "other", vendor, customer, docNo, date: date2, currency, lines: out, total, doubt: "Not a TRA legal receipt, so the app filled in what it could" + (why.length ? " (" + why.join("; ") + ")" : "") + ". Check it against the PDF." };
+  const dir = !lpo && FCL_NAME.test(vendor) && !FCL_NAME.test(customer) ? "income" : "expense";
+  const byItem = items.length > 0 && Math.abs(itemSum - net) < 0.5 && total > 0;
+  let its;
+  if (byItem) {
+    const k2 = net > 0 ? total / net : 1;
+    const amounts = items.map((x3) => r2(x3.amount * k2));
+    amounts[amounts.length - 1] = r2(amounts[amounts.length - 1] + total - amounts.reduce((a2, b2) => a2 + b2, 0));
+    its = items.map((x3, i2) => ({ desc: x3.desc, amount: amounts[i2] }));
+  } else its = [{ desc: (vendor || "PDF document") + (lpo ? " LPO" : "") + (docNo ? " " + docNo : ""), amount: total }];
+  const fallback = typeOf(vendor)(L2.filter((l2) => platesIn(l2).length).join(" ") || vendor);
+  const { out, unknown } = placeLines(its, docPlates2, fleet, (d2) => {
+    const t2 = guessType(d2);
+    return t2 !== "Other" ? t2 : fallback;
+  });
+  if (byItem && (lpo || docNo)) out.forEach((l2) => {
+    l2.description += " (" + [lpo ? "LPO" : "", docNo].filter(Boolean).join(" ") + ")";
+  });
+  const why = [
+    lpo ? "it is an LPO, FCL\u2019s order to the supplier, not a payment: save it only if no invoice for it is on file" : "",
+    /\b(quotation|proforma|pro-forma|statement)\b/i.test(all) ? "it looks like a quotation or statement, not a payment" : "",
+    total ? "" : "no total found",
+    currency ? "" : "no currency printed",
+    items.length && total && !byItem ? "the item amounts (" + itemSum.toLocaleString("en-US") + ") do not match the printed totals, so only the printed total is used" : "",
+    unknown.length ? unknown.join(", ") + (unknown.length > 1 ? " are" : " is") + " not a known FCL truck" : ""
+  ].filter(Boolean);
+  return { dir, form: lpo ? "lpo" : "other", vendor, customer, docNo, date: date2, currency, lines: out, total, doubt: (lpo ? "Local Purchase Order" : "Not a TRA legal receipt") + ", so the app filled in what it could" + (why.length ? " (" + why.join("; ") + ")" : "") };
+}
+
+// server/whatsapp/pdfAi.ts
+var GEMINI2 = "https://generativelanguage.googleapis.com/v1beta/models/";
+var MODEL2 = () => (process.env.GEMINI_MODEL || "gemini-3.6-flash").trim();
+var FALLBACK2 = () => (process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest").trim();
+var WAIT2 = { first: 25e3, fallback: 15e3 };
+var PAPER_TYPES = ["Vehicle registration card", "Road licence", "Insurance", "Transit goods licence", "Inspection certificate", "COMESA yellow card", "Driving licence", "Passport", "National ID", "Medical certificate", "Permit", "Other"];
+var S2 = (description, extra = {}) => ({ type: "STRING", description, ...extra });
+var N2 = (description) => ({ type: "NUMBER", description });
+var SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    is: S2("money: a receipt, invoice, purchase order (LPO), quotation or fine. papers: vehicle or driver papers (registration card, licence, passport, permit, insurance). other: anything else", { enum: ["money", "papers", "other"] }),
+    what: S2("For money: receipt, invoice, order, quotation, fine or other. Empty for papers"),
+    vendor: S2("For money: who issued it or, for FCL's own order (LPO), the supplier it is addressed to. Empty if none"),
+    docNo: S2("For money: the receipt, invoice or order number. Empty if none"),
+    date: S2("For money: the date on it as YYYY-MM-DD. Empty if none"),
+    currency: S2("For money: TZS, ZMW, USD, CDF, KES or MWK; empty if it does not say"),
+    total: N2("For money: the grand total printed on it, a plain number; 0 if none or unreadable"),
+    lines: {
+      type: "ARRAY",
+      description: "For money: one line per truck and cost, adding up to the total. Empty for papers",
+      items: {
+        type: "OBJECT",
+        properties: {
+          plate: S2('Tanzanian plate as "T 123 ABC" when the line names one; empty if none'),
+          amount: N2("Amount of this line with tax, a plain number"),
+          description: S2('Short plain description, e.g. "Diesel 100 L", "Oil filter x2"'),
+          type: S2("Expense category", { enum: [...TYPES] })
+        },
+        required: ["plate", "amount", "description", "type"]
+      }
+    },
+    papers: {
+      type: "ARRAY",
+      description: "For papers: one entry per document in the file (a file may hold several pages, each a different document). Empty for money",
+      items: {
+        type: "OBJECT",
+        properties: {
+          type: S2("What the document is", { enum: [...PAPER_TYPES] }),
+          plate: S2(`The vehicle plate it is for, as "T 123 ABC"; empty for a person's document`),
+          person: S2("The person it belongs to (driver), full name as printed; empty for a vehicle document"),
+          number: S2("Its number (registration S/N, licence number, passport number, permit number); empty if none"),
+          expiry: S2('Expiry or "valid until" date as YYYY-MM-DD; empty if it has none')
+        },
+        required: ["type", "plate", "person", "number", "expiry"]
+      }
+    },
+    notes: S2("Anything a person should check: unreadable parts, handwriting, a total that does not add up. Empty if nothing")
+  },
+  required: ["is", "what", "vendor", "docNo", "date", "currency", "total", "lines", "papers", "notes"]
+};
+var PROMPT = `You read a PDF posted in a WhatsApp group of FCL (Fidahussein & Company Ltd), a Tanzanian trucking company running Dar es Salaam to the DRC copper mines through Zambia. It is often a phone scan.
+Rules:
+- Report only what is printed on it. Never invent an amount, plate, name or date: leave it empty or 0 and say so in notes.
+- Plates are Tanzanian, "T 123 ABC" (trailers too). Write them with spaces even when printed "T123ABC".
+- An LPO (Local Purchase Order) is FCL's order to a supplier: is = money, what = order, vendor = the supplier it is addressed to.
+- FCL's own name on a document (as owner or payer) is not the vendor.
+- Kwacha (K) is ZMW, Tanzanian shillings are TZS.`;
+async function call2(model, body, ms2) {
+  const r3 = await fetch(GEMINI2 + encodeURIComponent(model) + ":generateContent", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+    body,
+    signal: AbortSignal.timeout(ms2)
+  });
+  const j2 = await r3.json().catch(() => ({}));
+  if (!r3.ok) throw new Error(model + " " + r3.status + ": " + (j2.error?.message || "").slice(0, 160));
+  const text2 = (j2.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
+  if (!text2) throw new Error(model + ": empty answer (" + (j2.candidates?.[0]?.finishReason || "no candidate") + ")");
+  return { ...JSON.parse(text2), model };
+}
+var PLATE6 = /^T\s?(\d{3})\s?([A-Z]{3})$/i;
+var plate = (s2) => {
+  const m2 = String(s2 || "").trim().match(PLATE6);
+  return m2 ? "T " + m2[1] + " " + m2[2].toUpperCase() : "";
+};
+var day = (s2) => /^\d{4}-\d{2}-\d{2}$/.test(String(s2 || "")) && !Number.isNaN(Date.parse(s2)) ? s2 : "";
+async function aiReadPdf(bytes, name, caption) {
+  if (!process.env.GEMINI_API_KEY) return null;
+  const body = JSON.stringify({
+    contents: [{ role: "user", parts: [
+      { inline_data: { mime_type: "application/pdf", data: Buffer.from(bytes).toString("base64") } },
+      { text: PROMPT + "\n\nFile name: " + name + (caption ? "\nCaption posted with it: " + caption : "") + "\n\nRead the PDF above." }
+    ] }],
+    generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SCHEMA }
+  });
+  let a2 = null;
+  for (const [model, ms2] of [[MODEL2(), WAIT2.first], [FALLBACK2(), WAIT2.fallback]]) {
+    try {
+      a2 = await call2(model, body, ms2);
+      break;
+    } catch (e2) {
+      console.error("pdf ai", name, e2.message);
+    }
+  }
+  if (!a2) return null;
+  return {
+    ...a2,
+    is: ["money", "papers", "other"].includes(a2.is) ? a2.is : "other",
+    date: day(a2.date),
+    total: Number(a2.total) || 0,
+    currency: /^(TZS|ZMW|USD|CDF|KES|MWK)$/.test(String(a2.currency).toUpperCase()) ? String(a2.currency).toUpperCase() : "",
+    lines: (a2.lines || []).map((l2) => ({ ...l2, plate: plate(l2.plate), amount: Number(l2.amount) || 0, type: TYPES.includes(l2.type) ? l2.type : "Other" })),
+    papers: (a2.papers || []).map((p) => ({ ...p, plate: plate(p.plate), expiry: day(p.expiry), person: String(p.person || "").trim(), number: String(p.number || "").trim() }))
+  };
 }
 
 // server/whatsapp/pdf.ts
@@ -64304,7 +64471,7 @@ function pdfReceipt(m2, r3, text2, file2) {
     source: "pdf",
     files: file2,
     text: text2.slice(0, 6e3),
-    kind: income ? "income" : r3.form === "tra" ? "receipt" : r3.dir === "none" ? "other" : "invoice",
+    kind: income ? "income" : r3.form === "tra" ? "receipt" : r3.form === "lpo" ? "order" : r3.dir === "none" ? "other" : "invoice",
     vendor: r3.vendor,
     docNo: r3.docNo,
     date: r3.date || dayOf(m2.t),
@@ -64330,39 +64497,185 @@ function pdfNote(rc, r3, name) {
   const amt = Object.entries(cur).filter(([, n2]) => n2 > 0).map(([c2, n2]) => (c2 === "?" ? "" : c2 + " ") + fmt(n2)).join(" + ") || "amount not read";
   const plates = [...new Set(rc.lines.map((l2) => l2.plate).filter(Boolean))];
   const on2 = plates.length ? " on " + plates.join(", ") : "";
-  if (!rc.checked) return "PDF picked up, needs checking in Receipts & expenses" + on2 + ": " + amt;
+  if (!rc.checked) return (rc.kind === "order" ? "LPO" + (rc.docNo ? " " + rc.docNo : "") + " (an order, not a payment)" : "PDF") + " picked up, needs checking in Receipts & expenses" + on2 + ": " + amt;
   if (rc.kind === "income") return "Money in saved" + on2 + ": " + amt + " (FCL receipt" + (rc.docNo ? " " + rc.docNo : "") + (rc.lines[0]?.payee ? " to " + rc.lines[0].payee : "") + ")";
   return "Expense saved" + on2 + ": " + amt + " (from PDF" + (rc.docNo ? " " + rc.docNo : "") + ")";
 }
-async function pdfExpense(sb, m2, fleet) {
+var MONEY_NAME = /\b(receipts?|risiti|invoices?|bills?|lpo|payments?|paid|malipo|fuel|diesel|mafuta|fines?|faini|toll|parking|expenses?|cash|tsh|tzs|usd|zmw|kwacha)\b|\d{1,3}(?:,\d{3})+|\d{4,}/i;
+function docPlates(name, text2, fleet) {
+  const own = name.replace(/_+/g, " ");
+  const named = [.../* @__PURE__ */ new Set([...platesIn(own), ...plateList(own, fleet).plates])];
+  return (named.length ? named : platesIn(text2).filter((p) => fleet.has(p))).slice(0, 8);
+}
+function docKind(text2) {
+  const t2 = text2.replace(/\s+/g, " ");
+  return [
+    [/vehicle registration card|certificate of registration/i, "Vehicle registration card"],
+    [/conveying transit goods|transit licen[cs]e/i, "Transit goods licence"],
+    [/driving licen[cs]e/i, "Driving licence"],
+    [/\bpassport\b/i, "Passport"],
+    [/insurance|cover note/i, "Insurance"],
+    [/road licen[cs]e/i, "Road licence"],
+    [/inspection/i, "Inspection certificate"],
+    [/comesa|yellow card/i, "COMESA yellow card"]
+  ].filter(([re2]) => re2.test(t2)).map(([, n2]) => n2).join(", ");
+}
+function docRecords(m2, plates, kind, file2, fleet, hash2 = "") {
+  const now2 = (/* @__PURE__ */ new Date()).toISOString();
+  return plates.map((p) => ({
+    id: "DOC-WA-" + tail(m2.id) + "-" + p.replace(/\s/g, ""),
+    kind: fleet.has(p) ? "truck" : "trailer",
+    assetType: fleet.has(p) ? "truck" : "trailer",
+    name: kind || "Document from WhatsApp",
+    owner: p,
+    expiry: "",
+    resp: "Fleet admin",
+    renewal: "Needs checking",
+    note: m2.doc?.name || "",
+    source: "whatsapp",
+    file: file2,
+    also: plates.filter((x3) => x3 !== p),
+    received: now2,
+    hash: hash2,
+    wa: { id: "live-" + m2.id, g: m2.group, who: m2.senderName || m2.sender, t: m2.t }
+  }));
+}
+var title3 = (s2) => s2.toLowerCase().replace(/\b\w/g, (c2) => c2.toUpperCase());
+function aiDocRecords(m2, ai2, named, file2, fleet, hash2 = "") {
+  const now2 = (/* @__PURE__ */ new Date()).toISOString();
+  const vehicles = [...new Set(ai2.papers.map((p) => p.plate).filter(Boolean))];
+  const trucks = named.filter((p) => fleet.has(p));
+  const forPeople = trucks.length ? trucks : named.length ? named : vehicles.filter((p) => fleet.has(p));
+  const all = [.../* @__PURE__ */ new Set([...named, ...vehicles])];
+  const out = [];
+  ai2.papers.forEach((p, i2) => {
+    for (const owner of p.plate ? [p.plate] : forPeople) {
+      out.push({
+        id: "DOC-WA-" + tail(m2.id) + "-" + (i2 + 1) + "-" + owner.replace(/\s/g, ""),
+        kind: p.person ? "driver" : fleet.has(owner) ? "truck" : "trailer",
+        assetType: p.person ? "driver" : fleet.has(owner) ? "truck" : "trailer",
+        name: p.type + (p.person ? " \xB7 " + title3(p.person) : ""),
+        owner,
+        expiry: p.expiry ? (/* @__PURE__ */ new Date(p.expiry + "T23:59:00+03:00")).toISOString() : "",
+        resp: p.person ? "HR" : "Fleet admin",
+        renewal: "Needs checking",
+        number: p.number,
+        person: p.person,
+        note: [p.number, m2.doc?.name || ""].filter(Boolean).join(" \xB7 "),
+        source: "whatsapp",
+        file: file2,
+        also: all.filter((x3) => x3 !== owner),
+        received: now2,
+        hash: hash2,
+        ai: ai2.model,
+        wa: { id: "live-" + m2.id, g: m2.group, who: m2.senderName || m2.sender, t: m2.t }
+      });
+    }
+  });
+  return out;
+}
+function aiRead(ai2, r3, named, fleet, scanned) {
+  const one = named.filter((p) => fleet.has(p));
+  const odd = [...new Set(ai2.lines.map((l2) => l2.plate).filter((p) => p && !fleet.has(p)))];
+  const lines = (ai2.lines.length ? ai2.lines : [{ plate: "", amount: ai2.total, description: [ai2.vendor, ai2.docNo].filter(Boolean).join(" ") || "PDF document", type: "Other" }]).map((l2) => ({ ...l2, plate: l2.plate && fleet.has(l2.plate) ? l2.plate : !l2.plate && one.length === 1 ? one[0] : "" }));
+  const order = ai2.what === "order" || r3.form === "lpo";
+  const why = [
+    order ? "it is an LPO, FCL\u2019s order to the supplier, not a payment: save it only if no invoice for it is on file" : "",
+    /quotation/i.test(ai2.what) ? "it is a quotation, not a payment" : "",
+    odd.length ? odd.join(", ") + (odd.length > 1 ? " are" : " is") + " not a known FCL truck" : "",
+    ai2.notes
+  ].filter(Boolean);
+  return {
+    dir: "expense",
+    form: order ? "lpo" : "other",
+    vendor: ai2.vendor || r3.vendor,
+    customer: "",
+    docNo: ai2.docNo || r3.docNo,
+    date: ai2.date || r3.date,
+    currency: ai2.currency || r3.currency,
+    lines,
+    total: ai2.total || lines.reduce((a2, l2) => a2 + l2.amount, 0),
+    doubt: "Read by Gemini from " + (scanned ? "a scanned PDF" : "the PDF (the app could not find the total)") + (why.length ? " (" + why.join("; ") + ")" : "")
+  };
+}
+async function seenBefore(sb, m2, hash2) {
+  const own = tail(m2.id);
+  const { data: r3 } = await sb.from("receipts").select("id").eq("data->>hash", hash2).neq("id", "RC-WA-" + own).limit(1);
+  if (r3?.length) return r3[0].id;
+  const { data: d2 } = await sb.from("documents").select("id").eq("extra->>hash", hash2).not("id", "like", "DOC-WA-" + own + "%").limit(1);
+  return d2?.[0]?.id || "";
+}
+async function sameOrder(sb, rc) {
+  if (rc.kind !== "order" || !rc.docNo || !rc.vendor) return "";
+  const { data } = await sb.from("receipts").select("id").eq("kind", "order").eq("doc_no", rc.docNo).eq("vendor", rc.vendor).neq("id", rc.id).limit(1);
+  return data?.[0]?.id || "";
+}
+async function pdfExpense(sb, m2, fleet, bytesGiven) {
   const d2 = m2.doc;
   let bytes;
-  try {
+  if (bytesGiven) bytes = bytesGiven;
+  else try {
     bytes = await downloadMedia(d2);
   } catch (e2) {
-    return { rc: null, note: "PDF " + d2.name + " not read: " + e2.message + ". Download it from WhatsApp and add it under Receipts & expenses.", failed: true };
+    return { rc: null, docs: [], note: "PDF " + d2.name + " not read: " + e2.message + ". Download it from WhatsApp and add it under Receipts & expenses.", failed: true };
   }
+  const hash2 = crypto3.createHash("sha256").update(bytes).digest("hex");
+  const dup = await seenBefore(sb, m2, hash2);
+  if (dup) return { rc: null, docs: [], failed: false, dup, note: "PDF " + d2.name + ": the same file was posted before (" + dup + "), not saved again" };
   const text2 = await pdfText(bytes);
-  const r3 = readPdf(text2, d2.name + "\n" + d2.caption, fleet);
-  if (r3.dir === "none" && r3.form !== "scanned") return { rc: null, note: pdfNote(null, r3, d2.name), failed: false };
-  const key3 = "wa-" + tail(m2.id) + ".pdf";
-  const { error } = await sb.storage.from("receipts").upload(key3, bytes, { contentType: "application/pdf", upsert: true });
-  if (error) console.error("receipts bucket", key3, error.message);
-  const rc = pdfReceipt(m2, r3, text2, error ? [] : [{ key: key3, type: "application/pdf", name: d2.name }]);
-  if (error) rc.notes += " (The PDF itself could not be kept: " + error.message + ".)";
-  return { rc, note: pdfNote(rc, r3, d2.name), failed: false };
+  const label = d2.name.replace(/_+/g, " ") + "\n" + d2.caption;
+  const r3 = readPdf(text2, label, fleet);
+  const named = docPlates(label, "", fleet);
+  const scanned = r3.form === "scanned";
+  const ai2 = scanned || r3.dir !== "none" && !r3.total ? await aiReadPdf(bytes, d2.name, d2.caption) : null;
+  const keep = async (key3) => {
+    const { error } = await sb.storage.from("receipts").upload(key3, bytes, { contentType: "application/pdf", upsert: true });
+    if (error) console.error("receipts bucket", key3, error.message);
+    return error ? null : { key: key3, type: "application/pdf", name: d2.name };
+  };
+  const saveDocs = async (docs, what) => {
+    const owners = [...new Set(docs.map((x3) => x3.owner))];
+    const { error } = await sb.from("documents").upsert(docs.map((x3) => toRow("documents", x3)), { onConflict: "id", ignoreDuplicates: true });
+    if (error) return { rc: null, docs: [], note: "PDF " + d2.name + " is " + what + " for " + owners.join(", ") + " but could not be kept: " + error.message, failed: true };
+    return { rc: null, docs, failed: false, note: what.charAt(0).toUpperCase() + what.slice(1) + " kept on " + owners.join(", ") + (docs[0].file ? "" : " (the file itself could not be stored)") + ": needs checking in Insurance & fines \u203A From WhatsApp" };
+  };
+  if (ai2?.is === "papers" && ai2.papers.length) {
+    const docs = aiDocRecords(m2, ai2, named, await keep("wa-doc-" + tail(m2.id) + ".pdf"), fleet, hash2);
+    if (docs.length) return saveDocs(docs, docs.length > 1 ? ai2.papers.length + " documents read by Gemini (" + [...new Set(ai2.papers.map((p) => p.type))].join(", ") + ")" : ai2.papers[0].type + " read by Gemini");
+  }
+  const notMoney = ai2 ? ai2.is !== "money" : r3.dir === "none" && (!scanned || !MONEY_NAME.test(label));
+  const plates = notMoney ? docPlates(label, text2, fleet) : [];
+  if (plates.length) {
+    const kind = docKind(text2);
+    return saveDocs(docRecords(m2, plates, kind, await keep("wa-doc-" + tail(m2.id) + ".pdf"), fleet, hash2), kind || "Document");
+  }
+  if (!ai2 && r3.dir === "none" && !scanned) return { rc: null, docs: [], note: pdfNote(null, r3, d2.name), failed: false };
+  if (ai2 && ai2.is !== "money") return { rc: null, docs: [], note: "PDF " + d2.name + " read by Gemini: no amount in it and no truck named", failed: false };
+  const read = ai2?.is === "money" ? aiRead(ai2, r3, named, fleet, scanned) : r3;
+  const file2 = await keep("wa-" + tail(m2.id) + ".pdf");
+  const rc = pdfReceipt(m2, read, text2, file2 ? [file2] : []);
+  rc.hash = hash2;
+  if (ai2?.is === "money") {
+    rc.aiMsg = "Read by Gemini (" + ai2.model + ")";
+    rc.confidence = "medium";
+  }
+  if (!file2) rc.notes += " (The PDF itself could not be kept.)";
+  const again = await sameOrder(sb, rc);
+  if (again) return { rc: null, docs: [], failed: false, dup: again, note: "LPO " + rc.docNo + " from " + rc.vendor + " was picked up before (" + again + "), not saved again" };
+  return { rc, docs: [], note: pdfNote(rc, read, d2.name) + (ai2?.is === "money" ? " (read by Gemini)" : ""), failed: false };
 }
-async function pdfMessage(sb, m2, fleet) {
-  const p = await pdfExpense(sb, m2, fleet);
+async function pdfMessage(sb, m2, fleet, bytes) {
+  const p = await pdfExpense(sb, m2, fleet, bytes);
   const cap = m2.doc?.caption || "";
-  const capRc = cap && !p.rc?.checked ? expenseOf({ ...m2, text: cap }, fleet) : null;
+  const capRc = cap && !p.dup && !p.rc?.checked && !p.docs.length ? expenseOf({ ...m2, text: cap }, fleet) : null;
   if (!capRc) return p;
   if (p.rc?.files.length) {
     capRc.files = p.rc.files;
     capRc.source = "pdf";
     capRc.notes += " The PDF posted with it is attached.";
+    capRc.hash = p.rc.hash;
   }
-  return { rc: capRc, failed: false, note: expenseNote(capRc) + " (from the caption" + (capRc.files.length ? "; PDF attached" : "") + ")" };
+  return { rc: capRc, docs: [], failed: false, note: expenseNote(capRc) + " (from the caption" + (capRc.files.length ? "; PDF attached" : "") + ")" };
 }
 
 // server/whatsapp/agent.ts
@@ -64515,6 +64828,14 @@ async function handle(c2, m2, by) {
     return { kind: classify(m2.text)?.kind || "other", status: "review", plates: [], records: [], note: "Not recorded: " + e2.message };
   }
 }
+function withPdf(out, p) {
+  const plates = [.../* @__PURE__ */ new Set([...out.plates, ...p.rc?.lines.map((l2) => l2.plate).filter(Boolean) || [], ...p.docs.map((x3) => x3.owner)])];
+  const unsure = p.failed || !!p.rc && !p.rc.checked;
+  const docRefs = p.docs.map((x3) => ({ type: "document", id: x3.id }));
+  const records = [...out.records.filter((r3) => !docRefs.some((d2) => d2.id === r3.id)), ...docRefs];
+  const made = out.records.filter((r3) => r3.type !== "document").length > 0;
+  return { ...out, kind: made ? out.kind : docRefs.length ? "docs" : "money", plates, records, note: [out.note, p.note].filter(Boolean).join(" \xB7 "), status: made ? out.status : docRefs.length ? "recorded" : unsure ? "review" : "noted" };
+}
 async function ingest(msgs, originUrl) {
   const res = { mode: "supabase", received: msgs.length, marked: 0, processed: 0, recorded: 0, review: 0 };
   if (!msgs.length) return res;
@@ -64551,9 +64872,7 @@ async function ingest(msgs, originUrl) {
       out = cap ? await handle(c2, { ...m2, text: cap, context: await contextFor(c2, { ...m2, text: cap }) }) : { kind: "money", status: "noted", plates: [], records: [], note: "" };
       const p = await pdfMessage(sb, m2, fleet);
       if (p.rc) await saveExpenses(sb, [p.rc]);
-      const plates = [.../* @__PURE__ */ new Set([...out.plates, ...p.rc?.lines.map((l2) => l2.plate).filter(Boolean) || []])];
-      const unsure = p.failed || !!p.rc && !p.rc.checked;
-      out = { ...out, kind: out.records.length ? out.kind : "money", plates, note: [out.note, p.note].filter(Boolean).join(" \xB7 "), status: out.records.length ? out.status : unsure ? "review" : "noted" };
+      out = withPdf(out, p);
       rep = "";
     } else {
       out = await handle(c2, { ...m2, context: await contextFor(c2, m2) });
@@ -64599,9 +64918,9 @@ var json = (body, status = 200) => Response.json(body, { status, headers: { "cac
 function keyOk(given) {
   const want = process.env.WHAPI_WEBHOOK_KEY || "";
   if (!want || !given) return false;
-  const a2 = crypto3.createHash("sha256").update(given).digest();
-  const b2 = crypto3.createHash("sha256").update(want).digest();
-  return crypto3.timingSafeEqual(a2, b2);
+  const a2 = crypto4.createHash("sha256").update(given).digest();
+  const b2 = crypto4.createHash("sha256").update(want).digest();
+  return crypto4.timingSafeEqual(a2, b2);
 }
 async function POST(req) {
   const url = new URL(req.url);

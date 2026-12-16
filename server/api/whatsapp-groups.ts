@@ -18,12 +18,15 @@
    POST { action: 'bot', groups, mode, number }  Supabase mode: saves the "WhatsApp bot replies" card:
                                the groups the bot answers in (only these; every other group is only read),
                                how much it answers and its number. Ticked groups are marked so they are read.
+   POST { action: 'reread', days }         Supabase mode: reads again the PDFs of the last `days` (max 90) the
+                               app could not read before (scans, documents; Gemini reads what the app
+                               cannot). Works ~35 s a call and says how many are left: call again until 0.
    Marking a group is done in the app (Supabase: a write to wa_groups; demo: saved in the browser). */
 import crypto from 'node:crypto';
 import { supabaseAdmin } from '../fleet-chat/data';
 import { isOwnReply } from '../../src/lib/groupAgent';
 import { REPORT_INTENTS, REPORTS } from '../../src/lib/groupAgentRules';
-import { decideByHand, fromWhapi, ingest, sendGroupReport, type GroupMsg, type Kind } from '../whatsapp/agent';
+import { decideByHand, fromWhapi, ingest, rereadPdfs, sendGroupReport, type GroupMsg, type Kind } from '../whatsapp/agent';
 import { staffUser } from '../whatsapp/staff';
 import { allowedGroups, groupAllowed, groupMessages, listGroups, sendText, whapiConfigured } from '../whatsapp/whapi';
 import { BOT_KEY, readBotSettings } from '../../src/lib/waBot';
@@ -73,7 +76,7 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   const g = await guard(req);
   if (g.fail) return g.fail;
-  let body: { action?: string; jid?: string; hours?: number; since?: number; id?: string; as?: string; plate?: string; quoted?: string; body?: string; intent?: string; groups?: string[]; mode?: string; number?: string };
+  let body: { action?: string; jid?: string; hours?: number; days?: number; since?: number; id?: string; as?: string; plate?: string; quoted?: string; body?: string; intent?: string; groups?: string[]; mode?: string; number?: string };
   try { body = (await req.json()) as typeof body; } catch { return json({ error: 'Body must be JSON' }, 400); }
   const origin = new URL(req.url).origin;
   try {
@@ -129,6 +132,10 @@ export async function POST(req: Request): Promise<Response> {
         if (e2) throw new Error('wa_groups: ' + e2.message);
       }
       return json({ ok: true, bot: saved });
+    }
+    if (body.action === 'reread') {
+      const r = await rereadPdfs(Number(body.days) || 30, 35_000, origin);
+      return json({ ok: true, ...r });
     }
     if (body.action === 'decide') {
       const out = await decideByHand(String(body.id || ''), String(body.as || '') as Kind | 'dismiss', String(body.plate || ''), g.user.email || 'staff', origin);

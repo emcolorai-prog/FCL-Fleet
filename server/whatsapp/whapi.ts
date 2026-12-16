@@ -92,6 +92,9 @@ export function pdfOf(m: WhapiMessage): { id: string; link: string; name: string
   return { id: String(d.id || ''), link: String(d.link || ''), name, size: Number(d.file_size) || 0 };
 }
 
+/** One message by its id (GET /messages/{id}): an older PDF is fetched again to re-read it. */
+export const getMessage = (id: string) => call<WhapiMessage>('/messages/' + encodeURIComponent(id));
+
 /** Downloads a file posted in a group: from the link Whapi gives (auto download), else GET /media/{id}. */
 export async function downloadMedia(doc: { id: string; link: string }, max = 10 * 1024 * 1024): Promise<Uint8Array> {
   const get = async (url: string, auth: boolean) => {

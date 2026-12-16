@@ -18,8 +18,8 @@ import { KIND_LABEL, type Kind, type RecRef, type Status } from '../lib/groupAge
 import { date, num } from '../lib/format';
 import type { Tone } from '../lib/tone';
 import { isSupabase } from '../lib/supabase';
-import { WA_EVENT, decide, loadGroups, loadMessages, pullGroup, readAgain, setMarked, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
-import { useStore } from '../store/store';
+import { WA_EVENT, decide, loadGroups, loadMessages, pullGroup, readAgain, rereadPdfs, setMarked, syncGroupsFromWhapi, type WaGroup, type WaMessage } from '../lib/waGroups';
+import { setUi, useStore } from '../store/store';
 import { TYPE_META, totalsText, useReceipts, type Receipt } from '../lib/receipts';
 import { isIncome } from '../lib/spend';
 import { openReview } from './Receipts';
@@ -32,7 +32,7 @@ const STATUS: Record<Status, { label: string; tone: Tone }> = {
   noted: { label: 'Noted', tone: 'gray' }, review: { label: 'Needs a look', tone: 'amber' }, dismissed: { label: 'Dismissed', tone: 'gray' },
   skipped: { label: 'Nothing to read', tone: 'gray' }, pending: { label: 'Reading…', tone: 'purple' },
 };
-const REC_LABEL: Record<RecRef['type'], string> = { breakdown: 'Breakdown', jobCard: 'Job card', incident: 'Incident', fuel: 'Fuel request' };
+const REC_LABEL: Record<RecRef['type'], string> = { breakdown: 'Breakdown', jobCard: 'Job card', incident: 'Incident', fuel: 'Fuel request', document: 'Document' };
 const DONE: Status[] = ['recorded', 'updated', 'linked'];
 const tidy = (t: string) => t.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
 const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n).trimEnd() + '…' : t);
@@ -50,6 +50,7 @@ function openRecord(r: RecRef) {
   if (r.type === 'breakdown') openBreakdown(r.id);
   else if (r.type === 'jobCard') openJob(r.id);
   else if (r.type === 'fuel') openFuel(r.id);
+  else if (r.type === 'document') { setUi({ compTab: 'wa' }); go('compliance'); }
   else go('compliance');
 }
 
@@ -134,7 +135,7 @@ export function WhatsApp() {
   useEffect(() => { const on = () => void reload(); window.addEventListener(WA_EVENT, on); return () => window.removeEventListener(WA_EVENT, on); }, [reload]);
 
   // records written by the agent since the workspace was loaded: read the tables again once
-  const missing = useMemo(() => msgs.some((m) => m.records?.some((r) => (r.type === 'breakdown' ? !db.breakdowns.some((b) => b.id === r.id) : r.type === 'jobCard' ? !db.jobCards.some((j) => j.id === r.id) : r.type === 'fuel' ? !(db.lpos || []).some((l) => l.id === r.id) : !db.incidents.some((x) => x.id === r.id)))), [msgs, db]);
+  const missing = useMemo(() => msgs.some((m) => m.records?.some((r) => (r.type === 'breakdown' ? !db.breakdowns.some((b) => b.id === r.id) : r.type === 'jobCard' ? !db.jobCards.some((j) => j.id === r.id) : r.type === 'fuel' ? !(db.lpos || []).some((l) => l.id === r.id) : r.type === 'document' ? !db.documents.some((x) => x.id === r.id) : !db.incidents.some((x) => x.id === r.id)))), [msgs, db]);
   const [refreshed, setRefreshed] = useState(false);
   useEffect(() => { if (missing && !refreshed) { setRefreshed(true); void refreshWorkspace().catch(() => undefined); } }, [missing, refreshed]);
 
@@ -164,6 +165,31 @@ export function WhatsApp() {
         })
         .catch((e: Error) => toast('Could not read ' + g.name, e.message, 'error'))
         .finally(() => setBusy(null));
+    },
+  });
+
+  // PDFs read before the app could read scans and documents: read again, a batch a call, until none left
+  const reread = () => openForm({
+    title: 'Re-read old PDFs', icon: 'file', size: 'sm',
+    intro: <SrcNote>PDFs the app could not read before (phone scans, truck and driver papers, totals it missed) are fetched from WhatsApp again and read; Gemini reads what the app cannot. Money goes to Needs checking, papers to Insurance & fines › From WhatsApp. A file posted twice is kept once.</SrcNote>,
+    fields: [{ name: 'days', label: 'Posted in the last', type: 'select', value: '30', options: [{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }] }],
+    submit: 'Re-read',
+    onSubmit: (d) => {
+      setBusy('reread');
+      void (async () => {
+        let done = 0, left = 0;
+        try {
+          for (let i = 0; i < 40; i++) {
+            const r = await rereadPdfs(Number(d.days));
+            done += r.done; left = r.left;
+            if (!r.done || !r.left) break;
+            toast('Re-reading PDFs…', num(done) + ' read · ' + num(left) + ' left', 'info');
+          }
+          toast(done ? 'Re-read ' + num(done) + ' PDF' + (done > 1 ? 's' : '') : 'No old PDFs to re-read', left ? num(left) + ' left: run it again' : 'Everything the app could not read before has been read again', done ? 'success' : 'info');
+          await reload();
+          if (done && isSupabase) await refreshWorkspace();
+        } catch (e) { toast('Could not re-read the PDFs', (e as Error).message, 'error'); } finally { setBusy(null); }
+      })();
     },
   });
 
@@ -246,7 +272,10 @@ export function WhatsApp() {
     <>
       <PageHead title="WhatsApp groups"
         sub={<>Mark the groups the group agent reads. Only marked groups are read; it turns breakdowns, back-on-road news, repairs and accidents into records in FCL Fleet.</>}
-        actions={<Btn icon="refresh" onClick={() => syncWhapi(false)} disabled={busy === 'whapi'}>{busy === 'whapi' ? 'Asking Whapi…' : 'Refresh groups'}</Btn>} />
+        actions={<>
+          {isSupabase ? <Btn icon="file" onClick={reread} disabled={busy === 'reread'}>{busy === 'reread' ? 'Re-reading PDFs…' : 'Re-read old PDFs'}</Btn> : null}
+          <Btn icon="refresh" onClick={() => syncWhapi(false)} disabled={busy === 'whapi'}>{busy === 'whapi' ? 'Asking Whapi…' : 'Refresh groups'}</Btn>
+        </>} />
 
       {!isSupabase ? <div className="wg-warn"><Icon name="info" size={16} /><span><b>Demo mode (no database).</b> Marks and the records the agent makes are saved in this browser only. While FCL Fleet is open, it checks the marked groups for new messages every minute.</span></div> : null}
       {dbError ? <div className="wg-warn"><Icon name="alert" size={16} /><span><b>WhatsApp groups could not be loaded.</b> Please try again later. ({dbError})</span></div> : null}

@@ -260,6 +260,13 @@ export async function pullGroup(jid: string, hours: number): Promise<PullResult>
   return readHere(jid, Date.now() - hours * 36e5);
 }
 
+/** Reads again the PDFs of the last `days` the app could not read before (server, Supabase mode only).
+    One call works ~35 s: call again while `left` is above 0. */
+export async function rereadPdfs(days: number): Promise<{ done: number; left: number; notes: string[] }> {
+  if (!isSupabase) throw new Error('This needs the database (Supabase mode)');
+  return api('POST', { action: 'reread', days });
+}
+
 /** Records a message by hand as a kind for one truck, or dismisses it. */
 export async function decide(id: string, as: Kind | 'dismiss', plate = '', who = 'staff'): Promise<{ outcome: Pick<Outcome, 'status' | 'note' | 'records'> }> {
   if (isSupabase) return api('POST', { action: 'decide', id, as, plate });

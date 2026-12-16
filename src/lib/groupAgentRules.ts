@@ -4,7 +4,7 @@ import { BUILTIN, wordsRe, type Extract } from './waAgents';
 
 export type Kind = 'breakdown' | 'fixed' | 'job' | 'accident' | 'fuel' | 'money' | 'fine' | 'docs' | 'border' | 'update' | 'report' | 'other';
 export type Status = 'recorded' | 'updated' | 'linked' | 'noted' | 'review' | 'dismissed' | 'skipped' | 'pending';
-export interface RecRef { type: 'breakdown' | 'jobCard' | 'incident' | 'fuel'; id: string }
+export interface RecRef { type: 'breakdown' | 'jobCard' | 'incident' | 'fuel' | 'document'; id: string }
 
 const W = (id: string) => BUILTIN.find((b) => b.id === id)?.words || [];
 

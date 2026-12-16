@@ -11,6 +11,8 @@ export interface Receipt {
   lines: RLine[]; total: number; notes: string;
   ai: 'read' | 'manual' | 'failed'; aiMsg: string; confidence: string;
   checked: boolean;
+  /** sha256 of the file it was read from (a PDF from WhatsApp): the same file posted again is not saved twice. */
+  hash?: string;
   /** Set when the expense was picked up from an FCL WhatsApp group message. */
   wa?: { id: string; g: string; who: string; t: number; paid: string };
 }

@@ -16,12 +16,12 @@ import { aiConfigured } from '../fleet-chat/ask';
 import { answer } from '../fleet-chat/intents';
 import { bookFor, type FileReq } from '../fleet-chat/reports';
 import { invalidate, supabaseAdmin, workspace } from '../fleet-chat/data';
-import { canPost, groupAllowed, messageText, pdfOf, sendDocument, sendImage, sendLocation, sendText, type WhapiMessage } from './whapi';
+import { canPost, getMessage, groupAllowed, messageText, pdfOf, sendDocument, sendImage, sendLocation, sendText, type WhapiMessage } from './whapi';
 import { mapPreview, mapSnapshot, placeOf, withoutMapLinks, type TruckMap } from '../fleet-chat/mapImage';
 import { botSettings } from './botSettings';
 import type { BotSettings } from '../../src/lib/waBot';
 import { expenseNote, expenseOf, fleetPlates, paymentExpense, saveExpenses } from './expense';
-import { pdfMessage } from './pdf';
+import { pdfMessage, type PdfResult } from './pdf';
 
 export type { GroupMsg, Outcome } from '../../src/lib/groupAgent';
 export type { Kind } from '../../src/lib/groupAgentRules';
@@ -198,6 +198,59 @@ async function handle(c: Ctx, m: GroupMsg, by?: { kind: Kind; plate: string }): 
   }
 }
 
+/** The message's outcome with what its PDF gave: an expense, documents (a record each), or a note. */
+function withPdf(out: Outcome, p: PdfResult): Outcome {
+  const plates = [...new Set([...out.plates, ...(p.rc?.lines.map((l) => l.plate).filter(Boolean) || []), ...p.docs.map((x) => x.owner)])];
+  const unsure = p.failed || (!!p.rc && !p.rc.checked);
+  // a document kept on the trucks it names is a record of its own (the register row per plate)
+  const docRefs = p.docs.map((x) => ({ type: 'document' as const, id: x.id }));
+  const records = [...out.records.filter((r) => !docRefs.some((d) => d.id === r.id)), ...docRefs];
+  const made = out.records.filter((r) => r.type !== 'document').length > 0;
+  return { ...out, kind: made ? out.kind : docRefs.length ? 'docs' : 'money', plates, records, note: [out.note, p.note].filter(Boolean).join(' · '), status: made ? out.status : docRefs.length ? 'recorded' : unsure ? 'review' : 'noted' };
+}
+
+/** PDF messages read before the app could read scans and documents ("no amount in it", "not read"): */
+const REREAD = /no amount in it|\.pdf not read:|amount not read/i;
+
+/** Reads the PDFs of older messages again (the file fetched from Whapi again), oldest first, for up to
+    `budgetMs`. Used once after the PDF reading got better; a message is only re-read while its note still
+    says the PDF was not read, so running it again changes nothing. */
+export async function rereadPdfs(days: number, budgetMs = 35_000, originUrl?: string): Promise<{ done: number; left: number; notes: string[] }> {
+  const start = Date.now();
+  const sb = supabaseAdmin();
+  if (!sb) throw new Error('Supabase is not connected');
+  const since = iso(Date.now() - Math.min(90, Math.max(1, days)) * 864e5);
+  const { data, error } = await sb.from('wa_messages').select('*').like('text', '%📄%').gte('sent_at', since).order('sent_at').limit(500);
+  if (error) throw new Error('wa_messages: ' + error.message);
+  const todo = (data || []).filter((r) => REREAD.test(String(r.note || '')));
+  if (!todo.length) return { done: 0, left: 0, notes: [] };
+  const c = await context(originUrl);
+  if (!c) throw new Error('Supabase is not connected');
+  const fleet = fleetPlates(c.db);
+  const notes: string[] = [];
+  let done = 0;
+  for (const row of todo) {
+    if (Date.now() - start > budgetMs) break;
+    done++;
+    let doc: ReturnType<typeof pdfOf> = null;
+    try { doc = pdfOf(await getMessage(row.id)); } catch (e) { notes.push(row.id + ': ' + (e as Error).message); }
+    if (!doc) { await sb.from('wa_messages').update({ note: String(row.note).replace(REREAD, (x) => x + ' (the file is no longer on WhatsApp)') }).eq('id', row.id); continue; }
+    const m: GroupMsg = { id: row.id, jid: row.group_jid, group: row.group_name, sender: row.sender, senderName: row.sender_name, text: row.text, t: Date.parse(row.sent_at), doc: { ...doc, caption: '' } };
+    const p = await pdfMessage(sb, m, fleet);
+    // a receipt saved before with no amount read is replaced by the new reading (never one a person checked)
+    if (p.rc) { await sb.from('receipts').delete().eq('id', p.rc.id).eq('checked', false); await saveExpenses(sb, [p.rc]); }
+    // the old words about the PDF give way to the new reading; what the caption gave stays
+    const kept = String(row.note || '').split(' · ').filter((x) => !REREAD.test(x) && !/^PDF /.test(x)).join(' · ');
+    const base: Outcome = { kind: row.kind, status: row.status, plates: row.plates || [], records: row.records || [], note: kept };
+    const out = withPdf({ ...base, records: base.records, status: base.records.length ? base.status : 'noted' }, p);
+    const { error: e2 } = await sb.from('wa_messages').update({ kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: new Date().toISOString() }).eq('id', row.id);
+    if (e2) console.error('wa_messages', row.id, e2.message);
+    notes.push(m.doc!.name + ': ' + p.note);
+  }
+  if (done) invalidate();
+  return { done, left: todo.length - done, notes };
+}
+
 /** Stores and processes the messages that come from marked groups. Each message is handled once:
     it is claimed by inserting its row first, so a webhook retry or a second pull skips it. */
 export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<IngestResult> {
@@ -245,9 +298,7 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
       out = cap ? await handle(c, { ...m, text: cap, context: await contextFor(c, { ...m, text: cap }) }) : { kind: 'money', status: 'noted', plates: [], records: [], note: '' };
       const p = await pdfMessage(sb, m, fleet);
       if (p.rc) await saveExpenses(sb, [p.rc]);
-      const plates = [...new Set([...out.plates, ...(p.rc?.lines.map((l) => l.plate).filter(Boolean) || [])])];
-      const unsure = p.failed || (!!p.rc && !p.rc.checked);
-      out = { ...out, kind: out.records.length ? out.kind : 'money', plates, note: [out.note, p.note].filter(Boolean).join(' · '), status: out.records.length ? out.status : unsure ? 'review' : 'noted' };
+      out = withPdf(out, p);
       rep = '';
     } else {
       out = await handle(c, { ...m, context: await contextFor(c, m) });

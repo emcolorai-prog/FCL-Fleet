@@ -13,6 +13,7 @@ import { toast } from '../components/overlays/toast';
 import { ROUTES } from '../data/reference';
 import type { Customer, Db, DocumentRec, GenericRec, Trip } from '../data/types';
 import { download, toCsv } from '../lib/download';
+import { getFile } from '../lib/receipts';
 import { ago, avColor, date, daysFrom, money, num } from '../lib/format';
 import { Forecast } from '../lib/trips';
 import { isFcl, log, notify, update, useStore } from '../store/store';
@@ -638,6 +639,46 @@ export function uploadDoc(pre: { owner?: string } = {}) {
         d.documents.unshift({ id, kind: v.kind, assetType: v.kind, name: v.name, owner: v.owner, expiry: new Date(v.expiry + 'T23:59:00+03:00').toISOString(), resp: v.resp, renewal: 'Not due', file: v.file || null, checked: new Date().toISOString() });
         log(d, 'Uploaded ' + v.name, v.owner);
       }, 'Document recorded', v.name + (v.file ? ' · file name kept, the file itself is not stored yet' : '') + ' · expiry reminders show in Compliance');
+    },
+  });
+}
+
+/** Opens the PDF kept with a document (one picked up from a WhatsApp group) in a new tab. */
+export function openDocFile(x: DocumentRec) {
+  const f = x.file as { key?: string; name?: string } | null | undefined;
+  if (!f?.key) { toast('No file kept with this document', 'Download it from the WhatsApp group' + (x.note ? ': ' + x.note : ''), 'info'); return; }
+  const w = window.open('', '_blank'); // opened now and filled when the file arrives: a later open is blocked as a popup
+  void getFile(f.key).then((b) => {
+    if (!b) { w?.close(); toast('The file could not be opened', f.name || '', 'error'); return; }
+    const url = URL.createObjectURL(b.type === 'application/pdf' ? b : new Blob([b], { type: 'application/pdf' }));
+    if (w) w.location.href = url; else window.open(url, '_blank');
+  });
+}
+
+export const DOC_TYPES = ['Vehicle registration card', 'Road licence', 'Comprehensive insurance', 'Transit goods licence', 'Annual inspection', 'COMESA yellow card', 'Driving licence', 'Passport', 'Medical certificate', 'Transit permit', 'Truck papers (several)', 'Driver papers (several)', 'Truck and driver papers', 'Other'];
+
+/** A document picked up from WhatsApp, checked by a person: what it is and when it runs out (if it does). */
+export function checkWaDoc(x: DocumentRec) {
+  const others = (x.also as string[] | undefined) || [];
+  const known = DOC_TYPES.includes(x.name);
+  openForm({
+    title: 'Check document', icon: 'file', sub: x.owner + (x.note ? ' · ' + x.note : ''), submit: 'Save',
+    fields: [
+      { name: 'name', label: 'What it is', type: 'select', options: DOC_TYPES, value: known ? x.name : x.name === 'Document from WhatsApp' ? '' : 'Other' },
+      { name: 'other', label: 'If other, its name', value: known || x.name === 'Document from WhatsApp' ? '' : x.name },
+      { name: 'expiry', label: 'Expiry date (empty if it does not expire)', type: 'date', value: x.expiry ? String(x.expiry).slice(0, 10) : '' },
+      ...(others.length ? [{ name: 'all', label: 'Also for ' + others.join(', ') + ' (same PDF)', type: 'select' as const, options: [{ value: 'yes', label: 'Yes, the same for all' }, { value: 'no', label: 'No, only ' + x.owner }] }] : []),
+    ],
+    onSubmit: (v) => {
+      const name = v.name === 'Other' && String(v.other || '').trim() ? String(v.other).trim() : v.name;
+      const expiry = v.expiry ? new Date(v.expiry + 'T23:59:00+03:00').toISOString() : '';
+      const wa = (x.wa as { id?: string } | undefined)?.id;
+      update((d) => {
+        d.documents.filter((y) => y.id === x.id || (v.all === 'yes' && !!wa && (y.wa as { id?: string } | undefined)?.id === wa)).forEach((y) => {
+          y.name = name; y.expiry = expiry; y.renewal = expiry ? 'Not due' : 'No expiry'; y.checked = new Date().toISOString();
+        });
+        log(d, 'Checked ' + name, x.owner);
+      }, 'Document checked', name + ' · ' + x.owner + (expiry ? ' · expires ' + date(expiry) : ''));
     },
   });
 }

@@ -7,7 +7,7 @@ import { closeAll, openDrawer, openMenu } from '../components/overlays/overlaySt
 import { confirm, openForm } from '../components/overlays/Overlays';
 import { toast } from '../components/overlays/toast';
 import { BRANCHES } from '../data/reference';
-import type { Driver, Vehicle } from '../data/types';
+import type { DocumentRec, Driver, Vehicle } from '../data/types';
 import { ago, avColor, date, daysFrom, money, num } from '../lib/format';
 import { Forecast } from '../lib/trips';
 import { LiveMap, type LiveMapApi, type MapBase, type MapTheme } from '../components/map/LiveMap';
@@ -16,7 +16,7 @@ import { messageDriver, openTrip, showOnMap } from './trips';
 import { issueLPO, newJob, openBreakdown } from './ops';
 import { TruckFuel } from './fuel';
 import { fuelRecs } from '../lib/fuel';
-import { issueAdvance, renewDoc, uploadDoc } from './biz';
+import { checkWaDoc, issueAdvance, openDocFile, renewDoc, uploadDoc } from './biz';
 import { newTrip } from './admin';
 import { go } from '../app/nav';
 import { openTruckCost, truckCosts } from '../pages/TruckCosts';
@@ -25,6 +25,30 @@ import { TruckNotes, TruckWaSummary, useTruckNotes } from '../pages/TruckWa';
 import { TruckSpentStrip } from '../pages/Spend';
 
 export { assignSupervisor } from './trips';
+
+/** A document picked up from a WhatsApp group: the kept PDF, who sent it, and whether a person checked it. */
+function waDocRow(x: DocumentRec) {
+  const wa = (x.wa || {}) as { who?: string; g?: string; t?: number };
+  const dl = x.expiry ? daysFrom(x.expiry) : null;
+  const badge = x.renewal === 'Needs checking' ? <Badge tone="amber">Needs checking</Badge>
+    : dl == null ? <Badge tone="gray">No expiry</Badge>
+    : <Badge tone={dl < 0 ? 'red' : dl <= 30 ? 'amber' : 'green'}>{dl < 0 ? 'Expired' : dl <= 30 ? dl + ' days left' : 'Valid'}</Badge>;
+  return (
+    <div key={x.id} className="list-row">
+      <Icon name="file" size={16} />
+      <div className="grow">
+        <div className="strong">{x.name}</div>
+        <div className="small muted">
+          {x.note || 'PDF'} · from WhatsApp{wa.who ? ' · ' + wa.who : ''}{wa.t ? ' · ' + date(new Date(wa.t).toISOString()) : ''}
+          {(x.also as string[] | undefined)?.length ? ' · also on ' + (x.also as string[]).join(', ') : ''}{x.expiry ? ' · expires ' + date(x.expiry) : ''}
+        </div>
+      </div>
+      {badge}
+      <button className="btn xs" onClick={() => openDocFile(x)}>Open</button>
+      <button className="btn xs" onClick={() => checkWaDoc(x)}>{x.renewal === 'Needs checking' ? 'Check' : 'Edit'}</button>
+    </div>
+  );
+}
 
 const docTone = (s: string) => (s === 'Valid' ? 'green' : s === 'Expired' ? 'red' : 'amber');
 
@@ -151,6 +175,7 @@ function VehicleBody({ plate }: { plate: string }) {
   const bds = (db.breakdowns || []).filter((b) => b.plate === plate);
   const tyres = db.tyres.filter((t) => t.plate === plate || (v.trailer && t.plate === v.trailer));
   const docRow = (x: (typeof vdocs)[number], fcl: boolean) => {
+    if (x.source === 'whatsapp') return waDocRow(x);
     const dl = daysFrom(x.expiry);
     return (
       <div key={x.id} className="list-row">

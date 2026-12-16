@@ -3,18 +3,21 @@
 import { Badge, Btn, Card, Empty, Kpis, PageHead, SrcNote, Tabs } from '../components/ui';
 import { TableCard } from '../components/ui/DataTable';
 import { csvDownload } from '../actions/common';
-import { renewDoc, uploadDoc } from '../actions/biz';
+import { checkWaDoc, openDocFile, renewDoc, uploadDoc } from '../actions/biz';
 import type { DocumentRec } from '../data/types';
 import { ago, date, now, num, sum } from '../lib/format';
 import { isFcl, setUi, useStore } from '../store/store';
 
-const TABS = ['ins', 'police'];
+const TABS = ['ins', 'police', 'wa'];
 
 export function Compliance() {
   const d = useStore((s) => s.db);
   const F = useStore((s) => s.F);
   const tab = useStore((s) => (TABS.includes(s.ui.compTab) ? s.ui.compTab : 'ins')) as string;
-  const docs = d.documents;
+  // the register: documents with an expiry; the ones picked up from WhatsApp have a tab of their own
+  const waDocs = d.documents.filter((x) => x.source === 'whatsapp');
+  const docs = d.documents.filter((x) => x.source !== 'whatsapp' || !!x.expiry);
+  const toCheck = waDocs.filter((x) => x.renewal === 'Needs checking').length;
   // days left counted to today with live GPS on, else to the day of the FCL export (lib/format now)
   const snap = now();
   const dl = (x: DocumentRec) => Math.floor((Date.parse(x.expiry) - snap) / 864e5);
@@ -47,6 +50,7 @@ export function Compliance() {
     <Tabs active={tab} onPick={(x) => setUi({ compTab: x })} items={[
       { id: 'ins', label: 'Insurance', count: docs.length, icon: 'shield' },
       { id: 'police', label: 'Police fines', count: fined.length },
+      { id: 'wa', label: 'From WhatsApp', count: toCheck || waDocs.length, icon: 'file' },
     ]} />
   );
 
@@ -70,6 +74,27 @@ export function Compliance() {
           rowMenu={(x) => [
             { label: 'Renew', icon: 'refresh', on: () => renewDoc(x) },
             { label: 'Upload certificate', icon: 'upload', on: () => uploadDoc({ owner: x.owner }) },
+          ]} />
+      </>
+    );
+  else if (tab === 'wa')
+    body = (
+      <>
+        <div style={{ marginBottom: 12 }}><SrcNote>PDFs posted in the WhatsApp groups that name a truck or trailer but hold no amount (registration cards, licences, a driver's papers). Each is kept on every plate it names. Open it, then Check to say what it is and when it expires.</SrcNote></div>
+        <TableCard id="fcl-wa-docs" rows={waDocs} pageSize={15} search={['owner', 'name', 'note', (x) => ((x.also as string[]) || []).join(' ')]} defaultSort="received" defaultDir="desc"
+          empty={{ icon: 'file', title: 'No documents from WhatsApp yet', text: 'A PDF with no amount that names a truck lands here.' }}
+          filter={{ options: [{ id: 'all', label: 'All' }, { id: 'check', label: 'Needs checking' }, { id: 'done', label: 'Checked' }], fn: (x, f) => (f === 'check' ? x.renewal === 'Needs checking' : x.renewal !== 'Needs checking') }}
+          columns={[
+            { key: 'received', label: 'Posted', sortVal: (x) => (x.wa as { t?: number })?.t || 0, csv: (x) => ((x.wa as { t?: number })?.t ? new Date((x.wa as { t: number }).t).toISOString() : ''), render: (x) => { const w = (x.wa || {}) as { t?: number; who?: string; g?: string }; return <><div className="cell-main">{w.t ? date(new Date(w.t).toISOString()) : '—'}</div><div className="cell-sub">{[w.who, w.g].filter(Boolean).join(' · ')}</div></>; } },
+            { key: 'owner', label: 'Truck / trailer', render: (x) => <><div className="mono strong">{x.owner}</div><div className="cell-sub">{(x.also as string[])?.length ? 'with ' + (x.also as string[]).join(', ') : String(x.assetType || x.kind || '')}</div></> },
+            { key: 'name', label: 'Document', render: (x) => <><div className="cell-main">{x.name}</div><div className="cell-sub">{x.note || ''}</div></> },
+            { key: 'expiry', label: 'Expires', sortVal: (x) => x.expiry || '', render: (x) => (x.expiry ? date(x.expiry) : '—') },
+            { key: 'renewal', label: 'Status', render: (x) => <Badge tone={x.renewal === 'Needs checking' ? 'amber' : 'green'}>{x.renewal === 'Needs checking' ? 'Needs checking' : 'Checked'}</Badge> },
+            { key: 'open', label: '', sort: false, csv: () => '', render: (x) => <div className="row" style={{ gap: 6, justifyContent: 'flex-end' }}><button className="btn xs" onClick={(e) => { e.stopPropagation(); openDocFile(x); }}>Open</button><button className="btn xs" onClick={(e) => { e.stopPropagation(); checkWaDoc(x); }}>{x.renewal === 'Needs checking' ? 'Check' : 'Edit'}</button></div> },
+          ]}
+          rowMenu={(x) => [
+            { label: 'Open the PDF', icon: 'file', on: () => openDocFile(x) },
+            { label: x.renewal === 'Needs checking' ? 'Check' : 'Edit', icon: 'check', on: () => checkWaDoc(x) },
           ]} />
       </>
     );
