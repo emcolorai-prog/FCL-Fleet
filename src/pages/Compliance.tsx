@@ -8,7 +8,7 @@ import type { DocumentRec } from '../data/types';
 import { ago, date, now, num, sum } from '../lib/format';
 import { isFcl, setUi, useStore } from '../store/store';
 
-const TABS = ['ins', 'police', 'wa'];
+const TABS = ['ins', 'claims', 'police', 'wa'];
 
 export function Compliance() {
   const d = useStore((s) => s.db);
@@ -18,6 +18,9 @@ export function Compliance() {
   const waDocs = d.documents.filter((x) => x.source === 'whatsapp');
   const docs = d.documents.filter((x) => x.source !== 'whatsapp' || !!x.expiry);
   const toCheck = waDocs.filter((x) => x.renewal === 'Needs checking').length;
+  // insurance claims from FCL's Excel claims tracker (lib/excel)
+  const claims = d.incidents.filter((x) => x.type === 'Insurance claim');
+  const openClaim = (x: (typeof claims)[number]) => !(x.claim?.closed || x.claim?.flag === 'CLOSED');
   // days left counted to today with live GPS on, else to the day of the FCL export (lib/format now)
   const snap = now();
   const dl = (x: DocumentRec) => Math.floor((Date.parse(x.expiry) - snap) / 864e5);
@@ -49,6 +52,7 @@ export function Compliance() {
   const tabs = (
     <Tabs active={tab} onPick={(x) => setUi({ compTab: x })} items={[
       { id: 'ins', label: 'Insurance', count: docs.length, icon: 'shield' },
+      { id: 'claims', label: 'Insurance claims', count: claims.filter(openClaim).length || claims.length },
       { id: 'police', label: 'Police fines', count: fined.length },
       { id: 'wa', label: 'From WhatsApp', count: toCheck || waDocs.length, icon: 'file' },
     ]} />
@@ -74,6 +78,24 @@ export function Compliance() {
           rowMenu={(x) => [
             { label: 'Renew', icon: 'refresh', on: () => renewDoc(x) },
             { label: 'Upload certificate', icon: 'upload', on: () => uploadDoc({ owner: x.owner }) },
+          ]} />
+      </>
+    );
+  else if (tab === 'claims')
+    body = (
+      <>
+        <div style={{ marginBottom: 12 }}><SrcNote>From FCL's Insurance Claims Tracker (Excel, Reliance Insurance){F.meta.excel?.claims ? ', as of ' + date(F.meta.excel.claims.asOf) : ''}. It follows each claim's progress; amounts stay with Finance. Sync a newer copy on the Integrations page.</SrcNote></div>
+        <TableCard id="fcl-claims" rows={claims} pageSize={15} search={['plate', 'title', 'detail', 'status', (x) => x.id]} defaultSort="date" defaultDir="desc"
+          empty={{ icon: 'shield', title: 'No insurance claims yet', text: 'Sync the Insurance Claims Tracker on the Integrations page.' }}
+          filter={{ options: [{ id: 'all', label: 'All' }, { id: 'open', label: 'Open' }, { id: 'stale', label: 'No update 7+ days' }, { id: 'closed', label: 'Closed' }],
+            fn: (x, f) => (f === 'open' ? openClaim(x) : f === 'closed' ? !openClaim(x) : /no update/i.test(x.claim?.flag || '')) }}
+          columns={[
+            { key: 'id', label: 'Claim', render: (x) => <><div className="mono strong">{x.id}</div><div className="cell-sub">{x.date ? date(x.date) : 'date not set'}</div></> },
+            { key: 'plate', label: 'Truck', render: (x) => <><span className="mono strong">{x.plate || '—'}</span>{x.claim?.bdRef ? <div className="cell-sub mono">{x.claim.bdRef}</div> : null}</> },
+            { key: 'title', label: 'Incident', render: (x) => <><div className="cell-main">{x.claim?.type || 'Type not set'}{x.claim?.loc ? ' · ' + x.claim.loc : ''}</div><div className="cell-sub" style={{ maxWidth: 360, whiteSpace: 'normal' }}>{x.claim?.desc || ''}</div></> },
+            { key: 'status', label: 'Status', render: (x) => <><Badge tone={openClaim(x) ? 'amber' : 'green'}>{x.status}</Badge>{x.claim?.reported ? <div className="cell-sub">reported {date(x.claim.reported)}</div> : <div className="cell-sub tx-red">not reported to insurer</div>}</> },
+            { key: 'update', label: 'Latest update', sortVal: (x) => x.claim?.updateDate || '', csv: (x) => x.claim?.update || '', render: (x) => <><div className="small" style={{ maxWidth: 280, whiteSpace: 'normal' }}>{x.claim?.update || '—'}</div><div className="cell-sub">{x.claim?.updateDate ? date(x.claim.updateDate) : ''}{x.claim?.flag && x.claim.flag !== 'CLOSED' && x.claim.flag !== 'OPEN' ? ' · ' + String(x.claim.flag).toLowerCase() : ''}</div></> },
+            { key: 'days', label: 'Days open', align: 'right', sortVal: (x) => x.claim?.daysOpen ?? -1, csv: (x) => x.claim?.daysOpen ?? '', render: (x) => (x.claim?.daysOpen != null ? x.claim.daysOpen : '—') },
           ]} />
       </>
     );

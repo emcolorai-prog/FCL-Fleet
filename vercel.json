@@ -30,6 +30,9 @@
     },
     "api/gps.js": {
       "maxDuration": 60
+    },
+    "api/excel-sync.js": {
+      "maxDuration": 60
     }
   },
   "headers": [

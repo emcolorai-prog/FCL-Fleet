@@ -79,6 +79,49 @@ a round trip, watch to day 60, overdue to day 100, urgent beyond.
 5. Create staff accounts under Authentication → Users. Set each person's name and role in `profiles`.
 6. Set the same variables in Vercel and redeploy.
 
+## FCL's Excel trackers
+
+FCL keeps its daily trackers in Excel on SharePoint. Seven workbooks are read, recognised by their
+sheet names (file names don't matter):
+
+| Workbook | Goes to |
+|---|---|
+| FCL Trip Tracker | trucks (pairing, driver, phase), the open trip of each truck |
+| Fleet_Operations (Finance trip register) | truck master data, Finance trips, revenue and profit |
+| FCL Breakdown Tracker | Workshop log (BD- refs) |
+| FCL Fines and Penalties Tracker | fines (FN- refs), with Finance's monthly USD rates |
+| FCL Insurance Claims Tracker | Compliance → Insurance claims (IC- refs) |
+| 02 FCL / KHL Truck Trip Costs | the cost lines of each trip, in the truck's cost drawer |
+
+To sync new copies, either:
+
+- **In the app:** Integrations → *Excel trackers* → drop the files. The browser reads them, the
+  server shows what will change, and *Sync* writes it (signed-in staff; `api/excel-sync`).
+- **From a terminal:** `npm run sync:excel -- "<folder or files>"` (add `--dry` to only see the
+  changes). Uses the service role key from `.env.local`.
+
+Syncing the same files twice changes nothing. Each sync replaces what came from an earlier copy of
+the same workbook. Staff edits to other records, WhatsApp job cards and GPS trips are kept. Rules
+worth knowing:
+
+- Finance and the Trip Tracker number trips differently (Finance's T702EPB-005 is not the tracker's
+  T702EPB-05). Trips are matched by truck and a start date within 20 days. A Finance trip whose
+  number is already used by a different trip is kept as `FIN-<number>`.
+- Live GPS is newer than the Trip Tracker copy (2 Dec at first sync). A truck GPS has on a trip that
+  started after the tracker's date keeps its GPS status and trip.
+- KHL's *T 251 DNB_JULY 25 ONWARDS* sheet is a local-trips list (client, destination, sales with VAT,
+  GP) with cost and repair blocks beside it. Each trip shows in the truck's cost ledger. Lines typed
+  below a block's total (a "General Service" list) are shown but kept out of the trip's totals.
+- Trucks with a ledger but not in the fleet list (older KHL trucks) are listed at the bottom of
+  Truck costs.
+- Ledger dates with an impossible year, or after the file was saved (2027 typed for 2026), are left
+  undated rather than corrected.
+- Not read: the *Sheet1* summary of the FCL costs book (broken `#REF!` formulas).
+
+Pulling the files from SharePoint automatically needs a Microsoft Entra (Azure) app with Graph
+`Sites.Read.All` from FCL's IT. The parser takes the file bytes either way, so that pull can feed the
+same sync.
+
 ## WhatsApp groups and the group agent
 
 The **WhatsApp groups** page (Ask → WhatsApp groups) lists every group the Whapi.Cloud channel is in.

@@ -12,6 +12,7 @@ import { date, money, num } from '../lib/format';
 import { xlsx } from '../lib/xlsx';
 import { COST_KEYS, finTrips, type FinTrip } from '../lib/tickets';
 import { isFcl, setUi, useStore } from '../store/store';
+import type { Ledger } from '../lib/excel/fclExcel';
 
 export const COST_COL: Record<string, string> = { fuel: '#2E90FA', driver: '#7A5AF8', border: '#F79009', road: '#12B76A', repairs: '#F04438', tyres: '#06AED4', overweight: '#EE46BC', penalty: '#B42318', other: '#98A2B3', unsplit: '#667085' };
 const YEARS = ['2026', '2025', '2024', 'all'];
@@ -139,7 +140,8 @@ export function TruckCosts() {
           { key: 'finesTzs', label: 'Fines (TZS)', align: 'right', render: (r) => (r.finesN ? <><div>{num(r.finesTzs)}</div><div className="cell-sub">{r.finesN} incidents</div></> : <span className="muted">—</span>) },
           { key: 'bdN', label: 'Breakdowns', align: 'right', sortVal: (r) => r.bds.length, render: (r) => (r.bds.length ? <><div>{r.bds.length}</div><div className="cell-sub">{Math.round(r.downH / 24)} d down</div></> : <span className="muted">—</span>) },
         ]} />
-      <div style={{ marginTop: 14 }}><SrcNote>{F.meta.currencyNote} Fines are in TZS from FCL's fines & penalties tracker. Trips are counted in the year they ended. FCL rule for a round trip: target {FCL_RULE.target} days, allowed {FCL_RULE.allowed}.</SrcNote></div>
+      <OtherLedgers F={F} />
+      <div style={{ marginTop: 14 }}><SrcNote>{F.meta.currencyNote}{F.tripCosts ? ' Click a truck for its line-by-line trip cost ledger (TZS, from the truck trip cost workbooks).' : ''} Fines are in TZS from FCL's fines & penalties tracker. Trips are counted in the year they ended. FCL rule for a round trip: target {FCL_RULE.target} days, allowed {FCL_RULE.allowed}.</SrcNote></div>
     </>
   );
 }
@@ -166,6 +168,93 @@ function Compare({ rows }: { rows: TruckCost[] }) {
         return <tr key={l}><td className={l.startsWith('  ') ? 'muted' : 'strong'}>{l.trim()}</td>{vals.map((v, i) => <td key={i} className={'r ' + (better && vals.length > 1 && best !== worst ? (v === best ? 'tx-green strong' : v === worst ? 'tx-red strong' : '') : '')}>{fmt(v)}</td>)}</tr>;
       })}</tbody>
     </table><div className="cell-sub" style={{ marginTop: 8 }}>Green = best of the trucks compared, red = worst.</div></div>
+  );
+}
+
+/* ---------- the truck's trip cost ledgers (Excel: 02 FCL / KHL Truck Trip Cost), line by line ---------- */
+function Ledgers({ plate }: { plate: string }) {
+  const ls = ((useStore.getState().F?.tripCosts || []) as Ledger[]).filter((l) => l.plate === plate);
+  if (!ls.length) return null;
+  const trips = ls.flatMap((l) => l.trips.map((t) => ({ l, t }))).sort((a, b) => ((a.t.from || '') < (b.t.from || '') ? 1 : -1));
+  const books = [...new Set(ls.map((l) => l.book))].join(' and ');
+  return (
+    <div className="drawer-section" style={{ marginTop: 16 }}>
+      <h4>Trip cost ledger · {trips.length} trips{ls.some((l) => l.kind === 'local') ? ' (local trips included)' : ''}</h4>
+      <div className="cell-sub" style={{ marginBottom: 8 }}>Every line as typed in the {books} truck trip cost workbook{ls.length > 1 ? 's' : ''}, in TZS. Open a trip for its lines.</div>
+      {trips.map(({ l, t }) => {
+        const rep = t.repairs.reduce((a, x) => a + (x[2] || 0), 0);
+        const litres = t.fuel.reduce((a, x) => a + x[1], 0);
+        const L = t.local;
+        const tz = (v: number | null | undefined) => (v != null ? 'TZS ' + num(Math.round(v)) : '—');
+        const extra = t.extra || [];
+        return (
+          <details key={l.book + l.sheet + t.no} className="tc-ledger" style={{ borderTop: '1px solid var(--border)', padding: '6px 0' }}>
+            <summary className="small" style={{ cursor: 'pointer' }}>
+              <b>{(ls.length > 1 ? l.sheet + ' · ' : '') + (L ? 'Local trip ' : 'Trip ') + t.no}</b>{L ? <span> · {[L.client, L.dest].filter(Boolean).join(' → ')}</span> : null} <span className="muted">· {sd(t.from)} → {sd(t.to)} · {t.lines.length + t.repairs.length} lines</span> · <b>TZS {t.total != null ? num(Math.round(t.total)) : '—'}</b>
+              {rep ? <span className="muted"> · repairs TZS {num(Math.round(rep))}</span> : null}{litres ? <span className="muted"> · {num(Math.round(litres))} L fuel</span> : null}{t.rate ? <span className="muted"> · rate {num(t.rate)}</span> : null}
+            </summary>
+            {L ? (
+              <div className="small" style={{ margin: '6px 0', display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
+                <span><span className="muted">Cargo</span> {L.cargo || '—'}</span>
+                <span><span className="muted">Trailer</span> {L.trailer || '—'}</span>
+                <span><span className="muted">Loaded</span> {sd(L.loaded)} <span className="muted">· offloaded</span> {sd(L.offloaded)}</span>
+                <span><span className="muted">Sale</span> {tz(L.saleOut)} <span className="muted">+ VAT</span> {tz(L.vatOut)} <span className="muted">=</span> {tz(L.totalOut)}</span>
+                {L.totalIn ? <span><span className="muted">Return load</span> {tz(L.totalIn)}</span> : null}
+                <span><span className="muted">Trip cost</span> {tz(L.cost)} <span className="muted">· repairs</span> {tz(L.repairs)}</span>
+                <span><span className="muted">GP</span> <b style={{ color: (L.gp || 0) < 0 ? 'var(--red)' : 'var(--green)' }}>{tz(L.gp)}</b></span>
+                <span><span className="muted">Status</span> {[L.status, L.payment].filter(Boolean).join(' · ') || '—'}</span>
+              </div>
+            ) : null}
+            <div className="tbl-wrap" style={{ marginTop: 6 }}><table className="tbl compact">
+              <thead><tr><th>Date</th><th>Details</th><th>Group</th><th className="r">TZS</th></tr></thead>
+              <tbody>{[...t.lines, ...t.repairs].map((x, i) => <tr key={i}><td style={{ whiteSpace: 'nowrap' }}>{sd(x[0])}</td><td>{x[1]}</td><td className="muted small">{x[3] || ''}</td><td className="r">{x[2] != null ? num(Math.round(x[2])) : '—'}</td></tr>)}</tbody>
+            </table></div>
+            {extra.length ? (
+              <>
+                <div className="cell-sub" style={{ margin: '8px 0 4px' }}>Also written under this trip, below its totals (not counted in them): TZS {num(Math.round(extra.reduce((a, x) => a + (x[2] || 0), 0)))}</div>
+                <div className="tbl-wrap"><table className="tbl compact">
+                  <tbody>{extra.map((x, i) => <tr key={i}><td style={{ whiteSpace: 'nowrap' }}>{sd(x[0])}</td><td>{x[1]}</td><td className="muted small">{x[3] || ''}</td><td className="r">{x[2] != null ? num(Math.round(x[2])) : '—'}</td></tr>)}</tbody>
+                </table></div>
+              </>
+            ) : null}
+          </details>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- ledgers of trucks that are not in the fleet list (older KHL trucks, sold or written off) ---------- */
+function OtherLedgers({ F }: { F: FclRaw }) {
+  const rows = useMemo(() => {
+    const have = new Set(F.assets.map((a: any) => String(a.reg || '').replace(/\s+/g, '')));
+    const by = new Map<string, Ledger[]>();
+    ((F.tripCosts || []) as Ledger[]).filter((l) => !have.has(l.plate.replace(/\s+/g, ''))).forEach((l) => by.set(l.plate, [...(by.get(l.plate) || []), l]));
+    return [...by].map(([plate, ls]) => {
+      const trips = ls.flatMap((l) => l.trips);
+      const ds = trips.flatMap((t) => [t.from, t.to]).filter((d): d is string => !!d).sort();
+      const local = trips.filter((t) => t.local);
+      return { plate, ls, n: trips.length, local: local.length, gp: local.reduce((a, t) => a + (t.local!.gp || 0), 0), cost: trips.reduce((a, t) => a + (t.total || 0) + (t.repairsTotal || 0), 0), from: ds[0], to: ds[ds.length - 1] };
+    }).sort((a, b) => ((a.to || '') < (b.to || '') ? 1 : -1));
+  }, [F]);
+  if (!rows.length) return null;
+  const open = (r: (typeof rows)[number]) => openDrawer({ wide: true, kicker: 'Trip cost ledger', title: r.plate, sub: 'Not in the fleet list · ' + r.ls.map((l) => l.book + ' "' + l.sheet + '"').join(', '), body: <Ledgers plate={r.plate} /> });
+  return (
+    <Card title="Cost ledgers of trucks not in the fleet" sub="Truck sheets in the trip cost workbooks for trucks the app does not list (older trucks; WO = written off) · TZS · click for the ledger" style={{ marginTop: 14 }}>
+      <div className="tbl-wrap"><table className="tbl compact">
+        <thead><tr><th>Truck</th><th>Sheets</th><th className="r">Trips</th><th>Period</th><th className="r">Costs + repairs (TZS)</th><th className="r">Local trips GP (TZS)</th></tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr key={r.plate} className="clickable" style={{ cursor: 'pointer' }} onClick={() => open(r)}>
+            <td className="mono strong">{r.plate}</td>
+            <td className="small">{r.ls.map((l) => l.sheet).join(' · ')}</td>
+            <td className="r">{r.n}{r.local ? <div className="cell-sub">{r.local} local</div> : null}</td>
+            <td className="small" style={{ whiteSpace: 'nowrap' }}>{sd(r.from)} → {sd(r.to)}</td>
+            <td className="r">{num(Math.round(r.cost))}</td>
+            <td className="r">{r.local ? <b className={r.gp < 0 ? 'tx-red' : 'tx-green'}>{num(Math.round(r.gp))}</b> : <span className="muted">—</span>}</td>
+          </tr>
+        ))}</tbody>
+      </table></div>
+    </Card>
   );
 }
 
@@ -200,6 +289,7 @@ export function openTruckCost(r: TruckCost, label: string) {
             ))}</tbody>
           </table></div>
         </div>
+        <Ledgers plate={r.plate} />
         <div className="grid g-2" style={{ gap: 14 }}>
           <Card title={'Fines & penalties · ' + r.finesN} sub="FCL's fines tracker">
             {r.fines.length ? r.fines.slice().sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).slice(0, 12).map((f, i) => <div key={i} className="list-row"><div className="grow"><div className="cell-main">{f.type}{f.loc ? ' · ' + f.loc : ''}</div><div className="cell-sub">{date(f.date)}</div></div><span className="mono strong">{(f.cur || 'TZS') + ' ' + num(f.native ?? f.amount)}</span></div>) : <div className="small muted">None recorded.</div>}

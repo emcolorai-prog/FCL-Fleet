@@ -21,7 +21,7 @@ export function Workshop() {
   const bds = useStore((s) => s.db.breakdowns) || [];
   const tab = TABS.includes(tabUi) ? tabUi : 'bd';
   const open = jobCards.filter((j) => j.stage !== 'Closed');
-  const log = jobCards.filter((j) => j.source === 'Breakdown tracker (manual)');
+  const log = jobCards.filter((j) => /^Breakdown tracker/.test(String(j.source || '')));
   return (
     <>
       <PageHead section="Operations" title="Breakdowns & repairs"
@@ -108,7 +108,10 @@ function InWorkshop({ rows }: { rows: JobCard[] }) {
 function trackerModal(j: JobCard) {
   const kv: [string, string][] = [
     ['Description', j.issue], ['Root cause', j.cause || '—'], ['First action', j.action || '—'],
-    ['Date fixed', j.fixed ? date(j.fixed) : '—'], ['Days down', j.daysDown != null ? String(j.daysDown) : '—'], ['Status', j.stage],
+    ['Date fixed', j.fixed ? date(j.fixed) : '—'], ['Days down', j.daysDown != null ? String(j.daysDown) : '—'], ['Status', j.status || j.stage],
+    // the Excel tracker's own columns
+    ...(j.ref ? ([['Breakdown Ref', j.ref], ['Where', j.where || '—'], ['Trip Ref', j.tripRef || '—'], ['Expected fix', j.expected ? date(j.expected) : '—'], ['Paid by', j.paidBy || '—'], ['Flag', j.flag || '—'],
+      ...(j.check || j.checkNote ? [['Tracker check', [j.check, j.checkNote].filter(Boolean).join(' · ')]] : [])] as [string, string][]) : []),
   ];
   const upd = (j.upd || []) as [string | null, string][];
   openModal({
@@ -130,18 +133,19 @@ function trackerModal(j: JobCard) {
 function Tracker({ rows }: { rows: JobCard[] }) {
   return (
     <TableCard<JobCard> id="fcl-bdlog" rows={rows} pageSize={12} search={['plate', 'issue', 'loc', 'type', 'cause']} defaultSort="opened" defaultDir="desc"
-      title="Breakdown tracker" sub="Ops team's manual tracker · category, root cause, days down"
+      title="Breakdown tracker" sub="FCL Breakdown Tracker (Excel) · category, root cause, days down, who pays"
       filter={{ options: [{ id: 'all', label: 'All' }, { id: 'open', label: 'Open' }, { id: 'Closed', label: 'Resolved' }], fn: (j, f) => (f === 'open' ? j.stage !== 'Closed' : j.stage === 'Closed') }}
       onRow={trackerModal}
       empty={{ icon: 'clipboard', title: 'No tracker entries', text: "Entries from the ops team's manual breakdown tracker appear here." }}
       columns={[
-        { key: 'opened', label: 'Reported', render: (j) => (j.opened ? date(j.opened) : '—') },
-        { key: 'plate', label: 'Truck', render: (j) => <span className="mono strong">{j.plate}</span> },
+        { key: 'opened', label: 'Reported', render: (j) => <><div>{j.opened ? date(j.opened) : '—'}</div>{j.ref ? <div className="cell-sub mono">{j.ref}</div> : null}</> },
+        { key: 'plate', label: 'Truck', render: (j) => <><span className="mono strong">{j.plate}</span>{j.where ? <div className="cell-sub">{j.where}</div> : null}</> },
         { key: 'type', label: 'Category', render: (j) => <Badge tone="gray" nodot>{j.type}</Badge> },
         { key: 'issue', label: 'Description', render: (j) => <span className="small" style={{ display: 'inline-block', maxWidth: 320, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={j.issue}>{j.issue}</span> },
         { key: 'loc', label: 'Location', render: (j) => j.loc || '—' },
         { key: 'daysDown', label: 'Days down', align: 'right', render: (j) => (j.daysDown != null ? j.daysDown : '—') },
-        { key: 'stage', label: 'Status', render: (j) => <Badge tone={j.stage === 'Closed' ? 'green' : 'amber'}>{j.stage === 'Closed' ? 'Resolved' : j.stage}</Badge> },
+        { key: 'stage', label: 'Status', render: (j) => <><Badge tone={j.stage === 'Closed' ? 'green' : 'amber'}>{j.status || (j.stage === 'Closed' ? 'Resolved' : j.stage)}</Badge>{j.flag && /too long|past/i.test(j.flag) ? <div className="cell-sub tx-red">{String(j.flag).toLowerCase()}</div> : null}</> },
+        { key: 'paidBy', label: 'Paid by', render: (j) => j.paidBy || <span className="muted">—</span> },
       ]} />
   );
 }

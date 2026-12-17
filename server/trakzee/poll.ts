@@ -97,7 +97,10 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
   // the tracking-report trip of each truck that live GPS has not picked up yet (newest per truck)
   const repTrip = new Map<string, Record<string, unknown>>();
   (repRows || []).map((r) => fromRow('trips', r)).sort((a, b) => String(a.created).localeCompare(String(b.created))).forEach((t) => repTrip.set(t.plate as string, t));
-  const toSeed = [...repTrip.keys()].filter((pl) => !carry[pl]);
+  // a report trip not carried yet, or a newer one than the trip carried so far (the Excel trip tracker
+  // brought the truck's next trip): picked up from its GPS history
+  const fresh = (pl: string) => !carry[pl] || carry[pl].id !== repTrip.get(pl)!.id;
+  const toSeed = [...repTrip.keys()].filter(fresh);
   // their live GPS points so far, to replay once (Supabase returns at most 1,000 rows a request)
   const history = new Map<string, { at: string; lat: number; lng: number }[]>();
   if (toSeed.length) {
@@ -148,7 +151,7 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
     // a tracking-report trip not picked up yet: start it where its first live GPS point puts it, replay
     // the points since, then this poll carries it on like the others
     const rep = repTrip.get(plate);
-    if (rep && !carry[plate]) {
+    if (rep && fresh(plate)) {
       const pts = [...(history.get(plate) || []), { at, lat: f.lat, lng: f.lng }];
       const d = (rep.dates || {}) as Record<string, string | null>;
       const departed = rep.direction === 'Return' || !!(d.start || d.exitPort) || (Array.isArray(rep.cps) && rep.cps.length > 0);

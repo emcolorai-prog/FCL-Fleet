@@ -1,5 +1,6 @@
-/* Integrations: where FCL's data comes from and what can be linked at go-live. Connecting only saves
-   a request; nothing is linked, synced or sent from this version. Port of App.pages.integrations. */
+/* Integrations: where FCL's data comes from and what can be linked at go-live. Trakzee GPS and FCL's
+   Excel trackers (ExcelSync) are real connections; connecting anything else only saves a request.
+   Port of App.pages.integrations. */
 import { pollNow } from '../lib/gpsLive';
 import { toast } from '../components/overlays/toast';
 import { useState } from 'react';
@@ -11,6 +12,7 @@ import { ago, date, initials, uid } from '../lib/format';
 import { log, update, useStore } from '../store/store';
 import { form } from './admin/shared';
 import { supabase } from '../lib/supabase';
+import { ExcelCard, pickExcel } from './ExcelSync';
 
 /* ---------- Trakzee GPS: the real connection (FCL's login is set on the server, in Vercel) ---------- */
 interface GpsTest {
@@ -149,7 +151,7 @@ const DESC: Record<string, string> = {
   'WhatsApp ops groups': 'Operations groups read automatically: breakdowns, loading, border and delivery news.',
   'Fuel & LPO': 'Fuel requests, LPOs and supplier invoice checks.',
 };
-const descOf = (i: Integration) => DESC[i.name] ?? i.desc;
+const descOf = (i: Integration) => (i.freq === 'Excel sync' ? i.desc : DESC[i.name] ?? i.desc);
 const statusOf = (i: Integration) => (i.status === 'Snapshot' ? 'Imported' : i.status);
 
 function IntCard({ i: stored }: { i: Integration }) {
@@ -181,7 +183,9 @@ function IntCard({ i: stored }: { i: Integration }) {
         <span>{i.status === 'Snapshot' ? 'Updated ' + date(i.last) : i.status === 'Live' ? 'Updated ' + ago(i.last) : i.last ? 'Last sync ' + ago(i.last) : i.status === 'Not connected' ? '' : i.stat}</span>
       </div>
       <div className="row" style={{ gap: 6 }}>
-        {i.status === 'Live' ? (
+        {i.freq === 'Excel sync' ? (
+          <button className="btn sm" onClick={() => { document.getElementById('excel-sync')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); pickExcel(); }}><Icon name="upload" size={14} />Sync new files</button>
+        ) : i.status === 'Live' ? (
           <button className="btn sm" disabled={busy} onClick={updateNow}><Icon name="refresh" size={14} />{busy ? 'Updating…' : 'Update now'}</button>
         ) : i.status === 'Not connected' ? (
           <button className="btn sm primary" onClick={() => connect(i)}><Icon name="plug" size={14} />Connect</button>
@@ -195,7 +199,7 @@ function IntCard({ i: stored }: { i: Integration }) {
             <button className="btn sm" onClick={() => configure(i)}><Icon name="settings" size={14} />Configure</button>
           </>
         )}
-        {linked ? (
+        {linked && i.freq !== 'Excel sync' ? (
           <button className="icon-btn" style={{ width: 32, height: 32, marginLeft: 'auto' }} aria-label={'More for ' + i.name} onClick={(e) => openMenu(e.currentTarget, [
             { label: 'Sync log', icon: 'list', on: () => syncLog(i) },
             { label: 'Field mapping', icon: 'layers', on: () => configure(i) },
@@ -215,6 +219,7 @@ export function Integrations() {
       <PageHead section="Intelligence" title="Integrations" sub="Systems connected to FCL Fleet"
         actions={<Btn icon="plus" cls="primary" onClick={requestIntegration}>Request integration</Btn>} />
       <div style={{ marginBottom: 18 }}><TrakzeeCard /></div>
+      <div id="excel-sync" style={{ marginBottom: 18 }}><ExcelCard /></div>
       {ints.length ? (
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', marginBottom: 18 }}>
           {ints.map((i) => <IntCard key={i.id} i={i} />)}

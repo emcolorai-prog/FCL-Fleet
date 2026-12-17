@@ -27,7 +27,9 @@ export function Finance() {
   const yCur = fr.filter((t) => monthKey(t) >= Y + '-01');
   const yPrev = fr.filter((t) => monthKey(t) >= Y - 1 + '-01' && monthKey(t) < Y + '-01');
   const rCur = sum(yCur, (t) => t.revenue), pCur = sum(yCur, (t) => t.profit), rPrev = sum(yPrev, (t) => t.revenue);
-  const finesCur = d.incidents.filter((i) => (i.date || '') >= String(Y));
+  // fines and penalties (insurance claims are with the incidents too: they are on Insurance & fines)
+  const fines = d.incidents.filter((i) => i.type !== 'Insurance claim');
+  const finesCur = fines.filter((i) => (i.date || '') >= String(Y));
   const withPpd = yCur.filter((t) => t.ppd != null);
   const withDay = yCur.filter((t) => t.day);
   const invoices = d.invoices || [];
@@ -70,7 +72,7 @@ export function Finance() {
     <Tabs active={tab} onPick={(x) => setUi({ finTab: x })} items={[
       { id: 'overview', label: 'Overview', icon: 'chart' },
       { id: 'trucks', label: 'Profit by truck' },
-      { id: 'fines', label: 'Fines & penalties', count: d.incidents.length },
+      { id: 'fines', label: 'Fines & penalties', count: fines.length },
       { id: 'vouchers', label: 'Expense vouchers', count: (d.vouchers || []).length },
       { id: 'invoices', label: 'Invoices', count: invoices.length },
     ]} />
@@ -147,8 +149,8 @@ export function Finance() {
             <div className="small" style={{ lineHeight: 1.6 }}>Overweight (mizani) and rearrangement costs are avoidable with weighbridge checks at loading. Speeding fines are concentrated on the Zambian side (Kafulafuta, Ndola, Mpemba). Each fine can be raised as an expense voucher and approved in three steps.</div>
           </Card>
         </div>
-        <TableCard id="fcl-fines" rows={d.incidents} pageSize={12} search={['plate', 'type', 'title', 'detail']} defaultSort="date" defaultDir="desc"
-          title="Fines & penalties tracker" sub={'Manual tracker · ' + d.incidents.length + ' incidents'}
+        <TableCard id="fcl-fines" rows={fines} pageSize={12} search={['plate', 'type', 'title', 'detail', (i) => i.id]} defaultSort="date" defaultDir="desc"
+          title="Fines & penalties tracker" sub={(F?.meta.excel?.fines ? 'FCL Fines and Penalties Tracker (Excel) as of ' + date(F.meta.excel.fines.asOf) : 'Manual tracker') + ' · ' + fines.length + ' incidents'}
           empty={{ icon: 'flag', title: 'No fines or incidents' }}
           filter={{ options: [{ id: 'all', label: 'All' }, { id: 'Open', label: 'Open' }, { id: 'Settled', label: 'Settled' }], fn: (i, f) => i.status === f }}
           columns={[

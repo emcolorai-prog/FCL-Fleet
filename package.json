@@ -11,6 +11,7 @@
     "gen-sql": "tsx scripts/gen-sql.ts",
     "migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed-supabase.ts",
+    "sync:excel": "tsx scripts/sync-excel.ts",
     "check-mapping": "tsx scripts/check-mapping.ts",
     "try-chat": "tsx scripts/try-fleet-chat.ts",
     "build:api": "node scripts/build-api.mjs",

@@ -22420,6 +22420,12 @@ var FCLMAP = {
   labels: [["TANZANIA", 640, 70], ["ZAMBIA", 600, 530], ["DR CONGO", 40, 120], ["MALAWI", 560, 430]],
   water: ["M 300 -10 Q 330 80 360 150 T 420 250", "M 620 260 Q 640 330 650 420 T 680 560", "M 270 230 Q 268 260 276 290"]
 };
+var tripStart = (t) => {
+  const d = t.dates || {};
+  return d.loaded || d.start || d.exitPort || d.atLoading || d.wsOut || (t.created ? String(t.created).slice(0, 10) : null);
+};
+var sameTrip = (a, b) => !!a && !!b && Math.abs(Date.parse(a.slice(0, 10)) - Date.parse(b.slice(0, 10))) <= 20 * 864e5;
+var ACTIVE_PHASE = /^(OUTBOUND|INBOUND|HELD|ACCIDENT)/;
 var health = (day) => day == null ? null : day <= 44 ? "On track" : day <= 60 ? "Watch" : day <= 100 ? "Overdue" : "Urgent";
 var compact = (reg) => reg.replace(/\s+/g, "");
 var titleCase = (s) => (s || "").toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
@@ -22519,9 +22525,10 @@ function buildFcl(F) {
     else if (tr && tr.phase === "WORKSHOP") status = "Workshop";
     else if (recentOpenBd[a.id] && !moving) status = "Breakdown";
     else if (g && g.border) status = "At border";
+    else if (tr && /^ACCIDENT/.test(tr.phase || "")) status = "Breakdown";
     else if (tr && /waiting e ?seal|loading/i.test(remark) && !moving) status = "Loading";
-    else if (tr && (tr.phase === "OUTBOUND" || tr.phase === "INBOUND")) status = "On trip";
-    const drv = g && g.driver ? drvByName[g.driver.toUpperCase()] : null;
+    else if (tr && ACTIVE_PHASE.test(tr.phase || "")) status = "On trip";
+    const drv = g && g.driver ? drvByName[g.driver.toUpperCase()] : a.driverName ? drvByName[String(a.driverName).toUpperCase()] || null : null;
     const ins = a.ins;
     const insDays = ins && ins.end ? Math.floor((Date.parse(ins.end) - SNAP) / 864e5) : null;
     const xy = g ? proj(g.lat, g.lng) : null;
@@ -22529,10 +22536,10 @@ function buildFcl(F) {
       id: "V-" + a.id,
       aid: a.id,
       plate: a.reg,
-      model: "Make / model not on file",
-      make: "\u2014",
-      year: a.year || null,
-      trailer: null,
+      model: a.model ? [a.make, a.model].filter(Boolean).join(" ") : "Make / model not on file",
+      make: a.make || "\u2014",
+      year: a.year || a.built || null,
+      trailer: a.trailer || null,
       status,
       branch: "Dar es Salaam (HQ)",
       owner: a.owner,
@@ -22567,13 +22574,18 @@ function buildFcl(F) {
       oos: a.oosReason,
       fine: a.fine,
       ins,
-      insDays
+      insDays,
+      dangler: a.dangler || null,
+      driverName: a.driverName || null,
+      capacity: a.capacity ?? null,
+      truckType: a.truckType || null,
+      truckStatus: a.truckStatus || a.fleetStatus || null
     };
     if (drv) drv.plate = a.reg;
     vehicles.push(v);
-    if (tr && (tr.phase === "OUTBOUND" || tr.phase === "INBOUND")) {
-      const going2 = tr.phase === "OUTBOUND";
+    if (tr && ACTIVE_PHASE.test(tr.phase || "")) {
       const dt = tr.dates;
+      const going2 = tr.phase === "OUTBOUND" || tr.phase !== "INBOUND" && !dt.atMine && !dt.loadedMine && !dt.offloaded;
       const start = dt.start || dt.exitPort || dt.loaded || dt.atLoading || null;
       const day = start ? dayOf(start) : tr.tripDays != null ? tr.tripDays + Math.floor((SNAP - Date.parse(tr.at)) / 864e5) : null;
       const h = health(day);
@@ -22581,7 +22593,10 @@ function buildFcl(F) {
       if (!going2) prog = 1 - prog;
       prog = Math.max(0.01, Math.min(0.99, prog));
       let ts = "Moving loaded";
-      if (/queue/i.test(remark)) ts = "In queue at border";
+      if (/^HELD - NO DRIVER/.test(tr.phase)) ts = "Stopped \u2013 driver issue";
+      else if (/^HELD/.test(tr.phase)) ts = "Held \u2013 incident";
+      else if (/^ACCIDENT/.test(tr.phase)) ts = "Stopped \u2013 accident";
+      else if (/queue/i.test(remark)) ts = "In queue at border";
       else if (/licen|new driver|driver/i.test(remark)) ts = "Stopped \u2013 driver issue";
       else if (/e ?seal|gate ?pass|docs|clearance/i.test(remark)) ts = /loaded/i.test(remark) ? "Loaded \u2013 waiting for documents" : "Waiting for clearance";
       else if (/offloading point/i.test(remark) && !/en route/i.test(remark)) ts = "Waiting to offload";
@@ -22592,9 +22607,9 @@ function buildFcl(F) {
       trips.push({
         id,
         plate: a.reg,
-        trailer: null,
+        trailer: a.trailer || tr.trailer || null,
         driverId: drv ? drv.id : "",
-        driver: drv ? drv.name : g && g.driver || "",
+        driver: drv ? drv.name : g && g.driver || (tr.driver ? titleCase(tr.driver) : ""),
         customer: going2 ? tr.client : tr.retClient || tr.client,
         routeId: null,
         direction: going2 ? "Going" : "Return",
@@ -22632,7 +22647,11 @@ function buildFcl(F) {
         trackerHealth: tr.health,
         daysAtLoc: tr.daysAtLoc,
         alloc: tr.alloc,
-        source: "Tracking report " + new Date(tr.at).toISOString().slice(0, 10)
+        tripRef: tr.ref || null,
+        delay: tr.delay || null,
+        phase: tr.phase,
+        // every tracker trip's source starts "Tracking report": live GPS (server/trakzee/poll) carries those on
+        source: "Tracking report " + new Date(tr.at).toISOString().slice(0, 10) + (tr.source === "excel" ? " (Excel)" : "")
       });
     }
   });
@@ -22640,14 +22659,16 @@ function buildFcl(F) {
   F.fin.forEach((f, i) => {
     const reg = f.truck ? regById(f.truck) : f.reg;
     if (!reg) return;
-    const id = f.id && /^T\d{3}[A-Z]{3}-\d+/.test(f.id) ? f.id : "FIN-" + f.row;
-    if (activeIds.has(id)) {
-      const t = trips.find((x2) => x2.id === id);
-      t.revenue = f.rev;
-      t.profit = f.profit;
+    const id0 = f.id && /^T\d{3}[A-Z]{3}-\d+/.test(f.id) ? f.id : "FIN-" + f.row;
+    const onRoad = trips.find((x2) => x2.plate === reg && x2.status !== "Delivered" && sameTrip(tripStart(x2), f.start || f.loadDate));
+    if (onRoad) {
+      onRoad.revenue = f.rev;
+      onRoad.profit = f.profit;
+      onRoad.finId = id0;
       return;
     }
     if (!f.start && !f.end) return;
+    const id = activeIds.has(id0) ? "FIN-" + id0 : id0;
     const client = f.outClient || f.retClient || "\u2014";
     trips.push({
       id: trips.some((x2) => x2.id === id) ? id + "/" + i : id,
@@ -22752,9 +22773,28 @@ function buildFcl(F) {
   }).sort((a, b) => a.reported < b.reported ? 1 : -1);
   const jobCards = [];
   F.bdManual.forEach((b, i) => {
-    const st = /resolved/i.test(b.status) ? "Closed" : /parts/i.test(b.status) ? "Waiting parts" : "In repair";
+    const st = /resolved|fixed|written off|closed/i.test(b.status || "") ? "Closed" : /parts/i.test(b.status || "") ? "Waiting parts" : /^reported$/i.test(b.status || "") ? "Reported" : "In repair";
     const opened = b.date ? (/* @__PURE__ */ new Date(b.date + "T08:00:00+03:00")).toISOString() : null;
-    jobCards.push({ id: "BT-" + String(i + 1).padStart(3, "0"), plate: regById(b.truck) || b.reg, issue: titleCase(b.desc || b.cat || "").replace(/\s+/g, " ").trim(), who: "\u2014", cost: null, ageH: opened ? Math.round((SNAP - Date.parse(opened)) / 36e5) : 0, stage: st, prio: /accident/i.test(b.cat) ? "High" : "Medium", type: b.cat || "\u2014", opened, loc: b.loc, cause: b.cause, action: b.action, upd: b.upd, fixed: b.fixed, daysDown: b.daysDown, source: "Breakdown tracker (manual)" });
+    jobCards.push({
+      id: b.ref || "BT-" + String(i + 1).padStart(3, "0"),
+      plate: regById(b.truck) || b.reg,
+      issue: titleCase(b.desc || b.cat || "").replace(/\s+/g, " ").trim(),
+      who: "\u2014",
+      cost: null,
+      ageH: opened ? Math.round((SNAP - Date.parse(opened)) / 36e5) : 0,
+      stage: st,
+      prio: /accident/i.test(b.cat || "") || /too long/i.test(b.flag || "") ? "High" : "Medium",
+      type: b.cat || "\u2014",
+      opened,
+      loc: b.loc,
+      cause: b.cause,
+      action: b.action,
+      upd: b.upd,
+      fixed: b.fixed,
+      daysDown: b.daysDown,
+      ...b.ref ? { ref: b.ref, where: b.where, paidBy: b.paidBy, expected: b.expected, flag: b.flag, status: b.status, tripRef: b.tripRef, check: b.check, checkNote: b.checkNote } : {},
+      source: b.ref ? "Breakdown tracker (Excel)" : "Breakdown tracker (manual)"
+    });
   });
   vehicles.filter((v) => v.status === "Workshop").forEach((v) => {
     const a = assetById[v.aid];
@@ -22779,7 +22819,7 @@ function buildFcl(F) {
     oos: a.status === "out_of_service"
   }));
   const incidents = F.fines.filter((f) => f.date).sort((a, b) => a.date < b.date ? 1 : -1).map((f, i) => ({
-    id: "FN-" + String(F.fines.length - i).padStart(3, "0"),
+    id: f.ref || "FN-" + String(F.fines.length - i).padStart(3, "0"),
     title: f.type + (f.loc ? " \xB7 " + f.loc : ""),
     detail: (regById(f.truck) || f.reg || "\u2014") + (f.dir ? " \xB7 " + f.dir : "") + (f.notes ? " \xB7 " + f.notes : ""),
     amount: f.usd,
@@ -22790,8 +22830,23 @@ function buildFcl(F) {
     type: f.type,
     date: (/* @__PURE__ */ new Date(f.date + "T08:00:00+03:00")).toISOString(),
     plate: regById(f.truck) || f.reg,
-    downDays: f.downDays
+    downDays: f.downDays,
+    ...f.ref ? { tripRef: f.tripNo || null, country: f.country || null, rearr: f.rearr, fine: f.amount, check: f.check || null, checkNote: f.checkNote || null, source: "Fines tracker (Excel)" } : {}
   }));
+  (F.claims || []).forEach((c) => {
+    incidents.push({
+      id: c.ref,
+      title: "Insurance claim \xB7 " + (c.type || "type not set") + (c.loc ? " \xB7 " + c.loc : ""),
+      detail: (regById(c.truck) || c.reg || "\u2014") + (c.desc ? " \xB7 " + c.desc : ""),
+      amount: null,
+      status: c.status || "Not set",
+      type: "Insurance claim",
+      date: c.date ? (/* @__PURE__ */ new Date(c.date + "T08:00:00+03:00")).toISOString() : "",
+      plate: regById(c.truck) || c.reg || "",
+      claim: c,
+      source: "Insurance claims tracker (Excel)"
+    });
+  });
   const notifications = [];
   const overdue = trips.filter((t) => t.health === "Overdue" || t.health === "Urgent");
   if (overdue.length) notifications.push({ mod: "trips", title: overdue.length + " trips past day 60", text: overdue.slice(0, 4).map((t) => t.plate + " day " + t.day).join(" \xB7 ") + (overdue.length > 4 ? " \u2026" : ""), time: F.meta.snapshot, route: "trips" });
@@ -22799,7 +22854,7 @@ function buildFcl(F) {
   if (lapsed.length) notifications.push({ mod: "compliance", title: "Insurance lapsed", text: lapsed.map((d) => d.owner).join(", ") + " \u2014 TIRA shows no current cover.", time: F.meta.snapshot, route: "compliance" });
   const fined = F.assets.filter((a) => a.fine && a.fine.has);
   if (fined.length) notifications.push({ mod: "compliance", title: "Unpaid police fines", text: fined.map((a) => a.reg + " TZS " + (a.fine.amount || 0).toLocaleString()).join(" \xB7 "), time: fined[0].fine.checked, route: "compliance" });
-  notifications.push({ mod: "ai", title: "Tracking report import stopped", text: "No new tracking report since 24 Nov 2026 \u2014 the SharePoint folder was reorganised. GPS is live to 3 Dec.", time: F.meta.trackerLast, route: "integrations" });
+  if (!F.meta.excel?.trips) notifications.push({ mod: "ai", title: "Tracking report import stopped", text: "No new tracking report since 24 Nov 2026 \u2014 the SharePoint folder was reorganised. GPS is live to 3 Dec.", time: F.meta.trackerLast, route: "integrations" });
   const AT = { gps_silence: ["gps", "GPS silent", "tracking"], loaded_no_active_trip: ["trips", "Loaded, no active trip", "trips"], border_crossing_conflict: ["trips", "Border crossing conflict", "trips"], location_conflict: ["gps", "Location conflict", "tracking"] };
   F.alerts.slice().sort((a, b) => a.created < b.created ? 1 : -1).forEach((a) => {
     const m = AT[a.type] || ["ai", a.type, "dashboard"];
@@ -22829,6 +22884,15 @@ function buildFcl(F) {
     ["Fuel & LPO", "Fuel", "Fuel issues, LPOs and station receipts \u2014 no source exists yet.", "\u2014", "#C2410C", "FS", "Not connected", null, "Awaiting master data"],
     ["Accounting (Tally / other)", "Accounting", "Invoices, payments and costs per truck.", "\u2014", "#1D4ED8", "ACC", "Not connected", null, "\u2014"]
   ];
+  const XL = F.meta.excel;
+  if (XL) {
+    const d10 = (s) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Dar_es_Salaam" });
+    const tr = XL.trips, fi = XL.finance;
+    if (tr) INT[1] = ["SharePoint tracking report", "Operations", "Ops team's FCL Trip Tracker (Excel): one row per truck with its trip, stage dates, checkpoints, remarks and delay reason. Read from the Excel file at each sync.", "Excel sync", "#0F6CBD", "SP", "Connected", tr.asOf, "Trip tracker of " + d10(tr.asOf) + " \xB7 " + (tr.counts.trucks || 0) + " trucks"];
+    if (fi) INT[2] = ["Finance trip register", "Finance", "Finance's Fleet_Operations workbook (Trip_Entry): revenue, costs and profit per round trip, and the truck master. Read from the Excel file at each sync.", "Excel sync", "#1D4ED8", "FIN", "Connected", fi.asOf, F.fin.length + " trips \xB7 to " + d10(fi.asOf) + " \xB7 currency to confirm"];
+    const kinds = Object.entries(XL).sort((a, b) => a[1].synced < b[1].synced ? 1 : a[1].synced > b[1].synced ? -1 : a[0].localeCompare(b[0]));
+    INT.push(["Excel trackers (SharePoint)", "Operations", "FCL's own Excel files read into the app: " + kinds.map(([, v]) => v.file).sort().join(", ") + ". Upload the latest copies on this page to sync them again.", "Excel sync", "#107C41", "XL", "Connected", kinds[0][1].synced, kinds.length + " workbooks \xB7 last sync " + d10(kinds[0][1].synced)]);
+  }
   const integrations = INT.map((x2, i) => ({ id: "I" + i, name: x2[0], cat: x2[1], desc: x2[2], freq: x2[3], color: x2[4], logo: x2[5], status: x2[6], last: x2[7], stat: x2[8] }));
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   return {

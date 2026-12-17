@@ -23022,7 +23022,8 @@ async function poll(sb, force = false) {
   let carryChanged = false;
   const repTrip = /* @__PURE__ */ new Map();
   (repRows || []).map((r2) => fromRow("trips", r2)).sort((a, b) => String(a.created).localeCompare(String(b.created))).forEach((t) => repTrip.set(t.plate, t));
-  const toSeed = [...repTrip.keys()].filter((pl) => !carry[pl]);
+  const fresh2 = (pl) => !carry[pl] || carry[pl].id !== repTrip.get(pl).id;
+  const toSeed = [...repTrip.keys()].filter(fresh2);
   const history = /* @__PURE__ */ new Map();
   if (toSeed.length) {
     for (let from = 0; from < 5e4; from += 1e3) {
@@ -23078,7 +23079,7 @@ async function poll(sb, force = false) {
     if (f.driver) drivers[plate] = [f.driver, at];
     let zWas = zonesBefore ? zonesBefore[plate] ?? null : null;
     const rep = repTrip.get(plate);
-    if (rep && !carry[plate]) {
+    if (rep && fresh2(plate)) {
       const pts = [...history.get(plate) || [], { at, lat: f.lat, lng: f.lng }];
       const d = rep.dates || {};
       const departed = rep.direction === "Return" || !!(d.start || d.exitPort) || Array.isArray(rep.cps) && rep.cps.length > 0;
