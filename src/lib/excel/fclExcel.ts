@@ -545,12 +545,22 @@ function dropFuture(l: Ledger, saved: string | null) {
 function readCosts(b: XlsxBook, out: ParsedBook) {
   const book = /\bKHL\b/i.test(out.file) ? 'KHL' : /\bFCL\b/i.test(out.file) ? 'FCL' : out.file.replace(/\.xlsx$/i, '');
   const ledgers: Ledger[] = [];
+  const registered: { plate: string; date: string }[] = [];
   for (const s of b.sheets) {
-    if (!PLATE_SHEET.test(s.name)) { if (s.rows.some((r) => r?.some((v) => str(v)))) out.skipped.push('Sheet "' + s.name + '": not a truck ledger'); continue; }
+    if (!PLATE_SHEET.test(s.name)) {
+      // the FCL book's Sheet1: a summary per truck whose only typed column is the registration date
+      // (its other columns point at cells that were deleted: #REF!)
+      const R = table(s.rows, ['TRUCK', 'DATE REGIST']);
+      if (R) {
+        for (const { r } of R.rows) { const g = getter(R, r); const plate = plateOf(g('TRUCK')), d = day(g('DATE REGIST')); if (plate && d) registered.push({ plate, date: d }); }
+        out.skipped.push('Sheet "' + s.name.trim() + '": registration dates read (' + registered.length + ' trucks); its other columns are broken formulas (#REF!)');
+      } else if (s.rows.some((r) => r?.some((v) => str(v)))) out.skipped.push('Sheet "' + s.name + '": not a truck ledger');
+      continue;
+    }
     const l = readLedger(book, s.name, s.rows) || readLocalLedger(book, s.name, s.rows);
     if (l && l.trips.length) { dropFuture(l, out.saved); ledgers.push(l); }
     else out.skipped.push('Sheet "' + s.name.trim() + '": no TRIP NO blocks (a different layout, left out)');
   }
-  out.data = { book, ledgers };
+  out.data = { book, ledgers, registered };
   out.counts = { trucks: new Set(ledgers.map((l) => l.plate)).size, trips: ledgers.reduce((a, l) => a + l.trips.length, 0), lines: ledgers.reduce((a, l) => a + l.trips.reduce((s, t) => s + t.lines.length + t.repairs.length, 0), 0) };
 }

@@ -291,9 +291,10 @@ function VehicleBody({ plate }: { plate: string }) {
             <Kv k="Police fines">{v.fine ? <>{v.fine.has ? <span className="tx-red strong">TZS {num(v.fine.amount)} unpaid</span> : <Badge tone="green">None</Badge>} <span className="small muted">checked {ago(v.fine.checked)}</span></> : '—'}</Kv>
           </div>
         </div>
+        <TruckMaster aid={v.aid} />
         <div className="drawer-section">
           <h4>Details to add</h4>
-          <div className="small muted">Make &amp; model · chassis / VIN · trailer pairing · fuel norm (km/L) · road licence &amp; permits.</div>
+          <div className="small muted">{[v.model === 'Make / model not on file' ? 'Make & model' : '', 'chassis / VIN', v.trailer ? '' : 'trailer pairing', 'fuel norm (km/L)', 'road licence & permits'].filter(Boolean).join(' · ')}.</div>
         </div>
       </>
     );
@@ -383,6 +384,26 @@ export function openVehicle(plate: string) {
       </>
     ),
   });
+}
+
+/** The truck as FCL's own files describe it: Finance's Truck_Master (purchase, trailer, dangler) and the trip cost book's registration date. */
+function TruckMaster({ aid }: { aid: string }) {
+  const a = useStore((s) => (s.F?.assets as any[] | undefined)?.find((x) => String(x.id) === String(aid)));
+  if (!a || !(a.price || a.bought || a.registered || a.trailerPrice || a.capacity)) return null;
+  const buy = (price: number | null, bought: number | null, built: number | null) => [price ? money(price) : '', bought ? 'bought ' + bought : '', built ? 'built ' + built : ''].filter(Boolean).join(' · ') || '—';
+  return (
+    <div className="drawer-section">
+      <h4>Purchase &amp; registration</h4>
+      <div className="kv">
+        <Kv k="Type · capacity">{[a.truckType, a.capacity ? a.capacity + ' t' : ''].filter(Boolean).join(' · ') || '—'}</Kv>
+        <Kv k="Registered">{a.registered ? date(a.registered) : '—'}</Kv>
+        <Kv k="Truck">{buy(a.price, a.bought, a.built)}</Kv>
+        <Kv k={'Trailer' + (a.trailer ? ' ' + a.trailer : '')}>{buy(a.trailerPrice, a.trailerBought, a.trailerBuilt)}{a.trailerOwner ? <span className="muted"> · {a.trailerOwner}</span> : null}</Kv>
+        {a.dangler || a.danglerPrice ? <Kv k={'Dangler' + (a.dangler ? ' ' + a.dangler : '')}>{buy(a.danglerPrice, a.danglerBought, a.danglerBuilt)}{a.danglerOwner ? <span className="muted"> · {a.danglerOwner}</span> : null}</Kv> : null}
+      </div>
+      <div className="small muted" style={{ marginTop: 6 }}>From Finance&apos;s Truck_Master (prices in USD as Finance states them) and the trip cost book.</div>
+    </div>
+  );
 }
 
 /* ================= drivers ================= */

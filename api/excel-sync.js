@@ -23358,6 +23358,10 @@ function applyBooks(F0, db0, all, opts = {}) {
     if (!k.startsWith("costs:")) continue;
     older(b, excel[k]?.asOf);
     F.tripCosts = [...(F.tripCosts || []).filter((l) => l.book !== b.data.book), ...b.data.ledgers];
+    for (const r of b.data.registered || []) {
+      const a = edit(r.plate);
+      if (a) a.registered = r.date;
+    }
     fKeys.add("tripCosts");
     stamp(b);
   }

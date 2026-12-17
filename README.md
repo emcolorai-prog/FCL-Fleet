@@ -116,7 +116,10 @@ worth knowing:
   Truck costs.
 - Ledger dates with an impossible year, or after the file was saved (2027 typed for 2026), are left
   undated rather than corrected.
-- Not read: the *Sheet1* summary of the FCL costs book (broken `#REF!` formulas).
+- From the *Sheet1* summary of the FCL costs book only the registration dates are read; its other
+  columns are broken formulas (`#REF!`).
+- Finance rows with no dates show as trips when they earned revenue or are marked Completed; empty
+  rows kept for coming trips are left out.
 
 Pulling the files from SharePoint automatically needs a Microsoft Entra (Azure) app with Graph
 `Sites.Read.All` from FCL's IT. The parser takes the file bytes either way, so that pull can feed the

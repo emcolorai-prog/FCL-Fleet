@@ -165,6 +165,7 @@ export function applyBooks(F0: FclRaw, db0: Db, all: ParsedBook[], opts: { now?:
     if (!k.startsWith('costs:')) continue;
     older(b, excel[k]?.asOf);
     F.tripCosts = [...((F.tripCosts as any[]) || []).filter((l) => l.book !== b.data.book), ...b.data.ledgers];
+    for (const r of (b.data.registered || []) as { plate: string; date: string }[]) { const a = edit(r.plate); if (a) a.registered = r.date; }
     fKeys.add('tripCosts'); stamp(b);
   }
   if (finBook || bdBook || finesBook) F.meta.quality = (F.meta.quality || []).filter((q: string) => !/Finance and manual tracker imports stopped/.test(q));
