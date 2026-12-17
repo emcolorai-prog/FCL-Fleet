@@ -22667,7 +22667,8 @@ function buildFcl(F) {
       onRoad.finId = id0;
       return;
     }
-    if (!f.start && !f.end) return;
+    const undated = !f.start && !f.end;
+    if (undated && !(f.rev > 0) && !/complet/i.test(f.status || "")) return;
     const id = activeIds.has(id0) ? "FIN-" + id0 : id0;
     const client = f.outClient || f.retClient || "\u2014";
     trips.push({
@@ -22693,7 +22694,7 @@ function buildFcl(F) {
       stage: 5,
       status: "Delivered",
       tstatus: null,
-      why: "Closed in Finance register",
+      why: undated ? "Closed in Finance register \xB7 dates missing in Finance's register" : "Closed in Finance register",
       revenue: f.rev,
       profit: f.profit,
       ppd: f.ppd,

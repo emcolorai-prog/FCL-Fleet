@@ -106,12 +106,16 @@ export function applyBooks(F0: FclRaw, db0: Db, all: ParsedBook[], opts: { now?:
     for (const m of finBook.data.master as any[]) {
       const a = edit(m.plate, /active/i.test(m.fleetStatus || '') ? { owner: m.owner } : undefined);
       if (!a) continue;
-      Object.assign(a, { ownerCode: m.owner, truckType: m.type, capacity: m.capacity, fleetStatus: m.fleetStatus, price: m.price, bought: m.bought, built: m.built });
+      Object.assign(a, { ownerCode: m.owner, truckType: m.type, capacity: m.capacity, fleetStatus: m.fleetStatus, price: m.price, bought: m.bought, built: m.built,
+        trailerOwner: m.trailerOwner, trailerPrice: m.trailerPrice, trailerBought: m.trailerBought, trailerBuilt: m.trailerBuilt,
+        danglerOwner: m.danglerOwner, danglerPrice: m.danglerPrice, danglerBought: m.danglerBought, danglerBuilt: m.danglerBuilt });
       if (!a.model && m.model) a.model = m.model;
       if (!a.trailer && m.trailer) a.trailer = m.trailer;
       if (!a.dangler && m.dangler) a.dangler = m.dangler;
     }
     F.fin = (finBook.data.fin as any[]).map((f) => ({ ...f, truck: idOf(f.reg) }));
+    // every Truck_Master row as Finance keeps it, disposed trucks included (those are not added to the fleet)
+    (F as any).finMaster = finBook.data.master; fKeys.add('finMaster');
     F.meta.financeLastImport = finBook.asOf;
     fKeys.add('fin'); stamp(finBook);
   }

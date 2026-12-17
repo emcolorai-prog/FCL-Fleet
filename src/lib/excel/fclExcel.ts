@@ -313,6 +313,8 @@ function readFinance(b: XlsxBook, out: ParsedBook) {
       retRev: r2(num(g('Return Revenue Override')) ?? num(g('Return Revenue (auto)'))), other: num(g('Other Income')), rev: r2(num(g('Total Revenue (auto)'))), cost,
       costExRep: r2(num(g('Trip Cost excl Repairs (auto)'))), demurrage: num(g('Demurrage')), standing: num(g('Standing Charge')), profit: r2(num(g('Core Profit (auto)'))), ppd: r2(num(g('Profit/Day (auto)'))),
       status: str(g('Status')), notes: str(g('Notes')), loadDate: day(g('Outward Loading Date')), retOffload: day(g('Return Offloading Date')), row: n,
+      // typed by Finance (rate for the whole round trip, average load) and worked out by the sheet (tons, profit per ton)
+      roundRate: num(g('Round Trip Rate')), payload: num(g('Avg. Pay Load')), tons: num(g('Total Tons (auto)')), profitPerTon: r2(num(g('Profit/Ton (auto)'))),
     });
   }
   const master: Rec[] = [];
@@ -324,6 +326,8 @@ function readFinance(b: XlsxBook, out: ParsedBook) {
     master.push({
       plate, owner: str(g('Owner')), model: str(g('Truck Model')), type: str(g('Truck Type')), capacity: num(g('Capacity_MT')), price: num(g('Purchase Price Truck (USD)')), bought: num(g('Purchase Year')), built: num(g('Manufacture Year')),
       trailer: plateOf(g('Trailer ID')) || str(g('Trailer ID')), trailerOwner: str(g('Owner2')), dangler: plateOf(g('Dangler Registration')) || str(g('Dangler Registration')), danglerOwner: str(g('Owner3')), fleetStatus: str(g('Fleet Status')),
+      trailerPrice: num(g('Purchase Price Trailer (USD)')), trailerBought: num(g('Purchase Year2')), trailerBuilt: num(g('Manufacture Year2')),
+      danglerPrice: num(g('Purchase Price Dangler (USD)')), danglerBought: num(g('Purchase Year3')), danglerBuilt: num(g('Manufacture Year3')),
     });
   }
   out.data = { fin, master };

@@ -119,6 +119,8 @@ function FclTripBody({ t }: { t: Trip }) {
                 {([
                   ['Outward', [f.outClient, f.outDest, f.outCargo, f.outTons ? f.outTons + ' t' : '', f.outRate ? '@ ' + f.outRate + '/t' : ''].filter(Boolean).join(' · ') || '—'],
                   ['Return', [f.retClient || f.retClientRaw, f.retCargo, f.retTons ? f.retTons + ' t' : '', f.retRate ? '@ ' + f.retRate + '/t' : ''].filter(Boolean).join(' · ') || '—'],
+                  ...(f.roundRate != null || f.tons != null ? [['Round trip', [f.roundRate != null ? 'rate ' + f.roundRate : '', f.payload ? 'avg load ' + f.payload + ' t' : '', f.tons != null ? f.tons + ' t in all' : '', f.profitPerTon != null ? money(f.profitPerTon, 2) + ' profit per t' : ''].filter(Boolean).join(' · ') || '—'] as const] : []),
+                  ...(!f.start && !f.end ? [['Dates', "Not in Finance's register"] as const] : []),
                   ['Costs recorded', f.cost && Object.keys(f.cost).length ? Object.entries(f.cost as Record<string, number>).map(([k, v]) => k + ' ' + money(v)).join(' · ') : 'Total only' + (f.costExRep != null ? ' · ' + money(f.costExRep) : '')],
                   ['Source', 'Finance row ' + f.row],
                 ] as const).map(([k, v]) => <KV key={k} k={k}><span style={{ fontWeight: 500 }}>{v}</span></KV>)}

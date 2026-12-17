@@ -198,13 +198,15 @@ export function buildFcl(F: FclRaw): Db {
     const id0 = f.id && /^T\d{3}[A-Z]{3}-\d+/.test(f.id) ? f.id : 'FIN-' + f.row;
     const onRoad = trips.find((x) => x.plate === reg && x.status !== 'Delivered' && sameTrip(tripStart(x), f.start || f.loadDate));
     if (onRoad) { onRoad.revenue = f.rev; onRoad.profit = f.profit; onRoad.finId = id0; return; }
-    if (!f.start && !f.end) return;
+    // no dates: an empty row Finance keeps ready for a coming trip, unless it earned money or is marked done
+    const undated = !f.start && !f.end;
+    if (undated && !(f.rev > 0) && !/complet/i.test(f.status || '')) return;
     const id = activeIds.has(id0) ? 'FIN-' + id0 : id0;
     const client = f.outClient || f.retClient || '—';
     trips.push({
       id: trips.some((x) => x.id === id) ? id + '/' + i : id, plate: reg, trailer: null, driverId: '', driver: '', customer: client, routeId: null, direction: 'Round trip', route: 'Dar es Salaam → ' + (f.outDest || 'DRC / Zambia') + ' → Dar es Salaam', path: 'corridor',
       cargo: [f.outCargo, f.retCargo].filter(Boolean).join(' / ') || '—', weight: f.outTons || f.retTons || null, created: f.start ? new Date(f.start + 'T06:00:00+03:00').toISOString() : null, deadline: f.end ? new Date(f.end + 'T18:00:00+03:00').toISOString() : null,
-      delivered: f.end ? new Date(f.end + 'T18:00:00+03:00').toISOString() : null, day: f.days, health: null, late: 0, progress: 1, stage: 5, status: 'Delivered', tstatus: null, why: 'Closed in Finance register', revenue: f.rev, profit: f.profit, ppd: f.ppd, fin: f,
+      delivered: f.end ? new Date(f.end + 'T18:00:00+03:00').toISOString() : null, day: f.days, health: null, late: 0, progress: 1, stage: 5, status: 'Delivered', tstatus: null, why: undated ? "Closed in Finance register · dates missing in Finance's register" : 'Closed in Finance register', revenue: f.rev, profit: f.profit, ppd: f.ppd, fin: f,
       km: null, advance: 0, lpoCount: 0, lpoLitres: 0, x: 0, y: 0, near: '—', seal: '—', pod: true, source: 'Finance Fleet_Operations row ' + f.row,
     });
   });

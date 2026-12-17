@@ -39,6 +39,7 @@ export function Finance() {
       { key: 'id', label: 'Trip' }, { key: 'plate', label: 'Truck' }, { key: 'start', label: 'Start' }, { key: 'end2', label: 'End' }, { key: 'days', label: 'Days' },
       { key: 'outClient', label: 'Out client' }, { key: 'outDest', label: 'Out destination' }, { key: 'retClient', label: 'Return client' }, { key: 'rev', label: 'Revenue' },
       { key: 'costExRep', label: 'Trip cost excl. repairs' }, { key: 'profit', label: 'Core profit' }, { key: 'ppd', label: 'Profit per day' },
+      { key: 'roundRate', label: 'Round trip rate' }, { key: 'payload', label: 'Avg. pay load (t)' }, { key: 'tons', label: 'Total tons' }, { key: 'profitPerTon', label: 'Profit per ton' },
     ]);
 
   const head = (
