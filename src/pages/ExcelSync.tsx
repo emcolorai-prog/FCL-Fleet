@@ -1,6 +1,7 @@
 /* Integrations → Excel trackers: staff choose (or drop) FCL's Excel workbooks; the browser reads them
    (lib/excel), the server says what will change (a dry run), and Sync writes it (api/excel-sync).
-   Then the workspace is read again so every page shows the new data. Supabase mode only. */
+   Then the workspace is read again so every page shows the new data. Supabase mode only.
+   Above it, the hourly SharePoint sync's last check and last change (SharePointStatus), with Check now. */
 import { useEffect, useRef, useState } from 'react';
 import { Badge, Card, Icon } from '../components/ui';
 import { toast } from '../components/overlays/toast';
@@ -8,7 +9,7 @@ import { refreshWorkspace } from '../app/session';
 import { readXlsx } from '../lib/excel/readXlsx';
 import { BOOK_LABEL, readFclBook, type ParsedBook } from '../lib/excel/fclExcel';
 import type { SyncReport } from '../lib/excel/excelSync';
-import { date, num } from '../lib/format';
+import { ago, date, num, time } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { useStore } from '../store/store';
 
@@ -45,6 +46,59 @@ const changeText = (rs: SyncReport[]) => {
   rs.forEach((r) => Object.entries(r.changes).forEach(([k, c]) => { const x = (t[k] ??= { added: 0, updated: 0, removed: 0 }); x.added += c.added; x.updated += c.updated; x.removed += c.removed; }));
   return Object.entries(t).filter(([, c]) => c.added + c.updated + c.removed).map(([k, c]) => ({ k, text: [c.added && c.added + ' added', c.updated && c.updated + ' updated', c.removed && c.removed + ' removed'].filter(Boolean).join(' · ') }));
 };
+
+/** What the hourly SharePoint pull (server/excel/pull.ts) last did: workspace_settings key sharepoint_state. */
+interface PullState { checkedAt?: string; syncedAt?: string; error?: string | null; seen?: { name: string; folder: string; modified: string }[] }
+
+async function readPullState(): Promise<PullState | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.from('workspace_settings').select('value').eq('key', 'sharepoint_state').maybeSingle();
+  return (data?.value as PullState) || null;
+}
+
+/** The hourly SharePoint sync: last check, last change brought in, next check, and Check now. */
+function SharePointStatus() {
+  const [st, setSt] = useState<PullState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const load = () => readPullState().then((s) => { if (live) setSt(s); }).catch(() => {});
+    load();
+    const t = setInterval(() => { tick((n) => n + 1); load(); }, 60e3);
+    return () => { live = false; clearInterval(t); };
+  }, []);
+  const check = async () => {
+    setBusy(true);
+    try {
+      const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token || '' : '';
+      const r = await fetch('/api/excel-sync?action=pull', { headers: { authorization: 'Bearer ' + token } });
+      const j = (await r.json().catch(() => ({}))) as { status?: string; error?: string; files?: { name: string; changed: boolean }[] };
+      if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+      if (j.status === 'synced') {
+        await refreshWorkspace();
+        toast('Synced from SharePoint', (j.files || []).filter((f) => f.changed).map((f) => f.name).join(', ') || 'Workbooks updated');
+      } else toast('SharePoint checked', 'No workbook changed since the last sync', 'info');
+    } catch (e) { toast('SharePoint check failed', (e as Error).message, 'error'); }
+    setSt(await readPullState().catch(() => st));
+    setBusy(false);
+  };
+  const next = new Date(); next.setMinutes(0, 0, 0); next.setHours(next.getHours() + 1);
+  return (
+    <div className="row-between small" style={{ gap: 10, padding: '8px 10px', marginBottom: 10, borderRadius: 10, background: 'var(--bg-2)', flexWrap: 'wrap' }}>
+      <span>
+        <Icon name="refresh" size={13} /> <b>From SharePoint, every hour</b>
+        {st?.checkedAt ? (
+          <span className="muted"> · last checked {date(st.checkedAt, true)} ({ago(st.checkedAt)}) · last change brought in {st.syncedAt ? date(st.syncedAt, true) + ' (' + ago(st.syncedAt) + ')' : '—'} · next check {time(next.toISOString())}</span>
+        ) : <span className="muted"> · not checked yet</span>}
+        {st?.error ? <div className="tx-red strong" style={{ marginTop: 4 }}>Last check failed: {st.error}</div> : null}
+      </span>
+      <button className="btn sm" disabled={busy} onClick={check}>
+        {busy ? <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> : <Icon name="refresh" size={14} />}{busy ? 'Checking…' : 'Check now'}
+      </button>
+    </div>
+  );
+}
 
 export function ExcelCard() {
   const mode = useStore((s) => s.mode);
@@ -101,6 +155,7 @@ export function ExcelCard() {
     <Card title="Excel trackers (SharePoint files)" sub="FCL's Trip Tracker, Breakdown, Fines and Insurance claims trackers, Finance's Fleet_Operations and the truck trip cost ledgers"
       actions={<button className="btn sm primary" disabled={!supa || !!busy} onClick={() => input.current?.click()}><Icon name="upload" size={14} />Choose Excel files</button>}>
       <input ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; void choose(fs); }} />
+      {supa ? <SharePointStatus /> : null}
       {!supa ? <div className="small muted">Syncing Excel files needs the database (Supabase mode). This copy of the app runs on the saved snapshot.</div> : (
         <div className={'xl-drop' + (over ? ' over' : '')} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy) void choose([...e.dataTransfer.files]); }}
