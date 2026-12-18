@@ -121,9 +121,21 @@ worth knowing:
 - Finance rows with no dates show as trips when they earned revenue or are marked Completed; empty
   rows kept for coming trips are left out.
 
-Pulling the files from SharePoint automatically needs a Microsoft Entra (Azure) app with Graph
-`Sites.Read.All` from FCL's IT. The parser takes the file bytes either way, so that pull can feed the
-same sync.
+### Straight from SharePoint
+
+Every hour Supabase calls `/api/excel-sync?action=pull` (migration
+`0006_sharepoint_pull.sql`). The server lists FCL's two day-to-day folders with Microsoft Graph
+(`server/excel/pull.ts`). When a workbook changed since the last sync, it downloads them and runs
+the same sync. When nothing changed, it downloads nothing. The last run is kept in workspace_settings
+`sharepoint_state`; `sharepoint_folders` (a list of folder links) replaces the default folders.
+
+- FCL's Entra app (app-only, Graph `Sites.Selected` or folder-level selected access): `MS_TENANT_ID`,
+  `MS_CLIENT_ID` and `MS_CLIENT_SECRET` in the environment, or the same three in `gps_private`
+  (`ms_tenant_id`, `ms_client_id`, `ms_client_secret`), so Vercel needs no new variables.
+- `npm run sync:sharepoint -- --list` shows which workbooks the app can see. `--dry` downloads them
+  and reports the changes without writing anything. `--force` syncs even when nothing changed.
+- KHL Truck Trip Cost is outside those folders. With site access it is found by name. With
+  folder-only access it keeps its last synced data until its folder is added.
 
 ## WhatsApp groups and the group agent
 

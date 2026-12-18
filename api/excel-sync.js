@@ -3614,8 +3614,8 @@ var require_RealtimePostgresFilterBuilder = __commonJS({
         if (values.length === 0) {
           throw new Error("Realtime `in` filter requires at least one value.");
         }
-        const items = Array.from(new Set(values)).map((v) => serializeScalar(v)).join(",");
-        return `in.(${items})`;
+        const items2 = Array.from(new Set(values)).map((v) => serializeScalar(v)).join(",");
+        return `in.(${items2})`;
       }
       if (operator === "is") {
         return `is.${serializeIsValue(value)}`;
@@ -3899,9 +3899,9 @@ var require_RealtimeChannel = __commonJS({
         const newPostgresBindings = [];
         for (let i = 0; i < bindingsLen; i++) {
           const clientPostgresBinding = clientPostgresBindings[i];
-          const { filter: { event, schema, table, filter } } = clientPostgresBinding;
+          const { filter: { event, schema, table: table2, filter } } = clientPostgresBinding;
           const serverPostgresFilter = postgres_changes && postgres_changes[i];
-          if (serverPostgresFilter && serverPostgresFilter.event === event && _RealtimeChannel.isFilterValueEqual(serverPostgresFilter.schema, schema) && _RealtimeChannel.isFilterValueEqual(serverPostgresFilter.table, table) && _RealtimeChannel.isFilterValueEqual(serverPostgresFilter.filter, filter)) {
+          if (serverPostgresFilter && serverPostgresFilter.event === event && _RealtimeChannel.isFilterValueEqual(serverPostgresFilter.schema, schema) && _RealtimeChannel.isFilterValueEqual(serverPostgresFilter.table, table2) && _RealtimeChannel.isFilterValueEqual(serverPostgresFilter.filter, filter)) {
             newPostgresBindings.push(Object.assign(Object.assign({}, clientPostgresBinding), { id: serverPostgresFilter.id }));
           } else {
             this.unsubscribe();
@@ -4438,10 +4438,10 @@ var require_RealtimeChannel = __commonJS({
         this.channelAdapter.updatePayloadTransform((event, payload, ref) => {
           if (typeof payload === "object" && "ids" in payload) {
             const postgresChanges = payload.data;
-            const { schema, table, commit_timestamp, type, errors } = postgresChanges;
+            const { schema, table: table2, commit_timestamp, type, errors } = postgresChanges;
             const enrichedPayload = {
               schema,
-              table,
+              table: table2,
               commit_timestamp,
               eventType: type,
               new: {},
@@ -5609,19 +5609,19 @@ var require_base64url = __commonJS({
         throw new Error(`Invalid Base64-URL character "${String.fromCharCode(charCode)}"`);
       }
     }
-    function stringToBase64URL(str) {
+    function stringToBase64URL(str2) {
       const base64 = [];
       const emitter = (char) => {
         base64.push(char);
       };
       const state = { queue: 0, queuedBits: 0 };
-      stringToUTF8(str, (byte) => {
+      stringToUTF8(str2, (byte) => {
         byteToBase64URL(byte, state, emitter);
       });
       byteToBase64URL(null, state, emitter);
       return base64.join("");
     }
-    function stringFromBase64URL(str) {
+    function stringFromBase64URL(str2) {
       const conv = [];
       const utf8Emit = (codepoint) => {
         conv.push(String.fromCodePoint(codepoint));
@@ -5634,8 +5634,8 @@ var require_base64url = __commonJS({
       const byteEmit = (byte) => {
         stringFromUTF8(byte, utf8State, utf8Emit);
       };
-      for (let i = 0; i < str.length; i += 1) {
-        byteFromBase64URL(str.charCodeAt(i), b64State, byteEmit);
+      for (let i = 0; i < str2.length; i += 1) {
+        byteFromBase64URL(str2.charCodeAt(i), b64State, byteEmit);
       }
       return conv.join("");
     }
@@ -5661,12 +5661,12 @@ var require_base64url = __commonJS({
       }
       throw new Error(`Unrecognized Unicode codepoint: ${codepoint.toString(16)}`);
     }
-    function stringToUTF8(str, emit) {
-      for (let i = 0; i < str.length; i += 1) {
-        let codepoint = str.charCodeAt(i);
+    function stringToUTF8(str2, emit) {
+      for (let i = 0; i < str2.length; i += 1) {
+        let codepoint = str2.charCodeAt(i);
         if (codepoint > 55295 && codepoint <= 56319) {
           const highSurrogate = (codepoint - 55296) * 1024 & 65535;
-          const lowSurrogate = str.charCodeAt(i + 1) - 56320 & 65535;
+          const lowSurrogate = str2.charCodeAt(i + 1) - 56320 & 65535;
           codepoint = (lowSurrogate | highSurrogate) + 65536;
           i += 1;
         }
@@ -5706,20 +5706,20 @@ var require_base64url = __commonJS({
         }
       }
     }
-    function base64UrlToUint8Array(str) {
+    function base64UrlToUint8Array(str2) {
       const result = [];
       const state = { queue: 0, queuedBits: 0 };
       const onByte = (byte) => {
         result.push(byte);
       };
-      for (let i = 0; i < str.length; i += 1) {
-        byteFromBase64URL(str.charCodeAt(i), state, onByte);
+      for (let i = 0; i < str2.length; i += 1) {
+        byteFromBase64URL(str2.charCodeAt(i), state, onByte);
       }
       return new Uint8Array(result);
     }
-    function stringToUint8Array(str) {
+    function stringToUint8Array(str2) {
       const result = [];
-      stringToUTF8(str, (byte) => result.push(byte));
+      stringToUTF8(str2, (byte) => result.push(byte));
       return new Uint8Array(result);
     }
     function bytesToBase64URL(bytes) {
@@ -6092,8 +6092,8 @@ var require_helpers = __commonJS({
       }
     }
     var UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    function validateUUID(str) {
-      if (!UUID_REGEX.test(str)) {
+    function validateUUID(str2) {
+      if (!UUID_REGEX.test(str2)) {
         throw new Error("@supabase/auth-js: Expected parameter to be UUID but is not");
       }
     }
@@ -7190,8 +7190,8 @@ var require_GoTrueAdminApi = __commonJS({
           return await (0, fetch_1._request)(this.fetch, "POST", `${this.url}/admin/oauth/clients`, {
             body: params,
             headers: this.headers,
-            xform: (client) => {
-              return { data: client, error: null };
+            xform: (client2) => {
+              return { data: client2, error: null };
             }
           });
         } catch (error) {
@@ -7211,8 +7211,8 @@ var require_GoTrueAdminApi = __commonJS({
         try {
           return await (0, fetch_1._request)(this.fetch, "GET", `${this.url}/admin/oauth/clients/${clientId}`, {
             headers: this.headers,
-            xform: (client) => {
-              return { data: client, error: null };
+            xform: (client2) => {
+              return { data: client2, error: null };
             }
           });
         } catch (error) {
@@ -7233,8 +7233,8 @@ var require_GoTrueAdminApi = __commonJS({
           return await (0, fetch_1._request)(this.fetch, "PUT", `${this.url}/admin/oauth/clients/${clientId}`, {
             body: params,
             headers: this.headers,
-            xform: (client) => {
-              return { data: client, error: null };
+            xform: (client2) => {
+              return { data: client2, error: null };
             }
           });
         } catch (error) {
@@ -7274,8 +7274,8 @@ var require_GoTrueAdminApi = __commonJS({
         try {
           return await (0, fetch_1._request)(this.fetch, "POST", `${this.url}/admin/oauth/clients/${clientId}/regenerate_secret`, {
             headers: this.headers,
-            xform: (client) => {
-              return { data: client, error: null };
+            xform: (client2) => {
+              return { data: client2, error: null };
             }
           });
         } catch (error) {
@@ -8229,8 +8229,8 @@ var require_webauthn = __commonJS({
       return deepMerge(exports.DEFAULT_REQUEST_OPTIONS, baseOptions, overrides || {});
     }
     var WebAuthnApi = class {
-      constructor(client) {
-        this.client = client;
+      constructor(client2) {
+        this.client = client2;
         this.enroll = this._enroll.bind(this);
         this.challenge = this._challenge.bind(this);
         this.verify = this._verify.bind(this);
@@ -18035,8 +18035,8 @@ function namespaceToPath(namespace) {
   return namespace.join("");
 }
 var NamespaceOperations = class {
-  constructor(client, prefix = "") {
-    this.client = client;
+  constructor(client2, prefix = "") {
+    this.client = client2;
     this.prefix = prefix;
   }
   async listNamespaces(parent) {
@@ -18104,8 +18104,8 @@ function namespaceToPath2(namespace) {
   return namespace.join("");
 }
 var TableOperations = class {
-  constructor(client, prefix = "", accessDelegation) {
-    this.client = client;
+  constructor(client2, prefix = "", accessDelegation) {
+    this.client = client2;
     this.prefix = prefix;
     this.accessDelegation = accessDelegation;
   }
@@ -22411,7 +22411,7 @@ var tripStart = (t) => {
 };
 var sameTrip = (a, b) => !!a && !!b && Math.abs(Date.parse(a.slice(0, 10)) - Date.parse(b.slice(0, 10))) <= 20 * 864e5;
 var ACTIVE_PHASE = /^(OUTBOUND|INBOUND|HELD|ACCIDENT)/;
-var health = (day) => day == null ? null : day <= 44 ? "On track" : day <= 60 ? "Watch" : day <= 100 ? "Overdue" : "Urgent";
+var health = (day2) => day2 == null ? null : day2 <= 44 ? "On track" : day2 <= 60 ? "Watch" : day2 <= 100 ? "Overdue" : "Urgent";
 var compact = (reg) => reg.replace(/\s+/g, "");
 var titleCase = (s) => (s || "").toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
 var FUEL_RULES = ["Consumption above route norm + 8%", "Fill larger than tank capacity", "Fill with no GPS stop at station", "Odometer on LPO differs from GPS by > 2%", "Fuel-level sensor drop while parked", "Two fills within 150 km"];
@@ -22572,8 +22572,8 @@ function buildFcl(F) {
       const dt = tr.dates;
       const going = tr.phase === "OUTBOUND" || tr.phase !== "INBOUND" && !dt.atMine && !dt.loadedMine && !dt.offloaded;
       const start = dt.start || dt.exitPort || dt.loaded || dt.atLoading || null;
-      const day = start ? dayOf(start) : tr.tripDays != null ? tr.tripDays + Math.floor((SNAP - Date.parse(tr.at)) / 864e5) : null;
-      const h = health(day);
+      const day2 = start ? dayOf(start) : tr.tripDays != null ? tr.tripDays + Math.floor((SNAP - Date.parse(tr.at)) / 864e5) : null;
+      const h = health(day2);
       let prog = xy ? along(xy[0], xy[1]) : 0;
       if (!going) prog = 1 - prog;
       prog = Math.max(0.01, Math.min(0.99, prog));
@@ -22604,9 +22604,9 @@ function buildFcl(F) {
         weight: going ? tr.tonsOut : tr.tonsIn,
         created: start ? (/* @__PURE__ */ new Date(start + "T06:00:00+03:00")).toISOString() : tr.at,
         deadline: start ? new Date(Date.parse(start + "T18:00:00+03:00") + 60 * 864e5).toISOString() : null,
-        day,
+        day: day2,
         health: h,
-        late: day != null && day > 44 ? (day - 44) * 24 : 0,
+        late: day2 != null && day2 > 44 ? (day2 - 44) * 24 : 0,
         progress: +prog.toFixed(2),
         stage: status === "Loading" ? 1 : status === "At border" ? 3 : 2,
         status: status === "At border" ? "At border" : status === "Loading" ? "Loading" : "In transit",
@@ -22655,14 +22655,14 @@ function buildFcl(F) {
     const undated = !f.start && !f.end;
     if (undated && !(f.rev > 0) && !/complet/i.test(f.status || "")) return;
     const id = activeIds.has(id0) ? "FIN-" + id0 : id0;
-    const client = f.outClient || f.retClient || "\u2014";
+    const client2 = f.outClient || f.retClient || "\u2014";
     trips.push({
       id: trips.some((x) => x.id === id) ? id + "/" + i : id,
       plate: reg,
       trailer: null,
       driverId: "",
       driver: "",
-      customer: client,
+      customer: client2,
       routeId: null,
       direction: "Round trip",
       route: "Dar es Salaam \u2192 " + (f.outDest || "DRC / Zambia") + " \u2192 Dar es Salaam",
@@ -23062,11 +23062,11 @@ function fromRow(key, row) {
 
 // src/data/sources/supabase.ts
 var PAGE = 1e3;
-async function selectAll(sb, table, cols = "*", orderBy = "id") {
+async function selectAll(sb, table2, cols = "*", orderBy = "id") {
   const rows = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await sb.from(table).select(cols).order(orderBy).range(from, from + PAGE - 1);
-    if (error) throw new Error(table + ": " + error.message);
+    const { data, error } = await sb.from(table2).select(cols).order(orderBy).range(from, from + PAGE - 1);
+    if (error) throw new Error(table2 + ": " + error.message);
     rows.push(...data || []);
     if (!data || data.length < PAGE) return rows;
   }
@@ -23116,17 +23116,17 @@ async function saveDiff(sb, prev, next) {
     const changed = b.filter((r) => before.get(r.id) !== r);
     const ids = new Set(b.map((r) => r.id));
     const removed = a.filter((r) => !ids.has(r.id)).map((r) => r.id);
-    const table = TABLES[key].table;
-    if (changed.length) jobs.push(sb.from(table).upsert(changed.map((r) => toRow(key, r))).then(check(table)));
-    if (removed.length) jobs.push(sb.from(table).delete().in("id", removed).then(check(table)));
+    const table2 = TABLES[key].table;
+    if (changed.length) jobs.push(sb.from(table2).upsert(changed.map((r) => toRow(key, r))).then(check(table2)));
+    if (removed.length) jobs.push(sb.from(table2).delete().in("id", removed).then(check(table2)));
   }
   for (const k of SETTINGS_KEYS) {
     if (prev[k] !== next[k]) jobs.push(sb.from("workspace_settings").upsert({ key: k, value: next[k] ?? null }).then(check("workspace_settings")));
   }
   await Promise.all(jobs);
 }
-var check = (table) => (r) => {
-  if (r.error) throw new Error(table + ": " + r.error.message);
+var check = (table2) => (r) => {
+  if (r.error) throw new Error(table2 + ": " + r.error.message);
 };
 
 // src/lib/format.ts
@@ -23179,8 +23179,731 @@ var BOOK_LABEL = {
   finance: "Finance trip register (Fleet_Operations)",
   costs: "Truck trip cost ledger"
 };
+var str = (v) => {
+  if (v == null || typeof v === "boolean") return null;
+  const s = String(v).replace(/ /g, " ").replace(/\s+/g, " ").trim();
+  return s ? s : null;
+};
+var num = (v) => {
+  if (typeof v === "number") return isFinite(v) ? v : null;
+  const s = str(v);
+  if (!s) return null;
+  const n = +s.replace(/,/g, "");
+  return isFinite(n) && /\d/.test(s) ? n : null;
+};
+var r2 = (n) => n == null ? null : Math.round(n * 100) / 100;
+var ymd = (y, m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31 && y > 1990 && y < 2100 ? y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") : null;
+var day = (v) => {
+  const s = str(v);
+  if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[0];
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/);
+  if (m) {
+    const y = +m[3] < 100 ? 2e3 + +m[3] : +m[3];
+    return ymd(y, +m[2], +m[1]);
+  }
+  return null;
+};
+function plateOf(v) {
+  const m = String(v ?? "").toUpperCase().match(/\bT\s*(\d{3})\s*([A-Z]{3})(?![A-Z])/);
+  if (!m) return null;
+  const p = "T " + m[1] + " " + m[2];
+  return p === "T 593 EHR" ? "T 593 EHF" : p;
+}
 var compactPlate = (p) => p.replace(/\s+/g, "");
 var title = (s) => (s || "").toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\bDrc\b/g, "DRC").replace(/\bTz\b/g, "TZ").replace(/\bKcc\b/g, "KCC").replace(/\bMmt\b/g, "MMT").replace(/\bTcc\b/g, "TCC").replace(/\bLcs\b/g, "LCS").replace(/\bHcm\b/g, "HCM").replace(/\bTfm\b/g, "TFM").replace(/\bKpm\b/g, "KPM").replace(/\bKfm\b/g, "KFM").replace(/\bKik\b/g, "KIK").replace(/\bDcg\b/g, "DCG").replace(/\bAficd\b/g, "AFICD").replace(/\bKicd\b/g, "KICD").replace(/\bWh\b/g, "WH").replace(/\bGps\b/g, "GPS").replace(/\bPod\b/g, "POD").replace(/\bKmsa\b/g, "KMSA");
+var CLIENT_CANON = { IMPERIAL: "Imperial", IMPEIRAL: "Imperial", "IM[ERIAL": "Imperial", POSEIDON: "Poseidon", POSEIODN: "Poseidon", "WORLD CO": "World Co", WORLDCO: "World Co", RELOAD: "Reload", POLYTRA: "Polytra", ALISTAIR: "Alistair", "CROSS BORDER": "Cross Border", VINMART: "Vinmart", AGL: "AGL", CBL: "CBL", KHL: "KHL", FCL: "FCL" };
+var canonClient = (s) => {
+  const k = (s || "").trim().toUpperCase();
+  if (!k || k === "EMPTY") return "";
+  return CLIENT_CANON[k] || null;
+};
+var client = (s) => canonClient(s) ?? title(s);
+var destCanon = (s) => {
+  const k = (s || "").toUpperCase().replace(/[^A-Z ]/g, " ").replace(/\s+/g, " ").trim();
+  if (!k || /^\d+$/.test(k)) return "";
+  if (/KOLWEZI/.test(k) && !/MINE/.test(k)) return "Kolwezi";
+  if (/LUBUMBASHI|LUMUMBASHI/.test(k)) return "Lubumbashi";
+  if (/LUSAKA/.test(k)) return "Lusaka";
+  if (/NDOLA/.test(k)) return "Ndola";
+  if (/LIKASI/.test(k)) return "Likasi";
+  return title(k);
+};
+var norm = (s) => String(s ?? "").replace(/ /g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+function table(rows, need) {
+  const want = need.map(norm);
+  for (let i = 0; i < Math.min(rows.length, 30); i++) {
+    const names = (rows[i] || []).map(norm);
+    if (!want.every((w) => names.includes(w))) continue;
+    const at = /* @__PURE__ */ new Map();
+    names.forEach((n, ci) => {
+      if (n && !at.has(n)) at.set(n, ci);
+    });
+    const body = rows.slice(i + 1).map((r, k) => ({ n: i + 2 + k, r: r || [] })).filter((x) => x.r.some((v) => str(v) != null));
+    return { head: i, col: (name) => at.get(norm(name)) ?? -1, rows: body };
+  }
+  return null;
+}
+var getter = (t, r) => (name) => {
+  const c = t.col(name);
+  return c < 0 ? null : r[c] ?? null;
+};
+var sheet = (b, name) => b.sheets.find((s) => norm(s.name) === norm(name)) || null;
+var PLATE_SHEET = /^\s*T\s*\d{3}\s*[A-Z]{3}/i;
+function kindOf(b) {
+  const has = (n) => !!sheet(b, n);
+  if (has("Trips") && has("Fleet Status")) return "trips";
+  if (has("Breakdowns")) return "breakdowns";
+  if (has("Fines")) return "fines";
+  if (has("Claims")) return "claims";
+  if (has("Trip_Entry")) return "finance";
+  if (b.sheets.some((s) => PLATE_SHEET.test(s.name) && s.rows.slice(0, 12).some((r) => norm(r?.[1]) === "trip no"))) return "costs";
+  return null;
+}
+function readFclBook(file, b) {
+  const kind = kindOf(b);
+  if (!kind) throw new Error(file + ": not one of the FCL trackers or registers (no Trips, Breakdowns, Fines, Claims, Trip_Entry or truck cost sheets)");
+  const saved = b.modified && !isNaN(Date.parse(b.modified)) ? new Date(b.modified).toISOString() : null;
+  const out = { file, kind, asOf: saved || (/* @__PURE__ */ new Date()).toISOString(), saved, savedBy: b.modifiedBy, counts: {}, skipped: [], data: {} };
+  ({ trips: readTrips, breakdowns: readBreakdowns, fines: readFines, claims: readClaims, finance: readFinance, costs: readCosts })[kind](b, out);
+  return out;
+}
+var CPS = [
+  ["Going", "Tunduma", "", "OB Tunduma In", "OB Tunduma Out"],
+  ["Going", "Nakonde", "", "OB Nakonde In", "OB Nakonde Out"],
+  ["Going", "Kasumbalesa / Sakania", "114", "OB Kasumbalesa 114 In", "OB Kasumbalesa 114 Out"],
+  ["Going", "Kasumbalesa / Sakania", "200", "OB Kasumbalesa 200 In", "OB Kasumbalesa 200 Out"],
+  ["Going", "Whisky", "", "OB Whisky In", "OB Whisky Out"],
+  ["Going", "Offloading point", "", "OB Arrive Offloading", "OB Offloaded"],
+  ["Return", "Lubumbashi", "", "IB Lubumbashi In", "IB Lubumbashi Out"],
+  ["Return", "Whisky", "", "IB Whisky In", "IB Whisky Out"],
+  ["Return", "Kasumbalesa / Sakania", "200", "IB Kasumbalesa 200 In", "IB Kasumbalesa 200 Out"],
+  ["Return", "Kasumbalesa / Sakania", "114", "IB Kasumbalesa 114 In", "IB Kasumbalesa 114 Out"],
+  ["Return", "Nakonde", "", "IB Nakonde In", "IB Nakonde Out"],
+  ["Return", "Tunduma", "", "IB Tunduma In", "IB Tunduma Out"],
+  ["Return", "Offloading point", "", "IB Arrive Offloading", "IB Offloaded"]
+];
+var eatMidnight = (d) => d ? new Date(Date.parse(d + "T00:00:00+03:00")).toISOString() : null;
+function readTrips(b, out) {
+  const fs = sheet(b, "Fleet Status");
+  const today = fs ? fs.rows.slice(0, 6).map((r) => norm(r?.[0]) === "today" ? day(r[1]) : null).find(Boolean) : null;
+  if (today) out.asOf = new Date(Date.parse(today + "T10:30:00+03:00")).toISOString();
+  const trucks = [];
+  const tt = sheet(b, "Trucks");
+  const tT = tt && table(tt.rows, ["Truck", "Trailer", "Truck Status"]);
+  if (tT) for (const { r } of tT.rows) {
+    const g = getter(tT, r);
+    const plate = plateOf(g("Truck"));
+    if (!plate) continue;
+    trucks.push({ plate, trailer: plateOf(g("Trailer")) || str(g("Trailer")), dangler: plateOf(g("Dangler")) || str(g("Dangler")), driver: str(g("Current Driver")), make: str(g("Make")), model: str(g("Model")), status: str(g("Truck Status")), added: day(g("Date Added")), notes: str(g("Notes")) });
+  }
+  const ts = sheet(b, "Trips");
+  const T = table(ts.rows, ["Trip Ref", "Truck", "Status"]);
+  if (!T) throw new Error("Trip tracker: the Trips tab has no Trip Ref / Truck / Status header");
+  const rows = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const { n, r } of T.rows) {
+    const g = getter(T, r);
+    const plate = plateOf(g("Truck"));
+    if (!plate) {
+      if (str(g("Trip Ref")) || str(g("Status"))) out.skipped.push("Trips row " + n + ": no truck number");
+      continue;
+    }
+    if (seen.has(plate)) {
+      out.skipped.push("Trips row " + n + ": " + plate + " is on two rows (the first is used)");
+      continue;
+    }
+    seen.add(plate);
+    const d = (c) => day(g(c));
+    const cps = CPS.map(([leg, name, point, ci, co]) => ({ leg, name, point, in: eatMidnight(d(ci)), out: eatMidnight(d(co)) })).filter((c) => c.in || c.out);
+    const tripNo = num(g("Trip No"));
+    rows.push({
+      plate,
+      ref: str(g("Trip Ref")),
+      row: n,
+      tripNo: tripNo != null ? String(tripNo) : null,
+      phase: (str(g("Status")) || "").toUpperCase() || null,
+      trailer: plateOf(g("Trailer")) || str(g("Trailer")),
+      dangler: plateOf(g("Dangler")) || str(g("Dangler")),
+      driver: str(g("Driver")),
+      client: client(str(g("Client"))),
+      loc: str(g("Current Location")),
+      cargo: title(str(g("OB Cargo"))),
+      from: title(str(g("OB Loading Point"))),
+      tonsOut: num(g("OB Tons")),
+      to: destCanon(str(g("OB Destination"))),
+      alloc: title(str(g("IB Allocation Mine"))),
+      retClient: client(str(g("IB Client"))),
+      retCargo: (str(g("IB Cargo")) || "").replace(/^Loose:\s*/i, "") || null,
+      tonsIn: num(g("IB Tons")),
+      retTo: str(g("IB Destination")),
+      dates: {
+        wsIn: d("Workshop In"),
+        wsOut: d("Workshop Out"),
+        atLoading: d("OB Arrive Loading"),
+        loaded: d("OB Loading Date"),
+        exitPort: d("OB Exit Port"),
+        start: d("OB Start Date"),
+        atOffload: d("OB Arrive Offloading"),
+        offloaded: d("OB Offloaded"),
+        pod: d("OB POD"),
+        atMine: d("IB Arrive Mine"),
+        loadedMine: d("IB Loaded Mine"),
+        eseal: d("IB Docs eSeal"),
+        escortExit: d("IB Exit Mine"),
+        atOffloadRet: d("IB Arrive Offloading"),
+        offloadedRet: d("IB Offloaded")
+      },
+      cps,
+      remarks: str(g("Remarks")),
+      delay: str(g("Delay Reason")),
+      loadWait: num(g("Loading Wait Days")),
+      tripDays: num(g("Trip Age Days")),
+      sinceMine: num(g("Days Since Mine Loading")),
+      daysAtLoc: num(g("Days At Current Location")),
+      health: str(g("Trip Flag")),
+      check: str(g("Data Check")),
+      checkNote: str(g("Check Note"))
+    });
+  }
+  out.data = { trucks, rows };
+  out.counts = { trucks: rows.length, "truck list": trucks.length, outbound: rows.filter((x) => x.phase === "OUTBOUND").length, inbound: rows.filter((x) => x.phase === "INBOUND").length, workshop: rows.filter((x) => x.phase === "WORKSHOP").length };
+}
+function readBreakdowns(b, out) {
+  const s = sheet(b, "Breakdowns");
+  const T = table(s.rows, ["Breakdown Ref", "Truck", "Status"]);
+  if (!T) throw new Error("Breakdown tracker: the Breakdowns tab has no Breakdown Ref / Truck / Status header");
+  const upd = /* @__PURE__ */ new Map();
+  const a = sheet(b, "Old Updates (archive)");
+  const A = a && table(a.rows, ["Breakdown Ref", "Update"]);
+  if (A) for (const { r } of A.rows) {
+    const g = getter(A, r);
+    const ref = str(g("Breakdown Ref"));
+    const text = str(g("Update"));
+    if (ref && text) upd.set(ref, [...upd.get(ref) || [], [day(g("Update Date")) || "", text]]);
+  }
+  const rows = [];
+  for (const { n, r } of T.rows) {
+    const g = getter(T, r);
+    const ref = str(g("Breakdown Ref"));
+    const plate = plateOf(g("Truck"));
+    if (!ref || !plate) {
+      if (ref || plate) out.skipped.push("Breakdowns row " + n + ": " + (ref ? "no truck" : "no Breakdown Ref"));
+      continue;
+    }
+    const latest = str(g("Latest Update"));
+    const latestAt = day(g("Latest Update Date"));
+    const u = [...upd.get(ref) || []];
+    if (latest && !u.some((x) => x[1] === latest)) u.push([latestAt || "", latest]);
+    rows.push({
+      ref,
+      row: n,
+      reg: plate,
+      date: day(g("Date Reported")),
+      tripRef: str(g("Trip Ref")),
+      loc: title(str(g("Location"))),
+      where: str(g("Where")),
+      cat: str(g("Category")),
+      desc: str(g("Description")),
+      cause: str(g("Root Cause")),
+      status: str(g("Status")),
+      action: latest,
+      upd: u,
+      expected: day(g("Expected Fix Date")),
+      fixed: day(g("Actual Fix Date")),
+      paidBy: str(g("Paid By")),
+      daysDown: num(g("Days Down")),
+      flag: str(g("Breakdown Flag")),
+      check: str(g("Data Check")),
+      checkNote: str(g("Check Note"))
+    });
+  }
+  out.data = { rows };
+  out.counts = { breakdowns: rows.length, open: rows.filter((x) => !/fixed|written off|resolved/i.test(x.status || "")).length };
+}
+function readFines(b, out) {
+  const rates = [];
+  const L = sheet(b, "Lists");
+  if (L) {
+    const hr = L.rows.findIndex((r) => (r || []).some((v) => norm(v) === "rate to tzs"));
+    if (hr >= 0) {
+      const c = L.rows[hr].findIndex((v) => norm(v) === "rate to tzs");
+      for (const r of L.rows.slice(hr + 1)) {
+        const month = day(r?.[c - 2]);
+        const cur = str(r?.[c - 1]);
+        const rate = num(r?.[c]);
+        if (month && cur && rate) rates.push({ month: month.slice(0, 7), cur: cur.toUpperCase(), rate });
+      }
+    }
+  }
+  const rateOf = (cur, d) => {
+    if (cur === "TZS") return 1;
+    const m = (d || "").slice(0, 7);
+    const xs = rates.filter((x) => x.cur === cur).sort((a, b2) => a.month.localeCompare(b2.month));
+    return (xs.filter((x) => !m || x.month <= m).pop() || xs[0])?.rate ?? null;
+  };
+  const rows = [];
+  const read = (name, archived) => {
+    const s = sheet(b, name);
+    const T = s && table(s.rows, ["Fine Ref", "Truck", "Total TZS"]);
+    if (!T) return;
+    for (const { n, r } of T.rows) {
+      const g = getter(T, r);
+      const ref = str(g("Fine Ref"));
+      const plate = plateOf(g("Truck"));
+      if (!ref || !plate) {
+        if (plate || ref && (day(g("Date")) || num(g("Total TZS")) != null)) out.skipped.push(name + " row " + n + ": " + (ref ? "no truck" : "no Fine Ref"));
+        continue;
+      }
+      const date2 = day(g("Date"));
+      const cur = (str(g("Currency")) || "TZS").toUpperCase();
+      const amount = num(g("Fine Amount")), rearr = num(g("Rearrangement Cost"));
+      const native = amount == null && rearr == null ? null : (amount || 0) + (rearr || 0);
+      const rate = rateOf(cur, date2);
+      const tzs = num(g("Total TZS")) ?? (native != null && rate ? native * rate : null);
+      const usdRate = rateOf("USD", date2);
+      rows.push({
+        ref,
+        row: n,
+        archived,
+        reg: plate,
+        date: date2,
+        tripNo: str(g("Trip Ref")),
+        dir: str(g("Direction")),
+        type: str(g("Fine Type")),
+        loc: title(str(g("Location"))),
+        country: str(g("Country")),
+        cur,
+        amount,
+        rearr,
+        native,
+        tzs: r2(tzs),
+        usd: tzs != null && usdRate ? r2(tzs / usdRate) : null,
+        resolved: day(g("Date Sorted And Moving")),
+        downDays: num(g("Days Lost")),
+        notes: str(g("Cause Notes")) || "",
+        check: str(g("Data Check")),
+        checkNote: str(g("Check Note"))
+      });
+    }
+  };
+  read("Fines", false);
+  read("Archive", true);
+  const seen = /* @__PURE__ */ new Set();
+  const uniq = rows.filter((x) => {
+    if (seen.has(x.ref)) {
+      out.skipped.push(x.ref + " is on two rows (the Fines tab one is used)");
+      return false;
+    }
+    seen.add(x.ref);
+    return true;
+  });
+  out.data = { rows: uniq, rates };
+  out.counts = { fines: uniq.length, "this year TZS": Math.round(uniq.filter((x) => (x.date || "").startsWith(out.asOf.slice(0, 4))).reduce((a, x) => a + (x.tzs || 0), 0)) };
+}
+function readClaims(b, out) {
+  const s = sheet(b, "Claims");
+  const T = table(s.rows, ["Claim Ref", "Truck", "Status"]);
+  if (!T) throw new Error("Insurance claims tracker: the Claims tab has no Claim Ref / Truck / Status header");
+  const rows = [];
+  for (const { n, r } of T.rows) {
+    const g = getter(T, r);
+    const ref = str(g("Claim Ref"));
+    const plate = plateOf(g("Truck"));
+    if (!ref) {
+      if (str(g("Description")) || str(g("Status"))) out.skipped.push("Claims row " + n + ": no Claim Ref");
+      continue;
+    }
+    rows.push({
+      ref,
+      row: n,
+      reg: plate,
+      tripRef: str(g("Trip Ref")),
+      date: day(g("Incident Date")),
+      type: str(g("Incident Type")),
+      loc: title(str(g("Location"))),
+      desc: str(g("Description")),
+      bdRef: str(g("Breakdown Ref")),
+      reported: day(g("Date Reported To Insurer")),
+      status: str(g("Status")),
+      update: str(g("Latest Update")),
+      updateDate: day(g("Latest Update Date")),
+      closed: day(g("Date Closed")),
+      daysOpen: num(g("Days Open")),
+      sinceUpdate: num(g("Days Since Update")),
+      flag: str(g("Claim Flag")),
+      check: str(g("Data Check")),
+      note: str(g("Migration Note"))
+    });
+  }
+  out.data = { rows };
+  out.counts = { claims: rows.length, open: rows.filter((x) => !x.closed && x.flag !== "CLOSED").length };
+}
+function readFinance(b, out) {
+  const s = sheet(b, "Trip_Entry");
+  const T = table(s.rows, ["Trip ID", "Truck ID", "Trip Start Date"]);
+  if (!T) throw new Error("Fleet_Operations: the Trip_Entry tab has no Trip ID / Truck ID / Trip Start Date header");
+  const fin = [];
+  for (const { n, r } of T.rows) {
+    const g = getter(T, r);
+    const plate = plateOf(g("Truck ID"));
+    const start = day(g("Trip Start Date")), end = day(g("Trip End Date"));
+    if (!plate && !start) continue;
+    if (!plate) {
+      out.skipped.push("Trip_Entry row " + n + ": no truck");
+      continue;
+    }
+    const cost = {};
+    [["fuel", "Fuel"], ["driver", "Driver"], ["border", "Border/Clearing"], ["road", "Road Charges/Permits"], ["repairs", "Repairs"], ["tyres", "Tyres"], ["overweight", "Over weight / rearrangement"], ["penalty", "Misc Cost / parking penalty"], ["other", "Other Costs"]].forEach(([k, c]) => {
+      const v = num(g(c));
+      if (v != null && v !== 0) cost[k] = v;
+    });
+    const retRaw = str(g("Return Client"));
+    fin.push({
+      id: str(g("Trip ID")) || "ROW-" + n,
+      reg: plate,
+      start,
+      end,
+      days: num(g("Total Trip Days (auto)")),
+      outDest: destCanon(str(g("Outward Destination"))),
+      outClient: canonClient(str(g("Outward Client"))) ?? title(str(g("Outward Client"))),
+      outCargo: title(str(g("Outward Cargo"))),
+      outTons: num(g("Outward Tons")),
+      outRate: num(g("Outward Rate/MT")),
+      outRev: r2(num(g("Outward Revenue Override")) ?? num(g("Outward Revenue (auto)"))),
+      retClient: canonClient(retRaw) ?? title(retRaw),
+      retClientRaw: retRaw || "",
+      retCargo: title(str(g("Return Cargo"))),
+      retTons: num(g("Return Tons")),
+      retRate: num(g("Return Rate/MT")),
+      retRev: r2(num(g("Return Revenue Override")) ?? num(g("Return Revenue (auto)"))),
+      other: num(g("Other Income")),
+      rev: r2(num(g("Total Revenue (auto)"))),
+      cost,
+      costExRep: r2(num(g("Trip Cost excl Repairs (auto)"))),
+      demurrage: num(g("Demurrage")),
+      standing: num(g("Standing Charge")),
+      profit: r2(num(g("Core Profit (auto)"))),
+      ppd: r2(num(g("Profit/Day (auto)"))),
+      status: str(g("Status")),
+      notes: str(g("Notes")),
+      loadDate: day(g("Outward Loading Date")),
+      retOffload: day(g("Return Offloading Date")),
+      row: n,
+      // typed by Finance (rate for the whole round trip, average load) and worked out by the sheet (tons, profit per ton)
+      roundRate: num(g("Round Trip Rate")),
+      payload: num(g("Avg. Pay Load")),
+      tons: num(g("Total Tons (auto)")),
+      profitPerTon: r2(num(g("Profit/Ton (auto)")))
+    });
+  }
+  const master = [];
+  const m = sheet(b, "Truck_Master");
+  const M = m && table(m.rows, ["Truck ID", "Owner", "Fleet Status"]);
+  if (M) for (const { r } of M.rows) {
+    const g = getter(M, r);
+    const plate = plateOf(g("Truck ID"));
+    if (!plate) continue;
+    master.push({
+      plate,
+      owner: str(g("Owner")),
+      model: str(g("Truck Model")),
+      type: str(g("Truck Type")),
+      capacity: num(g("Capacity_MT")),
+      price: num(g("Purchase Price Truck (USD)")),
+      bought: num(g("Purchase Year")),
+      built: num(g("Manufacture Year")),
+      trailer: plateOf(g("Trailer ID")) || str(g("Trailer ID")),
+      trailerOwner: str(g("Owner2")),
+      dangler: plateOf(g("Dangler Registration")) || str(g("Dangler Registration")),
+      danglerOwner: str(g("Owner3")),
+      fleetStatus: str(g("Fleet Status")),
+      trailerPrice: num(g("Purchase Price Trailer (USD)")),
+      trailerBought: num(g("Purchase Year2")),
+      trailerBuilt: num(g("Manufacture Year2")),
+      danglerPrice: num(g("Purchase Price Dangler (USD)")),
+      danglerBought: num(g("Purchase Year3")),
+      danglerBuilt: num(g("Manufacture Year3"))
+    });
+  }
+  out.data = { fin, master };
+  out.counts = { "round trips": fin.length, "trucks in master": master.length, latest: fin.map((f) => f.end || f.start).filter(Boolean).sort().pop() || "" };
+}
+var LABEL = /^(total cost|ex\.? ?rate|usd|in usd|total|total litres|total value|allowable litres)$/i;
+function ledgerDate(v) {
+  const s = str(v);
+  if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m && (+m[1] < 2e3 || +m[1] > 2100)) return null;
+  if (m) return [m[0], +m[3] > 12];
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/);
+  if (m) {
+    const y = +m[3] < 100 ? 2e3 + +m[3] : +m[3];
+    const a = +m[1], b2 = +m[2];
+    const d = a > 12 ? ymd(y, b2, a) : ymd(y, a, b2);
+    return d ? [d, true] : null;
+  }
+  return null;
+}
+function settleDates(raw, around) {
+  const t = (d) => Date.parse(d + "T00:00:00Z");
+  const sure = raw.filter((x) => !!x && x[1]).map((x) => t(x[0])).sort((a, b) => a - b);
+  const fallback = around.map(t).sort((a, b) => a - b);
+  const pool = sure.length ? sure : fallback;
+  const mid = pool.length ? pool[Math.floor(pool.length / 2)] : null;
+  return raw.map((x) => {
+    if (!x) return null;
+    if (x[1] || mid == null) return x[0];
+    const [y, m, d] = x[0].split("-").map(Number);
+    const swapped = ymd(y, d, m);
+    if (!swapped || swapped === x[0]) return x[0];
+    return Math.abs(t(swapped) - mid) < Math.abs(t(x[0]) - mid) ? swapped : x[0];
+  });
+}
+function readLedger(book, name, rows) {
+  const plate = plateOf(name);
+  if (!plate) return null;
+  const trips = [];
+  const raws = [];
+  let cur = null;
+  let o = 1, repCol = 6, fuelCol = -1, group = null;
+  for (const r0 of rows) {
+    const r = r0 || [];
+    const tn = r.findIndex((v, i) => i < 4 && norm(v) === "trip no");
+    if (tn >= 0) {
+      o = tn;
+      const no = r.slice(tn + 1, tn + 4).map(num).find((x) => x != null);
+      cur = { trip: { no: no ?? trips.length + 1, lines: [], repairs: [], fuel: [], total: null, repairsTotal: null, rate: null, from: null, to: null }, dates: [], rdates: [], fdates: [] };
+      trips.push(cur.trip);
+      raws.push(cur);
+      group = null;
+      fuelCol = -1;
+      repCol = o + 5;
+      continue;
+    }
+    if (!cur) continue;
+    if (norm(r[o]) === "date" && norm(r[o + 1]) === "details") {
+      const rc = r.findIndex((v, i) => i > o + 2 && /repairs/i.test(String(v ?? "")));
+      if (rc > 0) repCol = rc;
+      fuelCol = r.findIndex((v) => norm(v) === "litres");
+      continue;
+    }
+    const text = str(r[o + 1]), amt = num(r[o + 2]);
+    if (text && LABEL.test(text)) {
+      if (/^total cost$/i.test(text) && cur.trip.total == null) cur.trip.total = amt;
+      if (/^ex rate$/i.test(text) && cur.trip.rate == null) cur.trip.rate = amt;
+    } else if (text || amt != null) {
+      const g = str(r[o + 3]);
+      if (g && !/^\d[\d,.]*$/.test(g)) group = g.replace(/\s*-\s*[\d,.]+\s*\/-\s*$/, "").replace(/\s*-\s*[\d,.]+\s*LTRS.*$/i, "").trim();
+      cur.trip.lines.push([null, text || "", amt, group]);
+      cur.dates.push(ledgerDate(r[o]));
+    }
+    const rt = str(r[repCol]), ra = num(r[repCol + 1]);
+    if (rt && LABEL.test(rt)) {
+      if (/^total cost$/i.test(rt) && cur.trip.repairsTotal == null) cur.trip.repairsTotal = ra;
+    } else if (rt && !/repairs \/ maintenance/i.test(rt) && (ra != null || rt)) {
+      cur.trip.repairs.push([null, rt, ra, "Repairs"]);
+      cur.rdates.push(ledgerDate(r[repCol - 1]));
+    }
+    if (fuelCol > 0) {
+      const l = num(r[fuelCol]);
+      if (l != null && l > 0) {
+        cur.trip.fuel.push([null, l, str(r[fuelCol + 1]), num(r[fuelCol + 2]), num(r[fuelCol + 3])]);
+        cur.fdates.push(ledgerDate(r[fuelCol - 1]));
+      }
+    }
+  }
+  if (!trips.length) return null;
+  raws.forEach((x) => {
+    const sure = [...x.dates, ...x.rdates, ...x.fdates].filter((d) => !!d && d[1]).map((d) => d[0]);
+    const fix = (ds) => settleDates(ds, sure);
+    fix(x.dates).forEach((d, i) => {
+      x.trip.lines[i][0] = d;
+    });
+    fix(x.rdates).forEach((d, i) => {
+      x.trip.repairs[i][0] = d;
+    });
+    fix(x.fdates).forEach((d, i) => {
+      x.trip.fuel[i][0] = d;
+    });
+    const all = [...x.trip.lines, ...x.trip.repairs].map((l) => l[0]).filter((d) => !!d).sort();
+    x.trip.from = all[0] || null;
+    x.trip.to = all[all.length - 1] || null;
+    if (x.trip.total == null) x.trip.total = x.trip.lines.reduce((a, l) => a + (l[2] || 0), 0) || null;
+  });
+  return { book, sheet: name.trim(), plate, trips: trips.filter((t) => t.lines.length || t.repairs.length) };
+}
+function readLocalLedger(book, name, rows) {
+  const plate = plateOf(name);
+  const t = table(rows, ["trip", "truck", "client", "destination", "loading date"]);
+  if (!plate || !t) return null;
+  const c = (r, name2) => {
+    const i = t.col(name2);
+    return i < 0 ? void 0 : r?.[i];
+  };
+  const hdr = (rows[t.head] || []).map((v) => norm(v));
+  const all = (n) => hdr.map((h, i) => h === n ? i : -1).filter((i) => i >= 0);
+  const [so, si] = all("sale amount"), [to, ti] = all("total inc. vat");
+  const vo = hdr.findIndex((h) => /^vat/.test(h)), vi = hdr.findIndex((h, i) => h === "vat" && i > vo);
+  const at = (r, i) => i == null || i < 0 ? null : num(r?.[i]);
+  const list = /* @__PURE__ */ new Map();
+  for (const { r } of t.rows) {
+    const no = num(c(r, "trip"));
+    const truck = plateOf(c(r, "truck"));
+    if (no == null || !truck) continue;
+    list.set(no, {
+      trailer: plateOf(c(r, "trailer")) || str(c(r, "trailer")),
+      client: str(c(r, "client")),
+      dest: str(c(r, "destination")),
+      cargo: str(c(r, "cargo")),
+      loaded: day(c(r, "loading date")),
+      offloaded: day(c(r, "offloading date")),
+      days: (() => {
+        const d = num(c(r, "total trip days"));
+        return d != null && d >= 0 ? d : null;
+      })(),
+      saleOut: at(r, so),
+      vatOut: at(r, vo),
+      totalOut: at(r, to),
+      saleIn: at(r, si),
+      vatIn: at(r, vi),
+      totalIn: at(r, ti),
+      cost: num(c(r, "trip cost")),
+      repairs: num(c(r, "repairs / misc")),
+      gp: num(c(r, "gp / gl")),
+      status: str(c(r, "status")),
+      payment: str(c(r, "payment"))
+    });
+  }
+  const blocks = [];
+  let cur = null;
+  for (const r0 of rows) {
+    const r = r0 || [];
+    const tn = r.map((v, i) => i > 10 && norm(v) === "trip no" ? i : -1).filter((i) => i >= 0);
+    if (tn.length) {
+      const no = r.slice(tn[0] + 1, tn[0] + 3).map(num).find((x) => x != null);
+      cur = { trip: { no: no ?? blocks.length, lines: [], repairs: [], fuel: [], total: null, repairsTotal: null, rate: null, from: null, to: null }, dates: [], rdates: [], fdates: [], cc: tn[0], rc: tn[1] ?? -1, cDone: false, rDone: false, xg: null, extra: [], xdates: [] };
+      blocks.push(cur);
+      continue;
+    }
+    if (!cur || norm(r[cur.cc]) === "date") continue;
+    const b = cur;
+    const after = (d, t2, a) => {
+      if (t2 && a == null && !str(d)) {
+        b.xg = t2;
+        return;
+      }
+      if (!t2 && !str(d)) return;
+      b.extra.push([null, t2 || "", a, b.xg]);
+      b.xdates.push(ledgerDate(d));
+    };
+    const text = str(r[cur.cc + 1]), amt = num(r[cur.cc + 2]);
+    if (text && LABEL.test(text)) {
+      if (/^total cost$/i.test(text) && cur.trip.total == null) {
+        cur.trip.total = amt;
+        cur.cDone = true;
+      }
+    } else if ((text || amt != null) && cur.cDone) after(r[cur.cc], text, amt);
+    else if (text || amt != null) {
+      cur.trip.lines.push([null, text || "", amt, null]);
+      cur.dates.push(ledgerDate(r[cur.cc]));
+      const f = text?.match(/^fuel\b\D*?([\d,.]+)\s*ltrs?\b/i);
+      if (f && !/\beach\b/i.test(text)) {
+        cur.trip.fuel.push([null, +f[1].replace(/,/g, ""), null, null, amt]);
+        cur.fdates.push(ledgerDate(r[cur.cc]));
+      }
+    }
+    if (cur.rc > 0) {
+      const rt = str(r[cur.rc + 1]), ra = num(r[cur.rc + 2]);
+      if (rt && LABEL.test(rt)) {
+        if (/^total cost$/i.test(rt) && cur.trip.repairsTotal == null) {
+          cur.trip.repairsTotal = ra;
+          cur.rDone = true;
+        }
+      } else if ((rt || ra != null) && cur.rDone) after(r[cur.rc], rt, ra);
+      else if (rt || ra != null) {
+        cur.trip.repairs.push([null, rt || "", ra, "Repairs"]);
+        cur.rdates.push(ledgerDate(r[cur.rc]));
+      }
+    }
+  }
+  const byNo = new Map(blocks.map((b) => [b.trip.no, b]));
+  const nos = [.../* @__PURE__ */ new Set([...list.keys(), ...byNo.keys()])].sort((a, b) => a - b);
+  const trips = nos.map((no) => {
+    const b = byNo.get(no);
+    const L = list.get(no);
+    const trip = b?.trip || { no, lines: [], repairs: [], fuel: [], total: null, repairsTotal: null, rate: null, from: null, to: null };
+    if (b) {
+      const around = [L?.loaded, L?.offloaded].filter((d) => !!d);
+      const sure = [...b.dates, ...b.rdates, ...b.fdates].filter((d) => !!d && d[1]).map((d) => d[0]);
+      const fix = (ds2) => settleDates(ds2, sure.length ? sure : around);
+      fix(b.dates).forEach((d, i) => {
+        trip.lines[i][0] = d;
+      });
+      fix(b.rdates).forEach((d, i) => {
+        trip.repairs[i][0] = d;
+      });
+      fix(b.fdates).forEach((d, i) => {
+        trip.fuel[i][0] = d;
+      });
+      if (b.extra.length) {
+        fix(b.xdates).forEach((d, i) => {
+          b.extra[i][0] = d;
+        });
+        trip.extra = b.extra;
+      }
+    }
+    if (L) {
+      trip.local = L;
+      if (trip.total == null) trip.total = L.cost;
+      if (trip.repairsTotal == null) trip.repairsTotal = L.repairs;
+    }
+    if (trip.total == null && trip.lines.length) trip.total = trip.lines.reduce((a, l) => a + (l[2] || 0), 0) || null;
+    const ds = [L?.loaded, L?.offloaded, ...trip.lines.map((l) => l[0]), ...trip.repairs.map((l) => l[0])].filter((d) => !!d).sort();
+    trip.from = L?.loaded || ds[0] || null;
+    trip.to = L?.offloaded || ds[ds.length - 1] || null;
+    return trip;
+  }).filter((x) => x.local || x.lines.length || x.repairs.length);
+  return trips.length ? { book, sheet: name.trim(), plate, trips, kind: "local" } : null;
+}
+function dropFuture(l, saved) {
+  const lim = (saved || (/* @__PURE__ */ new Date()).toISOString()).slice(0, 10);
+  for (const t of l.trips) {
+    for (const x of [...t.lines, ...t.repairs, ...t.extra || []]) if (x[0] && x[0] > lim) x[0] = null;
+    for (const f of t.fuel) if (f[0] && f[0] > lim) f[0] = null;
+    if (t.to && t.to > lim) {
+      const ds = [...t.lines, ...t.repairs].map((x) => x[0]).filter((d) => !!d).sort();
+      t.to = t.local?.offloaded || ds[ds.length - 1] || t.from;
+    }
+  }
+}
+function readCosts(b, out) {
+  const book = /\bKHL\b/i.test(out.file) ? "KHL" : /\bFCL\b/i.test(out.file) ? "FCL" : out.file.replace(/\.xlsx$/i, "");
+  const ledgers = [];
+  const registered = [];
+  for (const s of b.sheets) {
+    if (!PLATE_SHEET.test(s.name)) {
+      const R = table(s.rows, ["TRUCK", "DATE REGIST"]);
+      if (R) {
+        for (const { r } of R.rows) {
+          const g = getter(R, r);
+          const plate = plateOf(g("TRUCK")), d = day(g("DATE REGIST"));
+          if (plate && d) registered.push({ plate, date: d });
+        }
+        out.skipped.push('Sheet "' + s.name.trim() + '": registration dates read (' + registered.length + " trucks); its other columns are broken formulas (#REF!)");
+      } else if (s.rows.some((r) => r?.some((v) => str(v)))) out.skipped.push('Sheet "' + s.name + '": not a truck ledger');
+      continue;
+    }
+    const l = readLedger(book, s.name, s.rows) || readLocalLedger(book, s.name, s.rows);
+    if (l && l.trips.length) {
+      dropFuture(l, out.saved);
+      ledgers.push(l);
+    } else out.skipped.push('Sheet "' + s.name.trim() + '": no TRIP NO blocks (a different layout, left out)');
+  }
+  out.data = { book, ledgers, registered };
+  out.counts = { trucks: new Set(ledgers.map((l) => l.plate)).size, trips: ledgers.reduce((a, l) => a + l.trips.length, 0), lines: ledgers.reduce((a, l) => a + l.trips.reduce((s, t) => s + t.lines.length + t.repairs.length, 0), 0) };
+}
 
 // src/lib/excel/excelSync.ts
 var DAY = 864e5;
@@ -23449,7 +24172,7 @@ function applyBooks(F0, db0, all, opts = {}) {
           ch.updated++;
         }
       };
-      const close = (t, day, why) => ({ ...t, status: "Delivered", stage: 4, progress: 1, delivered: eatEvening(day) || t.delivered || null, why, health: null, late: 0, tstatus: null, statusAt: nowIso });
+      const close = (t, day2, why) => ({ ...t, status: "Delivered", stage: 4, progress: 1, delivered: eatEvening(day2) || t.delivered || null, why, health: null, late: 0, tstatus: null, statusAt: nowIso });
       const KEEP = ["status", "stage", "near", "direction", "delivered", "statusAt", "progress", "x", "y", "day", "health", "late", "tstatus", "created", "customer", "cargo", "weight", "route"];
       for (const r of tripsBook.data.rows) {
         const mine = trips.filter((t) => t.plate === r.plate);
@@ -23581,8 +24304,318 @@ function reportLines(r) {
   ];
 }
 
+// src/lib/excel/readXlsx.ts
+async function inflate(data) {
+  const ds = new DecompressionStream("deflate-raw");
+  const out = new Response(new Blob([data]).stream().pipeThrough(ds));
+  return new Uint8Array(await out.arrayBuffer());
+}
+async function unzip(buf, want) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (dv.getUint32(i, true) === 101010256) {
+    eocd = i;
+    break;
+  }
+  if (eocd < 0) throw new Error("Not an Excel (.xlsx) file");
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  const out = /* @__PURE__ */ new Map();
+  for (let n = 0; n < count; n++) {
+    if (dv.getUint32(p, true) !== 33639248) throw new Error("Damaged .xlsx file");
+    const method = dv.getUint16(p + 10, true);
+    const size = dv.getUint32(p + 20, true);
+    const nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), commentLen = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true);
+    const name = dec.decode(buf.subarray(p + 46, p + 46 + nameLen));
+    p += 46 + nameLen + extraLen + commentLen;
+    if (!want(name)) continue;
+    const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+    const raw = buf.subarray(start, start + size);
+    if (method === 0) out.set(name, raw);
+    else if (method === 8) out.set(name, await inflate(raw));
+    else throw new Error("Unsupported compression in " + name);
+  }
+  return out;
+}
+var ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+var unxml = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()]);
+var attr = (tag, name) => {
+  const m = tag.match(new RegExp("\\s" + name + '="([^"]*)"'));
+  return m ? unxml(m[1]) : null;
+};
+var textOf = (xml) => {
+  let s = "";
+  const body = xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, "");
+  for (const m of body.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>|<t(?:\s[^>]*)?\/>/g)) s += m[1] ? unxml(m[1]) : "";
+  return s;
+};
+var colOf = (ref) => {
+  let c = 0;
+  for (const ch of ref) {
+    const k = ch.charCodeAt(0);
+    if (k < 65 || k > 90) break;
+    c = c * 26 + k - 64;
+  }
+  return c - 1;
+};
+var BUILTIN_DATES = /* @__PURE__ */ new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57]);
+var isDateFormat = (code) => /[dmyhs]/i.test(code.replace(/"[^"]*"|\[[^\]]*\]|\\./g, "").replace(/General/gi, ""));
+var pad = (n) => String(n).padStart(2, "0");
+function serialToDate(serial, date1904 = false) {
+  const ms = Math.round((serial + (date1904 ? 1462 : 0)) * 864e5) + Date.UTC(1899, 11, 30);
+  const d = new Date(ms);
+  const day2 = d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+  const hm = d.getUTCHours() * 60 + d.getUTCMinutes();
+  return hm ? day2 + " " + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) : day2;
+}
+async function readXlsx(bytes) {
+  const buf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const files = await unzip(buf, (n) => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$|^docProps\/core\.xml$/.test(n));
+  const dec = new TextDecoder();
+  const text = (n) => {
+    const f = files.get(n);
+    return f ? dec.decode(f) : "";
+  };
+  const wb = text("xl/workbook.xml");
+  if (!wb) throw new Error("Not an Excel workbook (xl/workbook.xml missing)");
+  const date1904 = /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(wb);
+  const rels = /* @__PURE__ */ new Map();
+  for (const m of text("xl/_rels/workbook.xml.rels").matchAll(/<Relationship\b[^>]*>/g)) {
+    const id = attr(m[0], "Id"), target = attr(m[0], "Target");
+    if (id && target) rels.set(id, target.replace(/^\/?xl\//, "").replace(/^\//, ""));
+  }
+  const shared = [];
+  for (const m of text("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>|<si\/>/g)) shared.push(m[1] ? textOf(m[1]) : "");
+  const styles = text("xl/styles.xml");
+  const custom = /* @__PURE__ */ new Map();
+  for (const m of styles.matchAll(/<numFmt\b[^>]*>/g)) custom.set(+(attr(m[0], "numFmtId") || -1), attr(m[0], "formatCode") || "");
+  const xfs = (styles.match(/<cellXfs\b[\s\S]*?<\/cellXfs>/) || [""])[0];
+  const dateStyle = [];
+  for (const m of xfs.matchAll(/<xf\b[^>]*>/g)) {
+    const id = +(attr(m[0], "numFmtId") || 0);
+    dateStyle.push(BUILTIN_DATES.has(id) || custom.has(id) && isDateFormat(custom.get(id)));
+  }
+  const sheets = [];
+  for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) {
+    const name = attr(m[0], "name") || "";
+    const rid = attr(m[0], "r:id");
+    const target = rid ? rels.get(rid) : null;
+    const xml = target ? text("xl/" + target) : "";
+    const rows = [];
+    for (const r of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+      const rn = +(attr(r[0], "r") || rows.length + 1) - 1;
+      const row = [];
+      let next = 0;
+      for (const c of (r[2] || "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const head2 = "<c" + c[1] + ">";
+        const ref = attr(head2, "r");
+        const ci = ref ? colOf(ref) : next;
+        next = ci + 1;
+        const body = c[2] || "";
+        const t = attr(head2, "t") || "n";
+        const v = (body.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+        let val = null;
+        if (t === "s") val = v != null ? shared[+v] ?? null : null;
+        else if (t === "inlineStr") val = textOf((body.match(/<is>([\s\S]*?)<\/is>/) || ["", ""])[1]);
+        else if (t === "str") val = v != null ? unxml(v) : null;
+        else if (t === "b") val = v === "1";
+        else if (t === "e") val = null;
+        else if (v != null && v !== "") {
+          const n = +v;
+          const s = +(attr(head2, "s") || 0);
+          val = isFinite(n) && dateStyle[s] ? serialToDate(n, date1904) : n;
+        }
+        if (typeof val === "string" && val === "") val = null;
+        row[ci] = val;
+      }
+      for (let i = 0; i < row.length; i++) if (row[i] === void 0) row[i] = null;
+      rows[rn] = row;
+    }
+    for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = [];
+    sheets.push({ name, rows });
+  }
+  const core = text("docProps/core.xml");
+  const tag = (t) => {
+    const m = core.match(new RegExp("<" + t + "\\b[^>]*>([\\s\\S]*?)</" + t + ">"));
+    return m ? unxml(m[1]).trim() || null : null;
+  };
+  return { sheets, modified: tag("dcterms:modified"), modifiedBy: tag("cp:lastModifiedBy") };
+}
+
+// server/sharepoint/graph.ts
+var GRAPH = "https://graph.microsoft.com/v1.0";
+async function msConfig(sb) {
+  let tenant = process.env.MS_TENANT_ID || "", client2 = process.env.MS_CLIENT_ID || "", secret = process.env.MS_CLIENT_SECRET_VALUE || process.env.MS_CLIENT_SECRET || "";
+  if ((!tenant || !client2 || !secret) && sb) {
+    const { data } = await sb.from("gps_private").select("key, value").in("key", ["ms_tenant_id", "ms_client_id", "ms_client_secret"]);
+    const v = Object.fromEntries((data || []).map((r) => [r.key, String(r.value || "")]));
+    tenant ||= v.ms_tenant_id || "";
+    client2 ||= v.ms_client_id || "";
+    secret ||= v.ms_client_secret || "";
+  }
+  return tenant && client2 && secret ? { tenant, client: client2, secret } : null;
+}
+var cached = null;
+async function msToken(c) {
+  const key = c.tenant + "|" + c.client;
+  if (cached && cached.key === key && cached.until > Date.now() + 6e4) return cached.token;
+  const r = await fetch("https://login.microsoftonline.com/" + encodeURIComponent(c.tenant) + "/oauth2/v2.0/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "client_credentials", client_id: c.client, client_secret: c.secret, scope: "https://graph.microsoft.com/.default" })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error("Microsoft sign-in failed: " + (j.error_description || j.error || r.status).toString().split("\r\n")[0]);
+  cached = { key, token: j.access_token, until: Date.now() + (j.expires_in || 3600) * 1e3 };
+  return j.access_token;
+}
+var GraphError = class extends Error {
+  constructor(status, msg) {
+    super(msg);
+    this.status = status;
+  }
+  status;
+};
+async function graph(token, path) {
+  const r = await fetch(path.startsWith("http") ? path : GRAPH + path, { headers: { authorization: "Bearer " + token } });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new GraphError(r.status, (j.error?.code ? j.error.code + ": " : "") + (j.error?.message || "HTTP " + r.status));
+  }
+  return await r.json();
+}
+var SELECT = "$select=id,name,eTag,lastModifiedDateTime,size,webUrl,file,folder,lastModifiedBy,parentReference";
+var toFile = (it, driveId, folder) => ({ id: it.id, driveId, name: it.name, eTag: it.eTag || it.lastModifiedDateTime, modified: it.lastModifiedDateTime, size: it.size, webUrl: it.webUrl, by: it.lastModifiedBy?.user?.displayName, folder });
+async function itemOf(token, driveId, itemId) {
+  const it = await graph(token, "/drives/" + driveId + "/items/" + itemId + "?" + SELECT);
+  const folder = decodeURIComponent((it.parentReference?.path || "").replace(/^.*root:\/?/, "")) || "(library)";
+  return { name: it.name, file: it.file ? toFile(it, driveId, folder) : null };
+}
+async function filesIn(token, driveId, itemId, folder, depth = 2) {
+  const out = [];
+  let next = "/drives/" + driveId + "/items/" + itemId + "/children?$top=200&" + SELECT;
+  while (next) {
+    const page = await graph(token, next);
+    for (const it of page.value) {
+      if (it.file) out.push(toFile(it, driveId, folder));
+      else if (it.folder && depth > 0) out.push(...await filesIn(token, driveId, it.id, folder + "/" + it.name, depth - 1));
+    }
+    next = page["@odata.nextLink"];
+  }
+  return out;
+}
+async function download(token, f) {
+  const r = await fetch(GRAPH + "/drives/" + f.driveId + "/items/" + f.id + "/content", { headers: { authorization: "Bearer " + token } });
+  if (!r.ok) throw new GraphError(r.status, f.name + ": download failed (HTTP " + r.status + ")");
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+// server/excel/pull.ts
+var DEFAULT_ITEMS = [
+  { label: "TRACKING folder (KwikOperations)", drive: "b!Mz0NmiVde0qN3VYaxoQxPUAGe6LgnVBKnyx-9xvR2t-5sKK8sfoQQpn68GzIXV-J", item: "01SURLX3NPD5EKP5KMZ5BJGB6475N4JT6L" },
+  { label: "Fleet_Operations 2026.xlsx (Finance)", drive: "b!HMf9-EafyU-2cmtpDk7aYrBUUu4FedREoOLcaYfWSZhWg9hbytoiRp2FaYYNCync", item: "01XV3VFUSQEQOIAQLSKFF35GQ7WG3HXCFO" },
+  { label: "02 FCL Truck Trip Costs.xlsx (Finance)", drive: "b!HMf9-EafyU-2cmtpDk7aYrBUUu4FedREoOLcaYfWSZhWg9hbytoiRp2FaYYNCync", item: "01XV3VFUXM2C7TAGYPIBHJDBKGYRNX6OMJ" },
+  { label: "KHL Truck Trip Cost.xlsx", drive: "b!tUNSbGims0K4vkt05mPLtY-EK1mX8b1Nnod6SmhLcC1WIF0kBt0pTrFY9t5GXYBb", item: "01UUWEPZFM23IYCACLGZB2I3FOF4ALHIH4" }
+];
+var WANT = [/trip tracker/i, /breakdown tracker/i, /fines and penalties/i, /insurance claims/i, /fleet_operations/i, /truck trip cost/i];
+var isXlsx = (name) => /\.xls[xm]$/i.test(name) && !name.startsWith("~$");
+async function items(sb) {
+  const { data } = await sb.from("workspace_settings").select("value").eq("key", "sharepoint_items").maybeSingle();
+  const v = data?.value;
+  return Array.isArray(v) && v.length ? v : DEFAULT_ITEMS;
+}
+async function saveState(sb, patch) {
+  const { data } = await sb.from("workspace_settings").select("value").eq("key", "sharepoint_state").maybeSingle();
+  const value = { ...data?.value || {}, ...patch };
+  await sb.from("workspace_settings").upsert({ key: "sharepoint_state", value });
+}
+async function listSharePoint(sb) {
+  const cfg = await msConfig(sb);
+  if (!cfg) throw new Error("Microsoft access is not set up (MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET)");
+  const token = await msToken(cfg);
+  const notes = [];
+  const files = [];
+  for (const it of await items(sb)) {
+    try {
+      const f = await itemOf(token, it.drive, it.item);
+      if (f.file) {
+        if (isXlsx(f.name)) files.push(f.file);
+        else notes.push(it.label + ": not an Excel workbook");
+        continue;
+      }
+      const all = (await filesIn(token, it.drive, it.item, f.name, 2)).filter((x) => isXlsx(x.name));
+      const pick = WANT.map((re) => all.filter((x) => re.test(x.name)).sort((a, b) => b.modified.localeCompare(a.modified))[0]).filter(Boolean);
+      files.push(...pick);
+      const other = all.length - pick.length;
+      if (other) notes.push(f.name + ": " + other + " other workbook" + (other > 1 ? "s" : "") + " left alone (older copies or not FCL trackers)");
+      if (!pick.length) notes.push(f.name + ": no FCL tracker found in it");
+    } catch (e) {
+      notes.push(it.label + ": " + e.message);
+    }
+  }
+  return { token, files, notes };
+}
+async function pullSharePoint(sb, opts = {}) {
+  const checkedAt = (/* @__PURE__ */ new Date()).toISOString();
+  try {
+    const { token, files, notes } = await listSharePoint(sb);
+    if (!files.length) throw new Error("No FCL workbook found on SharePoint. " + notes.join(" \xB7 "));
+    const { data } = await sb.from("workspace_settings").select("value").eq("key", "sharepoint_state").maybeSingle();
+    const last = (data?.value || {}).files || {};
+    const rows = files.map((f) => ({ name: f.name, folder: f.folder, modified: f.modified, by: f.by, changed: last[f.id] !== f.eTag }));
+    const seen = files.map((f) => ({ name: f.name, folder: f.folder, modified: f.modified }));
+    if (!opts.force && !rows.some((r) => r.changed)) {
+      if (!opts.dry) await saveState(sb, { checkedAt, error: null, seen });
+      return { status: "unchanged", files: rows, notes };
+    }
+    const books = [];
+    await Promise.all(files.map(async (f) => {
+      try {
+        books.push(readFclBook(f.name, await readXlsx(await download(token, f))));
+      } catch (e) {
+        notes.push(f.name + ": " + e.message);
+      }
+    }));
+    const report = await syncExcel(sb, books, { by: "SharePoint sync", dry: opts.dry });
+    if (!opts.dry) await saveState(sb, { checkedAt, syncedAt: checkedAt, error: null, seen, files: Object.fromEntries(files.map((f) => [f.id, f.eTag])) });
+    return { status: opts.dry ? "dry" : "synced", files: rows, notes, report };
+  } catch (e) {
+    if (!opts.dry) await saveState(sb, { checkedAt, error: e.message.slice(0, 400) }).catch(() => {
+    });
+    throw e;
+  }
+}
+
 // server/api/excel-sync.ts
 var json = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+async function GET(req) {
+  const sb = supabaseAdmin();
+  if (!sb) return json({ error: "The database is not connected (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY on the server)" }, 503);
+  const q = new URL(req.url).searchParams;
+  const action = q.get("action");
+  let allowed = false;
+  const given = req.headers.get("x-sync-key");
+  if (action === "pull" && given) {
+    const { data } = await sb.from("gps_private").select("value").eq("key", "excel_key").maybeSingle();
+    allowed = !!data?.value && data.value === given;
+  }
+  if (!allowed && !await staffUser(req, sb)) return json({ error: "Sign in to FCL Fleet first" }, 401);
+  try {
+    if (action === "list") {
+      const { files, notes } = await listSharePoint(sb);
+      return json({ status: "ok", files: files.map((f) => ({ name: f.name, folder: f.folder, modified: f.modified, by: f.by, size: f.size })), notes });
+    }
+    if (action !== "pull") return json({ error: "Unknown action" }, 400);
+    const r = await pullSharePoint(sb, { dry: q.get("dry") === "1", force: q.get("force") === "1" });
+    if (r.report) console.log("sharepoint-pull", r.status, "\n" + reportLines(r.report).join("\n"));
+    return json({ ...r, status: r.status });
+  } catch (e) {
+    console.error("sharepoint-pull", e);
+    return json({ error: e.message }, 500);
+  }
+}
 async function POST(req) {
   const sb = supabaseAdmin();
   if (!sb) return json({ error: "The database is not connected (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY on the server)" }, 503);
@@ -23606,5 +24639,6 @@ async function POST(req) {
   }
 }
 export {
+  GET,
   POST
 };
