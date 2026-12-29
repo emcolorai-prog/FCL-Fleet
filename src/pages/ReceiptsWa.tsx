@@ -6,9 +6,10 @@ import { Chips, Empty, Icon, type IconName } from '../components/ui';
 import { confirm } from '../components/overlays/Overlays';
 import { toast } from '../components/overlays/toast';
 import { openVehicle } from '../actions/fleet';
-import { TYPES, TYPE_META, saveReceipt, saveReceipts, totalsByCur, useReceipts, type RType, type Receipt } from '../lib/receipts';
+import { TYPES, TYPE_META, normPlate, receiptsNow, saveReceipt, saveReceipts, totalsByCur, useReceipts, type RType, type Receipt } from '../lib/receipts';
 import { setDismissed, shortGroup, toReceipt, useDismissed, waExpenses, type WxItem } from '../lib/waExpenses';
 import { setUi, useStore } from '../store/store';
+import { reviewed } from '../lib/moneyCheck';
 
 const GROUP_COLORS = ['#25D366', '#2E90FA', '#F79009', '#8B5CF6', '#EE46BC', '#06AED4'];
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -81,9 +82,16 @@ export function WaInbox({ open }: { open: (id: string) => void }) {
     if (!todo.length) { toast('Nothing to add', 'Every message shown needs a truck or a currency picked by hand. Open them one by one.', 'info'); return; }
     confirm({
       title: 'Add ' + todo.length + ' expenses from WhatsApp?',
-      text: 'Each message becomes a saved expense on its truck, as the app read it. Messages without a truck or currency are left for you to open one by one. You can still open and correct any of them later.',
+      text: 'Each message becomes an expense on its truck, as the app read it. Those that look right are approved; the rest wait for Finance or ops. Messages without a truck or currency are left for you to open one by one. You can still open and correct any of them later.',
       yes: 'Add ' + todo.length,
-      onYes: () => { void saveReceipts(todo.map((x) => toReceipt(x, true))).then(() => toast('Added ' + todo.length + ' expenses', 'From the WhatsApp groups · see Saved receipts below', 'success')); },
+      onYes: () => {
+        // one by one, so a message posted twice is caught against the one just before it
+        const fleet = new Set(useStore.getState().db.vehicles.map((v) => normPlate(v.plate)));
+        const out: Receipt[] = [];
+        todo.forEach((x) => out.push(reviewed(toReceipt(x, false), fleet, [...receiptsNow(), ...out])));
+        const held = out.filter((r) => !r.checked).length;
+        void saveReceipts(out).then(() => toast('Added ' + todo.length + ' expenses', held ? held + ' flagged for Finance or ops, under Needs checking' : 'All approved · see Saved receipts below', 'success'));
+      },
     });
   };
   const hide = (x: WxItem) => { setDismissed([x.id], true); toast('Hidden', 'Marked as not an expense. Find it under “Not expenses”.', 'info'); };

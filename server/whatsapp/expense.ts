@@ -1,5 +1,6 @@
-/* FCL rule (Hassan, 11 Dec): whatever money is posted in the groups goes straight onto the truck's file
-   as an expense, with no approval. Each new group message is read with the same reader the app uses
+/* FCL rule (Hassan, 11 Dec; user, 29 Dec): money posted in the groups goes straight onto the truck's file
+   as an expense, approved automatically, unless something about it does not look right
+   (src/lib/moneyCheck.ts): then it waits for Finance or ops. Each new group message is read with the same reader the app uses
    (src/lib/waExpenseRead.ts) and, when it holds amounts, saved in the receipts table: it then shows
    on the truck (Costs & P&L), in Truck costs and in Receipts & expenses.
    One message gives at most one expense (id from the message), so a webhook retry changes nothing.
@@ -11,6 +12,7 @@ import type { Receipt } from '../../src/lib/receiptTypes';
 import { item, payment, request, toReceipt } from '../../src/lib/waExpenseRead';
 import type { WaMsg } from '../../src/lib/waAgents';
 import { buildNotes } from '../../src/lib/truckNotes';
+import { reviewed } from '../../src/lib/moneyCheck';
 
 const ANY_PLATE = /\b[Tt]\s?(\d{3})\s?([A-Za-z]{3})\b/g;
 const plateOf = (d: string, l: string) => 'T ' + d + ' ' + l.toUpperCase();
@@ -31,7 +33,7 @@ export function expenseOf(m: GroupMsg, fleet: Set<string>): Receipt | null {
   const r = toReceipt(x, true);
   r.id = 'RC-WA-' + m.id.replace(/[^A-Za-z0-9]/g, '').slice(-24).toUpperCase();
   r.total = r.lines.reduce((a, l) => a + l.amount, 0);
-  r.notes = 'Saved from the WhatsApp group as it was posted (FCL rule: no approval).';
+  r.notes = 'Read from a message in the WhatsApp group.';
   if (r.wa) r.wa.id = 'live-' + m.id;
   return r;
 }
@@ -52,10 +54,42 @@ export async function paymentExpense(sb: SupabaseClient, m: GroupMsg, fleet: Set
   const r = toReceipt(x, true);
   r.id = 'RC-WA-' + m.id.replace(/[^A-Za-z0-9]/g, '').slice(-24).toUpperCase();
   r.total = r.lines.reduce((a, l) => a + l.amount, 0);
-  r.notes = 'Saved from the WhatsApp group: an M-Pesa payment naming the trucks, with no request for them posted before it.';
+  r.notes = 'Read from the WhatsApp group: an M-Pesa payment naming the trucks, with no request for them posted before it.';
   if (r.wa) r.wa.id = 'live-' + m.id;
   return r;
 }
+
+/** The receipt after the money check, compared with the ones already saved for the same trucks or with the
+    same document number. If those cannot be read it waits for a person: a repeat could not be ruled out. */
+export async function review(sb: SupabaseClient, r: Receipt, fleet: Set<string>, known: string[] = []): Promise<Receipt> {
+  const plates = [...new Set(r.lines.map((l) => l.plate).filter(Boolean))];
+  const day = Date.parse((r.date || r.created.slice(0, 10)) + 'T12:00:00Z');
+  const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+  const near = plates.length && Number.isFinite(day)
+    ? await sb.from('receipts').select('data').overlaps('plates', plates).gte('receipt_date', iso(day - 14 * 864e5)).lte('receipt_date', iso(day + 14 * 864e5)).neq('id', r.id).limit(500) : null;
+  const same = r.docNo ? await sb.from('receipts').select('data').eq('doc_no', r.docNo).neq('id', r.id).limit(20) : null;
+  const bad = near?.error || same?.error;
+  if (bad) console.error('receipts check', bad.message);
+  const others = [...(near?.data || []), ...(same?.data || [])].map((x) => x.data as Receipt);
+  return reviewed(r, fleet, others, bad ? [...known, 'earlier receipts could not be read to rule out a repeat'] : known);
+}
+
+/** Tells the app that a receipt waits for Finance or ops (once per receipt, also on a webhook retry). */
+async function tellFinance(sb: SupabaseClient, rs: Receipt[]) {
+  const rows = rs.filter((r) => !r.checked).map((r) => ({
+    id: 'N-' + r.id, mod: 'finance', title: 'Expense to check', time: new Date().toISOString(), read: false, route: 'receipts', resolved: false,
+    text: [[...new Set(r.lines.map((l) => l.plate).filter(Boolean))].join(', '), amountText(r), (r.flags || []).join('; ')].filter(Boolean).join(' · ').slice(0, 400),
+  }));
+  if (!rows.length) return;
+  const { error } = await sb.from('notifications').upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
+  if (error) console.error('notifications', error.message);
+}
+
+const amountText = (r: Receipt) => {
+  const cur: Record<string, number> = {};
+  r.lines.forEach((l) => { if (l.amount > 0) cur[l.currency] = (cur[l.currency] || 0) + l.amount; });
+  return Object.entries(cur).map(([c, n]) => (c ? c + ' ' : '') + Math.round(n).toLocaleString('en-US')).join(' + ');
+};
 
 /** Saves the expenses (receipts table, same row shape as src/lib/receipts.ts). */
 export async function saveExpenses(sb: SupabaseClient, rs: Receipt[]) {
@@ -67,12 +101,12 @@ export async function saveExpenses(sb: SupabaseClient, rs: Receipt[]) {
   }));
   const { error } = await sb.from('receipts').upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
   if (error) console.error('receipts', error.message);
+  else await tellFinance(sb, rs);
 }
 
-/** "Expense saved: T 273 ECQ · TZS 50,000" for the WhatsApp page. */
+/** "Expense approved on T 273 ECQ: TZS 50,000" for the WhatsApp page. */
 export const expenseNote = (r: Receipt) => {
-  const cur: Record<string, number> = {};
-  r.lines.forEach((l) => { cur[l.currency || 'TZS'] = (cur[l.currency || 'TZS'] || 0) + l.amount; });
   const plates = [...new Set(r.lines.map((l) => l.plate).filter(Boolean))];
-  return 'Expense saved' + (plates.length ? ' on ' + plates.join(', ') : ' (no truck named)') + ': ' + Object.entries(cur).map(([c, n]) => c + ' ' + Math.round(n).toLocaleString('en-US')).join(' + ');
+  return (r.checked ? 'Expense approved' : 'Expense waiting for Finance or ops') + (plates.length ? ' on ' + plates.join(', ') : '') + ': ' + amountText(r)
+    + (r.flags?.length ? ' (' + r.flags.join('; ') + ')' : '');
 };

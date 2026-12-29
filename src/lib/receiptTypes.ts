@@ -10,7 +10,12 @@ export interface Receipt {
   kind: string; vendor: string; docNo: string; date: string; country: string; place: string; driver: string;
   lines: RLine[]; total: number; notes: string;
   ai: 'read' | 'manual' | 'failed'; aiMsg: string; confidence: string;
+  /** Approved: it counts. Set by the app when nothing is flagged (lib/moneyCheck.ts), else by a person. */
   checked: boolean;
+  /** Why it waits for Finance or ops (or waited, once approved). */
+  flags?: string[];
+  /** 'auto', or the name of the person who approved it. */
+  approvedBy?: string;
   /** sha256 of the file it was read from (a PDF from WhatsApp): the same file posted again is not saved twice. */
   hash?: string;
   /** Set when the expense was picked up from an FCL WhatsApp group message. */

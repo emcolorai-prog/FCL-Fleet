@@ -63,7 +63,7 @@ export interface Spend {
   byTruck: { plate: string; total: CurTotals }[];
   /** Money in (FCL's own receipts to customers) in the period: shown, never added to spent. */
   incomeN: number; income: CurTotals;
-  /** Picked up but waiting in Needs checking: not counted until a person saves them. */
+  /** Flagged and waiting in Needs checking: not counted until Finance or ops approve them. */
   waiting: number;
 }
 

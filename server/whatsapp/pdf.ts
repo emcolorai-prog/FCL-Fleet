@@ -2,17 +2,17 @@
    well"). The file is downloaded from Whapi, its text pulled out (unpdf, no AI needed for printed PDFs) and
    read by src/lib/pdfReceipt.ts. The PDF is kept in the private "receipts" bucket and saved in the
    receipts table, one per message (same id scheme as the money messages, so a retry changes nothing):
-   - read for sure (a TRA legal receipt whose items add up to the total, on an FCL truck): saved as
-     posted, no approval (FCL rule). FCL's own receipt to a customer is saved as money IN for the truck.
-   - anything unsure (a scan, another layout, no truck, a truck outside the fleet): saved unchecked, so it
-     waits in Receipts & expenses › Needs checking with the PDF beside the form. Never guessed.
+   - nothing flagged (src/lib/moneyCheck.ts: the total is proven, a known truck, a normal amount, not a
+     repeat…): approved automatically. FCL's own receipt to a customer is saved as money IN for the truck.
+   - anything flagged: saved unchecked, so it waits for Finance or ops in Receipts & expenses › Needs
+     checking with the PDF beside the form and the reasons. Never guessed.
    - an LPO (FCL's own order to a supplier): pre-filled, always for checking (an order is not a payment).
    - a PDF with no amount in it that names trucks (registration cards, licences, permits, a driver's
      papers; often a phone scan): kept in the documents register on each truck or trailer it names,
      marked "Needs checking" (Insurance & fines › From WhatsApp) for a person to name it and set expiry.
    - a PDF with no amount and no truck: only noted on the message.
    What the app cannot read itself (a scan, or no total found) Gemini reads (server/whatsapp/pdfAi.ts):
-   money it finds waits in Needs checking, pre-filled; papers are named one by one (type, plate, person,
+   money it finds goes through the same check; papers are named one by one (type, plate, person,
    number, expiry), still marked "Needs checking". The same file posted twice, or an LPO number already
    picked up from the same supplier, is kept once. */
 import crypto from 'node:crypto';
@@ -26,7 +26,7 @@ import { platesIn, plateList, readPdf, type PdfRead } from '../../src/lib/pdfRec
 import { dayOf } from '../../src/lib/waExpenseRead';
 import { downloadMedia } from './whapi';
 import { aiReadPdf, type AiPdf } from './pdfAi';
-import { expenseNote, expenseOf } from './expense';
+import { expenseNote, expenseOf, review } from './expense';
 
 const rid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -44,18 +44,18 @@ export async function pdfText(bytes: Uint8Array): Promise<string> {
   }
 }
 
-/** The receipt for a PDF already read (no download, no storage): used by pdfExpense and by tests. */
+/** The receipt for a PDF already read, before the money check (no download, no storage). */
 export function pdfReceipt(m: GroupMsg, r: PdfRead, text: string, file: Receipt['files']): Receipt {
   const now = new Date().toISOString();
   const income = r.dir === 'income';
   const lines: RLine[] = r.lines.map((l) => ({ id: rid(), type: l.type, plate: l.plate, amount: l.amount, currency: r.currency, litres: 0, description: l.description, payee: income ? r.customer : r.vendor }));
   if (!lines.length) lines.push({ id: rid(), type: 'Other', plate: '', amount: 0, currency: r.currency, litres: 0, description: m.doc?.name.replace(/\.pdf$/i, '') || '', payee: '' });
-  const sure = !r.doubt && r.dir !== 'none';
+  const sure = !r.doubt && r.dir !== 'none' && r.form !== 'lpo';
   const notes = !sure
-    ? 'Picked up from a PDF in the WhatsApp group, not counted yet: ' + (r.doubt || 'it could not be read') + (/[.]$/.test(r.doubt) ? '' : '.') + ' Check it against the PDF, then save.'
+    ? 'Picked up from a PDF in the WhatsApp group.'
     : income
       ? 'FCL’s own legal receipt' + (r.customer ? ' to ' + r.customer : '') + ', picked up from the WhatsApp group: money in for the truck, not counted as spent.'
-      : 'Read from the PDF posted in the WhatsApp group (TRA legal receipt; the items add up to the printed total). Saved as posted (FCL rule: no approval).';
+      : 'Read from the PDF posted in the WhatsApp group' + (r.form === 'tra' ? ' (TRA legal receipt; the items add up to the printed total).' : '.');
   return {
     id: 'RC-WA-' + tail(m.id), created: now, updated: now, source: 'pdf', files: file, text: text.slice(0, 6000),
     kind: income ? 'income' : r.form === 'tra' ? 'receipt' : r.form === 'lpo' ? 'order' : r.dir === 'none' ? 'other' : 'invoice',
@@ -73,9 +73,9 @@ export function pdfNote(rc: Receipt | null, r: PdfRead | null, name: string): st
   const amt = Object.entries(cur).filter(([, n]) => n > 0).map(([c, n]) => (c === '?' ? '' : c + ' ') + fmt(n)).join(' + ') || 'amount not read';
   const plates = [...new Set(rc.lines.map((l) => l.plate).filter(Boolean))];
   const on = plates.length ? ' on ' + plates.join(', ') : '';
-  if (!rc.checked) return (rc.kind === 'order' ? 'LPO' + (rc.docNo ? ' ' + rc.docNo : '') + ' (an order, not a payment)' : 'PDF') + ' picked up, needs checking in Receipts & expenses' + on + ': ' + amt;
+  if (!rc.checked) return (rc.kind === 'order' ? 'LPO' + (rc.docNo ? ' ' + rc.docNo : '') + ' (an order, not a payment)' : 'PDF') + ' picked up, waiting for Finance or ops in Receipts & expenses' + on + ': ' + amt + (rc.flags?.length ? ' (' + rc.flags.join('; ') + ')' : '');
   if (rc.kind === 'income') return 'Money in saved' + on + ': ' + amt + ' (FCL receipt' + (rc.docNo ? ' ' + rc.docNo : '') + (rc.lines[0]?.payee ? ' to ' + rc.lines[0].payee : '') + ')';
-  return 'Expense saved' + on + ': ' + amt + ' (from PDF' + (rc.docNo ? ' ' + rc.docNo : '') + ')';
+  return 'Expense approved' + on + ': ' + amt + ' (from PDF' + (rc.docNo ? ' ' + rc.docNo : '') + ')';
 }
 
 /* words in a file name or caption that say the PDF is about money (a scan has no text to tell) */
@@ -143,24 +143,26 @@ export function aiDocRecords(m: GroupMsg, ai: AiPdf, named: string[], file: DocF
   return out;
 }
 
-/** What Gemini read as money, in the app's own shape, so it is saved like any PDF: never counted until a
-    person checks it. A line with no plate goes on the one fleet truck the file names, if there is one. */
-export function aiRead(ai: AiPdf, r: PdfRead, named: string[], fleet: Set<string>, scanned: boolean): PdfRead {
+/** What Gemini read as money, in the app's own shape, so it is checked like any PDF: the doubt lists what
+    does not look right (empty when nothing does). A line with no plate goes on the one fleet truck the file names, if there is one. */
+export function aiRead(ai: AiPdf, r: PdfRead, named: string[], fleet: Set<string>): PdfRead {
   const one = named.filter((p) => fleet.has(p));
   const odd = [...new Set(ai.lines.map((l) => l.plate).filter((p) => p && !fleet.has(p)))];
   const lines = (ai.lines.length ? ai.lines : [{ plate: '', amount: ai.total, description: [ai.vendor, ai.docNo].filter(Boolean).join(' ') || 'PDF document', type: 'Other' as const }])
     .map((l) => ({ ...l, plate: l.plate && fleet.has(l.plate) ? l.plate : !l.plate && one.length === 1 ? one[0] : '' }));
   const order = ai.what === 'order' || r.form === 'lpo';
   const why = [
-    order ? 'it is an LPO, FCL’s order to the supplier, not a payment: save it only if no invoice for it is on file' : '',
     /quotation/i.test(ai.what) ? 'it is a quotation, not a payment' : '',
     odd.length ? odd.join(', ') + (odd.length > 1 ? ' are' : ' is') + ' not a known FCL truck' : '',
     ai.notes,
+    ai.total ? '' : 'no total could be read',
+    ai.date ? '' : 'no date could be read',
+    ai.fallback ? 'it was read by the less accurate backup reader' : '',
   ].filter(Boolean);
   return {
     dir: 'expense', form: order ? 'lpo' : 'other', vendor: ai.vendor || r.vendor, customer: '', docNo: ai.docNo || r.docNo, date: ai.date || r.date,
     currency: ai.currency || r.currency, lines, total: ai.total || lines.reduce((a, l) => a + l.amount, 0),
-    doubt: 'Read by Gemini from ' + (scanned ? 'a scanned PDF' : 'the PDF (the app could not find the total)') + (why.length ? ' (' + why.join('; ') + ')' : ''),
+    doubt: why.join('; '),
   };
 }
 
@@ -230,24 +232,27 @@ export async function pdfExpense(sb: SupabaseClient, m: GroupMsg, fleet: Set<str
   if (ai && ai.is !== 'money') return { rc: null, docs: [], note: 'PDF ' + d.name + ' read by Gemini: no amount in it and no truck named', failed: false };
 
   // money: kept next to the receipt (private bucket, staff only)
-  const read = ai?.is === 'money' ? aiRead(ai, r, named, fleet, scanned) : r;
+  const read = ai?.is === 'money' ? aiRead(ai, r, named, fleet) : r;
   const file = await keep('wa-' + tail(m.id) + '.pdf');
-  const rc = pdfReceipt(m, read, text, file ? [file] : []);
+  let rc = pdfReceipt(m, read, text, file ? [file] : []);
   rc.hash = hash;
   if (ai?.is === 'money') { rc.aiMsg = 'Read by Gemini (' + ai.model + ')'; rc.confidence = 'medium'; }
   if (!file) rc.notes += ' (The PDF itself could not be kept.)';
   const again = await sameOrder(sb, rc);
   if (again) return { rc: null, docs: [], failed: false, dup: again, note: 'LPO ' + rc.docNo + ' from ' + rc.vendor + ' was picked up before (' + again + '), not saved again' };
+  rc = await review(sb, rc, fleet, [read.doubt]);
   return { rc, docs: [], note: pdfNote(rc, read, d.name) + (ai?.is === 'money' ? ' (read by Gemini)' : ''), failed: false };
 }
 
-/** One PDF message: the file read for sure wins; otherwise money written in the caption counts, as in
+/** One PDF message: a file that looks right wins; otherwise money written in the caption counts, as in
     any message, with the PDF kept on it as proof (one expense per message, never both). */
 export async function pdfMessage(sb: SupabaseClient, m: GroupMsg, fleet: Set<string>, bytes?: Uint8Array): Promise<PdfResult> {
   const p = await pdfExpense(sb, m, fleet, bytes);
   const cap = m.doc?.caption || '';
-  const capRc = cap && !p.dup && !p.rc?.checked && !p.docs.length ? expenseOf({ ...m, text: cap }, fleet) : null;
+  let capRc = cap && !p.dup && !p.rc?.checked && !p.docs.length ? expenseOf({ ...m, text: cap }, fleet) : null;
   if (!capRc) return p;
   if (p.rc?.files.length) { capRc.files = p.rc.files; capRc.source = 'pdf'; capRc.notes += ' The PDF posted with it is attached.'; capRc.hash = p.rc.hash; }
+  // an amount in the caption of an LPO is still the order, not a payment
+  capRc = await review(sb, capRc, fleet, p.rc?.kind === 'order' ? ['the PDF is an LPO, an order and not a payment: approve it only if no invoice for it is on file'] : []);
   return { rc: capRc, docs: [], failed: false, note: expenseNote(capRc) + ' (from the caption' + (capRc.files.length ? '; PDF attached' : '') + ')' };
 }

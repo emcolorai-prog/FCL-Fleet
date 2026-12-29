@@ -6,7 +6,8 @@
      layout and are read field by field; the item amounts must add up to the printed total.
    - A legal receipt FCL itself issued (Fidahussein & Company, to a customer) is money IN for the truck,
      never an expense. Anything else FCL was given is an expense.
-   - Other PDFs (supplier invoices, statements) are pre-filled where the text is clear, always for checking.
+   - Other PDFs (supplier invoices) are taken when the printed amounts prove the total (items, or subtotal +
+     tax); a statement, a quotation or an unproven total is pre-filled for checking.
    - FCL's own LPOs (Local Purchase Orders to a supplier) are orders, not payments: pre-filled with the
      supplier, items and total, always for checking, so the supplier's invoice is not counted twice.
    No browser or database code: the server uses it. */
@@ -208,12 +209,15 @@ export function readPdf(text: string, extra: string, fleet: Set<string>): PdfRea
   const fallback = typeOf(vendor)(L.filter((l) => platesIn(l).length).join(' ') || vendor);
   const { out, unknown } = placeLines(its, docPlates, fleet, (d) => { const t = guessType(d); return t !== 'Other' ? t : fallback; });
   if (byItem && (lpo || docNo)) out.forEach((l) => { l.description += ' (' + [lpo ? 'LPO' : '', docNo].filter(Boolean).join(' ') + ')'; });
+  // proof that the total is the total: the items add up to it, or subtotal + tax does
+  const proven = byItem || (net > 0 && total - net > 0.5);
   const why = [
-    lpo ? 'it is an LPO, FCL’s order to the supplier, not a payment: save it only if no invoice for it is on file' : '',
     /\b(quotation|proforma|pro-forma|statement)\b/i.test(all) ? 'it looks like a quotation or statement, not a payment' : '',
-    total ? '' : 'no total found', currency ? '' : 'no currency printed',
+    total ? '' : 'no total found', currency ? '' : 'no currency printed', date ? '' : 'no date found',
+    dir === 'income' ? 'it is FCL’s own invoice to a customer, not a receipt for money received' : '',
+    total && !proven && !items.length ? 'the total could not be checked against the items' : '',
     items.length && total && !byItem ? 'the item amounts (' + itemSum.toLocaleString('en-US') + ') do not match the printed totals, so only the printed total is used' : '',
     unknown.length ? unknown.join(', ') + (unknown.length > 1 ? ' are' : ' is') + ' not a known FCL truck' : '',
   ].filter(Boolean);
-  return { dir, form: lpo ? 'lpo' : 'other', vendor, customer, docNo, date, currency, lines: out, total, doubt: (lpo ? 'Local Purchase Order' : 'Not a TRA legal receipt') + ', so the app filled in what it could' + (why.length ? ' (' + why.join('; ') + ')' : '') };
+  return { dir, form: lpo ? 'lpo' : 'other', vendor, customer, docNo, date, currency, lines: out, total, doubt: why.join('; ') };
 }

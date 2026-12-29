@@ -3,6 +3,7 @@
    A.openVoucher, A.voucherAct, A.issueAdvance, A.newIncident, A.renewDoc, A.uploadDoc (legacy
    actions.js) and X.custModal (pages-fcl.js). Drawer and modal bodies read the store, so they
    update live after an action. */
+import { voucherFlags } from '../lib/moneyCheck';
 import type { ReactNode } from 'react';
 import type { Draft } from 'immer';
 import { Avatar, Badge, Icon, Progress, SrcNote } from '../components/ui';
@@ -399,14 +400,18 @@ export function recordPayment(inv: string | GenericRec) {
 
 /* ================= expense vouchers ================= */
 
-export const VCH_FLOW = ['Pending supervisor', 'Pending operations', 'Pending finance', 'Approved', 'Paid'];
+/* A voucher that looks right is approved when it is raised; a flagged one waits for one approval, by
+   Finance or ops (lib/moneyCheck.ts). Vouchers raised under the older three-step chain
+   ("Pending supervisor / operations / finance") wait the same way. */
+export const VCH_CHECK = 'Needs checking';
+export const vchWaiting = (stage: string) => stage === VCH_CHECK || /^Pending /.test(stage);
 
 export function newVoucher(pre: { trip?: string } = {}) {
   const live = db().trips.filter((t) => ['In transit', 'At border', 'Loading'].includes(t.status));
   if (!live.length) return toast('No active trips', 'Vouchers are raised against an active trip', 'warn');
   openForm({
-    title: 'Raise expense voucher', icon: 'receipt', size: 'lg', submit: 'Submit for approval',
-    sub: 'Approval chain: Supervisor → Operations → Finance. Amounts above the rate card are flagged.',
+    title: 'Raise expense voucher', icon: 'receipt', size: 'lg', submit: 'Raise voucher',
+    sub: 'Approved at once when it looks right. An unusually high amount, a missing receipt or a repeat goes to Finance or ops.',
     fields: [
       { name: 'trip', label: 'Trip', type: 'select', required: true, placeholder: 'Select trip', options: live.slice(0, 300).map((t) => ({ value: t.id, label: t.id + ' · ' + t.plate + ' · ' + t.driver })), value: pre.trip },
       { name: 'desc', label: 'Expense', type: 'select', required: true, options: ['Border clearance fee', 'Weighbridge fine', 'Tyre repair – roadside', 'Parking & night security', 'Escort fee (abnormal load)', 'Police abstract', 'Offloading labour', 'Mechanic call-out', 'Toll top-up', 'Driver accommodation', 'Other'] },
@@ -421,27 +426,26 @@ export function newVoucher(pre: { trip?: string } = {}) {
     onSubmit: (v) => {
       const s = db();
       const t = s.trips.find((x) => x.id === v.trip)!;
-      const veh = s.vehicles.find((x) => x.plate === t.plate);
       const id = 'VCH-' + nextNo(s.vouchers || [], 'VCH-', 5120);
       const at = new Date().toISOString();
+      const flags = voucherFlags({ trip: t.id, desc: v.desc, amount: +v.amount, currency: v.currency, proof: !!v.proof }, (s.vouchers || []) as unknown as Parameters<typeof voucherFlags>[1]);
       update((d) => {
         (d.vouchers = d.vouchers || []).unshift({
           id, plate: t.plate, trip: t.id, driver: t.driver, desc: v.desc, amount: v.amount, currency: v.currency, receiver: v.receiver, phone: v.phone, pay: v.pay,
-          stage: 'Pending supervisor', proofs: v.proof ? 1 : 0, proofName: v.proof || null, overRate: v.amount > 400, raisedBy: d.me.name, date: at, comment: v.comment,
-          trail: [{ who: d.me.name, role: 'Raised', act: 'Raised', at }],
+          stage: flags.length ? VCH_CHECK : 'Approved', flags, proofs: v.proof ? 1 : 0, proofName: v.proof || null, overRate: flags.some((f) => /unusually high/.test(f)), raisedBy: d.me.name, date: at, comment: v.comment,
+          trail: [{ who: d.me.name, role: 'Raised', act: 'Raised', at }, ...(flags.length ? [] : [{ who: 'FCL Fleet', role: 'Automatic', act: 'Approved', at }])],
         });
         log(d, 'Raised voucher ' + id, t.id);
-      }, 'Voucher ' + id + ' submitted', 'Waiting for ' + (veh?.supervisor || 'supervisor'));
+      }, 'Voucher ' + id + (flags.length ? ' flagged' : ' approved'), flags.length ? 'Waiting for Finance or ops: ' + flags.join('; ') : 'Nothing looked wrong · ready to pay');
     },
   });
 }
 
-/** Moves a voucher one approval step on, or rejects it. Call inside an update() recipe. */
+/** Approves a waiting voucher, marks an approved one paid, or rejects it. Call inside an update() recipe. */
 export function voucherStep(d: Draft<Db>, id: string, approve: boolean, note?: string) {
   const x = (d.vouchers || []).find((v) => v.id === id);
   if (!x || x.stage === 'Paid' || x.stage === 'Rejected') return;
-  const i = VCH_FLOW.indexOf(x.stage);
-  const role = ['Supervisor', 'Operations', 'Finance', 'Finance'][i] || 'Finance';
+  const role = d.me.role || 'Finance or ops';
   const at = new Date().toISOString();
   x.trail = x.trail || [];
   if (!approve) {
@@ -450,12 +454,12 @@ export function voucherStep(d: Draft<Db>, id: string, approve: boolean, note?: s
     log(d, 'Rejected voucher', x.id);
     return;
   }
-  x.stage = VCH_FLOW[i + 1];
+  x.stage = vchWaiting(x.stage) ? 'Approved' : 'Paid';
   x.trail.push({ who: d.me.name, role, act: x.stage === 'Paid' ? 'Paid' : 'Approved', at });
   log(d, (x.stage === 'Paid' ? 'Paid' : 'Approved') + ' voucher', x.id);
 }
 
-/** Legacy A.voucherAct: approve (one step) or reject a voucher, and save. */
+/** Legacy A.voucherAct: approve or reject a voucher, and save. */
 export function voucherAct(id: string, approve: boolean, note?: string) {
   update((d) => voucherStep(d, id, approve, note));
 }
@@ -466,16 +470,17 @@ const useVoucher = (id: string) => useStore((s) => (s.db.vouchers || []).find((v
 
 function VoucherSub({ id }: { id: string }) {
   const x = useVoucher(id);
-  return x ? <><Badge tone={vTone(x.stage)}>{x.stage}</Badge>{x.overRate ? <Badge tone="red">Above rate card</Badge> : null}</> : null;
+  return x ? <><Badge tone={vTone(x.stage)}>{x.stage}</Badge>{x.overRate ? <Badge tone="red">Unusually high</Badge> : null}</> : null;
 }
 
 function VoucherBody({ id }: { id: string }) {
   const x = useVoucher(id);
   if (!x) return null;
-  const i = VCH_FLOW.indexOf(x.stage);
+  const i = vchWaiting(x.stage) ? 1 : 2; // raised is done; waiting on the check, or on payment
   const done = x.stage === 'Paid' || x.stage === 'Rejected';
   return (
     <>
+      {vchWaiting(x.stage) && x.flags?.length ? <div className="rc-banner bad"><Icon name="alert" size={15} /><span><b>Flagged for Finance or ops:</b> {x.flags.join('; ')}.</span></div> : null}
       <div className="kv" style={{ marginBottom: 18 }}>
         <div><div className="k">Expense</div><div className="v">{x.desc}</div></div>
         <div><div className="k">Amount</div><div className="v" style={{ fontSize: 18 }}>{vAmount(x)}</div></div>
@@ -487,9 +492,9 @@ function VoucherBody({ id }: { id: string }) {
         <div><div className="k">Proofs</div><div className="v">{x.proofs ? x.proofs + ' attached' + (x.proofName ? ' (' + x.proofName + ', file not stored)' : '') : <span className="tx-red">None attached</span>}</div></div>
       </div>
       <div className="drawer-section">
-        <h4>Approval chain</h4>
+        <h4>Approval</h4>
         <div className="row wrap" style={{ gap: 6, marginBottom: 12 }}>
-          {['Supervisor', 'Operations', 'Finance', 'Paid'].map((s, k) => (
+          {['Raised', x.flags?.length === 0 ? 'Approved automatically' : 'Finance or ops', 'Paid'].map((s, k) => (
             <span key={s} className="row" style={{ gap: 6 }}>
               {k ? <Icon name="chevronRight" size={14} /> : null}
               <Badge nodot tone={x.stage === 'Rejected' ? 'gray' : k < i || done ? 'green' : k === i ? 'amber' : 'gray'}>{s}</Badge>
@@ -510,9 +515,8 @@ function VoucherBody({ id }: { id: string }) {
 function VoucherFoot({ id }: { id: string }) {
   const x = useVoucher(id);
   if (!x) return null;
-  const i = VCH_FLOW.indexOf(x.stage);
   const done = x.stage === 'Paid' || x.stage === 'Rejected';
-  const nextLbl = x.stage === 'Approved' ? 'Mark paid' : 'Approve (' + ['Supervisor', 'Operations', 'Finance'][i] + ')';
+  const nextLbl = x.stage === 'Approved' ? 'Mark paid' : 'Approve';
   return (
     <>
       {done ? null : (
@@ -521,12 +525,12 @@ function VoucherFoot({ id }: { id: string }) {
             update((d) => voucherStep(d, id, true));
             const st = (db().vouchers || []).find((v) => v.id === id)?.stage;
             closeAll();
-            toast(id + ' · ' + st, st === 'Paid' ? 'Marked paid · ' + x.pay + ' payment is made outside FCL Fleet' : 'Moved to next approver');
+            toast(id + ' · ' + st, st === 'Paid' ? 'Marked paid · ' + x.pay + ' payment is made outside FCL Fleet' : 'Ready to pay');
           }}><Icon name="check" size={15} />{nextLbl}</button>
           <button className="btn danger" onClick={() => openForm({
             title: 'Reject ' + id, icon: 'xCircle', tone: 'red', submit: 'Reject voucher',
             fields: [
-              { name: 'why', label: 'Reason', required: true, type: 'select', options: ['No receipt', 'Amount above rate card', 'Duplicate', 'Not trip related', 'Other'] },
+              { name: 'why', label: 'Reason', required: true, type: 'select', options: ['No receipt', 'Amount too high', 'Duplicate', 'Not trip related', 'Other'] },
               { name: 'note', label: 'Comment', type: 'textarea', full: true },
             ],
             onSubmit: (v) => { update((d) => voucherStep(d, id, false, v.why + (v.note ? ' (' + v.note + ')' : ''))); closeAll(); toast(id + ' rejected', v.why, 'warn'); },

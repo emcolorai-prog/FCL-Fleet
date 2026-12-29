@@ -309,7 +309,7 @@ export function WhatsApp() {
       </div>
 
       <div style={{ marginTop: 16 }}>
-        <SpendCard only="groups" title="Money picked up from the groups" sub="Saved straight onto the truck files as it was posted (FCL rule: no approval). Today, this week and this month, per category and truck." />
+        <SpendCard only="groups" title="Money picked up from the groups" sub="Approved automatically onto the truck files; what does not look right waits for Finance or ops. Today, this week and this month, per category and truck." />
       </div>
 
       <Activity msgs={msgs} onOpen={openMsg} picked={picked} />

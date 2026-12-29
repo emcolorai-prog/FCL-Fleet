@@ -20,7 +20,7 @@ import { canPost, getMessage, groupAllowed, messageText, pdfOf, sendDocument, se
 import { mapPreview, mapSnapshot, placeOf, withoutMapLinks, type TruckMap } from '../fleet-chat/mapImage';
 import { botSettings } from './botSettings';
 import type { BotSettings } from '../../src/lib/waBot';
-import { expenseNote, expenseOf, fleetPlates, paymentExpense, saveExpenses } from './expense';
+import { expenseNote, expenseOf, fleetPlates, paymentExpense, review, saveExpenses } from './expense';
 import { pdfMessage, type PdfResult } from './pdf';
 
 export type { GroupMsg, Outcome } from '../../src/lib/groupAgent';
@@ -302,15 +302,16 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
       rep = '';
     } else {
       out = await handle(c, { ...m, context: await contextFor(c, m) });
-      // FCL rule: money posted in the group goes onto the truck's file as an expense, no approval
+      // money posted in the group goes onto the truck's file as an expense, approved unless it is flagged
       // a fuel request saved from the message is its cost already (Fuel page): not saved twice as an expense
-      const rc = out.records.some((r) => r.type === 'fuel') ? null : expenseOf(m, fleet) || await paymentExpense(sb, m, fleet);
+      const read = out.records.some((r) => r.type === 'fuel') ? null : expenseOf(m, fleet) || await paymentExpense(sb, m, fleet);
+      const rc = read && await review(sb, read, fleet);
       // saved at once, so a payment later in the same batch sees the request it pays
       if (rc) {
         await saveExpenses(sb, [rc]);
         const plates = [...new Set([...out.plates, ...rc.lines.map((l) => l.plate).filter(Boolean)])];
         // a cost with nothing else in it is read as money, not "nothing to read"
-        out = { ...out, plates, kind: out.kind === 'other' || out.kind === 'update' ? 'money' : out.kind, status: out.status === 'skipped' ? 'noted' : out.status, note: [out.kind === 'update' ? '' : out.note, expenseNote(rc)].filter(Boolean).join(' · ') };
+        out = { ...out, plates, kind: out.kind === 'other' || out.kind === 'update' ? 'money' : out.kind, status: !rc.checked && !out.records.length ? 'review' : out.status === 'skipped' ? 'noted' : out.status, note: [out.kind === 'update' ? '' : out.note, expenseNote(rc)].filter(Boolean).join(' · ') };
       }
       rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? 'replies off' : '';
       // nothing else to say, in a group the bot may answer in: a question to the bot gets its answer

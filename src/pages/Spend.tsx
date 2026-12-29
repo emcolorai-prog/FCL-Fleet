@@ -82,7 +82,7 @@ export function SpendCard({ only, title, sub, start = 'day' }: { only?: 'groups'
       {s.incomeN || s.waiting ? (
         <div className="sp-foot">
           {s.incomeN ? <span className="sp-in"><Icon name="arrowDown" size={13} />Money in {PERIOD_LABEL[p].toLowerCase()}: <b>{fmtCur(s.income)}</b> · {s.incomeN} FCL receipt{s.incomeN === 1 ? '' : 's'} to customers, not counted as spent</span> : null}
-          {s.waiting ? <span className="sp-wait"><Icon name="info" size={13} />{s.waiting} picked up and waiting in Needs checking: not counted until saved</span> : null}
+          {s.waiting ? <span className="sp-wait"><Icon name="info" size={13} />{s.waiting} flagged and waiting for Finance or ops: not counted until approved</span> : null}
         </div>
       ) : null}
     </section>
@@ -123,7 +123,7 @@ export function TruckSpentStrip({ plate }: { plate: string }) {
       </div>
       {waiting || income ? (
         <div className="tsp-foot small">
-          {waiting ? <span className="sp-wait"><Icon name="info" size={13} />{waiting} waiting in Needs checking, not counted yet</span> : null}
+          {waiting ? <span className="sp-wait"><Icon name="info" size={13} />{waiting} waiting for Finance or ops, not counted yet</span> : null}
           {income ? <span className="sp-in"><Icon name="arrowDown" size={13} />{income} money-in receipt{income === 1 ? '' : 's'}, not counted as spent</span> : null}
         </div>
       ) : null}
@@ -179,7 +179,7 @@ export function MoneyInCard() {
           {list.length > 12 ? <div className="xs muted" style={{ marginTop: 4 }}>and {list.length - 12} more on Receipts &amp; expenses</div> : null}
         </div>
       ) : <div className="sp-empty small muted">No money in {p === 'day' ? 'today' : p === 'week' ? 'this week' : 'this month'} yet. It shows here as soon as an FCL receipt is posted in a group.</div>}
-      {waiting ? <div className="sp-foot"><span className="sp-wait"><Icon name="info" size={13} />{waiting} receipt{waiting === 1 ? '' : 's'} waiting in Needs checking: not counted until saved</span></div> : null}
+      {waiting ? <div className="sp-foot"><span className="sp-wait"><Icon name="info" size={13} />{waiting} receipt{waiting === 1 ? '' : 's'} waiting for Finance or ops: not counted until approved</span></div> : null}
     </section>
   );
 }

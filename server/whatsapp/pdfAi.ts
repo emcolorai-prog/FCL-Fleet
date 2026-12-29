@@ -1,7 +1,8 @@
 /* Gemini reads a PDF the app cannot read itself: a phone scan (no text in it), or a printed PDF whose
    total the app could not find. User, 16 Dec 2026: "let gemini read if something app can't".
-   What it gives is never saved as final: money waits in Receipts & expenses › Needs checking and papers
-   in Insurance & fines › From WhatsApp, pre-filled, with the PDF beside them (FCL rule: no mispicking).
+   Money it reads goes through the same check as any other (src/lib/moneyCheck.ts): approved when nothing is
+   flagged, else waiting for Finance or ops. Its notes and the backup model's readings are always flagged.
+   Papers wait in Insurance & fines › From WhatsApp, pre-filled, with the PDF beside them.
    GEMINI_API_KEY must be set (the same key the WhatsApp bot uses); GEMINI_MODEL / GEMINI_FALLBACK_MODEL
    as in server/fleet-chat/ask.ts. Without a key, or when Gemini fails, null: the app's own reading stands. */
 import { TYPES, type RType } from '../../src/lib/receiptTypes';
@@ -21,6 +22,8 @@ export interface AiPdf {
   is: 'money' | 'papers' | 'other';
   what: string; vendor: string; docNo: string; date: string; currency: string; total: number;
   lines: AiLine[]; papers: AiPaper[]; notes: string; model: string;
+  /** Read by the backup model, which gets names and figures wrong more often. */
+  fallback?: boolean;
 }
 
 const S = (description: string, extra: object = {}) => ({ type: 'STRING', description, ...extra });
@@ -105,7 +108,7 @@ export async function aiReadPdf(bytes: Uint8Array, name: string, caption: string
   });
   let a: AiPdf | null = null;
   for (const [model, ms] of [[MODEL(), WAIT.first], [FALLBACK(), WAIT.fallback]] as const) {
-    try { a = await call(model, body, ms); break; } catch (e) { console.error('pdf ai', name, (e as Error).message); }
+    try { a = { ...(await call(model, body, ms)), fallback: model !== MODEL() }; break; } catch (e) { console.error('pdf ai', name, (e as Error).message); }
   }
   if (!a) return null;
   return {

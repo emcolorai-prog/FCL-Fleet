@@ -51499,8 +51499,8 @@ function decide(db, m2, ops) {
     const u2 = truckUpdate(m2.text, db.vehicles.map((v2) => v2.plate));
     return { kind: rule.kind, status: "noted", plates: [.../* @__PURE__ */ new Set([...plates, ...u2?.plates || []])], records: [], note: vals.map((x3) => fmtVal(x3) + (x3.plate ? " \xB7 " + x3.plate : "")).join("; ") || u2?.note || "" };
   }
-  const review = (note, why) => ({ kind: rule.kind, status: "review", plates, records: [], note, why });
-  if (asks) return review("Reads as a question", "question");
+  const review2 = (note, why) => ({ kind: rule.kind, status: "review", plates, records: [], note, why });
+  if (asks) return review2("Reads as a question", "question");
   if (!fleet.length && !named.length && m2.context) {
     const c2 = trucksIn2(db, m2.context).fleet;
     if (c2.length === 1) {
@@ -51508,8 +51508,8 @@ function decide(db, m2, ops) {
       return { ...out, note: out.note + (out.note ? " \xB7 " : "") + "truck from the message it follows" };
     }
   }
-  if (!fleet.length) return named.length ? review(named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet", "unknown") : review("No truck number in the message", "none");
-  if (fleet.length > 1) return review("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record", "multi");
+  if (!fleet.length) return named.length ? review2(named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet", "unknown") : review2("No truck number in the message", "none");
+  if (fleet.length > 1) return review2("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record", "multi");
   return apply(db, m2, rule.kind, fleet[0], ops);
 }
 function needsTruck(db, text2) {
@@ -51839,7 +51839,7 @@ function buildEmpty() {
 }
 function buildFcl(F2) {
   const SNAP = Date.parse(F2.meta.snapshot);
-  const dayOf2 = (dateStr) => dateStr ? Math.max(0, Math.floor((SNAP - Date.parse(dateStr + "T00:00:00+03:00")) / 864e5)) : null;
+  const dayOf3 = (dateStr) => dateStr ? Math.max(0, Math.floor((SNAP - Date.parse(dateStr + "T00:00:00+03:00")) / 864e5)) : null;
   const assetById = {};
   F2.assets.forEach((a2) => assetById[a2.id] = a2);
   const regById = (id) => assetById[id] ? assetById[id].reg : null;
@@ -51951,7 +51951,7 @@ function buildFcl(F2) {
       const dt2 = tr2.dates;
       const going2 = tr2.phase === "OUTBOUND" || tr2.phase !== "INBOUND" && !dt2.atMine && !dt2.loadedMine && !dt2.offloaded;
       const start = dt2.start || dt2.exitPort || dt2.loaded || dt2.atLoading || null;
-      const day2 = start ? dayOf2(start) : tr2.tripDays != null ? tr2.tripDays + Math.floor((SNAP - Date.parse(tr2.at)) / 864e5) : null;
+      const day2 = start ? dayOf3(start) : tr2.tripDays != null ? tr2.tripDays + Math.floor((SNAP - Date.parse(tr2.at)) / 864e5) : null;
       const h2 = health(day2);
       let prog = xy ? along(xy[0], xy[1]) : 0;
       if (!going2) prog = 1 - prog;
@@ -63972,6 +63972,79 @@ function toReceipt(x3, checked) {
   });
 }
 
+// src/lib/moneyCheck.ts
+var TZS_FOR = { TZS: 1, USD: 2650, ZMW: 131, CDF: 1.1, KES: 20, MWK: 1.5 };
+var LIMIT_TZS = {
+  Fuel: 4e6,
+  "Police fine": 5e5,
+  "Border & permits": 5e5,
+  Parking: 2e5,
+  Weighbridge: 5e5,
+  "Loading & offloading": 5e5,
+  "Repairs & parts": 1e6,
+  Tyres: 15e5,
+  "Driver & allowances": 6e5,
+  "Road toll": 5e5,
+  Other: 5e5
+};
+var overLimit = (type, amount, currency) => amount * (TZS_FOR[currency] || 1) > LIMIT_TZS[type];
+var DAY4 = 864e5;
+var NOT_SPENT = /\b(overdue|outstanding|reminder|quotation|pro-?forma|will be (?:shared|paid)|refund(?:ed)?|dear customer|chance to win)\b/i;
+var fmt = (n2) => (Math.round(n2 * 100) / 100).toLocaleString("en-US");
+var platesOf = (r3) => [...new Set(r3.lines.map((l2) => l2.plate).filter(Boolean))].sort();
+var dayOf2 = (r3) => Date.parse((r3.date || r3.created.slice(0, 10)) + "T12:00:00Z");
+var totals = (r3) => {
+  const t2 = {};
+  r3.lines.forEach((l2) => {
+    if (+l2.amount > 0) t2[l2.currency] = (t2[l2.currency] || 0) + +l2.amount;
+  });
+  return t2;
+};
+var typesOf = (r3) => [...new Set(r3.lines.filter((l2) => +l2.amount > 0).map((l2) => l2.type))].sort().join();
+var norm2 = (s2) => (s2 || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function repeats(r3, others) {
+  const mine = totals(r3), plates = platesOf(r3).join();
+  return others.find((x3) => {
+    if (x3.id === r3.id || x3.kind === "income" !== (r3.kind === "income") || x3.kind === "order") return false;
+    if (norm2(r3.docNo).length >= 3 && norm2(x3.docNo) === norm2(r3.docNo) && norm2(x3.vendor) === norm2(r3.vendor)) return true;
+    if (!plates || platesOf(x3).join() !== plates) return false;
+    const texts = r3.source === "text" && x3.source === "text";
+    if (texts && typesOf(x3) !== typesOf(r3)) return false;
+    if (!(Math.abs(dayOf2(x3) - dayOf2(r3)) <= (texts ? 3 : 14) * DAY4)) return false;
+    const theirs = totals(x3), cur = Object.keys(mine);
+    return cur.length > 0 && cur.length === Object.keys(theirs).length && cur.every((c2) => Math.abs((theirs[c2] || 0) - mine[c2]) < 1);
+  });
+}
+function moneyFlags(r3, fleet, others, now2 = Date.now()) {
+  const out = [];
+  const lines = r3.lines.filter((l2) => +l2.amount > 0);
+  const income = r3.kind === "income";
+  if (!lines.length) return ["no amount could be read"];
+  if (r3.kind === "order") out.push("it is an LPO, an order and not a payment: approve it only if no invoice for it is on file");
+  if (r3.lines.some((l2) => !(+l2.amount > 0) && (l2.plate || l2.description))) out.push("a line has no amount");
+  if (lines.some((l2) => !l2.currency)) out.push("the currency is not written");
+  if (lines.some((l2) => !l2.plate)) out.push(lines.every((l2) => !l2.plate) ? "no truck is named" : "some lines name no truck");
+  const odd = platesOf(r3).filter((p) => !fleet.has(p));
+  if (odd.length) out.push(odd.join(", ") + (odd.length > 1 ? " are" : " is") + " not an FCL truck");
+  if (!income) {
+    const big = lines.find((l2) => l2.currency && overLimit(l2.type, +l2.amount, l2.currency));
+    if (big) out.push(big.currency + " " + fmt(+big.amount) + " is unusually high for " + big.type.toLowerCase());
+  }
+  if (r3.source === "text" && NOT_SPENT.test(r3.text)) out.push("the message may not be about money spent");
+  const sum2 = lines.reduce((a2, l2) => a2 + +l2.amount, 0);
+  if (r3.total > 0 && Math.abs(sum2 - r3.total) > Math.max(1, r3.total * 0.01)) out.push("the lines add up to " + fmt(sum2) + ", the printed total is " + fmt(r3.total));
+  const age = now2 - dayOf2(r3);
+  if (age < -1.5 * DAY4) out.push("the date is in the future");
+  else if (age > 90 * DAY4 && !(r3.source === "text" && r3.wa)) out.push("the date is more than 90 days ago");
+  const dup = repeats(r3, others);
+  if (dup) out.push("it looks like one already there (" + [dup.vendor, dup.date].filter(Boolean).join(", ") + ")");
+  return out;
+}
+function reviewed(r3, fleet, others, known2 = []) {
+  const flags = [.../* @__PURE__ */ new Set([...known2.filter(Boolean), ...moneyFlags(r3, fleet, others)])];
+  return { ...r3, flags, checked: !flags.length, approvedBy: flags.length ? "" : "auto" };
+}
+
 // server/whatsapp/expense.ts
 var ANY_PLATE = /\b[Tt]\s?(\d{3})\s?([A-Za-z]{3})\b/g;
 var plateOf2 = (d2, l2) => "T " + d2 + " " + l2.toUpperCase();
@@ -63990,7 +64063,7 @@ function expenseOf(m2, fleet) {
   const r3 = toReceipt(x3, true);
   r3.id = "RC-WA-" + m2.id.replace(/[^A-Za-z0-9]/g, "").slice(-24).toUpperCase();
   r3.total = r3.lines.reduce((a2, l2) => a2 + l2.amount, 0);
-  r3.notes = "Saved from the WhatsApp group as it was posted (FCL rule: no approval).";
+  r3.notes = "Read from a message in the WhatsApp group.";
   if (r3.wa) r3.wa.id = "live-" + m2.id;
   return r3;
 }
@@ -64007,10 +64080,43 @@ async function paymentExpense(sb, m2, fleet) {
   const r3 = toReceipt(x3, true);
   r3.id = "RC-WA-" + m2.id.replace(/[^A-Za-z0-9]/g, "").slice(-24).toUpperCase();
   r3.total = r3.lines.reduce((a2, l2) => a2 + l2.amount, 0);
-  r3.notes = "Saved from the WhatsApp group: an M-Pesa payment naming the trucks, with no request for them posted before it.";
+  r3.notes = "Read from the WhatsApp group: an M-Pesa payment naming the trucks, with no request for them posted before it.";
   if (r3.wa) r3.wa.id = "live-" + m2.id;
   return r3;
 }
+async function review(sb, r3, fleet, known2 = []) {
+  const plates = [...new Set(r3.lines.map((l2) => l2.plate).filter(Boolean))];
+  const day2 = Date.parse((r3.date || r3.created.slice(0, 10)) + "T12:00:00Z");
+  const iso3 = (t2) => new Date(t2).toISOString().slice(0, 10);
+  const near = plates.length && Number.isFinite(day2) ? await sb.from("receipts").select("data").overlaps("plates", plates).gte("receipt_date", iso3(day2 - 14 * 864e5)).lte("receipt_date", iso3(day2 + 14 * 864e5)).neq("id", r3.id).limit(500) : null;
+  const same = r3.docNo ? await sb.from("receipts").select("data").eq("doc_no", r3.docNo).neq("id", r3.id).limit(20) : null;
+  const bad = near?.error || same?.error;
+  if (bad) console.error("receipts check", bad.message);
+  const others = [...near?.data || [], ...same?.data || []].map((x3) => x3.data);
+  return reviewed(r3, fleet, others, bad ? [...known2, "earlier receipts could not be read to rule out a repeat"] : known2);
+}
+async function tellFinance(sb, rs2) {
+  const rows = rs2.filter((r3) => !r3.checked).map((r3) => ({
+    id: "N-" + r3.id,
+    mod: "finance",
+    title: "Expense to check",
+    time: (/* @__PURE__ */ new Date()).toISOString(),
+    read: false,
+    route: "receipts",
+    resolved: false,
+    text: [[...new Set(r3.lines.map((l2) => l2.plate).filter(Boolean))].join(", "), amountText(r3), (r3.flags || []).join("; ")].filter(Boolean).join(" \xB7 ").slice(0, 400)
+  }));
+  if (!rows.length) return;
+  const { error } = await sb.from("notifications").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+  if (error) console.error("notifications", error.message);
+}
+var amountText = (r3) => {
+  const cur = {};
+  r3.lines.forEach((l2) => {
+    if (l2.amount > 0) cur[l2.currency] = (cur[l2.currency] || 0) + l2.amount;
+  });
+  return Object.entries(cur).map(([c2, n2]) => (c2 ? c2 + " " : "") + Math.round(n2).toLocaleString("en-US")).join(" + ");
+};
 async function saveExpenses(sb, rs2) {
   if (!rs2.length) return;
   const rows = rs2.map((r3) => ({
@@ -64029,14 +64135,11 @@ async function saveExpenses(sb, rs2) {
   }));
   const { error } = await sb.from("receipts").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
   if (error) console.error("receipts", error.message);
+  else await tellFinance(sb, rs2);
 }
 var expenseNote = (r3) => {
-  const cur = {};
-  r3.lines.forEach((l2) => {
-    cur[l2.currency || "TZS"] = (cur[l2.currency || "TZS"] || 0) + l2.amount;
-  });
   const plates = [...new Set(r3.lines.map((l2) => l2.plate).filter(Boolean))];
-  return "Expense saved" + (plates.length ? " on " + plates.join(", ") : " (no truck named)") + ": " + Object.entries(cur).map(([c2, n2]) => c2 + " " + Math.round(n2).toLocaleString("en-US")).join(" + ");
+  return (r3.checked ? "Expense approved" : "Expense waiting for Finance or ops") + (plates.length ? " on " + plates.join(", ") : "") + ": " + amountText(r3) + (r3.flags?.length ? " (" + r3.flags.join("; ") + ")" : "");
 };
 
 // server/whatsapp/pdf.ts
@@ -64390,15 +64493,18 @@ function readPdf(text2, extra, fleet) {
   if (byItem && (lpo || docNo)) out.forEach((l2) => {
     l2.description += " (" + [lpo ? "LPO" : "", docNo].filter(Boolean).join(" ") + ")";
   });
+  const proven = byItem || net > 0 && total - net > 0.5;
   const why = [
-    lpo ? "it is an LPO, FCL\u2019s order to the supplier, not a payment: save it only if no invoice for it is on file" : "",
     /\b(quotation|proforma|pro-forma|statement)\b/i.test(all) ? "it looks like a quotation or statement, not a payment" : "",
     total ? "" : "no total found",
     currency ? "" : "no currency printed",
+    date2 ? "" : "no date found",
+    dir === "income" ? "it is FCL\u2019s own invoice to a customer, not a receipt for money received" : "",
+    total && !proven && !items.length ? "the total could not be checked against the items" : "",
     items.length && total && !byItem ? "the item amounts (" + itemSum.toLocaleString("en-US") + ") do not match the printed totals, so only the printed total is used" : "",
     unknown.length ? unknown.join(", ") + (unknown.length > 1 ? " are" : " is") + " not a known FCL truck" : ""
   ].filter(Boolean);
-  return { dir, form: lpo ? "lpo" : "other", vendor, customer, docNo, date: date2, currency, lines: out, total, doubt: (lpo ? "Local Purchase Order" : "Not a TRA legal receipt") + ", so the app filled in what it could" + (why.length ? " (" + why.join("; ") + ")" : "") };
+  return { dir, form: lpo ? "lpo" : "other", vendor, customer, docNo, date: date2, currency, lines: out, total, doubt: why.join("; ") };
 }
 
 // server/whatsapp/pdfAi.ts
@@ -64490,7 +64596,7 @@ async function aiReadPdf(bytes, name, caption) {
   let a2 = null;
   for (const [model, ms2] of [[MODEL2(), WAIT2.first], [FALLBACK2(), WAIT2.fallback]]) {
     try {
-      a2 = await call2(model, body, ms2);
+      a2 = { ...await call2(model, body, ms2), fallback: model !== MODEL2() };
       break;
     } catch (e2) {
       console.error("pdf ai", name, e2.message);
@@ -64510,7 +64616,7 @@ async function aiReadPdf(bytes, name, caption) {
 
 // server/whatsapp/pdf.ts
 var rid2 = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
-var fmt = (n2) => Math.round(n2).toLocaleString("en-US");
+var fmt2 = (n2) => Math.round(n2).toLocaleString("en-US");
 var tail = (id) => id.replace(/[^A-Za-z0-9]/g, "").slice(-24).toUpperCase();
 async function pdfText(bytes) {
   try {
@@ -64527,8 +64633,8 @@ function pdfReceipt(m2, r3, text2, file2) {
   const income = r3.dir === "income";
   const lines = r3.lines.map((l2) => ({ id: rid2(), type: l2.type, plate: l2.plate, amount: l2.amount, currency: r3.currency, litres: 0, description: l2.description, payee: income ? r3.customer : r3.vendor }));
   if (!lines.length) lines.push({ id: rid2(), type: "Other", plate: "", amount: 0, currency: r3.currency, litres: 0, description: m2.doc?.name.replace(/\.pdf$/i, "") || "", payee: "" });
-  const sure = !r3.doubt && r3.dir !== "none";
-  const notes2 = !sure ? "Picked up from a PDF in the WhatsApp group, not counted yet: " + (r3.doubt || "it could not be read") + (/[.]$/.test(r3.doubt) ? "" : ".") + " Check it against the PDF, then save." : income ? "FCL\u2019s own legal receipt" + (r3.customer ? " to " + r3.customer : "") + ", picked up from the WhatsApp group: money in for the truck, not counted as spent." : "Read from the PDF posted in the WhatsApp group (TRA legal receipt; the items add up to the printed total). Saved as posted (FCL rule: no approval).";
+  const sure = !r3.doubt && r3.dir !== "none" && r3.form !== "lpo";
+  const notes2 = !sure ? "Picked up from a PDF in the WhatsApp group." : income ? "FCL\u2019s own legal receipt" + (r3.customer ? " to " + r3.customer : "") + ", picked up from the WhatsApp group: money in for the truck, not counted as spent." : "Read from the PDF posted in the WhatsApp group" + (r3.form === "tra" ? " (TRA legal receipt; the items add up to the printed total)." : ".");
   return {
     id: "RC-WA-" + tail(m2.id),
     created: now2,
@@ -64559,12 +64665,12 @@ function pdfNote(rc, r3, name) {
   rc.lines.forEach((l2) => {
     cur[l2.currency || "?"] = (cur[l2.currency || "?"] || 0) + l2.amount;
   });
-  const amt = Object.entries(cur).filter(([, n2]) => n2 > 0).map(([c2, n2]) => (c2 === "?" ? "" : c2 + " ") + fmt(n2)).join(" + ") || "amount not read";
+  const amt = Object.entries(cur).filter(([, n2]) => n2 > 0).map(([c2, n2]) => (c2 === "?" ? "" : c2 + " ") + fmt2(n2)).join(" + ") || "amount not read";
   const plates = [...new Set(rc.lines.map((l2) => l2.plate).filter(Boolean))];
   const on2 = plates.length ? " on " + plates.join(", ") : "";
-  if (!rc.checked) return (rc.kind === "order" ? "LPO" + (rc.docNo ? " " + rc.docNo : "") + " (an order, not a payment)" : "PDF") + " picked up, needs checking in Receipts & expenses" + on2 + ": " + amt;
+  if (!rc.checked) return (rc.kind === "order" ? "LPO" + (rc.docNo ? " " + rc.docNo : "") + " (an order, not a payment)" : "PDF") + " picked up, waiting for Finance or ops in Receipts & expenses" + on2 + ": " + amt + (rc.flags?.length ? " (" + rc.flags.join("; ") + ")" : "");
   if (rc.kind === "income") return "Money in saved" + on2 + ": " + amt + " (FCL receipt" + (rc.docNo ? " " + rc.docNo : "") + (rc.lines[0]?.payee ? " to " + rc.lines[0].payee : "") + ")";
-  return "Expense saved" + on2 + ": " + amt + " (from PDF" + (rc.docNo ? " " + rc.docNo : "") + ")";
+  return "Expense approved" + on2 + ": " + amt + " (from PDF" + (rc.docNo ? " " + rc.docNo : "") + ")";
 }
 var MONEY_NAME = /\b(receipts?|risiti|invoices?|bills?|lpo|payments?|paid|malipo|fuel|diesel|mafuta|fines?|faini|toll|parking|expenses?|cash|tsh|tzs|usd|zmw|kwacha)\b|\d{1,3}(?:,\d{3})+|\d{4,}/i;
 function docPlates(name, text2, fleet) {
@@ -64639,16 +64745,18 @@ function aiDocRecords(m2, ai2, named, file2, fleet, hash2 = "") {
   });
   return out;
 }
-function aiRead(ai2, r3, named, fleet, scanned) {
+function aiRead(ai2, r3, named, fleet) {
   const one = named.filter((p) => fleet.has(p));
   const odd = [...new Set(ai2.lines.map((l2) => l2.plate).filter((p) => p && !fleet.has(p)))];
   const lines = (ai2.lines.length ? ai2.lines : [{ plate: "", amount: ai2.total, description: [ai2.vendor, ai2.docNo].filter(Boolean).join(" ") || "PDF document", type: "Other" }]).map((l2) => ({ ...l2, plate: l2.plate && fleet.has(l2.plate) ? l2.plate : !l2.plate && one.length === 1 ? one[0] : "" }));
   const order = ai2.what === "order" || r3.form === "lpo";
   const why = [
-    order ? "it is an LPO, FCL\u2019s order to the supplier, not a payment: save it only if no invoice for it is on file" : "",
     /quotation/i.test(ai2.what) ? "it is a quotation, not a payment" : "",
     odd.length ? odd.join(", ") + (odd.length > 1 ? " are" : " is") + " not a known FCL truck" : "",
-    ai2.notes
+    ai2.notes,
+    ai2.total ? "" : "no total could be read",
+    ai2.date ? "" : "no date could be read",
+    ai2.fallback ? "it was read by the less accurate backup reader" : ""
   ].filter(Boolean);
   return {
     dir: "expense",
@@ -64660,7 +64768,7 @@ function aiRead(ai2, r3, named, fleet, scanned) {
     currency: ai2.currency || r3.currency,
     lines,
     total: ai2.total || lines.reduce((a2, l2) => a2 + l2.amount, 0),
-    doubt: "Read by Gemini from " + (scanned ? "a scanned PDF" : "the PDF (the app could not find the total)") + (why.length ? " (" + why.join("; ") + ")" : "")
+    doubt: why.join("; ")
   };
 }
 async function seenBefore(sb, m2, hash2) {
@@ -64716,9 +64824,9 @@ async function pdfExpense(sb, m2, fleet, bytesGiven) {
   }
   if (!ai2 && r3.dir === "none" && !scanned) return { rc: null, docs: [], note: pdfNote(null, r3, d2.name), failed: false };
   if (ai2 && ai2.is !== "money") return { rc: null, docs: [], note: "PDF " + d2.name + " read by Gemini: no amount in it and no truck named", failed: false };
-  const read = ai2?.is === "money" ? aiRead(ai2, r3, named, fleet, scanned) : r3;
+  const read = ai2?.is === "money" ? aiRead(ai2, r3, named, fleet) : r3;
   const file2 = await keep("wa-" + tail(m2.id) + ".pdf");
-  const rc = pdfReceipt(m2, read, text2, file2 ? [file2] : []);
+  let rc = pdfReceipt(m2, read, text2, file2 ? [file2] : []);
   rc.hash = hash2;
   if (ai2?.is === "money") {
     rc.aiMsg = "Read by Gemini (" + ai2.model + ")";
@@ -64727,12 +64835,13 @@ async function pdfExpense(sb, m2, fleet, bytesGiven) {
   if (!file2) rc.notes += " (The PDF itself could not be kept.)";
   const again = await sameOrder(sb, rc);
   if (again) return { rc: null, docs: [], failed: false, dup: again, note: "LPO " + rc.docNo + " from " + rc.vendor + " was picked up before (" + again + "), not saved again" };
+  rc = await review(sb, rc, fleet, [read.doubt]);
   return { rc, docs: [], note: pdfNote(rc, read, d2.name) + (ai2?.is === "money" ? " (read by Gemini)" : ""), failed: false };
 }
 async function pdfMessage(sb, m2, fleet, bytes) {
   const p = await pdfExpense(sb, m2, fleet, bytes);
   const cap = m2.doc?.caption || "";
-  const capRc = cap && !p.dup && !p.rc?.checked && !p.docs.length ? expenseOf({ ...m2, text: cap }, fleet) : null;
+  let capRc = cap && !p.dup && !p.rc?.checked && !p.docs.length ? expenseOf({ ...m2, text: cap }, fleet) : null;
   if (!capRc) return p;
   if (p.rc?.files.length) {
     capRc.files = p.rc.files;
@@ -64740,6 +64849,7 @@ async function pdfMessage(sb, m2, fleet, bytes) {
     capRc.notes += " The PDF posted with it is attached.";
     capRc.hash = p.rc.hash;
   }
+  capRc = await review(sb, capRc, fleet, p.rc?.kind === "order" ? ["the PDF is an LPO, an order and not a payment: approve it only if no invoice for it is on file"] : []);
   return { rc: capRc, docs: [], failed: false, note: expenseNote(capRc) + " (from the caption" + (capRc.files.length ? "; PDF attached" : "") + ")" };
 }
 
@@ -64941,11 +65051,12 @@ async function ingest(msgs, originUrl) {
       rep = "";
     } else {
       out = await handle(c2, { ...m2, context: await contextFor(c2, m2) });
-      const rc = out.records.some((r3) => r3.type === "fuel") ? null : expenseOf(m2, fleet) || await paymentExpense(sb, m2, fleet);
+      const read = out.records.some((r3) => r3.type === "fuel") ? null : expenseOf(m2, fleet) || await paymentExpense(sb, m2, fleet);
+      const rc = read && await review(sb, read, fleet);
       if (rc) {
         await saveExpenses(sb, [rc]);
         const plates = [.../* @__PURE__ */ new Set([...out.plates, ...rc.lines.map((l2) => l2.plate).filter(Boolean)])];
-        out = { ...out, plates, kind: out.kind === "other" || out.kind === "update" ? "money" : out.kind, status: out.status === "skipped" ? "noted" : out.status, note: [out.kind === "update" ? "" : out.note, expenseNote(rc)].filter(Boolean).join(" \xB7 ") };
+        out = { ...out, plates, kind: out.kind === "other" || out.kind === "update" ? "money" : out.kind, status: !rc.checked && !out.records.length ? "review" : out.status === "skipped" ? "noted" : out.status, note: [out.kind === "update" ? "" : out.note, expenseNote(rc)].filter(Boolean).join(" \xB7 ") };
       }
       rep = replies.has(m2.jid) ? await replyInGroup(m2, out) : replyText(out) ? "replies off" : "";
       const q2 = !rep && !m2.fromMe && replies.has(m2.jid) ? botQuestion(m2.text, fleet, bs2) : null;
