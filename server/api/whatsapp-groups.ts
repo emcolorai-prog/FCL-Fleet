@@ -21,12 +21,18 @@
    POST { action: 'reread', days }         Supabase mode: reads again the PDFs of the last `days` (max 90) the
                                app could not read before (scans, documents; Gemini reads what the app
                                cannot). Works ~35 s a call and says how many are left: call again until 0.
+   POST { action: 'again', ids | days, after }  Supabase mode: processes kept messages again (the ones given, or
+                               those of the last `days`), ~30 s a call: call again with after = next until next is
+                               null. Only messages nothing came of are processed (server/whatsapp/originals.ts).
+   GET ?action=catchup         the 10-minute job (header x-wa-key = gps_private.wa_key, or signed-in staff): tries
+                               again what failed, and hourly takes in messages that never arrived.
    Marking a group is done in the app (Supabase: a write to wa_groups; demo: saved in the browser). */
 import crypto from 'node:crypto';
 import { supabaseAdmin } from '../fleet-chat/data';
 import { isOwnReply } from '../../src/lib/groupAgent';
 import { REPORT_INTENTS, REPORTS } from '../../src/lib/groupAgentRules';
-import { decideByHand, fromWhapi, ingest, rereadPdfs, sendGroupReport, type GroupMsg, type Kind } from '../whatsapp/agent';
+import { decideByHand, fromWhapi, rereadPdfs, sendGroupReport, type GroupMsg, type Kind } from '../whatsapp/agent';
+import { catchUp, processAgain, receive, settle } from '../whatsapp/originals';
 import { staffUser } from '../whatsapp/staff';
 import { allowedGroups, groupAllowed, groupMessages, listGroups, sendText, whapiConfigured } from '../whatsapp/whapi';
 import { BOT_KEY, readBotSettings } from '../../src/lib/waBot';
@@ -56,7 +62,18 @@ async function guard(req: Request) {
   return { sb, user };
 }
 
+async function runCatchUp(req: Request, origin: string): Promise<Response> {
+  const sb = supabaseAdmin();
+  if (!sb) return json({ error: 'The database is not connected' }, 503);
+  const given = req.headers.get('x-wa-key');
+  const { data } = given ? await sb.from('gps_private').select('value').eq('key', 'wa_key').maybeSingle() : { data: null };
+  if (!(given && data?.value && same(given, data.value as string)) && !(await staffUser(req, sb))) return json({ error: 'Sign in to FCL Fleet first' }, 401);
+  try { return json({ ok: true, ...(await catchUp(sb, origin)) }); } catch (e) { console.error('whatsapp catch-up', e); return json({ error: (e as Error).message }, 500); }
+}
+
 export async function GET(req: Request): Promise<Response> {
+  const url = new URL(req.url);
+  if (url.searchParams.get('action') === 'catchup') return runCatchUp(req, url.origin);
   const g = await guard(req);
   if (g.fail) return g.fail;
   try {
@@ -76,7 +93,7 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   const g = await guard(req);
   if (g.fail) return g.fail;
-  let body: { action?: string; jid?: string; hours?: number; days?: number; since?: number; id?: string; as?: string; plate?: string; quoted?: string; body?: string; intent?: string; groups?: string[]; mode?: string; number?: string };
+  let body: { action?: string; jid?: string; hours?: number; days?: number; since?: number; id?: string; as?: string; plate?: string; quoted?: string; body?: string; intent?: string; groups?: string[]; mode?: string; number?: string; ids?: string[]; after?: string };
   try { body = (await req.json()) as typeof body; } catch { return json({ error: 'Body must be JSON' }, 400); }
   const origin = new URL(req.url).origin;
   try {
@@ -113,8 +130,7 @@ export async function POST(req: Request): Promise<Response> {
       if (!grp.marked) return json({ error: 'Mark the group first: only marked groups are read' }, 409);
       const hours = Math.min(168, Math.max(1, Number(body.hours) || 24));
       const raw = await groupMessages(jid, Date.now() / 1000 - hours * 3600);
-      const msgs = raw.map(fromWhapi).filter((m): m is GroupMsg => !!m).map((m) => ({ ...m, jid, group: grp.name }));
-      const res = await ingest(msgs, origin);
+      const res = await receive(g.sb, raw.map((m) => ({ ...m, chat_id: jid })), 'read', origin);
       await g.sb.from('wa_groups').update({ last_synced_at: new Date().toISOString() }).eq('jid', jid);
       return json({ ok: true, hours, ...res });
     }
@@ -137,8 +153,14 @@ export async function POST(req: Request): Promise<Response> {
       const r = await rereadPdfs(Number(body.days) || 30, 35_000, origin);
       return json({ ok: true, ...r });
     }
+    if (body.action === 'again') {
+      const ids = Array.isArray(body.ids) ? body.ids.map(String).filter(Boolean) : undefined;
+      if (!ids?.length && !body.days) return json({ error: 'Which messages?' }, 400);
+      return json({ ok: true, ...(await processAgain(g.sb, { ids: ids?.length ? ids : undefined, days: Number(body.days) || undefined, after: body.after ? String(body.after) : undefined }, origin)) });
+    }
     if (body.action === 'decide') {
       const out = await decideByHand(String(body.id || ''), String(body.as || '') as Kind | 'dismiss', String(body.plate || ''), g.user.email || 'staff', origin);
+      await settle(g.sb, String(body.id || ''));
       return json({ ok: true, outcome: out });
     }
     return json({ error: 'Unknown action' }, 400);

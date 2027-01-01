@@ -91,7 +91,8 @@ const amountText = (r: Receipt) => {
   return Object.entries(cur).map(([c, n]) => (c ? c + ' ' : '') + Math.round(n).toLocaleString('en-US')).join(' + ');
 };
 
-/** Saves the expenses (receipts table, same row shape as src/lib/receipts.ts). */
+/** Saves the expenses (receipts table, same row shape as src/lib/receipts.ts). Throws when they could not be
+    saved, so the message is tried again and never says "approved" about money that is nowhere. */
 export async function saveExpenses(sb: SupabaseClient, rs: Receipt[]) {
   if (!rs.length) return;
   const rows = rs.map((r) => ({
@@ -100,8 +101,8 @@ export async function saveExpenses(sb: SupabaseClient, rs: Receipt[]) {
     plates: [...new Set(r.lines.map((l) => l.plate).filter(Boolean))], data: r, updated_at: r.updated,
   }));
   const { error } = await sb.from('receipts').upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
-  if (error) console.error('receipts', error.message);
-  else await tellFinance(sb, rs);
+  if (error) throw new Error('receipts: ' + error.message);
+  await tellFinance(sb, rs);
 }
 
 /** "Expense approved on T 273 ECQ: TZS 50,000" for the WhatsApp page. */

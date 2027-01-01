@@ -267,6 +267,46 @@ export async function rereadPdfs(days: number): Promise<{ done: number; left: nu
   return api('POST', { action: 'reread', days });
 }
 
+/* ---------------- the originals (wa_originals, server/whatsapp/originals.ts) ---------------- */
+
+export interface Original { status: 'new' | 'working' | 'done' | 'failed' | 'kept'; error: string; type: string; file_status: 'none' | 'waiting' | 'saved' | 'too_big' | 'failed'; file_key: string | null; file_name: string; file_error: string }
+export interface OriginalsState { kept: number; files: number; unread: number; waiting: number; failed: number; lost: number; checkedAt: string | null; found: number; foundAt: string | null; error: string }
+
+/** How the kept messages stand; null when the table is not there yet (migration 0008). */
+export async function loadOriginals(): Promise<OriginalsState | null> {
+  if (!supabase) return null;
+  const sb = supabase;
+  const count = async (f: (q: ReturnType<typeof base>) => ReturnType<typeof base>) => { const { count: n, error } = await f(base()); if (error) throw error; return n || 0; };
+  const base = () => sb.from('wa_originals').select('id', { count: 'exact', head: true });
+  try {
+    const [kept, files, unread, waiting, failed, lost, st] = await Promise.all([
+      count((q) => q), count((q) => q.eq('file_status', 'saved')), count((q) => q.eq('status', 'kept').neq('file_status', 'none')),
+      count((q) => q.or('status.in.(new,working),file_status.eq.waiting')), count((q) => q.eq('status', 'failed')), count((q) => q.in('file_status', ['failed', 'too_big'])),
+      sb.from('workspace_settings').select('value').eq('key', 'wa_check').maybeSingle(),
+    ]);
+    const v = (st.data?.value || {}) as { at?: string; found?: number; foundAt?: string; error?: string };
+    return { kept, files, unread, waiting, failed, lost, checkedAt: v.at || null, found: v.found || 0, foundAt: v.foundAt || null, error: v.error || '' };
+  } catch (e) { console.warn('wa_originals', e); return null; }
+}
+
+/** One message's original: how processing went and its file. */
+export async function loadOriginal(id: string): Promise<Original | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.from('wa_originals').select('status,error,type,file_status,file_key,file_name,file_error').eq('id', id).maybeSingle();
+  return (data as Original) || null;
+}
+
+/** A link to a kept file, good for 5 minutes. */
+export async function originalUrl(key: string): Promise<string> {
+  const { data, error } = await supabase!.storage.from('whatsapp').createSignedUrl(key, 300);
+  if (error) throw new Error(error.message);
+  return data.signedUrl;
+}
+
+export interface AgainResult { looked: number; processed: number; made: number; failed: number; left: number; next: string | null }
+/** Processes kept messages again: one by its id, or those of the last days (call on with `next` until null). */
+export const processAgain = (q: { ids?: string[]; days?: number; after?: string }) => api<AgainResult>('POST', { action: 'again', ...q });
+
 /** Records a message by hand as a kind for one truck, or dismisses it. */
 export async function decide(id: string, as: Kind | 'dismiss', plate = '', who = 'staff'): Promise<{ outcome: Pick<Outcome, 'status' | 'note' | 'records'> }> {
   if (isSupabase) return api('POST', { action: 'decide', id, as, plate });

@@ -25,6 +25,7 @@ import { isIncome } from '../lib/spend';
 import { openReview } from './Receipts';
 import { SpendCard } from './Spend';
 import { WaBotCard } from './WaBotCard';
+import { OriginalPart, OriginalsCard } from './WaOriginals';
 import type { IconName } from '../components/ui';
 
 const STATUS: Record<Status, { label: string; tone: Tone }> = {
@@ -236,6 +237,7 @@ export function WhatsApp() {
             </div>
           </div>
         ) : null}
+        {isSupabase ? <OriginalPart id={m.id} onDone={() => { closeAll(); void reload().then(() => refreshWorkspace()).catch(() => undefined); }} /> : null}
         {m.note ? <div className="drawer-section"><h4>What the agent did</h4><div className="small">{m.note}</div></div> : null}
         <div className="drawer-section small faint">The bot answers only in the groups ticked under WhatsApp bot replies; every other group is only read.</div>
         {m.records?.length ? <div className="drawer-section"><h4>Records</h4><table className="mini-table"><tbody>{m.records.map((r) => <tr key={r.id}><td>{REC_LABEL[r.type]}</td><td><button className="plate-chip" onClick={() => openRecord(r)}>{r.id}</button></td></tr>)}</tbody></table></div> : null}
@@ -291,6 +293,8 @@ export function WhatsApp() {
       <div style={{ marginTop: 16 }}>
         <WaBotCard groups={shown} onSaved={() => void reload()} />
       </div>
+
+      {isSupabase ? <OriginalsCard onDone={() => void reload().then(() => refreshWorkspace()).catch(() => undefined)} /> : null}
 
       <div style={{ marginTop: 16 }}>
         <TableCard<WaGroup & { id: string }> id="wg-groups" title="Groups on the WhatsApp channel" sub={num(marked.length) + ' marked · switch a group on to have the agent read it'}

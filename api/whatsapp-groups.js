@@ -343,11 +343,11 @@ function __asyncGenerator(thisArg, _arguments, generator) {
     try {
       step(g2[n2](v2));
     } catch (e2) {
-      settle(q2[0][3], e2);
+      settle2(q2[0][3], e2);
     }
   }
   function step(r3) {
-    r3.value instanceof __await ? Promise.resolve(r3.value.v).then(fulfill, reject) : settle(q2[0][2], r3);
+    r3.value instanceof __await ? Promise.resolve(r3.value.v).then(fulfill, reject) : settle2(q2[0][2], r3);
   }
   function fulfill(value) {
     resume("next", value);
@@ -355,7 +355,7 @@ function __asyncGenerator(thisArg, _arguments, generator) {
   function reject(value) {
     resume("throw", value);
   }
-  function settle(f2, v2) {
+  function settle2(f2, v2) {
     if (f2(v2), q2.shift(), q2.length) resume(q2[0][0], q2[0][1]);
   }
 }
@@ -381,11 +381,11 @@ function __asyncValues(o2) {
   function verb(n2) {
     i2[n2] = o2[n2] && function(v2) {
       return new Promise(function(resolve, reject) {
-        v2 = o2[n2](v2), settle(resolve, reject, v2.done, v2.value);
+        v2 = o2[n2](v2), settle2(resolve, reject, v2.done, v2.value);
       });
     };
   }
-  function settle(resolve, reject, d2, v2) {
+  function settle2(resolve, reject, d2, v2) {
     Promise.resolve(v2).then(function(v3) {
       resolve({ value: v3, done: d2 });
     }, reject);
@@ -4650,26 +4650,26 @@ var require_RealtimeClient = __commonJS({
     var RECONNECT_INTERVALS = [1e3, 2e3, 5e3, 1e4];
     var DEFAULT_RECONNECT_FALLBACK = 1e4;
     function createMemorySessionStorage() {
-      const store = /* @__PURE__ */ new Map();
+      const store2 = /* @__PURE__ */ new Map();
       return {
         get length() {
-          return store.size;
+          return store2.size;
         },
         clear() {
-          store.clear();
+          store2.clear();
         },
         getItem(key3) {
-          return store.has(key3) ? store.get(key3) : null;
+          return store2.has(key3) ? store2.get(key3) : null;
         },
         key(index) {
           var _a2;
-          return (_a2 = Array.from(store.keys())[index]) !== null && _a2 !== void 0 ? _a2 : null;
+          return (_a2 = Array.from(store2.keys())[index]) !== null && _a2 !== void 0 ? _a2 : null;
         },
         removeItem(key3) {
-          store.delete(key3);
+          store2.delete(key3);
         },
         setItem(key3, value) {
-          store.set(key3, String(value));
+          store2.set(key3, String(value));
         }
       };
     }
@@ -7454,16 +7454,16 @@ var require_local_storage = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.memoryLocalStorageAdapter = memoryLocalStorageAdapter;
-    function memoryLocalStorageAdapter(store = {}) {
+    function memoryLocalStorageAdapter(store2 = {}) {
       return {
         getItem: (key3) => {
-          return store[key3] || null;
+          return store2[key3] || null;
         },
         setItem: (key3, value) => {
-          store[key3] = value;
+          store2[key3] = value;
         },
         removeItem: (key3) => {
-          delete store[key3];
+          delete store2[key3];
         }
       };
     }
@@ -17306,7 +17306,7 @@ var require_decoder = __commonJS({
           }
           return null;
         }
-        function receive(length) {
+        function receive2(length) {
           var n3 = 0;
           while (length > 0) {
             var bit = readBit();
@@ -17317,7 +17317,7 @@ var require_decoder = __commonJS({
           return n3;
         }
         function receiveAndExtend(length) {
-          var n3 = receive(length);
+          var n3 = receive2(length);
           if (n3 >= 1 << length - 1)
             return n3;
           return n3 + (-1 << length) + 1;
@@ -17362,7 +17362,7 @@ var require_decoder = __commonJS({
             var s2 = rs2 & 15, r3 = rs2 >> 4;
             if (s2 === 0) {
               if (r3 < 15) {
-                eobrun = receive(r3) + (1 << r3) - 1;
+                eobrun = receive2(r3) + (1 << r3) - 1;
                 break;
               }
               k3 += 16;
@@ -17386,7 +17386,7 @@ var require_decoder = __commonJS({
                 var s2 = rs2 & 15, r3 = rs2 >> 4;
                 if (s2 === 0) {
                   if (r3 < 15) {
-                    eobrun = receive(r3) + (1 << r3);
+                    eobrun = receive2(r3) + (1 << r3);
                     successiveACState = 4;
                   } else {
                     r3 = 16;
@@ -18905,14 +18905,14 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
       throw new JpegError(`invalid huffman sequence`);
     }
   }
-  function receive(e3) {
+  function receive2(e3) {
     let t3 = 0;
     for (; e3 > 0; ) t3 = t3 << 1 | readBit(), e3--;
     return t3;
   }
   function receiveAndExtend(e3) {
     if (e3 === 1) return readBit() === 1 ? 1 : -1;
-    let t3 = receive(e3);
+    let t3 = receive2(e3);
     return t3 >= 1 << e3 - 1 ? t3 : t3 + (-1 << e3) + 1;
   }
   function decodeBaseline(e3, t3) {
@@ -18949,7 +18949,7 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
       let r6 = decodeHuffman(e3.huffmanTableAC), i3 = r6 & 15, a3 = r6 >> 4;
       if (i3 === 0) {
         if (a3 < 15) {
-          _2 = receive(a3) + (1 << a3) - 1;
+          _2 = receive2(a3) + (1 << a3) - 1;
           break;
         }
         n3 += 16;
@@ -18967,7 +18967,7 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
       let r6 = t3 + Pe[n3], o3 = e3.blockData[r6] < 0 ? -1 : 1;
       switch (v2) {
         case 0:
-          if (c3 = decodeHuffman(e3.huffmanTableAC), a3 = c3 & 15, i3 = c3 >> 4, a3 === 0) i3 < 15 ? (_2 = receive(i3) + (1 << i3), v2 = 4) : (i3 = 16, v2 = 1);
+          if (c3 = decodeHuffman(e3.huffmanTableAC), a3 = c3 & 15, i3 = c3 >> 4, a3 === 0) i3 < 15 ? (_2 = receive2(i3) + (1 << i3), v2 = 4) : (i3 = 16, v2 = 1);
           else {
             if (a3 !== 1) throw new JpegError(`invalid ACn encoding`);
             y2 = receiveAndExtend(a3), v2 = i3 ? 2 : 3;
@@ -59792,11 +59792,11 @@ var num = (n2, d2 = 0) => n2 == null || isNaN(n2) ? "\u2014" : Number(n2).toLoca
 var pct = (n2, d2 = 0) => n2 == null || isNaN(n2) ? "\u2014" : (n2 * 100).toFixed(d2) + "%";
 var sum = (arr, f2) => arr.reduce((a2, x3) => a2 + (f2(x3) || 0), 0);
 var eat = (x3) => new Date(new Date(x3).getTime() + TZ_OFFSET);
-var date = (iso4, withTime) => {
-  if (!iso4) return "\u2014";
-  const t2 = new Date(iso4);
-  if (isNaN(t2.getTime())) return String(iso4);
-  const d2 = /^\d{4}-\d{2}-\d{2}$/.test(String(iso4)) ? t2 : eat(t2);
+var date = (iso5, withTime) => {
+  if (!iso5) return "\u2014";
+  const t2 = new Date(iso5);
+  if (isNaN(t2.getTime())) return String(iso5);
+  const d2 = /^\d{4}-\d{2}-\d{2}$/.test(String(iso5)) ? t2 : eat(t2);
   return withTime ? d2.getUTCDate() + " " + MON[d2.getUTCMonth()] + ", " + p2(d2.getUTCHours()) + ":" + p2(d2.getUTCMinutes()) : d2.getUTCDate() + " " + MON[d2.getUTCMonth()] + " " + d2.getUTCFullYear();
 };
 var refTime = null;
@@ -59804,9 +59804,9 @@ var setRefTime = (t2) => {
   refTime = t2;
 };
 var now = () => refTime != null ? refTime : Date.now();
-var ago = (iso4) => {
-  if (!iso4) return "\u2014";
-  const m2 = Math.round((now() - new Date(iso4).getTime()) / 6e4);
+var ago = (iso5) => {
+  if (!iso5) return "\u2014";
+  const m2 = Math.round((now() - new Date(iso5).getTime()) / 6e4);
   if (m2 < 1) return "just now";
   if (m2 < 60) return m2 + " min ago";
   const h2 = Math.round(m2 / 60);
@@ -60092,8 +60092,8 @@ function buildNotes(msgs, fleetPlates2) {
   const by = /* @__PURE__ */ new Map();
   const seen = /* @__PURE__ */ new Map();
   for (const n2 of all) {
-    const claim = n2.kind === "insurance" ? n2.text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b/) : null;
-    const k2 = n2.plate + "|" + n2.kind + "|" + (claim ? "claim " + +claim[1] + "." + +claim[2] + "." + claim[3].slice(-2) : norm(n2.text));
+    const claim2 = n2.kind === "insurance" ? n2.text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b/) : null;
+    const k2 = n2.plate + "|" + n2.kind + "|" + (claim2 ? "claim " + +claim2[1] + "." + +claim2[2] + "." + claim2[3].slice(-2) : norm(n2.text));
     const newer = seen.get(k2);
     if (newer) {
       newer.seen++;
@@ -62539,16 +62539,16 @@ var workList = (p) => (Array.isArray(p.work_requested) ? p.work_requested : Stri
 async function createJobCard(c2, p) {
   const { v: v2, msg } = findVehicle(c2.w.db, p.vehicle_plate);
   if (!v2) return notFound(msg);
-  const work = workList(p);
-  if (!work.length) return notFound(`What work is needed on ${v2.plate}? e.g. "Job card for ${v2.plate} \u2014 work: check turbo; check diff"`);
+  const work2 = workList(p);
+  if (!work2.length) return notFound(`What work is needed on ${v2.plate}? e.g. "Job card for ${v2.plate} \u2014 work: check turbo; check diff"`);
   const blocked = canWrite(c2);
   if (blocked) return blocked;
   const id = nextId2(c2.w.db.jobCards.map((j2) => j2.id), "JC-", 2301);
-  await insert(c2, "jobCards", { id, plate: v2.plate, issue: work.join("; "), who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "Normal", type: "Repair", opened: (/* @__PURE__ */ new Date()).toISOString(), source: "WhatsApp" });
-  await trail2(c2, "Opened job card from WhatsApp", id, { mod: "workshop", title: "Job card opened", text: id + " \xB7 " + v2.plate + " \xB7 " + work.join("; "), route: "workshop" });
+  await insert(c2, "jobCards", { id, plate: v2.plate, issue: work2.join("; "), who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "Normal", type: "Repair", opened: (/* @__PURE__ */ new Date()).toISOString(), source: "WhatsApp" });
+  await trail2(c2, "Opened job card from WhatsApp", id, { mod: "workshop", title: "Job card opened", text: id + " \xB7 " + v2.plate + " \xB7 " + work2.join("; "), route: "workshop" });
   invalidate();
   return text(`Job card *${id}* opened for *${v2.plate}*:
-${work.map((x3) => "\u2022 " + x3).join("\n")}
+${work2.map((x3) => "\u2022 " + x3).join("\n")}
 It is in Workshop in the FCL Fleet app.`);
 }
 async function reportBreakdown(c2, p) {
@@ -62741,6 +62741,7 @@ async function call(path3, body) {
   if (!token) throw new Error("WHAPI_TOKEN is not set on the server");
   const r3 = await fetch(base() + path3, {
     method: body ? "POST" : "GET",
+    signal: AbortSignal.timeout(25e3),
     headers: { authorization: "Bearer " + token, accept: "application/json", ...body ? { "content-type": "application/json" } : {} },
     body: body ? JSON.stringify(body) : void 0
   });
@@ -62778,6 +62779,10 @@ async function groupMessages(jid, since, max = 400) {
   }
   return out.sort((a2, b2) => (a2.timestamp || 0) - (b2.timestamp || 0));
 }
+async function messagePage(jid, since, offset) {
+  const r3 = await call(`/messages/list/${encodeURIComponent(jid)}?count=100&offset=${offset}&time_from=${Math.floor(since)}&sort=asc`);
+  return (r3.messages || []).map((m2) => ({ ...m2, chat_id: m2.chat_id || jid }));
+}
 var messageText = (m2) => String(m2.text?.body || m2.link_preview?.body || m2.image?.caption || m2.video?.caption || m2.document?.caption || "").trim();
 function pdfOf(m2) {
   const d2 = m2.document;
@@ -62787,12 +62792,16 @@ function pdfOf(m2) {
   return { id: String(d2.id || ""), link: String(d2.link || ""), name, size: Number(d2.file_size) || 0 };
 }
 var getMessage = (id) => call("/messages/" + encodeURIComponent(id));
-async function downloadMedia(doc, max = 10 * 1024 * 1024) {
+async function downloadMedia(doc, max = 10 * 1024 * 1024, wait = 2e4) {
   const get2 = async (url, auth) => {
     const token = process.env.WHAPI_TOKEN;
     if (auth && !token) throw new Error("WHAPI_TOKEN is not set on the server");
-    const r3 = await fetch(url, { headers: auth ? { authorization: "Bearer " + token } : {}, signal: AbortSignal.timeout(2e4) });
+    const r3 = await fetch(url, { headers: auth ? { authorization: "Bearer " + token } : {}, signal: AbortSignal.timeout(wait) });
     if (!r3.ok) throw new Error("answered " + r3.status);
+    if (Number(r3.headers.get("content-length")) > max) {
+      void r3.body?.cancel();
+      throw new Error("the file is over " + Math.round(max / 1048576) + " MB");
+    }
     const b2 = new Uint8Array(await r3.arrayBuffer());
     if (b2.length > max) throw new Error("the file is over " + Math.round(max / 1048576) + " MB");
     return b2;
@@ -64120,8 +64129,8 @@ async function paymentExpense(sb, m2, fleet) {
 async function review(sb, r3, fleet, known2 = []) {
   const plates = [...new Set(r3.lines.map((l2) => l2.plate).filter(Boolean))];
   const day2 = Date.parse((r3.date || r3.created.slice(0, 10)) + "T12:00:00Z");
-  const iso4 = (t2) => new Date(t2).toISOString().slice(0, 10);
-  const near = plates.length && Number.isFinite(day2) ? await sb.from("receipts").select("data").overlaps("plates", plates).gte("receipt_date", iso4(day2 - 14 * 864e5)).lte("receipt_date", iso4(day2 + 14 * 864e5)).neq("id", r3.id).limit(500) : null;
+  const iso5 = (t2) => new Date(t2).toISOString().slice(0, 10);
+  const near = plates.length && Number.isFinite(day2) ? await sb.from("receipts").select("data").overlaps("plates", plates).gte("receipt_date", iso5(day2 - 14 * 864e5)).lte("receipt_date", iso5(day2 + 14 * 864e5)).neq("id", r3.id).limit(500) : null;
   const same2 = r3.docNo ? await sb.from("receipts").select("data").eq("doc_no", r3.docNo).neq("id", r3.id).limit(20) : null;
   const bad = near?.error || same2?.error;
   if (bad) console.error("receipts check", bad.message);
@@ -64167,8 +64176,8 @@ async function saveExpenses(sb, rs2) {
     updated_at: r3.updated
   }));
   const { error } = await sb.from("receipts").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
-  if (error) console.error("receipts", error.message);
-  else await tellFinance(sb, rs2);
+  if (error) throw new Error("receipts: " + error.message);
+  await tellFinance(sb, rs2);
 }
 var expenseNote = (r3) => {
   const plates = [...new Set(r3.lines.map((l2) => l2.plate).filter(Boolean))];
@@ -64817,6 +64826,11 @@ async function sameOrder(sb, rc) {
   return data?.[0]?.id || "";
 }
 async function pdfExpense(sb, m2, fleet, bytesGiven) {
+  const ask = { unread: false };
+  const p = await readOne(sb, m2, fleet, ask, bytesGiven);
+  return ask.unread ? { ...p, unread: true } : p;
+}
+async function readOne(sb, m2, fleet, ask, bytesGiven) {
   const d2 = m2.doc;
   let bytes;
   if (bytesGiven) bytes = bytesGiven;
@@ -64833,7 +64847,9 @@ async function pdfExpense(sb, m2, fleet, bytesGiven) {
   const r3 = readPdf(text2, label, fleet);
   const named = docPlates(label, "", fleet);
   const scanned = r3.form === "scanned";
-  const ai2 = scanned || r3.dir !== "none" && !r3.total ? await aiReadPdf(bytes, d2.name, d2.caption) : null;
+  const needsAi = scanned || r3.dir !== "none" && !r3.total;
+  const ai2 = needsAi ? await aiReadPdf(bytes, d2.name, d2.caption) : null;
+  ask.unread = needsAi && !ai2 && !!process.env.GEMINI_API_KEY;
   const keep = async (key3) => {
     const { error } = await sb.storage.from("receipts").upload(key3, bytes, { contentType: "application/pdf", upsert: true });
     if (error) console.error("receipts bucket", key3, error.message);
@@ -64883,7 +64899,7 @@ async function pdfMessage(sb, m2, fleet, bytes) {
     capRc.hash = p.rc.hash;
   }
   capRc = await review(sb, capRc, fleet, p.rc?.kind === "order" ? ["the PDF is an LPO, an order and not a payment: approve it only if no invoice for it is on file"] : []);
-  return { rc: capRc, docs: [], failed: false, note: expenseNote(capRc) + " (from the caption" + (capRc.files.length ? "; PDF attached" : "") + ")" };
+  return { rc: capRc, docs: [], failed: false, ...p.failed || p.unread ? { unread: true } : {}, note: expenseNote(capRc) + " (from the caption" + (capRc.files.length ? "; PDF attached" : "") + ")" };
 }
 
 // server/whatsapp/agent.ts
@@ -65018,7 +65034,7 @@ async function contextFor(c2, m2) {
   const { data } = await c2.sb.from("wa_messages").select("text").eq("id", m2.quoted.id).maybeSingle();
   return data?.text || void 0;
 }
-async function handle(c2, m2, by) {
+async function handle(c2, m2, by, errs) {
   const ops = [];
   try {
     let out;
@@ -65033,8 +65049,36 @@ async function handle(c2, m2, by) {
     console.error("group-agent", m2.id, e2);
     if (ops.length) invalidate();
     if (by) throw e2;
+    errs?.push(e2.message);
     return { kind: classify(m2.text)?.kind || "other", status: "review", plates: [], records: [], note: "Not recorded: " + e2.message };
   }
+}
+function madeFrom(db, m2) {
+  const at2 = iso3(m2.t), who = m2.senderName || m2.sender;
+  const from = (x3) => {
+    const r3 = x3;
+    return r3.wa?.msg === m2.id || !!r3.waUpdates?.some((u2) => u2.at === at2 && u2.sender === who);
+  };
+  const pick = (type, xs2) => (xs2 || []).filter(from).map((x3) => ({ type, id: String(x3.id) }));
+  return [...pick("breakdown", db.breakdowns), ...pick("jobCard", db.jobCards), ...pick("incident", db.incidents), ...pick("fuel", db.lpos)];
+}
+var LATE = 24 * 36e5;
+function tooLate(db, m2) {
+  if (Date.now() - m2.t < LATE) return null;
+  const copy = { ...db, audit: [], notifications: [], ...structuredClone({ vehicles: db.vehicles, breakdowns: db.breakdowns, jobCards: db.jobCards, incidents: db.incidents, lpos: db.lpos }) };
+  const ops = [], out = decide(copy, m2, ops);
+  if (!ops.some((o2) => o2.op === "vehicle" || ["breakdowns", "jobCards", "incidents"].includes(o2.key))) return null;
+  return { kind: out.kind, status: "review", plates: out.plates, records: [], note: "Read late, so not recorded automatically: record it by hand if it still matters" };
+}
+async function firstPart(c2, m2, o2, prev, errs) {
+  if (o2.take) {
+    if (prev?.processed_at && prev.records?.length) return { kind: prev.kind, status: prev.status, plates: prev.plates || [], records: prev.records, note: String(prev.note || "").split(" \xB7 ").filter((x3) => !/^(?:PDF |Not finished)/.test(x3)).join(" \xB7 ") };
+    const made = madeFrom(c2.db, m2);
+    if (made.length) return { kind: classify(m2.text)?.kind || "other", status: "review", plates: [], records: made, note: "Recorded, then interrupted: check nothing is missing" };
+    const late = o2.careful ? tooLate(c2.db, m2) : null;
+    if (late) return late;
+  }
+  return handle(c2, m2, void 0, errs);
 }
 function withPdf(out, p) {
   const plates = [.../* @__PURE__ */ new Set([...out.plates, ...p.rc?.lines.map((l2) => l2.plate).filter(Boolean) || [], ...p.docs.map((x3) => x3.owner)])];
@@ -65063,7 +65107,11 @@ async function rereadPdfs(days, budgetMs = 35e3, originUrl) {
     if (Date.now() - start > budgetMs) break;
     done++;
     let doc = null;
-    try {
+    const { data: own } = await sb.from("wa_originals").select("file_key,payload").eq("id", row.id).eq("file_status", "saved").maybeSingle();
+    const blob = own?.file_key ? (await sb.storage.from("whatsapp").download(own.file_key)).data : null;
+    const bytes = blob ? new Uint8Array(await blob.arrayBuffer()) : void 0;
+    if (bytes) doc = pdfOf(own.payload);
+    else try {
       doc = pdfOf(await getMessage(row.id));
     } catch (e3) {
       notes2.push(row.id + ": " + e3.message);
@@ -65073,7 +65121,7 @@ async function rereadPdfs(days, budgetMs = 35e3, originUrl) {
       continue;
     }
     const m2 = { id: row.id, jid: row.group_jid, group: row.group_name, sender: row.sender, senderName: row.sender_name, text: row.text, t: Date.parse(row.sent_at), doc: { ...doc, caption: "" } };
-    const p = await pdfMessage(sb, m2, fleet);
+    const p = await pdfMessage(sb, m2, fleet, bytes);
     if (p.rc) {
       await sb.from("receipts").delete().eq("id", p.rc.id).eq("checked", false);
       await saveExpenses(sb, [p.rc]);
@@ -65088,8 +65136,8 @@ async function rereadPdfs(days, budgetMs = 35e3, originUrl) {
   if (done) invalidate();
   return { done, left: todo.length - done, notes: notes2 };
 }
-async function ingest(msgs, originUrl) {
-  const res = { mode: "supabase", received: msgs.length, marked: 0, processed: 0, recorded: 0, review: 0 };
+async function ingest(msgs, originUrl, o2 = {}) {
+  const res = { mode: "supabase", received: msgs.length, marked: 0, processed: 0, recorded: 0, review: 0, money: 0, failed: [] };
   if (!msgs.length) return res;
   const sb = supabaseAdmin();
   if (!sb) return { ...res, mode: "demo" };
@@ -65101,10 +65149,16 @@ async function ingest(msgs, originUrl) {
   const mine = msgs.filter((m2) => marked.has(m2.jid)).map((m2) => ({ ...m2, group: marked.get(m2.jid) || m2.group }));
   res.marked = mine.length;
   if (!mine.length) return res;
+  const prev = /* @__PURE__ */ new Map();
+  if (o2.take) for (let i2 = 0; i2 < mine.length; i2 += 100) {
+    const { data, error: e3 } = await sb.from("wa_messages").select("id,kind,status,plates,records,note,processed_at").in("id", mine.slice(i2, i2 + 100).map((m2) => m2.id));
+    if (e3) throw new Error("wa_messages: " + e3.message);
+    (data || []).forEach((x3) => prev.set(x3.id, x3));
+  }
   const { data: claimed, error: e2 } = await sb.from("wa_messages").upsert(mine.map((m2) => ({ id: m2.id, group_jid: m2.jid, group_name: m2.group, sender: m2.sender, sender_name: m2.senderName, text: m2.text.slice(0, 4e3), sent_at: iso3(m2.t), status: "pending" })), { onConflict: "id", ignoreDuplicates: true }).select("id");
   if (e2) throw new Error("wa_messages: " + e2.message);
-  const mineIds = new Set((claimed || []).map((r3) => r3.id));
-  const { data: stuck } = await sb.from("wa_messages").select("id").in("id", mine.map((m2) => m2.id).filter((id) => !mineIds.has(id))).eq("status", "pending").lt("created_at", iso3(Date.now() - 5 * 6e4));
+  const mineIds = new Set((o2.take ? mine : claimed || []).map((r3) => r3.id));
+  const { data: stuck } = o2.take ? { data: [] } : await sb.from("wa_messages").select("id").in("id", mine.map((m2) => m2.id).filter((id) => !mineIds.has(id))).eq("status", "pending").lt("created_at", iso3(Date.now() - 5 * 6e4));
   (stuck || []).forEach((r3) => mineIds.add(r3.id));
   const todo = mine.filter((m2) => mineIds.has(m2.id)).sort((a2, b2) => a2.t - b2.t);
   if (!todo.length) return res;
@@ -65113,39 +65167,58 @@ async function ingest(msgs, originUrl) {
   const rows = [];
   const fleet = fleetPlates(c2.db);
   const row = (m2, out, reply) => ({ reply, id: m2.id, group_jid: m2.jid, group_name: m2.group, sender: m2.sender, sender_name: m2.senderName, text: m2.text.slice(0, 4e3), sent_at: iso3(m2.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: (/* @__PURE__ */ new Date()).toISOString() });
+  const saveNew = async (rc) => {
+    if (o2.take) await sb.from("receipts").delete().eq("id", rc.id).eq("checked", false).eq("data->>total", "0");
+    await saveExpenses(sb, [rc]);
+  };
   for (const m2 of todo) {
-    const cmd = reportCommand(m2.text);
-    let out, rep;
-    if (cmd) {
-      out = { kind: "report", status: "noted", plates: cmd.plate ? [cmd.plate] : [], records: [], note: cmd.name + (cmd.intent === "help" ? "" : " report") + " asked" };
-      rep = !replies.has(m2.jid) ? "replies off" : Date.now() - m2.t > REPLY_WINDOW ? "not sent: older than 30 min when read" : await sendGroupReport(m2.jid, m2.id, cmd, originUrl);
-    } else if (m2.doc) {
-      const cap = m2.doc.caption;
-      out = cap ? await handle(c2, { ...m2, text: cap, context: await contextFor(c2, { ...m2, text: cap }) }) : { kind: "money", status: "noted", plates: [], records: [], note: "" };
-      const p = await pdfMessage(sb, m2, fleet);
-      if (p.rc) await saveExpenses(sb, [p.rc]);
-      out = withPdf(out, p);
-      rep = "";
-    } else {
-      out = await handle(c2, { ...m2, context: await contextFor(c2, m2) });
-      const read = out.records.some((r3) => r3.type === "fuel") ? null : expenseOf(m2, fleet) || await paymentExpense(sb, m2, fleet);
-      const rc = read && await review(sb, read, fleet);
-      if (rc) {
-        await saveExpenses(sb, [rc]);
-        const plates = [.../* @__PURE__ */ new Set([...out.plates, ...rc.lines.map((l2) => l2.plate).filter(Boolean)])];
-        out = { ...out, plates, kind: out.kind === "other" || out.kind === "update" ? "money" : out.kind, status: !rc.checked && !out.records.length ? "review" : out.status === "skipped" ? "noted" : out.status, note: [out.kind === "update" ? "" : out.note, expenseNote(rc)].filter(Boolean).join(" \xB7 ") };
+    const cmd = reportCommand(m2.text), errs = [];
+    let out = { kind: "other", status: "review", plates: [], records: [], note: "" }, rep = "";
+    try {
+      if (cmd) {
+        out = { kind: "report", status: "noted", plates: cmd.plate ? [cmd.plate] : [], records: [], note: cmd.name + (cmd.intent === "help" ? "" : " report") + " asked" };
+        rep = !replies.has(m2.jid) ? "replies off" : o2.quiet ? "not sent: read again later" : Date.now() - m2.t > REPLY_WINDOW ? "not sent: older than 30 min when read" : await sendGroupReport(m2.jid, m2.id, cmd, originUrl);
+      } else if (m2.doc) {
+        const cap = m2.doc.caption;
+        out = cap || prev.get(m2.id)?.records?.length ? await firstPart(c2, { ...m2, text: cap, context: await contextFor(c2, { ...m2, text: cap }) }, o2, prev.get(m2.id), errs) : { kind: "money", status: "noted", plates: [], records: [], note: "" };
+        const p = await pdfMessage(sb, m2, fleet, o2.files?.get(m2.id));
+        if (p.rc) {
+          await saveNew(p.rc);
+          res.money++;
+        }
+        if (p.failed || p.unread) errs.push(p.failed ? p.note : "the PDF could not be read by Gemini");
+        out = withPdf(out, p);
+        rep = "";
+      } else {
+        out = await firstPart(c2, { ...m2, context: await contextFor(c2, m2) }, o2, prev.get(m2.id), errs);
+        const read = out.records.some((r3) => r3.type === "fuel") ? null : expenseOf(m2, fleet) || await paymentExpense(sb, m2, fleet);
+        const rc = read && await review(sb, read, fleet);
+        if (rc) {
+          await saveNew(rc);
+          res.money++;
+          const plates = [.../* @__PURE__ */ new Set([...out.plates, ...rc.lines.map((l2) => l2.plate).filter(Boolean)])];
+          out = { ...out, plates, kind: out.kind === "other" || out.kind === "update" ? "money" : out.kind, status: !rc.checked && !out.records.length ? "review" : out.status === "skipped" ? "noted" : out.status, note: [out.kind === "update" ? "" : out.note, expenseNote(rc)].filter(Boolean).join(" \xB7 ") };
+        }
+        rep = replies.has(m2.jid) && !o2.quiet ? await replyInGroup(m2, out) : replyText(out) ? o2.quiet ? "not sent: read again later" : "replies off" : "";
+        const q2 = !rep && !o2.quiet && !m2.fromMe && replies.has(m2.jid) ? botQuestion(m2.text, fleet, bs2) : null;
+        if (q2) {
+          rep = await answerInGroup(sb, m2, q2, originUrl);
+          if (rep.startsWith("sent") && !out.records.length) out = { ...out, kind: "report", status: "noted", note: [out.note, "Question answered by the bot"].filter(Boolean).join(" \xB7 ") };
+        }
       }
-      rep = replies.has(m2.jid) ? await replyInGroup(m2, out) : replyText(out) ? "replies off" : "";
-      const q2 = !rep && !m2.fromMe && replies.has(m2.jid) ? botQuestion(m2.text, fleet, bs2) : null;
-      if (q2) {
-        rep = await answerInGroup(sb, m2, q2, originUrl);
-        if (rep.startsWith("sent") && !out.records.length) out = { ...out, kind: "report", status: "noted", note: [out.note, "Question answered by the bot"].filter(Boolean).join(" \xB7 ") };
-      }
+    } catch (e3) {
+      console.error("group-agent", m2.id, e3);
+      errs.push(e3.message);
+      out = { ...out, status: out.records.length ? out.status : "review", note: [out.note, "Not finished: " + e3.message].filter(Boolean).join(" \xB7 ") };
     }
     if (out.records.length) {
       const { error: e3 } = await sb.from("wa_messages").upsert(row(m2, out, rep));
-      if (e3) console.error("wa_messages", m2.id, e3.message);
+      if (e3) {
+        console.error("wa_messages", m2.id, e3.message);
+        errs.push("wa_messages: " + e3.message);
+      }
     } else rows.push(row(m2, out, rep));
+    if (errs.length) res.failed.push({ id: m2.id, error: errs.join("; ") });
     res.processed++;
     if (out.records.length) res.recorded++;
     if (out.status === "review") res.review++;
@@ -65188,6 +65261,296 @@ async function decideByHand(msgId, action, plate2, who, originUrl) {
   return out;
 }
 
+// server/whatsapp/originals.ts
+var BUCKET = "whatsapp";
+var MAX_FILE = 25 * 1024 * 1024;
+var MAX_TRIES = 5;
+var MAX_FILE_TRIES = 8;
+var STALE = 5 * 6e4;
+var CHECK = "wa_check";
+var CHECK_EVERY = 55 * 6e4;
+var READ_FROM = Date.parse("2026-12-11T00:00:00Z");
+var DAY5 = 864e5;
+var PDF_START = 15e3;
+var iso4 = (t2) => new Date(t2).toISOString();
+var later = (tries) => iso4(Date.now() + Math.min(12 * 36e5, 10 * 6e4 * 2 ** Math.max(0, tries - 1)) - 6e4);
+var noTable = (e2) => !!e2 && (e2.code === "PGRST205" || e2.code === "42P01");
+var COLS = "id,group_jid,group_name,sent_at,payload,file_status,file_key,file_name,file_type,file_tries,status,tries";
+function mediaOf(m2) {
+  for (const v2 of Object.values(m2)) {
+    if (!v2 || typeof v2 !== "object" || Array.isArray(v2)) continue;
+    const x3 = v2;
+    if (typeof x3.mime_type !== "string" || !(x3.id || x3.link)) continue;
+    return { id: String(x3.id || ""), link: String(x3.link || ""), mime: x3.mime_type.split(";")[0].trim(), name: String(x3.file_name || x3.filename || ""), size: Number(x3.file_size) || 0 };
+  }
+  return null;
+}
+var EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp4": "m4a", "video/mp4": "mp4" };
+function keyOf(r3) {
+  const own = r3.file_name.match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase();
+  return r3.sent_at.slice(0, 7) + "/" + r3.id.replace(/[^A-Za-z0-9_-]/g, "_") + "." + (own || EXT[r3.file_type] || "bin");
+}
+function rowOf(m2, group, source) {
+  const f2 = mediaOf(m2), big = !!f2 && f2.size > MAX_FILE;
+  return {
+    id: String(m2.id),
+    group_jid: String(m2.chat_id),
+    group_name: group,
+    sender_name: String(m2.from_name || ""),
+    sent_at: iso4((m2.timestamp || Date.now() / 1e3) * 1e3),
+    type: String(m2.type || ""),
+    // Postgres cannot hold the null character
+    payload: JSON.parse(JSON.stringify(m2).replace(/\\u0000/g, "")),
+    source,
+    file_status: !f2 ? "none" : big ? "too_big" : "waiting",
+    file_name: f2?.name || "",
+    file_type: f2?.mime || "",
+    file_size: f2?.size || null,
+    status: fromWhapi(m2) ? "new" : "kept",
+    tries: 0
+  };
+}
+async function store(sb, raws, marked, source) {
+  const mine = new Map(raws.filter((m2) => m2.id && marked.has(String(m2.chat_id)) && groupAllowed(String(m2.chat_id)) && !/^(action|system)$/.test(String(m2.type)) && !isOwnReply(messageText(m2))).map((m2) => [String(m2.id), m2]));
+  const rows = [...mine.values()].map((m2) => rowOf(m2, marked.get(String(m2.chat_id)), source)), out = [];
+  for (let i2 = 0; i2 < rows.length; i2 += 100) {
+    const part = rows.slice(i2, i2 + 100);
+    const { data: old, error: e1 } = await sb.from("wa_messages").select("id").in("id", part.map((r3) => r3.id)).neq("status", "pending");
+    if (e1) throw new Error("wa_messages: " + e1.message);
+    const done = new Set((old || []).map((r3) => r3.id));
+    part.forEach((r3) => {
+      if (done.has(r3.id)) r3.status = "done";
+    });
+    const now2 = source === "check" ? null : iso4(Date.now());
+    const { data, error } = await sb.from("wa_originals").upsert(part.map((r3) => now2 && r3.status === "new" ? { ...r3, status: "working", tries: 1, claimed_at: now2 } : { ...r3, claimed_at: null }), { onConflict: "id", ignoreDuplicates: true }).select(COLS);
+    if (noTable(error)) return null;
+    if (error) throw new Error("wa_originals: " + error.message);
+    out.push(...data || []);
+  }
+  return out;
+}
+async function keepFiles(sb, rows, until) {
+  const got = /* @__PURE__ */ new Map();
+  const queue = rows.filter((r3) => r3.file_status === "waiting").sort((a2, b2) => Number(b2.file_type === "application/pdf") - Number(a2.file_type === "application/pdf"));
+  const one = async (r3) => {
+    const f2 = mediaOf(r3.payload);
+    if (!f2) return;
+    let set;
+    try {
+      const bytes = await downloadMedia(f2, MAX_FILE, 15e3);
+      const key3 = keyOf(r3);
+      const { error: error2 } = await sb.storage.from(BUCKET).upload(key3, bytes, { contentType: r3.file_type || "application/octet-stream", upsert: true });
+      if (error2) throw new Error("could not be stored: " + error2.message);
+      if (pdfOf(r3.payload)) got.set(r3.id, bytes);
+      set = { file_status: "saved", file_key: key3, file_size: bytes.length, file_error: "" };
+    } catch (e2) {
+      const msg = e2.message, tries = r3.file_tries + 1;
+      set = { file_status: /is over \d+ MB/.test(msg) ? "too_big" : tries >= MAX_FILE_TRIES ? "failed" : "waiting", file_tries: tries, file_error: msg.slice(0, 300), file_next: later(tries) };
+    }
+    Object.assign(r3, set);
+    const { error } = await sb.from("wa_originals").update(set).eq("id", r3.id);
+    if (error) console.error("wa_originals file", r3.id, error.message);
+  };
+  await Promise.all([0, 1, 2].map(async () => {
+    while (Date.now() < until) {
+      const r3 = queue.shift();
+      if (!r3) return;
+      await one(r3);
+    }
+  }));
+  return got;
+}
+async function keptFile(sb, r3) {
+  if (r3.file_status !== "saved" || !r3.file_key) return null;
+  const { data, error } = await sb.storage.from(BUCKET).download(r3.file_key);
+  if (error) {
+    console.error("whatsapp bucket", r3.file_key, error.message);
+    return null;
+  }
+  return new Uint8Array(await data.arrayBuffer());
+}
+async function claim(sb, r3, tries = r3.tries + 1) {
+  const { data, error } = await sb.from("wa_originals").update({ status: "working", tries, claimed_at: iso4(Date.now()) }).eq("id", r3.id).eq("tries", r3.tries).eq("status", r3.status).select("id");
+  if (error) throw new Error("wa_originals: " + error.message);
+  if (!data?.length) return false;
+  r3.tries = tries;
+  r3.status = "working";
+  return true;
+}
+async function work(sb, rows, origin2, o2) {
+  const files = o2.files || /* @__PURE__ */ new Map(), none = { mode: "supabase", received: rows.length, marked: rows.length, processed: 0, recorded: 0, review: 0, failed: [] };
+  if (!rows.length) return none;
+  let res = none, all = "";
+  try {
+    const msgs = [];
+    for (const r3 of rows) {
+      const m2 = fromWhapi(r3.payload);
+      if (!m2) continue;
+      if (m2.doc && !files.has(r3.id)) {
+        if (r3.file_status === "waiting") (await keepFiles(sb, [r3], o2.until ?? Date.now() + 1e3)).forEach((b2, id) => files.set(id, b2));
+        if (!files.has(r3.id)) {
+          const b2 = await keptFile(sb, r3);
+          if (b2) files.set(r3.id, b2);
+        }
+      }
+      msgs.push({ ...m2, group: r3.group_name || m2.group });
+    }
+    res = await ingest(msgs, origin2, { take: true, quiet: o2.quiet, careful: o2.careful, files });
+    if (res.mode === "demo") all = "the database could not be read";
+  } catch (e2) {
+    console.error("whatsapp originals", e2);
+    all = e2.message;
+  }
+  const why = new Map(res.failed.map((f2) => [f2.id, f2.error]));
+  const ok = rows.filter((r3) => !all && !why.has(r3.id)).map((r3) => r3.id), now2 = iso4(Date.now());
+  for (let i2 = 0; i2 < ok.length; i2 += 100) {
+    const { error } = await sb.from("wa_originals").update({ status: "done", error: "", processed_at: now2 }).in("id", ok.slice(i2, i2 + 100));
+    if (error) console.error("wa_originals", error.message);
+  }
+  for (const r3 of rows) {
+    if (!all && !why.has(r3.id)) continue;
+    const { error } = await sb.from("wa_originals").update({ status: "failed", error: (all || why.get(r3.id)).slice(0, 300), next_try: later(r3.tries) }).eq("id", r3.id);
+    if (error) console.error("wa_originals", r3.id, error.message);
+  }
+  return all ? { ...res, failed: rows.map((r3) => ({ id: r3.id, error: all })) } : res;
+}
+async function markedGroups(sb) {
+  const { data, error } = await sb.from("wa_groups").select("jid,name,marked_at").eq("marked", true);
+  if (error) throw new Error("wa_groups: " + error.message);
+  return data || [];
+}
+async function receive(sb, raws, source, origin2) {
+  const start = Date.now(), marked = new Map((await markedGroups(sb)).map((g2) => [g2.jid, g2.name]));
+  const fresh = await store(sb, raws, marked, source);
+  if (!fresh) return ingest(raws.map(fromWhapi).filter((m2) => !!m2), origin2);
+  const files = await keepFiles(sb, fresh.filter((r3) => pdfOf(r3.payload)), start + 1e4);
+  const todo = fresh.filter((r3) => r3.status === "working");
+  const res = await work(sb, todo, origin2, { files, until: start + 1e4 });
+  await keepFiles(sb, fresh.filter((r3) => !pdfOf(r3.payload)), start + 35e3);
+  return { ...res, received: raws.length, marked: raws.filter((m2) => marked.has(String(m2.chat_id))).length };
+}
+async function check(sb, until) {
+  const { data } = await sb.from("workspace_settings").select("value").eq("key", CHECK).maybeSingle();
+  const st2 = data?.value || {}, seen = st2.groups || {}, list = await markedGroups(sb);
+  const marked = new Map(list.map((g2) => [g2.jid, g2.name]));
+  const due = list.filter((g2) => groupAllowed(g2.jid) && !(Date.parse(seen[g2.jid]?.done || "") > Date.now() - CHECK_EVERY)).sort((a2, b2) => (seen[a2.jid]?.done || "").localeCompare(seen[b2.jid]?.done || ""));
+  let found = 0, error = "", groups = 0;
+  for (const g2 of due) {
+    if (Date.now() > until) break;
+    const first = Math.max(READ_FROM, Date.now() - 30 * DAY5, Date.parse(g2.marked_at || "") || 0), s2 = seen[g2.jid];
+    const from = !s2 ? first : Math.max(first, Date.parse(s2.upTo) - (s2.done && s2.done >= s2.upTo ? DAY5 : 6e4)), began = Date.now();
+    try {
+      let upTo = from, whole = false;
+      for (let offset = 0; Date.now() < until; offset += 100) {
+        const page = await messagePage(g2.jid, from / 1e3, offset);
+        const got = await store(sb, page, marked, "check");
+        if (!got) return { found, error: "migration 0008 has not been run", groups };
+        if (s2?.done) found += got.filter((r3) => r3.status !== "done").length;
+        page.forEach((m2) => {
+          upTo = Math.max(upTo, (m2.timestamp || 0) * 1e3);
+        });
+        if (page.length < 100) {
+          whole = true;
+          break;
+        }
+      }
+      seen[g2.jid] = whole ? { upTo: iso4(began), done: iso4(began) } : { upTo: iso4(upTo), ...s2?.done ? { done: s2.done } : {} };
+      groups++;
+    } catch (e2) {
+      error = g2.name + ": " + e2.message;
+      console.error("whatsapp check", error);
+    }
+  }
+  if (due.length) {
+    const now2 = iso4(Date.now());
+    const value = { at: now2, groups: seen, found: found || st2.found || 0, foundAt: found ? now2 : st2.foundAt, error };
+    const { error: e2 } = await sb.from("workspace_settings").upsert({ key: CHECK, value });
+    if (e2) console.error("workspace_settings", e2.message);
+  }
+  return { found, error, groups };
+}
+async function catchUp(sb, origin2) {
+  const start = Date.now(), out = { checked: 0, found: 0, processed: 0, failed: 0, files: 0, error: "" };
+  if (whapiConfigured()) {
+    const c2 = await check(sb, start + 1e4);
+    out.checked = c2.groups;
+    out.found = c2.found;
+    out.error = c2.error;
+  }
+  const now2 = iso4(Date.now()), stale = iso4(Date.now() - STALE);
+  await sb.from("wa_originals").update({ status: "failed", error: "Processing was cut off every time" }).eq("status", "working").lt("claimed_at", stale).gte("tries", MAX_TRIES);
+  const [a2, b2] = await Promise.all([
+    sb.from("wa_originals").select(COLS).in("status", ["new", "failed"]).lt("tries", MAX_TRIES).lte("next_try", now2).order("sent_at").limit(100),
+    sb.from("wa_originals").select(COLS).eq("status", "working").lt("claimed_at", stale).lt("tries", MAX_TRIES).order("sent_at").limit(100)
+  ]);
+  if (a2.error || b2.error) throw new Error("wa_originals: " + (a2.error || b2.error).message);
+  for (const r3 of [...a2.data, ...b2.data].sort((x3, y2) => x3.sent_at.localeCompare(y2.sent_at))) {
+    if (Date.now() > start + 25e3) break;
+    if (pdfOf(r3.payload) && Date.now() > start + PDF_START) continue;
+    const first = r3.tries === 0;
+    if (!await claim(sb, r3)) continue;
+    const res = await work(sb, [r3], origin2, { quiet: !first, careful: true, until: start + 3e4 });
+    out.processed += res.processed;
+    out.failed += res.failed.length;
+  }
+  const { data: w2, error } = await sb.from("wa_originals").select(COLS).eq("file_status", "waiting").lte("file_next", iso4(Date.now())).order("sent_at").limit(150);
+  if (error) throw new Error("wa_originals: " + error.message);
+  const rows = w2 || [];
+  await keepFiles(sb, rows, start + 38e3);
+  out.files = rows.filter((r3) => r3.file_status === "saved").length;
+  return out;
+}
+function settled(x3, rc) {
+  if (rc) return rc.checked || rc.total > 0;
+  if (!x3) return false;
+  return x3.status === "dismissed" || x3.status === "updated" || x3.status === "linked" || !!x3.records?.length || x3.kind === "report" || /^sent/.test(x3.reply || "") || /Expense (?:approved|saved|waiting)|Money in saved|picked up, (?:waiting|needs)|was picked up before|kept on T |not saved again|(?:^| · )by \S/.test(x3.note || "");
+}
+var receiptId = (id) => "RC-WA-" + id.replace(/[^A-Za-z0-9]/g, "").slice(-24).toUpperCase();
+async function processAgain(sb, q2, origin2, budgetMs = 3e4) {
+  const start = Date.now(), N3 = 100, out = { looked: 0, processed: 0, made: 0, failed: 0, left: 0, next: null };
+  const [at2, id] = (q2.after || "").split("|");
+  const since = iso4(Date.now() - Math.min(90, Math.max(1, q2.days || 1)) * DAY5);
+  let sel = sb.from("wa_originals").select(COLS).in("status", ["new", "done", "failed"]).order("sent_at").order("id").limit(N3);
+  if (q2.ids) sel = sel.in("id", q2.ids.slice(0, N3));
+  else if (at2 && id && !isNaN(Date.parse(at2)) && /^[\w.@-]+$/.test(id)) sel = sel.or(`sent_at.gt."${at2}",and(sent_at.eq."${at2}",id.gt."${id}")`);
+  else sel = sel.gte("sent_at", since);
+  const { data, error } = await sel;
+  if (error) throw new Error("wa_originals: " + error.message);
+  const rows = data || [];
+  if (q2.ids && !rows.length) throw new Error("The original of this message is not kept yet, or it is being processed now");
+  const ids = rows.map((r3) => r3.id);
+  const [ms2, rs2] = ids.length ? await Promise.all([
+    sb.from("wa_messages").select("id,kind,status,records,note,reply").in("id", ids),
+    sb.from("receipts").select("id,checked,data").in("id", ids.map(receiptId))
+  ]) : [{ data: [], error: null }, { data: [], error: null }];
+  if (ms2.error || rs2.error) throw new Error((ms2.error || rs2.error).message);
+  const msg = new Map((ms2.data || []).map((x3) => [x3.id, x3]));
+  const rcs = new Map((rs2.data || []).map((x3) => [x3.id, { checked: !!x3.checked, total: Number(x3.data?.total) || 0 }]));
+  for (const r3 of rows) {
+    if (Date.now() > start + (pdfOf(r3.payload) && out.looked ? PDF_START : budgetMs)) {
+      out.next = out.looked ? out.next : q2.after || null;
+      return out;
+    }
+    out.looked++;
+    out.next = r3.sent_at + "|" + r3.id;
+    if (r3.status === "done" && settled(msg.get(r3.id), rcs.get(receiptId(r3.id)))) {
+      out.left++;
+      continue;
+    }
+    if (!await claim(sb, r3, 1)) continue;
+    const res = await work(sb, [r3], origin2, { quiet: true, careful: true, until: Date.now() + 1e4 });
+    out.processed += res.processed;
+    out.failed += res.failed.length;
+    if (res.recorded || res.money) out.made++;
+  }
+  if (q2.ids || rows.length < N3) out.next = null;
+  return out;
+}
+async function settle(sb, id) {
+  const { error } = await sb.from("wa_originals").update({ status: "done", error: "" }).eq("id", id).neq("status", "kept");
+  if (error && !noTable(error)) console.error("wa_originals", id, error.message);
+}
+
 // server/whatsapp/staff.ts
 async function staffUser(req, sb) {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
@@ -65220,7 +65583,22 @@ async function guard(req) {
   if (!whapiConfigured()) return { fail: json({ error: "WHAPI_TOKEN is not set on the server", whapi: false }, 503) };
   return { sb, user };
 }
+async function runCatchUp(req, origin2) {
+  const sb = supabaseAdmin();
+  if (!sb) return json({ error: "The database is not connected" }, 503);
+  const given = req.headers.get("x-wa-key");
+  const { data } = given ? await sb.from("gps_private").select("value").eq("key", "wa_key").maybeSingle() : { data: null };
+  if (!(given && data?.value && same(given, data.value)) && !await staffUser(req, sb)) return json({ error: "Sign in to FCL Fleet first" }, 401);
+  try {
+    return json({ ok: true, ...await catchUp(sb, origin2) });
+  } catch (e2) {
+    console.error("whatsapp catch-up", e2);
+    return json({ error: e2.message }, 500);
+  }
+}
 async function GET(req) {
+  const url = new URL(req.url);
+  if (url.searchParams.get("action") === "catchup") return runCatchUp(req, url.origin);
   const g2 = await guard(req);
   if (g2.fail) return g2.fail;
   try {
@@ -65280,8 +65658,7 @@ async function POST(req) {
       if (!grp.marked) return json({ error: "Mark the group first: only marked groups are read" }, 409);
       const hours = Math.min(168, Math.max(1, Number(body.hours) || 24));
       const raw = await groupMessages(jid, Date.now() / 1e3 - hours * 3600);
-      const msgs = raw.map(fromWhapi).filter((m2) => !!m2).map((m2) => ({ ...m2, jid, group: grp.name }));
-      const res = await ingest(msgs, origin2);
+      const res = await receive(g2.sb, raw.map((m2) => ({ ...m2, chat_id: jid })), "read", origin2);
       await g2.sb.from("wa_groups").update({ last_synced_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("jid", jid);
       return json({ ok: true, hours, ...res });
     }
@@ -65303,8 +65680,14 @@ async function POST(req) {
       const r3 = await rereadPdfs(Number(body.days) || 30, 35e3, origin2);
       return json({ ok: true, ...r3 });
     }
+    if (body.action === "again") {
+      const ids = Array.isArray(body.ids) ? body.ids.map(String).filter(Boolean) : void 0;
+      if (!ids?.length && !body.days) return json({ error: "Which messages?" }, 400);
+      return json({ ok: true, ...await processAgain(g2.sb, { ids: ids?.length ? ids : void 0, days: Number(body.days) || void 0, after: body.after ? String(body.after) : void 0 }, origin2) });
+    }
     if (body.action === "decide") {
       const out = await decideByHand(String(body.id || ""), String(body.as || ""), String(body.plate || ""), g2.user.email || "staff", origin2);
+      await settle(g2.sb, String(body.id || ""));
       return json({ ok: true, outcome: out });
     }
     return json({ error: "Unknown action" }, 400);

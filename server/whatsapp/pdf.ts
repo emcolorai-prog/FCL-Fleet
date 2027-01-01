@@ -182,10 +182,16 @@ async function sameOrder(sb: SupabaseClient, rc: Receipt): Promise<string> {
   return (data?.[0]?.id as string) || '';
 }
 
-export interface PdfResult { rc: Receipt | null; docs: DocumentRec[]; note: string; failed: boolean; dup?: string }
+export interface PdfResult { rc: Receipt | null; docs: DocumentRec[]; note: string; failed: boolean; dup?: string; /** Gemini should have read it and did not answer: worth another try. */ unread?: boolean }
 
 /** Downloads, reads and keeps one PDF. Never throws: a failure comes back as a note for a person. */
 export async function pdfExpense(sb: SupabaseClient, m: GroupMsg, fleet: Set<string>, bytesGiven?: Uint8Array): Promise<PdfResult> {
+  const ask = { unread: false };
+  const p = await readOne(sb, m, fleet, ask, bytesGiven);
+  return ask.unread ? { ...p, unread: true } : p;
+}
+
+async function readOne(sb: SupabaseClient, m: GroupMsg, fleet: Set<string>, ask: { unread: boolean }, bytesGiven?: Uint8Array): Promise<PdfResult> {
   const d = m.doc!;
   let bytes: Uint8Array;
   if (bytesGiven) bytes = bytesGiven;
@@ -203,7 +209,9 @@ export async function pdfExpense(sb: SupabaseClient, m: GroupMsg, fleet: Set<str
   const named = docPlates(label, '', fleet);
   // what the app cannot read itself (a scan, or no total found), Gemini reads
   const scanned = r.form === 'scanned';
-  const ai = scanned || (r.dir !== 'none' && !r.total) ? await aiReadPdf(bytes, d.name, d.caption) : null;
+  const needsAi = scanned || (r.dir !== 'none' && !r.total);
+  const ai = needsAi ? await aiReadPdf(bytes, d.name, d.caption) : null;
+  ask.unread = needsAi && !ai && !!process.env.GEMINI_API_KEY;
   const keep = async (key: string) => {
     const { error } = await sb.storage.from('receipts').upload(key, bytes, { contentType: 'application/pdf', upsert: true });
     if (error) console.error('receipts bucket', key, error.message);
@@ -254,5 +262,5 @@ export async function pdfMessage(sb: SupabaseClient, m: GroupMsg, fleet: Set<str
   if (p.rc?.files.length) { capRc.files = p.rc.files; capRc.source = 'pdf'; capRc.notes += ' The PDF posted with it is attached.'; capRc.hash = p.rc.hash; }
   // an amount in the caption of an LPO is still the order, not a payment
   capRc = await review(sb, capRc, fleet, p.rc?.kind === 'order' ? ['the PDF is an LPO, an order and not a payment: approve it only if no invoice for it is on file'] : []);
-  return { rc: capRc, docs: [], failed: false, note: expenseNote(capRc) + ' (from the caption' + (capRc.files.length ? '; PDF attached' : '') + ')' };
+  return { rc: capRc, docs: [], failed: false, ...(p.failed || p.unread ? { unread: true } : {}), note: expenseNote(capRc) + ' (from the caption' + (capRc.files.length ? '; PDF attached' : '') + ')' };
 }

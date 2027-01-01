@@ -10,7 +10,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { TABLES, toRow } from '../../src/data/schema';
 import type { Db } from '../../src/data/types';
 import { REPLY_WINDOW, apply, decide, findTruck, isOwnReply, needsTruck, replyText, type GroupMsg, type Op, type Outcome } from '../../src/lib/groupAgent';
-import { RECORDING, REPORT_HELP, classify, reportCommand, type Kind, type ReportCmd } from '../../src/lib/groupAgentRules';
+import { RECORDING, REPORT_HELP, classify, reportCommand, type Kind, type RecRef, type ReportCmd } from '../../src/lib/groupAgentRules';
 import { buildXlsx } from '../../src/lib/xlsx';
 import { aiConfigured } from '../fleet-chat/ask';
 import { answer } from '../fleet-chat/intents';
@@ -20,6 +20,7 @@ import { canPost, getMessage, groupAllowed, messageText, pdfOf, sendDocument, se
 import { mapPreview, mapSnapshot, placeOf, withoutMapLinks, type TruckMap } from '../fleet-chat/mapImage';
 import { botSettings } from './botSettings';
 import type { BotSettings } from '../../src/lib/waBot';
+import type { Receipt } from '../../src/lib/receiptTypes';
 import { expenseNote, expenseOf, fleetPlates, paymentExpense, review, saveExpenses } from './expense';
 import { pdfMessage, type PdfResult } from './pdf';
 
@@ -53,7 +54,10 @@ export const fromWhapi = (m: WhapiMessage): GroupMsg | null => {
   return { id: String(m.id), jid, group: String(m.chat_name || ''), sender: String(m.from || ''), senderName: String(m.from_name || ''), text, t: (m.timestamp || Date.now() / 1000) * 1000, ...(m.from_me ? { fromMe: true } : {}), ...(pdf ? { doc: { ...pdf, caption } } : {}), ...(q ? { quoted: q } : {}) };
 };
 
-export interface IngestResult { mode: 'demo' | 'supabase'; received: number; marked: number; processed: number; recorded: number; review: number }
+export interface IngestResult { mode: 'demo' | 'supabase'; received: number; marked: number; processed: number; recorded: number; review: number; /** Messages that gave an expense or receipt. */ money?: number; /** Messages that could not be finished: tried again by the 10-minute job (originals.ts). */ failed: { id: string; error: string }[] }
+/** take: the caller has claimed the messages (wa_originals). quiet: nothing is posted in the group (a second try).
+    careful: a message over a day old opens or closes no record by itself. files: the PDFs, by message id. */
+export interface IngestOpts { take?: boolean; quiet?: boolean; careful?: boolean; files?: Map<string, Uint8Array> }
 interface Ctx { sb: SupabaseClient; db: Db }
 
 /** The workspace the agent writes to (Supabase only). */
@@ -179,7 +183,7 @@ async function contextFor(c: Ctx, m: GroupMsg): Promise<string | undefined> {
 
 /** Decides and writes one message. A failed write drops the cached workspace (it already holds the
     change) and, for the agent, leaves the message for review. */
-async function handle(c: Ctx, m: GroupMsg, by?: { kind: Kind; plate: string }): Promise<Outcome> {
+async function handle(c: Ctx, m: GroupMsg, by?: { kind: Kind; plate: string }, errs?: string[]): Promise<Outcome> {
   const ops: Op[] = [];
   try {
     let out: Outcome;
@@ -194,9 +198,45 @@ async function handle(c: Ctx, m: GroupMsg, by?: { kind: Kind; plate: string }): 
     console.error('group-agent', m.id, e);
     if (ops.length) invalidate();
     if (by) throw e;
+    errs?.push((e as Error).message);
     return { kind: classify(m.text)?.kind || 'other', status: 'review', plates: [], records: [], note: 'Not recorded: ' + (e as Error).message };
   }
 }
+
+/** The records this message already made or was added to: a try cut off half-way has written some. */
+export function madeFrom(db: Db, m: GroupMsg): RecRef[] {
+  const at = iso(m.t), who = m.senderName || m.sender;
+  const from = (x: unknown) => {
+    const r = x as { wa?: { msg?: string }; waUpdates?: { at: string; sender: string }[] };
+    return r.wa?.msg === m.id || !!r.waUpdates?.some((u) => u.at === at && u.sender === who);
+  };
+  const pick = (type: RecRef['type'], xs: unknown[] | undefined) => (xs || []).filter(from).map((x) => ({ type, id: String((x as { id: string }).id) }));
+  return [...pick('breakdown', db.breakdowns), ...pick('jobCard', db.jobCards), ...pick('incident', db.incidents), ...pick('fuel', db.lpos)];
+}
+
+const LATE = 24 * 36e5;
+/** A message read more than a day late that would open or close a record: GPS and newer messages know better by
+    now ("sorted" from last week would close today's breakdown), so a person decides. Tried on a copy. */
+function tooLate(db: Db, m: GroupMsg): Outcome | null {
+  if (Date.now() - m.t < LATE) return null;
+  const copy = { ...db, audit: [], notifications: [], ...structuredClone({ vehicles: db.vehicles, breakdowns: db.breakdowns, jobCards: db.jobCards, incidents: db.incidents, lpos: db.lpos }) } as Db;
+  const ops: Op[] = [], out = decide(copy, m, ops);
+  if (!ops.some((o) => o.op === 'vehicle' || ['breakdowns', 'jobCards', 'incidents'].includes(o.key))) return null;
+  return { kind: out.kind, status: 'review', plates: out.plates, records: [], note: 'Read late, so not recorded automatically: record it by hand if it still matters' };
+}
+
+/** What one message says, apart from its money. On a second try, what the first one made stays. */
+async function firstPart(c: Ctx, m: GroupMsg, o: IngestOpts, prev: Row | undefined, errs: string[]): Promise<Outcome> {
+  if (o.take) {
+    if (prev?.processed_at && prev.records?.length) return { kind: prev.kind, status: prev.status, plates: prev.plates || [], records: prev.records, note: String(prev.note || '').split(' · ').filter((x) => !/^(?:PDF |Not finished)/.test(x)).join(' · ') };
+    const made = madeFrom(c.db, m);
+    if (made.length) return { kind: classify(m.text)?.kind || 'other', status: 'review', plates: [], records: made, note: 'Recorded, then interrupted: check nothing is missing' };
+    const late = o.careful ? tooLate(c.db, m) : null;
+    if (late) return late;
+  }
+  return handle(c, m, undefined, errs);
+}
+type Row = Outcome & { id: string; processed_at: string | null };
 
 /** The message's outcome with what its PDF gave: an expense, documents (a record each), or a note. */
 function withPdf(out: Outcome, p: PdfResult): Outcome {
@@ -233,10 +273,15 @@ export async function rereadPdfs(days: number, budgetMs = 35_000, originUrl?: st
     if (Date.now() - start > budgetMs) break;
     done++;
     let doc: ReturnType<typeof pdfOf> = null;
-    try { doc = pdfOf(await getMessage(row.id)); } catch (e) { notes.push(row.id + ': ' + (e as Error).message); }
+    // the file kept when it arrived (wa_originals), else WhatsApp's own copy (gone after 30 days)
+    const { data: own } = await sb.from('wa_originals').select('file_key,payload').eq('id', row.id).eq('file_status', 'saved').maybeSingle();
+    const blob = own?.file_key ? (await sb.storage.from('whatsapp').download(own.file_key)).data : null;
+    const bytes = blob ? new Uint8Array(await blob.arrayBuffer()) : undefined;
+    if (bytes) doc = pdfOf(own!.payload as WhapiMessage);
+    else try { doc = pdfOf(await getMessage(row.id)); } catch (e) { notes.push(row.id + ': ' + (e as Error).message); }
     if (!doc) { await sb.from('wa_messages').update({ note: String(row.note).replace(REREAD, (x) => x + ' (the file is no longer on WhatsApp)') }).eq('id', row.id); continue; }
     const m: GroupMsg = { id: row.id, jid: row.group_jid, group: row.group_name, sender: row.sender, senderName: row.sender_name, text: row.text, t: Date.parse(row.sent_at), doc: { ...doc, caption: '' } };
-    const p = await pdfMessage(sb, m, fleet);
+    const p = await pdfMessage(sb, m, fleet, bytes);
     // a receipt saved before with no amount read is replaced by the new reading (never one a person checked)
     if (p.rc) { await sb.from('receipts').delete().eq('id', p.rc.id).eq('checked', false); await saveExpenses(sb, [p.rc]); }
     // the old words about the PDF give way to the new reading; what the caption gave stays
@@ -253,8 +298,8 @@ export async function rereadPdfs(days: number, budgetMs = 35_000, originUrl?: st
 
 /** Stores and processes the messages that come from marked groups. Each message is handled once:
     it is claimed by inserting its row first, so a webhook retry or a second pull skips it. */
-export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<IngestResult> {
-  const res: IngestResult = { mode: 'supabase', received: msgs.length, marked: 0, processed: 0, recorded: 0, review: 0 };
+export async function ingest(msgs: GroupMsg[], originUrl?: string, o: IngestOpts = {}): Promise<IngestResult> {
+  const res: IngestResult = { mode: 'supabase', received: msgs.length, marked: 0, processed: 0, recorded: 0, review: 0, money: 0, failed: [] };
   if (!msgs.length) return res;
   const sb = supabaseAdmin();
   if (!sb) return { ...res, mode: 'demo' };
@@ -270,13 +315,20 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
   res.marked = mine.length;
   if (!mine.length) return res;
 
+  // a message the caller claimed is processed whatever its row says; the row tells what an earlier try made
+  const prev = new Map<string, Row>();
+  if (o.take) for (let i = 0; i < mine.length; i += 100) {
+    const { data, error: e } = await sb.from('wa_messages').select('id,kind,status,plates,records,note,processed_at').in('id', mine.slice(i, i + 100).map((m) => m.id));
+    if (e) throw new Error('wa_messages: ' + e.message);
+    (data || []).forEach((x) => prev.set(x.id as string, x as unknown as Row));
+  }
   const { data: claimed, error: e2 } = await sb.from('wa_messages')
     .upsert(mine.map((m) => ({ id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4000), sent_at: iso(m.t), status: 'pending' })), { onConflict: 'id', ignoreDuplicates: true })
     .select('id');
   if (e2) throw new Error('wa_messages: ' + e2.message);
-  const mineIds = new Set((claimed || []).map((r) => r.id as string));
+  const mineIds = new Set((o.take ? mine : claimed || []).map((r) => r.id as string));
   // a message left half-done (the function stopped mid-batch) is taken up again after 5 minutes
-  const { data: stuck } = await sb.from('wa_messages').select('id').in('id', mine.map((m) => m.id).filter((id) => !mineIds.has(id))).eq('status', 'pending').lt('created_at', iso(Date.now() - 5 * 60e3));
+  const { data: stuck } = o.take ? { data: [] } : await sb.from('wa_messages').select('id').in('id', mine.map((m) => m.id).filter((id) => !mineIds.has(id))).eq('status', 'pending').lt('created_at', iso(Date.now() - 5 * 60e3));
   (stuck || []).forEach((r) => mineIds.add(r.id as string));
   const todo = mine.filter((m) => mineIds.has(m.id)).sort((a, b) => a.t - b.t);
   if (!todo.length) return res;
@@ -286,47 +338,61 @@ export async function ingest(msgs: GroupMsg[], originUrl?: string): Promise<Inge
   const rows: Record<string, unknown>[] = [];
   const fleet = fleetPlates(c.db);
   const row = (m: GroupMsg, out: Outcome, reply: string) => ({ reply, id: m.id, group_jid: m.jid, group_name: m.group, sender: m.sender, sender_name: m.senderName, text: m.text.slice(0, 4000), sent_at: iso(m.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: new Date().toISOString() });
+  // an empty receipt (amount not read) from an earlier try gives way to the new reading, never one a person checked
+  const saveNew = async (rc: Receipt) => {
+    if (o.take) await sb.from('receipts').delete().eq('id', rc.id).eq('checked', false).eq('data->>total', '0');
+    await saveExpenses(sb, [rc]);
+  };
   for (const m of todo) {
-    const cmd = reportCommand(m.text);
-    let out: Outcome, rep: string;
-    if (cmd) {
-      out = { kind: 'report', status: 'noted', plates: cmd.plate ? [cmd.plate] : [], records: [], note: cmd.name + (cmd.intent === 'help' ? '' : ' report') + ' asked' };
-      rep = !replies.has(m.jid) ? 'replies off' : Date.now() - m.t > REPLY_WINDOW ? 'not sent: older than 30 min when read' : await sendGroupReport(m.jid, m.id, cmd, originUrl);
-    } else if (m.doc) {
-      // a PDF: the caption is read like any message (a breakdown, a job); the money comes from the file
-      const cap = m.doc.caption;
-      out = cap ? await handle(c, { ...m, text: cap, context: await contextFor(c, { ...m, text: cap }) }) : { kind: 'money', status: 'noted', plates: [], records: [], note: '' };
-      const p = await pdfMessage(sb, m, fleet);
-      if (p.rc) await saveExpenses(sb, [p.rc]);
-      out = withPdf(out, p);
-      rep = '';
-    } else {
-      out = await handle(c, { ...m, context: await contextFor(c, m) });
-      // money posted in the group goes onto the truck's file as an expense, approved unless it is flagged
-      // a fuel request saved from the message is its cost already (Fuel page): not saved twice as an expense
-      const read = out.records.some((r) => r.type === 'fuel') ? null : expenseOf(m, fleet) || await paymentExpense(sb, m, fleet);
-      const rc = read && await review(sb, read, fleet);
-      // saved at once, so a payment later in the same batch sees the request it pays
-      if (rc) {
-        await saveExpenses(sb, [rc]);
-        const plates = [...new Set([...out.plates, ...rc.lines.map((l) => l.plate).filter(Boolean)])];
-        // a cost with nothing else in it is read as money, not "nothing to read"
-        out = { ...out, plates, kind: out.kind === 'other' || out.kind === 'update' ? 'money' : out.kind, status: !rc.checked && !out.records.length ? 'review' : out.status === 'skipped' ? 'noted' : out.status, note: [out.kind === 'update' ? '' : out.note, expenseNote(rc)].filter(Boolean).join(' · ') };
+    const cmd = reportCommand(m.text), errs: string[] = [];
+    let out: Outcome = { kind: 'other', status: 'review', plates: [], records: [], note: '' }, rep = '';
+    try {
+      if (cmd) {
+        out = { kind: 'report', status: 'noted', plates: cmd.plate ? [cmd.plate] : [], records: [], note: cmd.name + (cmd.intent === 'help' ? '' : ' report') + ' asked' };
+        rep = !replies.has(m.jid) ? 'replies off' : o.quiet ? 'not sent: read again later' : Date.now() - m.t > REPLY_WINDOW ? 'not sent: older than 30 min when read' : await sendGroupReport(m.jid, m.id, cmd, originUrl);
+      } else if (m.doc) {
+        // a PDF: the caption is read like any message (a breakdown, a job); the money comes from the file
+        const cap = m.doc.caption;
+        out = cap || prev.get(m.id)?.records?.length ? await firstPart(c, { ...m, text: cap, context: await contextFor(c, { ...m, text: cap }) }, o, prev.get(m.id), errs) : { kind: 'money', status: 'noted', plates: [], records: [], note: '' };
+        const p = await pdfMessage(sb, m, fleet, o.files?.get(m.id));
+        if (p.rc) { await saveNew(p.rc); res.money!++; }
+        if (p.failed || p.unread) errs.push(p.failed ? p.note : 'the PDF could not be read by Gemini');
+        out = withPdf(out, p);
+        rep = '';
+      } else {
+        out = await firstPart(c, { ...m, context: await contextFor(c, m) }, o, prev.get(m.id), errs);
+        // money posted in the group goes onto the truck's file as an expense, approved unless it is flagged
+        // a fuel request saved from the message is its cost already (Fuel page): not saved twice as an expense
+        const read = out.records.some((r) => r.type === 'fuel') ? null : expenseOf(m, fleet) || await paymentExpense(sb, m, fleet);
+        const rc = read && await review(sb, read, fleet);
+        // saved at once, so a payment later in the same batch sees the request it pays
+        if (rc) {
+          await saveNew(rc);
+          res.money!++;
+          const plates = [...new Set([...out.plates, ...rc.lines.map((l) => l.plate).filter(Boolean)])];
+          // a cost with nothing else in it is read as money, not "nothing to read"
+          out = { ...out, plates, kind: out.kind === 'other' || out.kind === 'update' ? 'money' : out.kind, status: !rc.checked && !out.records.length ? 'review' : out.status === 'skipped' ? 'noted' : out.status, note: [out.kind === 'update' ? '' : out.note, expenseNote(rc)].filter(Boolean).join(' · ') };
+        }
+        rep = replies.has(m.jid) && !o.quiet ? await replyInGroup(m, out) : replyText(out) ? (o.quiet ? 'not sent: read again later' : 'replies off') : '';
+        // nothing else to say, in a group the bot may answer in: a question to the bot gets its answer
+        // never a message from the bot's own number: answering it could start a loop
+        const q = !rep && !o.quiet && !m.fromMe && replies.has(m.jid) ? botQuestion(m.text, fleet, bs) : null;
+        if (q) {
+          rep = await answerInGroup(sb, m, q, originUrl);
+          if (rep.startsWith('sent') && !out.records.length) out = { ...out, kind: 'report', status: 'noted', note: [out.note, 'Question answered by the bot'].filter(Boolean).join(' · ') };
+        }
       }
-      rep = replies.has(m.jid) ? await replyInGroup(m, out) : replyText(out) ? 'replies off' : '';
-      // nothing else to say, in a group the bot may answer in: a question to the bot gets its answer
-      // never a message from the bot's own number: answering it could start a loop
-      const q = !rep && !m.fromMe && replies.has(m.jid) ? botQuestion(m.text, fleet, bs) : null;
-      if (q) {
-        rep = await answerInGroup(sb, m, q, originUrl);
-        if (rep.startsWith('sent') && !out.records.length) out = { ...out, kind: 'report', status: 'noted', note: [out.note, 'Question answered by the bot'].filter(Boolean).join(' · ') };
-      }
+    } catch (e) {
+      console.error('group-agent', m.id, e);
+      errs.push((e as Error).message);
+      out = { ...out, status: out.records.length ? out.status : 'review', note: [out.note, 'Not finished: ' + (e as Error).message].filter(Boolean).join(' · ') };
     }
     // a message that changed a record is written at once; the rest in one go at the end
     if (out.records.length) {
       const { error: e3 } = await sb.from('wa_messages').upsert(row(m, out, rep));
-      if (e3) console.error('wa_messages', m.id, e3.message);
+      if (e3) { console.error('wa_messages', m.id, e3.message); errs.push('wa_messages: ' + e3.message); }
     } else rows.push(row(m, out, rep));
+    if (errs.length) res.failed.push({ id: m.id, error: errs.join('; ') });
     res.processed++;
     if (out.records.length) res.recorded++;
     if (out.status === 'review') res.review++;

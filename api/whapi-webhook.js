@@ -4650,26 +4650,26 @@ var require_RealtimeClient = __commonJS({
     var RECONNECT_INTERVALS = [1e3, 2e3, 5e3, 1e4];
     var DEFAULT_RECONNECT_FALLBACK = 1e4;
     function createMemorySessionStorage() {
-      const store = /* @__PURE__ */ new Map();
+      const store2 = /* @__PURE__ */ new Map();
       return {
         get length() {
-          return store.size;
+          return store2.size;
         },
         clear() {
-          store.clear();
+          store2.clear();
         },
         getItem(key3) {
-          return store.has(key3) ? store.get(key3) : null;
+          return store2.has(key3) ? store2.get(key3) : null;
         },
         key(index) {
           var _a2;
-          return (_a2 = Array.from(store.keys())[index]) !== null && _a2 !== void 0 ? _a2 : null;
+          return (_a2 = Array.from(store2.keys())[index]) !== null && _a2 !== void 0 ? _a2 : null;
         },
         removeItem(key3) {
-          store.delete(key3);
+          store2.delete(key3);
         },
         setItem(key3, value) {
-          store.set(key3, String(value));
+          store2.set(key3, String(value));
         }
       };
     }
@@ -7454,16 +7454,16 @@ var require_local_storage = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.memoryLocalStorageAdapter = memoryLocalStorageAdapter;
-    function memoryLocalStorageAdapter(store = {}) {
+    function memoryLocalStorageAdapter(store2 = {}) {
       return {
         getItem: (key3) => {
-          return store[key3] || null;
+          return store2[key3] || null;
         },
         setItem: (key3, value) => {
-          store[key3] = value;
+          store2[key3] = value;
         },
         removeItem: (key3) => {
-          delete store[key3];
+          delete store2[key3];
         }
       };
     }
@@ -17306,7 +17306,7 @@ var require_decoder = __commonJS({
           }
           return null;
         }
-        function receive(length) {
+        function receive2(length) {
           var n3 = 0;
           while (length > 0) {
             var bit = readBit();
@@ -17317,7 +17317,7 @@ var require_decoder = __commonJS({
           return n3;
         }
         function receiveAndExtend(length) {
-          var n3 = receive(length);
+          var n3 = receive2(length);
           if (n3 >= 1 << length - 1)
             return n3;
           return n3 + (-1 << length) + 1;
@@ -17362,7 +17362,7 @@ var require_decoder = __commonJS({
             var s2 = rs2 & 15, r3 = rs2 >> 4;
             if (s2 === 0) {
               if (r3 < 15) {
-                eobrun = receive(r3) + (1 << r3) - 1;
+                eobrun = receive2(r3) + (1 << r3) - 1;
                 break;
               }
               k3 += 16;
@@ -17386,7 +17386,7 @@ var require_decoder = __commonJS({
                 var s2 = rs2 & 15, r3 = rs2 >> 4;
                 if (s2 === 0) {
                   if (r3 < 15) {
-                    eobrun = receive(r3) + (1 << r3);
+                    eobrun = receive2(r3) + (1 << r3);
                     successiveACState = 4;
                   } else {
                     r3 = 16;
@@ -18905,14 +18905,14 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
       throw new JpegError(`invalid huffman sequence`);
     }
   }
-  function receive(e3) {
+  function receive2(e3) {
     let t3 = 0;
     for (; e3 > 0; ) t3 = t3 << 1 | readBit(), e3--;
     return t3;
   }
   function receiveAndExtend(e3) {
     if (e3 === 1) return readBit() === 1 ? 1 : -1;
-    let t3 = receive(e3);
+    let t3 = receive2(e3);
     return t3 >= 1 << e3 - 1 ? t3 : t3 + (-1 << e3) + 1;
   }
   function decodeBaseline(e3, t3) {
@@ -18949,7 +18949,7 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
       let r6 = decodeHuffman(e3.huffmanTableAC), i3 = r6 & 15, a3 = r6 >> 4;
       if (i3 === 0) {
         if (a3 < 15) {
-          _2 = receive(a3) + (1 << a3) - 1;
+          _2 = receive2(a3) + (1 << a3) - 1;
           break;
         }
         n3 += 16;
@@ -18967,7 +18967,7 @@ function decodeScan(e2, t2, n2, r3, i2, a2, o2, s2, c2, l2, u2 = false) {
       let r6 = t3 + Pe[n3], o3 = e3.blockData[r6] < 0 ? -1 : 1;
       switch (v2) {
         case 0:
-          if (c3 = decodeHuffman(e3.huffmanTableAC), a3 = c3 & 15, i3 = c3 >> 4, a3 === 0) i3 < 15 ? (_2 = receive(i3) + (1 << i3), v2 = 4) : (i3 = 16, v2 = 1);
+          if (c3 = decodeHuffman(e3.huffmanTableAC), a3 = c3 & 15, i3 = c3 >> 4, a3 === 0) i3 < 15 ? (_2 = receive2(i3) + (1 << i3), v2 = 4) : (i3 = 16, v2 = 1);
           else {
             if (a3 !== 1) throw new JpegError(`invalid ACn encoding`);
             y2 = receiveAndExtend(a3), v2 = i3 ? 2 : 3;
@@ -50634,1679 +50634,6 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
 // server/api/whapi-webhook.ts
 import crypto4 from "node:crypto";
 
-// src/data/schema.ts
-var TABLES = {
-  drivers: {
-    table: "drivers",
-    columns: { name: "text", status: "text", plate: "text", phone: "text", nat: "text", licClass: "text", licNo: "text", licExpiry: "date", medExpiry: "date", score: "float", ontime: "float", kpl: "float", harsh: "int", trips30: "int", joined: "text", advance: "float", branch: "text", lastSeen: "text", lastTruck: "text", source: "text" },
-    required: ["name"],
-    indexes: ["plate", "status"]
-  },
-  vehicles: {
-    table: "vehicles",
-    columns: { aid: "text", plate: "text", model: "text", make: "text", year: "int", trailer: "text", status: "text", branch: "text", owner: "text", odometer: "float", nextService: "text", gps: "text", docs: "text", driverId: "text", insuranceExp: "date", lastPing: "timestamptz", supervisor: "text", lat: "float", lng: "float", x: "float", y: "float", speed: "float", km24: "float", km7: "float", km30: "float", inYard: "bool", border: "text", borderSince: "timestamptz", lastMove: "timestamptz", near: "jsonb", insDays: "int" },
-    required: ["plate", "status"],
-    indexes: ["status", "driverId"],
-    refs: { driverId: "drivers(id) on delete set null" }
-  },
-  trips: {
-    table: "trips",
-    columns: { plate: "text", trailer: "text", driverId: "text", driver: "text", customer: "text", direction: "text", route: "text", cargo: "text", weight: "float", created: "timestamptz", deadline: "timestamptz", delivered: "timestamptz", day: "float", health: "text", late: "float", progress: "float", stage: "int", status: "text", tstatus: "text", why: "text", statusAt: "timestamptz", revenue: "float", profit: "float", near: "text", tripNo: "text", source: "text" },
-    required: ["plate", "status"],
-    indexes: ["plate", "status", "customer", "created"]
-  },
-  customers: {
-    table: "customers",
-    columns: { name: "text", industry: "text", trips: "int", revenue: "float", rev26: "float", ontime: "float", outstanding: "float", limit: "float", dso: "float", contact: "text", email: "text", phone: "text", city: "text", since: "date", last: "date", status: "text", portal: "bool" },
-    required: ["name"],
-    indexes: ["name"]
-  },
-  breakdowns: {
-    table: "breakdowns",
-    columns: { plate: "text", trip: "text", reason: "text", location: "text", reported: "timestamptz", etd: "timestamptz", mechanic: "text", load: "text", status: "text", resolved: "timestamptz", downH: "float", supervisor: "text", jobCard: "text", via: "text", source: "text" },
-    indexes: ["plate", "status", "reported"]
-  },
-  jobCards: {
-    table: "job_cards",
-    columns: { plate: "text", issue: "text", who: "text", cost: "float", ageH: "float", stage: "text", prio: "text", type: "text", opened: "timestamptz", loc: "text", source: "text" },
-    indexes: ["plate", "stage"]
-  },
-  documents: {
-    table: "documents",
-    columns: { kind: "text", name: "text", owner: "text", expiry: "timestamptz", resp: "text", renewal: "text", note: "text", premium: "float", cur: "text", assetType: "text", oos: "bool" },
-    indexes: ["owner", "expiry"]
-  },
-  incidents: {
-    table: "incidents",
-    columns: { title: "text", detail: "text", amount: "float", status: "text", type: "text", date: "timestamptz", plate: "text" },
-    indexes: ["plate", "date"]
-  },
-  notifications: {
-    table: "notifications",
-    columns: { mod: "text", title: "text", text: "text", time: "timestamptz", read: "bool", route: "text", resolved: "bool" },
-    indexes: ["time"]
-  },
-  inbox: {
-    table: "inbox_messages",
-    columns: { ch: "text", from: "text", text: "text", link: "text", time: "timestamptz", read: "bool" },
-    indexes: ["time", "link"]
-  },
-  gateLog: {
-    table: "gate_log",
-    columns: { plate: "text", trailer: "text", driver: "text", type: "text", yard: "text", time: "timestamptz", reason: "text", guard: "text", mins: "float" },
-    indexes: ["time", "plate"]
-  },
-  integrations: {
-    table: "integrations",
-    columns: { name: "text", cat: "text", desc: "text", freq: "text", color: "text", logo: "text", status: "text", last: "timestamptz", stat: "text" }
-  },
-  users: {
-    table: "app_users",
-    columns: { name: "text", email: "text", role: "text", branch: "text", status: "text", last: "timestamptz", twofa: "bool" },
-    indexes: ["email"]
-  },
-  audit: {
-    table: "audit_log",
-    columns: { time: "timestamptz", user: "text", action: "text", record: "text", device: "text" },
-    indexes: ["time"]
-  },
-  automations: {
-    table: "automations",
-    columns: { name: "text", desc: "text", channel: "text", on: "bool", sent: "int" }
-  },
-  /* WhatsApp assistant allowlist: the backend (server/fleet-chat/auth.ts) reads it on every message. */
-  chatUsers: {
-    table: "chat_users",
-    columns: { name: "text", phone: "text", role: "text", status: "text", added: "timestamptz", addedBy: "text", lastUsed: "timestamptz" },
-    required: ["phone", "role", "status"],
-    indexes: ["phone"]
-  },
-  /* Modules without an FCL source yet: columns are added when their pages are ported. */
-  orders: { table: "orders", columns: {} },
-  invoices: { table: "invoices", columns: {} },
-  payables: { table: "payables", columns: {} },
-  settlements: { table: "settlements", columns: {} },
-  lpos: { table: "lpos", columns: {} },
-  fuelChecks: { table: "fuel_checks", columns: {} },
-  stations: { table: "stations", columns: {} },
-  parts: { table: "parts", columns: {} },
-  tyres: { table: "tyres", columns: {} },
-  services: { table: "services", columns: {} },
-  purchaseOrders: { table: "purchase_orders", columns: {} },
-  borders: { table: "borders", columns: {} },
-  vouchers: { table: "vouchers", columns: {} }
-};
-var COLLECTIONS = Object.keys(TABLES);
-var SETTINGS_KEYS = ["company", "fuelRules", "approvals", "metrics", "dailyAlerts", "supervisors", "snap", "build"];
-var snake = (s2) => s2.replace(/[A-Z]/g, (c2) => "_" + c2.toLowerCase());
-function toRow(key3, rec) {
-  const def = TABLES[key3];
-  const row = { id: rec.id };
-  const extra = {};
-  for (const [k2, v2] of Object.entries(rec)) {
-    if (k2 === "id") continue;
-    const type = def.columns[k2];
-    if (!type) {
-      if (v2 !== void 0) extra[k2] = v2;
-      continue;
-    }
-    row[snake(k2)] = v2 === "" && type !== "text" ? null : v2 ?? null;
-  }
-  row.extra = extra;
-  return row;
-}
-function fromRow(key3, row) {
-  const def = TABLES[key3];
-  const rec = { id: row.id, ...row.extra || {} };
-  for (const [k2, type] of Object.entries(def.columns)) {
-    let v2 = row[snake(k2)];
-    if (v2 != null && type === "timestamptz") v2 = new Date(v2).toISOString();
-    rec[k2] = v2 ?? null;
-  }
-  return rec;
-}
-
-// src/lib/format.ts
-var TZ_OFFSET = 3 * 36e5;
-var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var p2 = (n2) => String(n2).padStart(2, "0");
-var money = (n2, d2) => {
-  if (n2 == null || isNaN(n2)) return "\u2014";
-  const neg = n2 < 0;
-  const a2 = Math.abs(n2);
-  let s2;
-  if (d2 === "k") s2 = a2 >= 1e6 ? "$" + (a2 / 1e6).toFixed(2) + "M" : a2 >= 1e3 ? "$" + (a2 / 1e3).toFixed(a2 >= 1e5 ? 0 : 1) + "k" : "$" + Math.round(a2);
-  else s2 = "$" + a2.toLocaleString("en-US", { maximumFractionDigits: d2 == null ? 0 : d2, minimumFractionDigits: d2 == null ? 0 : d2 });
-  return (neg ? "\u2212" : "") + s2;
-};
-var num = (n2, d2 = 0) => n2 == null || isNaN(n2) ? "\u2014" : Number(n2).toLocaleString("en-US", { maximumFractionDigits: d2, minimumFractionDigits: d2 });
-var pct = (n2, d2 = 0) => n2 == null || isNaN(n2) ? "\u2014" : (n2 * 100).toFixed(d2) + "%";
-var sum = (arr, f2) => arr.reduce((a2, x3) => a2 + (f2(x3) || 0), 0);
-var eat = (x3) => new Date(new Date(x3).getTime() + TZ_OFFSET);
-var date = (iso3, withTime) => {
-  if (!iso3) return "\u2014";
-  const t2 = new Date(iso3);
-  if (isNaN(t2.getTime())) return String(iso3);
-  const d2 = /^\d{4}-\d{2}-\d{2}$/.test(String(iso3)) ? t2 : eat(t2);
-  return withTime ? d2.getUTCDate() + " " + MON[d2.getUTCMonth()] + ", " + p2(d2.getUTCHours()) + ":" + p2(d2.getUTCMinutes()) : d2.getUTCDate() + " " + MON[d2.getUTCMonth()] + " " + d2.getUTCFullYear();
-};
-var refTime = null;
-var setRefTime = (t2) => {
-  refTime = t2;
-};
-var now = () => refTime != null ? refTime : Date.now();
-var ago = (iso3) => {
-  if (!iso3) return "\u2014";
-  const m2 = Math.round((now() - new Date(iso3).getTime()) / 6e4);
-  if (m2 < 1) return "just now";
-  if (m2 < 60) return m2 + " min ago";
-  const h2 = Math.round(m2 / 60);
-  if (h2 < 24) return h2 + " h ago";
-  return Math.round(h2 / 24) + " d ago";
-};
-var uid = (p) => p + Math.random().toString(36).slice(2, 7).toUpperCase();
-
-// src/lib/xlsxTemplate.ts
-var CRC = (() => {
-  const t2 = new Uint32Array(256);
-  for (let n2 = 0; n2 < 256; n2++) {
-    let c2 = n2;
-    for (let k2 = 0; k2 < 8; k2++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
-    t2[n2] = c2 >>> 0;
-  }
-  return t2;
-})();
-
-// src/lib/fuel.ts
-var isFuel = (l2) => !!l2 && l2.v === 2;
-var fuelRecs = (lpos) => lpos.filter(isFuel);
-var round = (n2, cur) => cur === "USD" ? Math.round(n2 * 100) / 100 : Math.round(n2);
-var lineAmount = (litres, rate, cur) => round(litres * rate, cur);
-function parseFuelMessage(text2) {
-  const t2 = String(text2 || "");
-  const plates = [...new Set([...t2.toUpperCase().matchAll(/\bT\s*(\d{3})\s*([A-Z]{3})\b/g)].map((m2) => "T " + m2[1] + " " + m2[2]))];
-  const n2 = (s2) => s2 ? +s2.replace(/,/g, "") || null : null;
-  const litres = n2(/(\d[\d,]*(?:\.\d+)?)\s*(?:l\b|lt|ltr|ltrs|litre|litres|liter|liters)/i.exec(t2)?.[1]);
-  const rate = n2(/(?:rate|@|price|bei)\s*[:=]?\s*(?:tzs|tsh|tshs|usd|\$)?\s*(\d[\d,]*(?:\.\d+)?)/i.exec(t2)?.[1]);
-  const currency = /\busd\b|\$/i.test(t2) ? "USD" : /\b(tzs|tsh|tshs)\b/i.test(t2) ? "TZS" : null;
-  return { plates, litres, rate, currency };
-}
-var nextFuelId = (lpos) => "FR-" + String(Math.max(0, ...lpos.map((l2) => String(l2.id)).filter((s2) => s2.startsWith("FR-")).map((s2) => +s2.slice(3) || 0)) + 1).padStart(4, "0");
-function blankFuel(p) {
-  const rate = p.rate || 0;
-  return {
-    v: 2,
-    trip: "",
-    driver: "",
-    rate,
-    amount: lineAmount(p.litres, rate, p.currency || "TZS"),
-    currency: "TZS",
-    supplier: "",
-    supplierTin: "",
-    description: "Diesel",
-    note: "",
-    source: "app",
-    waText: "",
-    requested: (/* @__PURE__ */ new Date()).toISOString(),
-    requestedBy: "",
-    status: "Requested",
-    lpoNo: "",
-    lpoDate: "",
-    issued: "",
-    issuedBy: "",
-    vat: 0,
-    invoice: null,
-    diffs: [],
-    cancelled: "",
-    cancelReason: "",
-    ...p
-  };
-}
-
-// src/lib/waAgents.ts
-var BUILTIN = [
-  { id: "fuel", name: "Fuel issued", about: "Litres given to trucks \u2014 loading fuel, return fuel, top-ups", color: "#2E90FA", words: ["fuel", "diesel", "mafuta", "litre", "liter", "ltr", "lts"], skip: ["fuel price"], needTruck: true, extract: "litres", groups: [], on: true, builtin: true },
-  { id: "money", name: "Money paid", about: "Allowances, advances and payments with the amount", color: "#12B76A", words: ["allowance", "posho", "advance", "paid", "payment", "tsh", "tzs", "usd", "lashing", "refund", "lipa"], skip: [], needTruck: false, extract: "money", groups: [], on: true, builtin: true },
-  { id: "breakdown", name: "Breakdowns & repairs", about: "Trucks broken down, tyres, mechanics, spare parts", color: "#F04438", words: ["breakdown", "break down", "broke", "puncture", "burst", "tyre", "tire", "mechanic", "fundi", "garage", "haribika", "overheat", "leak", "clutch", "gearbox", "brake", "spare", "towing"], skip: [], needTruck: true, extract: "money", groups: [], on: true, builtin: true },
-  { id: "docs", name: "Documents & e-seal", about: "Missing papers, e-seal, T1, bond, clearance, manifests", color: "#7A5AF8", words: ["document", "docs", "e-seal", "eseal", "seal", "t1", "bond", "clearance", "manifest", "permit", "release", "rit"], skip: [], needTruck: true, extract: "none", groups: [], on: true, builtin: true },
-  { id: "border", name: "Border & queues", about: "Queues and crossings at Tunduma, Kasumbalesa, Sakania, Nakonde", color: "#F79009", words: ["border", "queue", "crossed", "crossing", "kasumbalesa", "tunduma", "nakonde", "sakania", "whisky"], skip: [], needTruck: true, extract: "none", groups: [], on: true, builtin: true },
-  { id: "police", name: "Police, fines & weighbridge", about: "Traffic police, fines, overload and weighbridge slips", color: "#B42318", words: ["police", "polisi", "trafiki", "traffic", "fine", "faini", "weighbridge", "weigh bridge", "overload", "tanroads"], skip: ["fine thanks", "its fine", "it's fine"], needTruck: false, extract: "money", groups: [], on: true, builtin: true },
-  { id: "accident", name: "Accidents", about: "Accidents, overturns and collisions", color: "#E31B54", words: ["accident", "ajali", "overturn", "collision", "collided", "crash", "rollover"], skip: [], needTruck: false, extract: "none", groups: [], on: true, builtin: true },
-  { id: "loading", name: "Loading & delivery", about: "Loaded, offloaded, delivered, standby for loading", color: "#06AED4", words: ["loaded", "loading", "offload", "delivered", "tipped", "discharge", "standby"], skip: ["loading fuel", "loading allowance"], needTruck: true, extract: "none", groups: [], on: true, builtin: true }
-];
-var esc = (s2) => s2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-function wordsRe(words) {
-  const w2 = words.map((x3) => x3.trim()).filter(Boolean);
-  if (!w2.length) return null;
-  return new RegExp("(^|[^\\p{L}\\p{N}])(" + w2.map((x3) => esc(x3).replace(/\s+/g, "\\s*")).join("|") + ")", "iu");
-}
-var PLATE = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
-var normPlate = (s2) => {
-  const c2 = String(s2 || "").replace(/\s+/g, "").toUpperCase();
-  return /^T\d{3}[A-Z]{3}$/.test(c2) ? "T " + c2.slice(1, 4) + " " + c2.slice(4) : c2;
-};
-var LITRES = /(\d[\d,]*(?:\.\d+)?)\s*(?:litres?|liters?|ltrs?|lts|l)\b/gi;
-var MONEY = /(?:(tsh|tzs|usd|zmw|\$|\bk)\s?(\d[\d,]*(?:\.\d+)?))|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?\s?k\b|\d+(?:\.\d+)?(?=\s?(?:\$|tsh|tzs|usd|zmw|\/=)))\s*(tsh|tzs|usd|zmw|\/=|\$)?/gi;
-var num2 = (s2) => parseFloat(s2.replace(/,/g, ""));
-function readValues(text2, kind, plates) {
-  if (kind === "none") return [];
-  const out = [];
-  let last = plates.length === 1 ? plates[0] : null;
-  text2.split(/\n/).forEach((line2) => {
-    const lp = [...new Set([...line2.matchAll(PLATE)].map((x3) => "T " + x3[1] + " " + x3[2]))];
-    if (lp.length) last = lp.length === 1 ? lp[0] : null;
-    const clean3 = line2.replace(PLATE, " ").replace(/\+?\d[\d•\s]{8,}\d/g, " ").replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, " ").replace(/\b\d{1,2}[:.]\d{2}\s?(am|pm)?\b/gi, " ");
-    if (kind === "litres") {
-      if (/\b(oil|coolant|grease|water|adblue)\b/i.test(line2) && !/\b(fuel|diesel|mafuta)\b/i.test(line2)) return;
-      for (const m2 of clean3.matchAll(LITRES)) {
-        const n2 = num2(m2[1]);
-        if (n2 > 0 && n2 <= 5e3) out.push({ n: n2, unit: "L", plate: last, raw: m2[0].trim() });
-      }
-    } else {
-      for (const m2 of clean3.replace(LITRES, " ").matchAll(MONEY)) {
-        let cur = (m2[1] || m2[4] || "").toLowerCase();
-        let n2 = num2(m2[2] || m2[3]);
-        const tail2 = (m2[3] || "").trim().slice(-1).toLowerCase();
-        if (tail2 === "k" && !m2[1]) n2 *= 1e3;
-        if (cur === "k") cur = "zmw";
-        if (cur === "$" || cur === "usd") cur = "usd";
-        if (cur === "tsh" || cur === "/=") cur = "tzs";
-        if (!cur && n2 < 1e3) continue;
-        if (!n2 || n2 > 1e9) continue;
-        out.push({ n: n2, unit: (cur || "tzs?").toUpperCase(), plate: last, raw: m2[0].trim().replace(/,$/, "") });
-      }
-    }
-  });
-  return out;
-}
-var fmtVal = (v2) => v2.unit === "L" ? v2.n.toLocaleString() + " L" : (v2.unit === "TZS?" ? "TZS " : v2.unit + " ") + v2.n.toLocaleString() + (v2.unit === "TZS?" ? "*" : "");
-
-// src/lib/groupAgentRules.ts
-var W = (id) => BUILTIN.find((b2) => b2.id === id)?.words || [];
-var RULES = [
-  { kind: "fixed", label: "Back on road", does: "Closes the truck's open breakdown; downtime from the two message times", words: ["back on road", "back on the road", "fixed", "repaired", "sorted", "resumed", "moving again", "imetengenezwa", "imepona"], skip: ["not fixed", "be fixed", "get fixed", "being fixed", "not repaired", "be repaired", "not yet", "bado"] },
-  { kind: "accident", label: "Accident", does: "Opens an incident (Collision) and alerts Insurance & fines", words: W("accident") },
-  { kind: "breakdown", label: "Breakdown", does: "Opens a breakdown and a job card, marks the truck Breakdown", words: ["breakdown", "break down", "broke down", "broken down", "haribika", "imeharibika", "imekufa", "overheat", "towing", "tow truck", "stranded", "burst", "puncture", "engine failure", "not starting", "failed to start", "won't start", "hazimi"] },
-  { kind: "job", label: "Repair / job card", does: "Opens a job card (or adds to the repair job card opened from WhatsApp in the last 48 h)", words: ["job card", "jobcard", "service", "servicing", "repair", "mechanic", "fundi", "garage", "workshop", "spare", "replace", "tyre", "tire", "gearbox", "clutch", "brake", "alternator", "starter", "battery", "radiator", "turbo", "oil change", "grease", "welding", "leak", "matengenezo"], skip: ["customs service", "customs services", "pay service", "pay services", "clearing service", "clearing services", "agency services", "customer service"] },
-  { kind: "fine", label: "Police & fines", does: "Kept with the amounts read; no record", words: W("police"), skip: BUILTIN.find((b2) => b2.id === "police")?.skip, extract: "money" },
-  { kind: "fuel", label: "Fuel", does: "Kept with the litres read; no record", words: W("fuel"), skip: ["fuel price"], extract: "litres" },
-  { kind: "money", label: "Money", does: "Kept with the amounts read; no record", words: W("money"), extract: "money" },
-  { kind: "docs", label: "Documents", does: "Kept; no record", words: W("docs") },
-  { kind: "border", label: "Border", does: "Kept; no record", words: W("border") }
-];
-var RECORDING = ["breakdown", "fixed", "job", "accident"];
-var KIND_LABEL = { ...Object.fromEntries(RULES.map((r3) => [r3.kind, r3.label])), update: "Truck update", report: "Report request", other: "Other" };
-var COMPILED = RULES.map((r3) => ({ ...r3, re: wordsRe(r3.words), skipRe: wordsRe(r3.skip || []) }));
-function classify(text2) {
-  return COMPILED.find((r3) => r3.re.test(text2) && !(r3.skipRe && r3.skipRe.test(text2))) || null;
-}
-var REPORTS = [
-  [/over ?speed|speeding/, "overspeed_report", "Overspeed"],
-  [/night/, "night_driving_report", "Night driving"],
-  [/geo ?fence/, "geofence_report", "Geofence"],
-  [/movement|mileage|distance|\bkm\b/, "daily_movement_report", "Daily movement"],
-  [/driver/, "driver_performance_report", "Driver performance"],
-  [/transit position/, "transit_position_report", "Transit position"],
-  [/transit|on the road/, "transit_report", "Transit"],
-  [/break ?downs?/, "breakdown_report", "Breakdowns"],
-  [/border/, "border_report", "Border"],
-  [/yard/, "yard_report", "Yard"],
-  [/overdue|late/, "overdue_trips", "Overdue trips"],
-  [/compliance|insurance/, "compliance_report", "Compliance"],
-  [/alert/, "alerts", "Alerts"],
-  [/fleet|status/, "fleet_status", "Fleet status"]
-];
-var REPORT_INTENTS = REPORTS.map((r3) => r3[1]);
-var REPORT_WORD = /\b(over ?speed(ing)?|speeding|driving|night|movement|mileage|distance|geo ?fences?|drivers?|performance|position|transit|break ?downs?|border|yard|overdue|compliance|insurance|alerts?|status|fleet)\s+reports?\b/;
-function reportCommand(text2) {
-  const t2 = text2.trim();
-  const low = t2.toLowerCase();
-  if (t2.length > 80) return null;
-  if (/^[#/!]\s*(reports?|help|menu)\s*[.!?]*$/.test(low) || /^reports?\s*[.!?]*$/.test(low)) return { intent: "help", name: "List of reports", plate: "" };
-  if (!/^[#/!]/.test(t2) && !/^fleet status\b/.test(low) && !REPORT_WORD.test(low)) return null;
-  const hit = REPORTS.find(([re2]) => re2.test(low));
-  if (!hit) return null;
-  const p = t2.match(/\bT\s?(\d{3})\s?([A-Z]{3})\b/i);
-  return { intent: hit[1], name: hit[2], plate: p ? "T " + p[1] + " " + p[2].toUpperCase() : "", text: t2 };
-}
-var REPORT_HELP = "\u{1F4CA} *FCL Fleet* \xB7 Reports you can ask for here (send the words):\n" + ["overspeed report", "night driving report", "movement report", "geofence report", "driver report", "transit position report", "transit report", "breakdown report", "border report", "yard report", "overdue report", "compliance report", "alerts report", "fleet status"].map((x3) => "\u2022 " + x3).join("\n") + '\nAdd a truck for one truck only, e.g. "overspeed report T939EQK".\nAdd a day or period, e.g. "movement report yesterday", "overspeed report 5 Dec", "night driving report last week". Without one, the report is for yesterday.';
-
-// src/lib/truckNotes.ts
-var KIND_META = {
-  location: { label: "Location", icon: "pin", tone: "blue" },
-  issue: { label: "Issue / repair", icon: "wrench", tone: "red" },
-  fixed: { label: "Sorted", icon: "check", tone: "green" },
-  receipt: { label: "Receipt pending", icon: "receipt", tone: "amber" },
-  insurance: { label: "Insurance claim", icon: "shield", tone: "purple" },
-  money: { label: "Money asked", icon: "dollar", tone: "green" },
-  payment: { label: "Paid (M-Pesa)", icon: "dollar", tone: "green" },
-  driver: { label: "Driver", icon: "user", tone: "blue" },
-  docs: { label: "Documents / POD", icon: "file", tone: "gray" },
-  police: { label: "Police / fine", icon: "shield", tone: "red" },
-  update: { label: "Update", icon: "message", tone: "gray" }
-};
-var W2 = (words) => new RegExp("(^|[^\\p{L}\\p{N}])(" + words + ")", "iu");
-var SECTIONS = [
-  [/^\W*un-?booked\b/i, "unbooked"],
-  [/^\W*booked\b/i, "booked"],
-  [/^\W*(repairs?|matengenezo|workshop|breakdowns?)\W*$/i, "issue"],
-  [/^\W*pending\s+(rcts?|receipts?|risiti)|^\W*(rcts?|receipts?|risiti)\s+pending/i, "receipt"],
-  [/^\W*insurance|^\W*claims?\b|^\W*bima\b/i, "insurance"]
-];
-var FIXED = W2("sorted|fixed|repaired|resolved|done|completed|released|back on (the )?road|imetengenezwa|imepona|tayari|imeachiliwa|imekamilika");
-var NOT_FIXED = W2("not (yet )?(sorted|fixed|done|repaired)|bado|to be fixed|waiting|to fix|will sort|tutatengeneza");
-var INSURANCE = W2("insurance|claim|stolen|missing|theft|bima|imeibiwa|wizi");
-var POLICE = W2("police|polisi|trafiki|traffic|fine|faini|notification|admission of guilt");
-var RECEIPT = W2("rcts?|receipts?|risiti|risit");
-var ISSUE = W2("repairs?|issues?|problems?|tyres?|tires?|pancha|puncture|brake|brakeshoe|battery|fuel system|boya|engine|injini|gear|clutch|leak|fundi|mechanic|service|breakdown|break down|haribika|imeharibika|imekufa|overheat|spring|radiator|alternator|starter|flasher|welding|bearing|hose|kiper|propeller|differential|shock|door|mirror|light|taa|imeungua");
-var REFUND = W2("refund|advance|allowance|posho|lipa|paid|payment");
-var DRIVER = W2("driver|dereva|madereva");
-var DOCS = W2("pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?|exit note|exit notes|staff ?room");
-var MONEY2 = /\b(tsh|tzs|usd|zmw|kwacha)\b|\$\s?\d|\bk\s?\d|\d\s?k\b|\/=|\/-|\d{1,3}(,\d{3})+/i;
-var TOWN = /\b(tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka)\b/i;
-var PLACE = /\b(yard|offloading(?: point)?|loading(?: point)?|loaded|tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|dcg|mine|border|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka|parking|garage|workshop)\b/i;
-var PLATE2 = /\bT\s?(\d{3})\s?([A-Z]{3})\b/gi;
-var INTRO = /\b(kindly find|find (the )?(report|below|attached)|here below|summary report|report (for|of) (the|this|today)|as (per )?below|as follows)\b/i;
-var clean = (t2) => t2.replace(/\+?\d{3}\s?•+[\s•]*\d*/g, " ").replace(/•+[\s•]*\d*/g, " ").replace(/\b0\d{3}\s?\d{3}\s?\d{3}\b/g, " ").replace(/\b255\d{9}\b/g, " ").replace(/@[\p{L}\p{N}_]+(\s+user)?/gu, " ").replace(/^your next ride could be[^\n]*?win\.\s*/i, "");
-function fleetOf(plates) {
-  const count = /* @__PURE__ */ new Map();
-  for (const p of plates) {
-    const n2 = normPlate(p);
-    if (!/^T \d{3} [A-Z]{3}$/.test(n2)) continue;
-    const d2 = n2.slice(2, 5);
-    count.set(d2, [.../* @__PURE__ */ new Set([...count.get(d2) || [], n2])]);
-  }
-  return { byDigits: new Map([...count].filter(([, v2]) => v2.length === 1).map(([d2, v2]) => [d2, v2[0]])) };
-}
-function trucksIn(line2, F2) {
-  const plates = [];
-  let rest = line2.replace(PLATE2, (_m, d2, l2) => {
-    plates.push("T " + d2 + " " + l2.toUpperCase());
-    return " ";
-  });
-  rest = rest.replace(/(^|[^\d,.:/\\$])(\d{3})(?![\d,.:]|\s?(?:k\b|kg|km|tons?|ltrs?|litres?|liters?|lts|l\b|\/=|\/-|000|pcs|hrs?|days?|mins?))/gi, (m2, pre, d2) => {
-    if (/(day|siku|tsh|tzs|usd|zmw|rct of|of)\s*$/i.test(line2.slice(0, line2.indexOf(m2) + pre.length))) return m2;
-    const p = F2.byDigits.get(d2);
-    if (!p) return m2;
-    plates.push(p);
-    return pre + " ";
-  });
-  if (plates.length) rest = rest.replace(/(^|\s)[Tt](?=\s|$)/g, " ");
-  return { plates: [...new Set(plates)], rest: rest.replace(/^[\s.\-–—•*_:)(]*(?:\d{1,2}[.)]\s+)?/, "").replace(/\s*[/,&]+\s*(?=[/,&\s]*$)/, "").replace(/\s{2,}/g, " ").replace(/^[-–—_:,.\s/]+|[-–—_:,\s/]+$/g, "").trim() };
-}
-function money2(s2) {
-  const m2 = s2.match(/(tsh|tzs|usd|zmw|\$|k)\s?([\d,]+(?:\.\d+)?)|([\d,]{3,}(?:\.\d+)?)\s?(k\b|\/=|\/-|tsh|tzs)?/i);
-  if (!m2) return "";
-  if (m2[2]) {
-    const c2 = m2[1].toLowerCase();
-    return (c2 === "k" || c2 === "zmw" ? "ZMW" : c2 === "$" || c2 === "usd" ? "USD" : "TZS") + " " + m2[2].replace(/\.00$/, "");
-  }
-  if (m2[4] && /^k$/i.test(m2[4])) return "TZS " + m2[3] + "k";
-  return /,\d{3}/.test(m2[3]) ? "TZS " + m2[3].replace(/\.00$/, "").replace(/\/[=-]$/, "") : "";
-}
-function kindOf(rest, section2) {
-  if (section2 && section2 !== "update") return section2;
-  if (FIXED.test(rest) && !NOT_FIXED.test(rest)) return "fixed";
-  if (INSURANCE.test(rest)) return DOCS.test(rest) && !/insurance|claim|bima|stolen|theft|imeibiwa|wizi/i.test(rest) ? "docs" : "insurance";
-  if (RECEIPT.test(rest)) return "receipt";
-  if (POLICE.test(rest)) return "police";
-  if (REFUND.test(rest)) return "money";
-  if (DRIVER.test(rest)) return "driver";
-  if (ISSUE.test(rest)) return "issue";
-  if (DOCS.test(rest)) return "docs";
-  if (MONEY2.test(rest)) return "money";
-  if (PLACE.test(rest)) return "location";
-  return "update";
-}
-function notesOf(m2, F2, paysFor) {
-  const text2 = clean(m2.text);
-  const out = [];
-  const add2 = (plate2, kind, line2, extra = {}) => {
-    const lit = line2.match(/(\d+(?:\.\d+)?)\s*(ltrs?|litres?|liters?|lts)\b/i);
-    const day2 = line2.match(/\b(?:day|siku)\s*(\d{1,3})\b/i);
-    const place2 = line2.match(TOWN)?.[0] || line2.match(PLACE)?.[0] || "";
-    out.push({ key: m2.id + ":" + out.length, plate: plate2, kind, t: m2.t, g: m2.g, who: m2.who, text: line2.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money2(line2), litres: lit ? +lit[1] : 0, days: day2 ? +day2[1] : 0, booking: "", seen: 1, first: m2.t, msg: m2, ...extra });
-  };
-  const pay = text2.match(/confirmed\.?\s*tsh\s?([\d,]+(?:\.\d+)?)\s+(?:sent to|paid to)\s+(.+?)\s+on\s+\d/i);
-  if (pay) {
-    const trucks = /* @__PURE__ */ new Set();
-    text2.split("\n").forEach((l2) => trucksIn(l2, F2).plates.forEach((p) => trucks.add(p)));
-    const linked = !trucks.size && paysFor ? paysFor : null;
-    if (linked) linked.plates.forEach((p) => trucks.add(p));
-    const to2 = pay[2].replace(/[-–\s]+$/, "").replace(/^\W+/, "").trim();
-    trucks.forEach((p) => add2(p, "payment", "M-Pesa TZS " + pay[1].replace(/\.00$/, "") + " sent to " + to2 + (linked ? " \xB7 for \u201C" + linked.line.slice(0, 60) + "\u201D" : "") + (trucks.size > 1 ? " (for " + trucks.size + " trucks)" : ""), { amount: "TZS " + pay[1].replace(/\.00$/, "") }));
-    return out;
-  }
-  let section2 = "";
-  let booking = "";
-  let ctx = [];
-  let bare = false;
-  let head2 = "";
-  let headNext = false;
-  const lines = text2.split(/\n/).map((raw) => raw.replace(/\s+/g, " ").trim());
-  const blank = (l2) => !l2 || /^[*\-_=~.\s]+$/.test(l2);
-  const trucksNext = (i2) => {
-    for (let j2 = i2 + 1; j2 < lines.length; j2++) if (!blank(lines[j2])) return trucksIn(lines[j2], F2).plates.length > 0;
-    return false;
-  };
-  let afterBlank = true;
-  for (let i2 = 0; i2 < lines.length; i2++) {
-    const line2 = lines[i2];
-    if (blank(line2)) {
-      if (/^[*\-_=~]{3,}/.test(line2)) ctx = [];
-      afterBlank = true;
-      headNext = false;
-      continue;
-    }
-    const wasBlank = afterBlank;
-    afterBlank = false;
-    const { plates, rest } = trucksIn(line2, F2);
-    if (!plates.length) {
-      const sec = SECTIONS.find(([re2]) => re2.test(line2));
-      if (sec && (trucksNext(i2) || !ctx.length)) {
-        const k3 = sec[1];
-        if (k3 === "booked" || k3 === "unbooked") {
-          booking = k3;
-          section2 = "location";
-        } else {
-          section2 = k3;
-          booking = "";
-        }
-        ctx = [];
-        continue;
-      }
-      bare = false;
-      const k0 = kindOf(line2, "");
-      const nameOnly = k0 === "update" && /^[\p{L}'. ]+$/u.test(line2) && line2.split(" ").length <= 3;
-      const heading = trucksNext(i2) && (wasBlank || !ctx.length);
-      if (heading) ctx = [];
-      head2 = heading && !nameOnly && line2.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line2) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line2) && !INTRO.test(line2) ? line2 : "";
-      headNext = !!head2;
-      if (ctx.length && line2.length > 2 && !nameOnly) ctx.forEach((p) => add2(p, k0, line2));
-      continue;
-    }
-    if (rest.replace(/\W/g, "").length <= 2 || rest.length < 40 && PLACE.test(rest) && !/\s\w+\s\w+\s\w+\s\w+/.test(rest)) {
-      const only = rest.replace(/\W/g, "").length <= 2;
-      ctx = bare && only ? [.../* @__PURE__ */ new Set([...ctx, ...plates])] : plates;
-      bare = only;
-      if (rest.replace(/\W/g, "").length > 2) {
-        plates.forEach((p) => add2(p, booking ? "location" : kindOf(rest, section2), rest, { booking }));
-        if (head2 && headNext && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
-      } else if (head2 && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
-      continue;
-    }
-    if (head2 && headNext && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
-    ctx = [];
-    bare = false;
-    if (!headNext) head2 = "";
-    const k2 = booking ? "location" : kindOf(rest, section2);
-    plates.forEach((p) => add2(p, k2, rest, { booking }));
-  }
-  return out;
-}
-var ETA = /\beta\b\s*(?:to\s+)?([a-z][a-z ]{0,20}?)?\s*[:\-–=]?\s*(\d{1,2})\s*[./-]\s*(\d{1,2})(?:\s*[./-]\s*(\d{2,4}))?(?![\d.])/i;
-function etaOf(n2) {
-  const m2 = n2.text.match(ETA);
-  if (!m2) return null;
-  const d2 = +m2[2], mo2 = +m2[3];
-  if (d2 < 1 || d2 > 31 || mo2 < 1 || mo2 > 12) return null;
-  let y2 = m2[4] ? +m2[4] < 100 ? 2e3 + +m2[4] : +m2[4] : new Date(n2.t).getUTCFullYear();
-  if (!m2[4]) {
-    const at2 = Date.UTC(y2, mo2 - 1, d2);
-    if (at2 < n2.t - 60 * 864e5) y2++;
-    else if (at2 > n2.t + 300 * 864e5) y2--;
-  }
-  const word = (m2[1] || "").trim();
-  const to2 = TOWN.test(word) ? word : n2.place;
-  return { date: y2 + "-" + String(mo2).padStart(2, "0") + "-" + String(d2).padStart(2, "0"), to: to2 ? /^dar\b/i.test(to2) ? "Dar es Salaam" : to2[0].toUpperCase() + to2.slice(1).toLowerCase() : "" };
-}
-var norm = (s2) => s2.toLowerCase().replace(/\bday\s*\d+\b/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-function buildNotes(msgs, fleetPlates2) {
-  const F2 = fleetOf(fleetPlates2);
-  const last = /* @__PURE__ */ new Map();
-  const all = [];
-  for (const m2 of [...msgs].sort((a2, b2) => a2.t - b2.t)) {
-    const prev = last.get(m2.g);
-    const open = prev && !prev.paid && m2.t - prev.t <= 3 * 36e5 ? prev : void 0;
-    const ns2 = notesOf(m2, F2, open);
-    all.push(...ns2);
-    if (ns2.some((n2) => n2.kind === "payment")) {
-      if (open && ns2.some((n2) => n2.text.includes(" \xB7 for \u201C"))) open.paid = true;
-      continue;
-    }
-    const asks = ns2.filter((n2) => n2.kind === "money" || n2.amount && n2.kind !== "insurance");
-    if (asks.length) last.set(m2.g, { plates: [...new Set(asks.map((n2) => n2.plate))], line: ns2.map((n2) => n2.text).find((x3) => !/^\W*(tsh|tzs|k|usd)?\s?[\d,.]+\W*$/i.test(x3)) || asks[0].text, t: m2.t, paid: false });
-  }
-  all.sort((a2, b2) => b2.t - a2.t);
-  const by = /* @__PURE__ */ new Map();
-  const seen = /* @__PURE__ */ new Map();
-  for (const n2 of all) {
-    const claim = n2.kind === "insurance" ? n2.text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b/) : null;
-    const k2 = n2.plate + "|" + n2.kind + "|" + (claim ? "claim " + +claim[1] + "." + +claim[2] + "." + claim[3].slice(-2) : norm(n2.text));
-    const newer = seen.get(k2);
-    if (newer) {
-      newer.seen++;
-      newer.first = n2.t;
-      continue;
-    }
-    seen.set(k2, n2);
-    (by.get(n2.plate) || by.set(n2.plate, []).get(n2.plate)).push(n2);
-  }
-  return by;
-}
-
-// src/lib/groupAgent.ts
-function truckUpdate(text2, fleetPlates2) {
-  const n2 = [...buildNotes([{ id: "m", g: "", t: 0, who: "", text: text2 }], fleetPlates2)].map(([p, ns2]) => [p, ns2.filter((x3) => !/\?\s*$/.test(x3.text) && x3.text.replace(/[^\p{L}]/gu, "").length > 3)]).filter(([, ns2]) => ns2.length);
-  if (!n2.length) return null;
-  return { plates: n2.map(([p]) => p), note: n2.map(([p, ns2]) => p + " \xB7 " + KIND_META[ns2[0].kind].label + ": " + ns2[0].text).join("; ") };
-}
-var PLATE3 = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
-var PLATE_ANY_CASE = /\b[Tt]\s?(\d{3})\s?([A-Za-z]{3})\b/g;
-var SHORT = /\b(?:[Tt]\s?|truck\s+|gari\s+|lori\s+)(\d{3})\b(?![,.]\d)(?!\s{0,2}[A-Za-z]{3}\b)/gi;
-var BARE = /(?<![\d,.])\d{3}(?!\d)(?:\s*(?:\/|,|&|\bna\b|\band\b)\s*\d{3}(?![\d]|[,.]\d))+/gi;
-var UNIT_AFTER = /^\s*(?:l\b|lit|ltr|lts|km|kg|tsh|tzs|usd|\/=|\/-|%|k\b)/i;
-var compact = (s2) => String(s2 || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-var iso = (t2) => new Date(t2).toISOString();
-var ACTIVE = ["Loading", "In transit", "At border"];
-var findTruck = (db, plate2) => db.vehicles.find((v2) => compact(v2.plate) === compact(plate2));
-function trucksIn2(db, text2) {
-  const named = [...new Set([...text2.matchAll(PLATE3)].map((x3) => normPlate("T" + x3[1] + x3[2])))];
-  for (const x3 of text2.matchAll(PLATE_ANY_CASE)) {
-    const p = normPlate("T" + x3[1] + x3[2].toUpperCase());
-    if (!named.includes(p) && findTruck(db, p)) named.push(p);
-  }
-  const fleet = named.map((p) => findTruck(db, p) || db.vehicles.find((v2) => v2.trailer && compact(v2.trailer) === compact(p))).filter((v2) => !!v2);
-  for (const v2 of shortTrucks(db, text2)) if (!fleet.includes(v2)) {
-    fleet.push(v2);
-    named.push(v2.plate);
-  }
-  if (!named.length) {
-    const v2 = loneTruck(db, text2);
-    if (v2) {
-      fleet.push(v2);
-      named.push(v2.plate);
-    }
-  }
-  return { named: named.filter((p) => !fleet.some((v2) => v2.trailer && compact(v2.trailer) === compact(p))), fleet: [...new Set(fleet)] };
-}
-function fleetNumbers(db) {
-  const byNum = /* @__PURE__ */ new Map();
-  db.vehicles.forEach((v2) => {
-    const d2 = compact(v2.plate).slice(1, 4);
-    if (/^\d{3}$/.test(d2)) byNum.set(d2, byNum.has(d2) ? null : v2);
-  });
-  return byNum;
-}
-var LONE = /(?<![\w,.+/:#-])(?<!\d\s)\d{3}(?![\w%])(?!\s\d)(?![,.:/-]\d)/g;
-var LONE_UNIT = /^\s*(?:l\b|lit|ltr|lts|km|kg|tsh|tzs|usd|zmw|kwacha|dollars?|\$|days?|hrs?|hours?|h\b|pcs?|pic|\/=|\/-|%|k\b)/i;
-var LONE_BEFORE = /(?:tsh|tzs|usd|zmw|\$|k|rate|no\.?|lpo|inv|invoice|day|days|ref|receipt|rct|km)\s*$/i;
-function loneTruck(db, text2) {
-  const byNum = fleetNumbers(db);
-  const hits = /* @__PURE__ */ new Set();
-  for (const x3 of text2.matchAll(LONE)) {
-    const i2 = x3.index || 0;
-    if (LONE_UNIT.test(text2.slice(i2 + 3)) || LONE_BEFORE.test(text2.slice(Math.max(0, i2 - 12), i2))) continue;
-    const v2 = byNum.get(x3[0]);
-    if (v2) hits.add(v2);
-  }
-  return hits.size === 1 ? [...hits][0] : null;
-}
-function shortTrucks(db, text2) {
-  const byNum = fleetNumbers(db);
-  const plain = text2.replace(PLATE_ANY_CASE, (s2) => " ".repeat(s2.length));
-  const out = [];
-  for (const x3 of plain.matchAll(SHORT)) {
-    const v2 = byNum.get(x3[1]);
-    if (v2) out.push(v2);
-  }
-  for (const x3 of plain.matchAll(BARE)) {
-    if (UNIT_AFTER.test(plain.slice((x3.index || 0) + x3[0].length))) continue;
-    const vs2 = (x3[0].match(/\d{3}/g) || []).map((d2) => byNum.get(d2));
-    if (vs2.length > 1 && vs2.every(Boolean)) out.push(...vs2);
-  }
-  return [...new Set(out)];
-}
-var summary = (text2, max = 180) => {
-  const s2 = text2.replace(/\s+/g, " ").trim();
-  return s2.length > max ? s2.slice(0, max - 1).trimEnd() + "\u2026" : s2;
-};
-function placeIn(text2) {
-  const m2 = text2.match(/\b(?:at|near|around|pale|karibu na)\s+([A-Z][A-Za-z'-]{2,}(?:\s[A-Z][A-Za-z'-]{2,})?)/);
-  return m2 ? m2[1] : null;
-}
-var nextId = (ids, prefix, floor, pad2 = 0) => prefix + String(Math.max(floor, ...ids.filter((i2) => String(i2).startsWith(prefix)).map((i2) => +String(i2).slice(prefix.length) || 0)) + 1).padStart(pad2, "0");
-function add(db, ops, key3, prefix, floor, pad2, rec) {
-  const list = db[key3] ??= [];
-  const id = nextId(list.map((x3) => String(x3.id)), prefix, floor, pad2);
-  const full = { ...rec, id };
-  list.unshift(full);
-  ops.push({ op: "insert", key: key3, rec: full });
-  return id;
-}
-function change(ops, key3, rec, patch) {
-  Object.assign(rec, patch);
-  ops.push({ op: "upsert", key: key3, rec: { ...rec } });
-}
-function setStatus(ops, v2, status) {
-  if (v2.status === status) return;
-  v2.status = status;
-  ops.push({ op: "vehicle", id: v2.id, status });
-}
-function trail(db, ops, m2, action, record, notif) {
-  const time = (/* @__PURE__ */ new Date()).toISOString();
-  const a2 = { id: uid("A"), time, user: "WhatsApp group \xB7 " + m2.group + (m2.senderName ? " \xB7 " + m2.senderName : ""), action, record, device: "WhatsApp group agent" };
-  db.audit.unshift(a2);
-  ops.push({ op: "upsert", key: "audit", rec: a2 });
-  if (notif) {
-    const n2 = { id: uid("N"), ...notif, time, read: false };
-    db.notifications.unshift(n2);
-    ops.push({ op: "upsert", key: "notifications", rec: n2 });
-  }
-}
-var origin = (m2) => ({ group: m2.group, jid: m2.jid, msg: m2.id, sender: m2.senderName || m2.sender, at: iso(m2.t) });
-var updates = (rec, m2) => [...rec.waUpdates || [], { at: iso(m2.t), group: m2.group, sender: m2.senderName || m2.sender, text: summary(m2.text, 600) }].slice(-30);
-function openRepair(db, plate2, t2) {
-  const lastWord = (j2) => Math.max(Date.parse(String(j2.opened || "")) || 0, ...(j2.waUpdates || []).map((u2) => Date.parse(u2.at) || 0));
-  return db.jobCards.find((j2) => j2.plate === plate2 && j2.type === "Repair" && j2.stage !== "Closed" && j2.source === "WhatsApp group" && Math.abs(t2 - lastWord(j2)) < 72 * 36e5);
-}
-var openBreakdown = (db, plate2) => (db.breakdowns || []).filter((b2) => b2.plate === plate2 && b2.status !== "Back on road").sort((a2, b2) => a2.reported < b2.reported ? 1 : -1)[0];
-function apply(db, m2, kind, v2, ops) {
-  const base2 = { kind, plates: [v2.plate] };
-  if (kind === "breakdown") {
-    const open = openBreakdown(db, v2.plate);
-    if (open) {
-      change(ops, "breakdowns", open, { waUpdates: updates(open, m2) });
-      return { ...base2, status: "linked", records: [{ type: "breakdown", id: open.id }], note: "Added to the open breakdown " + open.id };
-    }
-    const t2 = db.trips.find((x3) => x3.plate === v2.plate && ACTIVE.includes(x3.status));
-    const reason = summary(m2.text);
-    const location2 = placeIn(m2.text) || (v2.near ? "near " + v2.near.name : "\u2014");
-    const card = openRepair(db, v2.plate, m2.t);
-    if (card) change(ops, "jobCards", card, { waUpdates: updates(card, m2) });
-    const jid = card ? card.id : add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v2.plate, issue: reason + " \xB7 " + location2, who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "High", type: "Breakdown", opened: iso(m2.t), source: "WhatsApp group", wa: origin(m2) });
-    const bid = add(db, ops, "breakdowns", "BD-", 640, 0, { plate: v2.plate, trip: t2?.id || null, reason, location: location2, reported: iso(m2.t), etd: null, mechanic: "Unassigned", load: t2 ? t2.direction === "Return" ? "Empty" : "Loaded" : "\u2014", status: "Reported", resolved: null, downH: 0, supervisor: v2.supervisor || "", jobCard: jid, via: "WhatsApp group", source: "WhatsApp group", wa: origin(m2) });
-    setStatus(ops, v2, "Breakdown");
-    trail(db, ops, m2, "Breakdown read from WhatsApp group", bid, { mod: "workshop", title: "Breakdown from WhatsApp", text: bid + " \xB7 " + v2.plate + " \xB7 " + location2 + " \xB7 " + summary(m2.text, 90), route: "workshop" });
-    return { ...base2, status: "recorded", records: [{ type: "breakdown", id: bid }, { type: "jobCard", id: jid }], note: "Breakdown " + bid + (card ? " opened with the open job card " + jid : " and job card " + jid + " opened") + "; truck marked Breakdown" };
-  }
-  if (kind === "fixed") {
-    const open = openBreakdown(db, v2.plate);
-    if (!open) return { ...base2, status: "noted", records: [], note: v2.plate + " has no open breakdown to close" };
-    const downH = Math.max(0, Math.round((m2.t - Date.parse(open.reported)) / 36e5));
-    change(ops, "breakdowns", open, { status: "Back on road", resolved: iso(m2.t), downH, waUpdates: updates(open, m2) });
-    if (v2.status === "Breakdown") setStatus(ops, v2, open.trip ? "On trip" : "Idle");
-    trail(db, ops, m2, "Back on road (WhatsApp group)", open.id);
-    return { ...base2, status: "updated", records: [{ type: "breakdown", id: open.id }], note: open.id + " closed: back on road after " + downH + " h" };
-  }
-  if (kind === "job") {
-    const recent = openRepair(db, v2.plate, m2.t);
-    if (recent) {
-      change(ops, "jobCards", recent, { waUpdates: updates(recent, m2) });
-      return { ...base2, status: "linked", records: [{ type: "jobCard", id: recent.id }], note: "Added to job card " + recent.id + " (open, talked about in the last 72 h)" };
-    }
-    const id = add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v2.plate, issue: summary(m2.text), who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "Normal", type: "Repair", opened: iso(m2.t), loc: placeIn(m2.text) || "", source: "WhatsApp group", wa: origin(m2) });
-    trail(db, ops, m2, "Job card read from WhatsApp group", id);
-    return { ...base2, status: "recorded", records: [{ type: "jobCard", id }], note: "Job card " + id + " opened" };
-  }
-  if (kind === "accident") {
-    const recent = db.incidents.find((x3) => x3.plate === v2.plate && x3.type === "Collision" && x3.date && Math.abs(m2.t - Date.parse(x3.date)) < 48 * 36e5);
-    if (recent) {
-      change(ops, "incidents", recent, { waUpdates: updates(recent, m2) });
-      return { ...base2, status: "linked", records: [{ type: "incident", id: recent.id }], note: "Added to incident " + recent.id };
-    }
-    const place2 = placeIn(m2.text);
-    const id = add(db, ops, "incidents", "INC-", 418, 4, { title: "Accident \xB7 " + v2.plate + (place2 ? ", " + place2 : ""), detail: v2.plate + " \xB7 " + summary(m2.text, 500), amount: 0, status: "Investigating", type: "Collision", date: iso(m2.t), plate: v2.plate, downDays: 0, source: "WhatsApp group", wa: origin(m2) });
-    trail(db, ops, m2, "Accident read from WhatsApp group", id, { mod: "compliance", title: "Accident reported on WhatsApp", text: id + " \xB7 " + v2.plate + " \xB7 " + summary(m2.text, 90), route: "compliance" });
-    return { ...base2, status: "recorded", records: [{ type: "incident", id }], note: "Incident " + id + " opened" };
-  }
-  return { ...base2, status: "noted", records: [], note: "" };
-}
-var LITRES_RE = /\d\s*(?:l|lt|lts|ltr|ltrs|lit(?:er|re|a)s?)\b/i;
-var RATE_BAND = { TZS: [1500, 7e3], USD: [0.8, 3] };
-var NOT_FUEL = /\b(oil|grease|coolant|hydraulic|adblue|water|maji)\b/i;
-var supplierOf = (group) => /nufast/i.test(group) ? "Nufast" : /petro\s*africa/i.test(group) ? "Petroafrica" : "";
-function fuelLines(db, text2) {
-  const whole = parseFuelMessage(text2);
-  const cur = whole.currency || "TZS";
-  const ok = (l2) => !!l2 && l2 >= 10 && l2 <= 2e3;
-  const rateOf = (r3, c2) => r3 && r3 >= RATE_BAND[c2][0] && r3 <= RATE_BAND[c2][1] ? r3 : 0;
-  const items = [];
-  let unsure = false;
-  const pieces = text2.split(/\n/).flatMap((line2) => trucksIn2(db, line2).fleet.length > 1 ? line2.split(/(?=\b[Tt]\s?\d{3}\s?[A-Za-z]{3}\b)/) : [line2]);
-  for (const piece of pieces) {
-    if (!LITRES_RE.test(piece) || NOT_FUEL.test(piece)) continue;
-    const p = parseFuelMessage(piece);
-    const { fleet } = trucksIn2(db, piece);
-    if (ok(p.litres) && fleet.length === 1) items.push({ v: fleet[0], litres: p.litres, rate: rateOf(p.rate || whole.rate, p.currency || cur), currency: p.currency || cur });
-    else unsure = true;
-  }
-  if (!items.length && !NOT_FUEL.test(text2)) {
-    const { fleet } = trucksIn2(db, text2);
-    const many = (text2.match(new RegExp(LITRES_RE.source, "gi")) || []).length;
-    if (ok(whole.litres) && many === 1 && (fleet.length === 1 || fleet.length > 1 && /\b(each|kila)\b/i.test(text2)))
-      return { items: fleet.map((v2) => ({ v: v2, litres: whole.litres, rate: rateOf(whole.rate, cur), currency: cur })), unsure: false };
-  }
-  return { items, unsure: unsure && !!items.length };
-}
-function fuelFrom(db, m2, ops) {
-  const { items, unsure } = fuelLines(db, m2.text);
-  if (!items.length) return null;
-  db.lpos ??= [];
-  const records = [], notes2 = [];
-  for (const it2 of items) {
-    const dup = fuelRecs(db.lpos).find((r3) => r3.source === "whatsapp" && r3.plate === it2.v.plate && r3.litres === it2.litres && r3.status !== "Cancelled" && Math.abs(Date.parse(r3.requested) - m2.t) < 12 * 36e5);
-    if (dup) {
-      records.push({ type: "fuel", id: dup.id });
-      notes2.push(dup.id + " (already saved): " + it2.v.plate + " " + it2.litres + " L");
-      continue;
-    }
-    const t2 = db.trips.find((x3) => x3.plate === it2.v.plate && ACTIVE.includes(x3.status));
-    const rec = {
-      ...blankFuel({
-        id: nextFuelId(db.lpos),
-        plate: it2.v.plate,
-        litres: it2.litres,
-        rate: it2.rate,
-        currency: it2.currency,
-        amount: lineAmount(it2.litres, it2.rate, it2.currency),
-        supplier: supplierOf(m2.group),
-        source: "whatsapp",
-        waText: summary(m2.text, 600),
-        requested: iso(m2.t),
-        requestedBy: (m2.senderName || m2.sender || "WhatsApp") + " \xB7 " + m2.group,
-        trip: t2?.id || "",
-        note: "From the WhatsApp group " + m2.group
-      }),
-      wa: origin(m2)
-    };
-    db.lpos.unshift(rec);
-    ops.push({ op: "insert", key: "lpos", rec });
-    records.push({ type: "fuel", id: rec.id });
-    notes2.push(rec.id + ": " + it2.v.plate + " " + it2.litres + " L" + (it2.rate ? " \xD7 " + it2.rate.toLocaleString("en-US") + " = " + it2.currency + " " + rec.amount.toLocaleString("en-US") : " (no rate written)"));
-  }
-  const made = records.filter((r3) => !notes2.find((n2) => n2.startsWith(r3.id + " (already")));
-  if (made.length) trail(db, ops, m2, "Fuel request read from WhatsApp group", made.map((r3) => r3.id).join(", "), { mod: "fuel", title: "Fuel from WhatsApp", text: notes2.join("; "), route: "fuel" });
-  return { kind: "fuel", status: unsure ? "review" : "recorded", plates: [...new Set(items.map((i2) => i2.v.plate))], records, note: notes2.join("; ") + (unsure ? " \xB7 some lines give litres with no clear truck: check them" : "") };
-}
-function truckPieces(db, text2) {
-  const out = [];
-  let cur = null;
-  for (const raw of text2.split(/\n|[.;•](?=\s*[Tt]\s?\d{3})/)) {
-    const p = raw.trim();
-    if (!p) {
-      if (cur?.body) cur = null;
-      continue;
-    }
-    const { fleet } = trucksIn2(db, p);
-    if (fleet.length === 1) {
-      cur = { v: fleet[0], text: p, body: false };
-      out.push(cur);
-      continue;
-    }
-    if (fleet.length > 1) {
-      cur = null;
-      continue;
-    }
-    if (cur) {
-      cur.text += "\n" + p;
-      cur.body = true;
-    }
-  }
-  return out.map(({ v: v2, text: t2 }) => ({ v: v2, text: t2 }));
-}
-function eachTruck(db, m2, ops, all) {
-  const done = [];
-  for (const p of truckPieces(db, m2.text)) {
-    const kind = classify(p.text)?.kind;
-    if (!kind || !RECORDING.includes(kind) || asksQuestion(p.text)) continue;
-    done.push(apply(db, { ...m2, text: p.text }, kind, p.v, ops));
-  }
-  if (!done.length) return null;
-  const did = done.flatMap((d2) => d2.plates);
-  const rest = all.filter((p) => !did.includes(p));
-  const rank = ["recorded", "updated", "linked", "noted"];
-  return {
-    kind: done[0].kind,
-    status: rank.find((s2) => done.some((d2) => d2.status === s2)) || "noted",
-    plates: all,
-    records: done.flatMap((d2) => d2.records),
-    parts: done,
-    note: done.map((d2) => d2.plates[0] + ": " + d2.note).join("; ") + (rest.length ? " \xB7 nothing to record for " + rest.join(", ") : "")
-  };
-}
-var ASKS = /^\W*(?:where|which|who|whose|what|when|how|why|is|are|does|did|can|could|any|list|show|tell me|status of|open (?:job ?cards|breakdowns|trips|alerts)\b|je|vipi|wapi|ngapi|gani|lini)\b/i;
-var asksQuestion = (text2) => text2.length < 220 && (text2.includes("?") || ASKS.test(text2));
-function decide(db, m2, ops) {
-  const rule = classify(m2.text);
-  const asks = asksQuestion(m2.text);
-  const { named, fleet } = trucksIn2(db, m2.text);
-  const plates = fleet.map((v2) => v2.plate);
-  if (!ASKS.test(m2.text) && (rule?.kind === "fuel" || LITRES_RE.test(m2.text) && (!rule || ["money", "docs", "border"].includes(rule.kind) || /\b(fuel|diesel|dizeli|mafuta)\b/i.test(m2.text)))) {
-    const f2 = fuelFrom(db, m2, ops);
-    if (f2) return f2;
-  }
-  if (fleet.length > 1 && !asks) {
-    const e2 = eachTruck(db, m2, ops, plates);
-    if (e2) return e2;
-  }
-  if (!rule) {
-    const u2 = truckUpdate(m2.text, db.vehicles.map((v2) => v2.plate));
-    return u2 ? { kind: "update", status: "noted", plates: [.../* @__PURE__ */ new Set([...plates, ...u2.plates])], records: [], note: u2.note } : { kind: "other", status: "skipped", plates, records: [], note: "" };
-  }
-  if (!RECORDING.includes(rule.kind)) {
-    const vals = rule.extract ? readValues(m2.text, rule.extract, plates) : [];
-    const u2 = truckUpdate(m2.text, db.vehicles.map((v2) => v2.plate));
-    return { kind: rule.kind, status: "noted", plates: [.../* @__PURE__ */ new Set([...plates, ...u2?.plates || []])], records: [], note: vals.map((x3) => fmtVal(x3) + (x3.plate ? " \xB7 " + x3.plate : "")).join("; ") || u2?.note || "" };
-  }
-  const review2 = (note, why) => ({ kind: rule.kind, status: "review", plates, records: [], note, why });
-  if (asks) return review2("Reads as a question", "question");
-  if (!fleet.length && !named.length && m2.context) {
-    const c2 = trucksIn2(db, m2.context).fleet;
-    if (c2.length === 1) {
-      const out = apply(db, m2, rule.kind, c2[0], ops);
-      return { ...out, note: out.note + (out.note ? " \xB7 " : "") + "truck from the message it follows" };
-    }
-  }
-  if (!fleet.length) return named.length ? review2(named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet", "unknown") : review2("No truck number in the message", "none");
-  if (fleet.length > 1) return review2("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record", "multi");
-  return apply(db, m2, rule.kind, fleet[0], ops);
-}
-function needsTruck(db, text2) {
-  const rule = classify(text2);
-  return !!rule && RECORDING.includes(rule.kind) && !asksQuestion(text2) && !trucksIn2(db, text2).named.length;
-}
-var MARK = "*FCL Fleet*";
-var isOwnReply = (text2) => /^\W{0,4}\*?FCL Fleet\*?\s·/.test(text2.trim()) || /OpenStreetMap contributors_?\s*$/.test(text2.trim());
-var REPLY_WINDOW = 30 * 6e4;
-var ref = (out, type) => out.records.find((r3) => r3.type === type)?.id;
-function replyText(out) {
-  if (out.parts) {
-    const rs2 = out.parts.map(replyText).filter(Boolean);
-    return rs2.length ? rs2.join("\n") : null;
-  }
-  const plate2 = out.plates[0] ? "*" + out.plates[0] + "*" : "the truck";
-  if (out.status === "recorded") {
-    if (out.kind === "breakdown") return `\u2705 ${MARK} \xB7 Breakdown *${ref(out, "breakdown")}* recorded for ${plate2}` + (ref(out, "jobCard") ? ` (job card ${ref(out, "jobCard")})` : "") + ". Truck marked Breakdown.";
-    if (out.kind === "job") return `\u2705 ${MARK} \xB7 Job card *${ref(out, "jobCard")}* opened for ${plate2}.`;
-    if (out.kind === "accident") return `\u{1F6A8} ${MARK} \xB7 Accident recorded for ${plate2}: incident *${ref(out, "incident")}*.`;
-  }
-  if (out.status === "updated" && out.kind === "fixed") {
-    const h2 = out.note.match(/after (\d+) h/);
-    return `\u2705 ${MARK} \xB7 ${plate2} back on road. Breakdown ${ref(out, "breakdown")} closed` + (h2 ? ` after ${h2[1]} h down.` : ".");
-  }
-  if (out.status === "review" && out.why === "multi") return `\u26A0\uFE0F ${MARK} \xB7 Not recorded: this message names ${out.plates.length} trucks (${out.plates.join(", ")}). Send one truck per message.`;
-  if (out.status === "review" && out.why === "unknown") return `\u26A0\uFE0F ${MARK} \xB7 Not recorded: ${out.note}. Check the truck number.`;
-  return null;
-}
-
-// src/lib/xlsx.ts
-var COMPANY = "FIDAHUSSEIN & COMPANY LTD (FCL)";
-var x = (s2) => String(s2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
-var col = (i2) => {
-  let s2 = "";
-  i2++;
-  while (i2 > 0) {
-    const m2 = (i2 - 1) % 26;
-    s2 = String.fromCharCode(65 + m2) + s2;
-    i2 = Math.floor((i2 - 1) / 26);
-  }
-  return s2;
-};
-var STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="7"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF071577"/><name val="Arial"/></font><font><b/><sz val="12"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF667085"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF9C0006"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF006100"/><name val="Arial"/></font></fonts>
-<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFC7CE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC6EFCE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFEB9C"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/></patternFill></fill></fills>
-<borders count="2"><border/><border><left style="thin"><color rgb="FF999999"/></left><right style="thin"><color rgb="FF999999"/></right><top style="thin"><color rgb="FF999999"/></top><bottom style="thin"><color rgb="FF999999"/></bottom></border></borders>
-<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="13">
-<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>
-<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>
-<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>
-<xf numFmtId="0" fontId="4" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
-<xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-<xf numFmtId="0" fontId="6" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-<xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-<xf numFmtId="0" fontId="4" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-<xf numFmtId="0" fontId="4" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
-<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
-</cellXfs>
-</styleSheet>`;
-function sheetXml(sh) {
-  const n2 = sh.cols.length;
-  const lastC = col(n2);
-  const cell = (r3, c2, v2, s2) => {
-    const ref2 = col(c2) + r3;
-    if (v2 == null || v2 === "") return `<c r="${ref2}" s="${s2}"/>`;
-    if (typeof v2 === "number" && isFinite(v2)) return `<c r="${ref2}" s="${s2}"><v>${v2}</v></c>`;
-    return `<c r="${ref2}" s="${s2}" t="inlineStr"><is><t xml:space="preserve">${x(v2)}</t></is></c>`;
-  };
-  const rows = [];
-  const band = (r3, text2, s2, ht2) => rows.push(`<row r="${r3}"${ht2 ? ` ht="${ht2}" customHeight="1"` : ""}>${cell(r3, 1, text2, s2)}</row>`);
-  band(2, COMPANY, 1, 22);
-  band(3, sh.title, 2, 18);
-  if (sh.sub) band(4, sh.sub, 3);
-  const H4 = 6;
-  rows.push(`<row r="${H4}" ht="44" customHeight="1">${sh.cols.map((c2, i2) => cell(H4, i2 + 1, c2.label, 4)).join("")}</row>`);
-  sh.rows.forEach((row, ri2) => {
-    const r3 = H4 + 1 + ri2;
-    rows.push(`<row r="${r3}">${row.map((v2, ci2) => {
-      const f2 = sh.fill ? sh.fill(ri2, ci2, v2, row) : null;
-      const s2 = f2 === "red" ? 7 : f2 === "green" ? 8 : f2 === "amber" ? 9 : sh.cols[ci2].align === "left" ? 6 : 5;
-      return cell(r3, ci2 + 1, v2, s2);
-    }).join("")}</row>`);
-  });
-  let end = H4 + sh.rows.length;
-  if (sh.total) {
-    end++;
-    const e2 = end;
-    rows.push(`<row r="${e2}">${sh.total.map((v2, ci2) => cell(e2, ci2 + 1, v2, sh.cols[ci2].align === "left" ? 11 : 10)).join("")}</row>`);
-  }
-  if (sh.note) {
-    end += 2;
-    rows.push(`<row r="${end}">${cell(end, 1, sh.note, 12)}</row>`);
-  }
-  const merges = [2, 3].concat(sh.sub ? [4] : []).map((r3) => `<mergeCell ref="B${r3}:${lastC}${r3}"/>`);
-  const cols = `<cols><col min="1" max="1" width="2.5" customWidth="1"/>${sh.cols.map((c2, i2) => `<col min="${i2 + 2}" max="${i2 + 2}" width="${c2.width || 14}" customWidth="1"/>`).join("")}</cols>`;
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${H4}" topLeftCell="A${H4 + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join("")}</sheetData><mergeCells count="${merges.length}">${merges.join("")}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
-}
-var CRC2 = (() => {
-  const t2 = new Uint32Array(256);
-  for (let n2 = 0; n2 < 256; n2++) {
-    let c2 = n2;
-    for (let k2 = 0; k2 < 8; k2++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
-    t2[n2] = c2 >>> 0;
-  }
-  return t2;
-})();
-var crc32 = (b2) => {
-  let c2 = 4294967295;
-  for (let i2 = 0; i2 < b2.length; i2++) c2 = CRC2[(c2 ^ b2[i2]) & 255] ^ c2 >>> 8;
-  return (c2 ^ 4294967295) >>> 0;
-};
-function zip(files, when = /* @__PURE__ */ new Date()) {
-  const enc = new TextEncoder();
-  const parts = [];
-  const central = [];
-  let off = 0;
-  const d2 = when;
-  const time = d2.getHours() << 11 | d2.getMinutes() << 5 | d2.getSeconds() >> 1;
-  const date2 = d2.getFullYear() - 1980 << 9 | d2.getMonth() + 1 << 5 | d2.getDate();
-  files.forEach(([name, text2]) => {
-    const nb = enc.encode(name), data = enc.encode(text2), crc = crc32(data);
-    const h2 = new DataView(new ArrayBuffer(30));
-    h2.setUint32(0, 67324752, true);
-    h2.setUint16(4, 20, true);
-    h2.setUint16(6, 2048, true);
-    h2.setUint16(8, 0, true);
-    h2.setUint16(10, time, true);
-    h2.setUint16(12, date2, true);
-    h2.setUint32(14, crc, true);
-    h2.setUint32(18, data.length, true);
-    h2.setUint32(22, data.length, true);
-    h2.setUint16(26, nb.length, true);
-    h2.setUint16(28, 0, true);
-    parts.push(new Uint8Array(h2.buffer), nb, data);
-    const c2 = new DataView(new ArrayBuffer(46));
-    c2.setUint32(0, 33639248, true);
-    c2.setUint16(4, 20, true);
-    c2.setUint16(6, 20, true);
-    c2.setUint16(8, 2048, true);
-    c2.setUint16(10, 0, true);
-    c2.setUint16(12, time, true);
-    c2.setUint16(14, date2, true);
-    c2.setUint32(16, crc, true);
-    c2.setUint32(20, data.length, true);
-    c2.setUint32(24, data.length, true);
-    c2.setUint16(28, nb.length, true);
-    c2.setUint32(42, off, true);
-    central.push(new Uint8Array(c2.buffer), nb);
-    off += 30 + nb.length + data.length;
-  });
-  const csize = central.reduce((a2, b2) => a2 + b2.length, 0);
-  const e2 = new DataView(new ArrayBuffer(22));
-  e2.setUint32(0, 101010256, true);
-  e2.setUint16(8, files.length, true);
-  e2.setUint16(10, files.length, true);
-  e2.setUint32(12, csize, true);
-  e2.setUint32(16, off, true);
-  const all = [...parts, ...central, new Uint8Array(e2.buffer)];
-  const out = new Uint8Array(all.reduce((a2, b2) => a2 + b2.length, 0));
-  let p = 0;
-  for (const b2 of all) {
-    out.set(b2, p);
-    p += b2.length;
-  }
-  return out;
-}
-function workbookFiles(sheets) {
-  const used = {};
-  const names = sheets.map((s2) => {
-    let n2 = String(s2.name || "Sheet").replace(/[\\/?*[\]:]/g, " ").slice(0, 31);
-    while (used[n2]) n2 = n2.slice(0, 28) + " " + (Object.keys(used).length + 1);
-    used[n2] = 1;
-    return n2;
-  });
-  return [
-    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_s2, i2) => `<Override PartName="/xl/worksheets/sheet${i2 + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
-    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n2, i2) => `<sheet name="${x(n2)}" sheetId="${i2 + 1}" r:id="rId${i2 + 1}"/>`).join("")}</sheets></workbook>`],
-    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_s2, i2) => `<Relationship Id="rId${i2 + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i2 + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
-    ["xl/styles.xml", STYLES]
-  ].concat(sheets.map((s2, i2) => [`xl/worksheets/sheet${i2 + 1}.xml`, sheetXml(s2)]));
-}
-var buildXlsx = (sheets, when) => zip(workbookFiles(sheets), when);
-
-// src/data/reference.ts
-var APPROVALS = [{ "when": "Fuel LPO above 400 L", "who": "Fleet manager approves", "on": true }, { "when": "Driver advance above $500", "who": "Operations head + Accounts", "on": true }, { "when": "Purchase order above $2,000", "who": "Fleet manager + MD", "on": true }, { "when": "Payment above $5,000", "who": "MD approves in app or WhatsApp", "on": true }, { "when": "Quotation margin below 15%", "who": "MD approves before sending", "on": true }, { "when": "Truck with expired document", "who": "Dispatch blocked automatically", "on": true }];
-var AUTOMATIONS = [["Daily management brief", "06:00 \xB7 MD, operations, finance, workshop heads", "WhatsApp"], ["Driver trip instructions", "On trip ticket + LPO creation \xB7 route, stops, deadline", "WhatsApp"], ["Deadline reminders", "24 h and 6 h before delivery \xB7 driver + ops", "WhatsApp"], ["Document expiry alerts", "30 and 7 days before \xB7 licences, insurance, permits", "Email + WhatsApp"], ["Breakdown escalation", "Driver reports \u2192 workshop + recovery within 5 min", "WhatsApp"], ["Fuel discrepancy alert", "Instant \xB7 fleet manager + accounts", "WhatsApp"], ["Customer payment reminders", "At 30, 45 and 60 days \xB7 with invoice PDF", "Email"], ["Customer delivery updates", "At loading, border and delivery \xB7 with live link", "WhatsApp"]];
-
-// src/data/buildFcl.ts
-var LNG0 = 24.6;
-var LAT0 = -5.2;
-var K = 64.1;
-var proj = (lat, lng) => [(lng - LNG0) * K, (LAT0 - lat) * K];
-var C = {
-  dar: ["Dar es Salaam", -6.82, 39.27],
-  mor: ["Morogoro", -6.82, 37.66],
-  mik: ["Mikumi", -7.41, 36.97],
-  iri: ["Iringa", -7.77, 35.69],
-  mak: ["Makambako", -8.85, 34.83],
-  mby: ["Mbeya", -8.91, 33.46],
-  tun: ["Tunduma / Nakonde", -9.3, 32.77],
-  chn: ["Chinsali", -10.55, 32.07],
-  mpi: ["Mpika", -11.83, 31.45],
-  ser: ["Serenje", -13.23, 30.23],
-  mku: ["Mkushi", -13.62, 29.39],
-  kap: ["Kapiri Mposhi", -13.97, 28.68],
-  ndo: ["Ndola", -12.96, 28.64],
-  kas: ["Kasumbalesa", -12.27, 27.8],
-  lub: ["Lubumbashi", -11.66, 27.48],
-  lik: ["Likasi", -10.98, 26.73],
-  fun: ["Fungurume", -10.62, 26.32],
-  kol: ["Kolwezi", -10.72, 25.47]
-};
-var CITIES = {};
-Object.entries(C).forEach(([k2, c2]) => {
-  const p = proj(c2[1], c2[2]);
-  CITIES[k2] = [c2[0], +p[0].toFixed(1), +p[1].toFixed(1)];
-});
-var CORRIDOR = ["dar", "mor", "mik", "iri", "mak", "mby", "tun", "chn", "mpi", "ser", "mku", "kap", "ndo", "kas", "lub", "lik", "fun", "kol"];
-var SEG = [];
-var TOT = 0;
-for (let i2 = 0; i2 < CORRIDOR.length - 1; i2++) {
-  const a2 = CITIES[CORRIDOR[i2]], b2 = CITIES[CORRIDOR[i2 + 1]];
-  const l2 = Math.hypot(b2[1] - a2[1], b2[2] - a2[2]);
-  SEG.push(l2);
-  TOT += l2;
-}
-var along = (x3, y2) => {
-  let best = Infinity, pos = 0, acc = 0;
-  for (let i2 = 0; i2 < SEG.length; i2++) {
-    const a2 = CITIES[CORRIDOR[i2]], b2 = CITIES[CORRIDOR[i2 + 1]];
-    const dx = b2[1] - a2[1], dy = b2[2] - a2[2];
-    let t2 = ((x3 - a2[1]) * dx + (y2 - a2[2]) * dy) / (dx * dx + dy * dy);
-    t2 = Math.max(0, Math.min(1, t2));
-    const d2 = Math.hypot(a2[1] + t2 * dx - x3, a2[2] + t2 * dy - y2);
-    if (d2 < best) {
-      best = d2;
-      pos = acc + t2 * SEG[i2];
-    }
-    acc += SEG[i2];
-  }
-  return pos / TOT;
-};
-var nearest = (lat, lng) => {
-  let best = "", bd = Infinity;
-  Object.values(C).forEach((c2) => {
-    const d2 = Math.hypot(c2[1] - lat, (c2[2] - lng) * Math.cos(lat * Math.PI / 180));
-    if (d2 < bd) {
-      bd = d2;
-      best = c2[0];
-    }
-  });
-  return { name: best, km: Math.round(bd * 111) };
-};
-var FCLMAP = {
-  CITIES,
-  LATLNG: C,
-  PATHS: { corridor: CORRIDOR },
-  proj,
-  along,
-  nearest,
-  big: ["dar", "tun", "kas", "lub", "kol", "ndo"],
-  borders: { tun: "Tunduma", kas: "Kasumbalesa/Sakania" },
-  labels: [["TANZANIA", 640, 70], ["ZAMBIA", 600, 530], ["DR CONGO", 40, 120], ["MALAWI", 560, 430]],
-  water: ["M 300 -10 Q 330 80 360 150 T 420 250", "M 620 260 Q 640 330 650 420 T 680 560", "M 270 230 Q 268 260 276 290"]
-};
-var FCL_RULE = { target: 44, allowed: 60, overdue: 100, text: "FCL tracking rule: on track up to day 44 of a round trip, watch to day 60, overdue to day 100, urgent beyond." };
-var tripStart = (t2) => {
-  const d2 = t2.dates || {};
-  return d2.loaded || d2.start || d2.exitPort || d2.atLoading || d2.wsOut || (t2.created ? String(t2.created).slice(0, 10) : null);
-};
-var sameTrip = (a2, b2) => !!a2 && !!b2 && Math.abs(Date.parse(a2.slice(0, 10)) - Date.parse(b2.slice(0, 10))) <= 20 * 864e5;
-var ACTIVE_PHASE = /^(OUTBOUND|INBOUND|HELD|ACCIDENT)/;
-var health = (day2) => day2 == null ? null : day2 <= 44 ? "On track" : day2 <= 60 ? "Watch" : day2 <= 100 ? "Overdue" : "Urgent";
-var compact2 = (reg) => reg.replace(/\s+/g, "");
-var titleCase = (s2) => (s2 || "").toLowerCase().replace(/\b([a-z])/g, (m2) => m2.toUpperCase());
-var FUEL_RULES = ["Consumption above route norm + 8%", "Fill larger than tank capacity", "Fill with no GPS stop at station", "Odometer on LPO differs from GPS by > 2%", "Fuel-level sensor drop while parked", "Two fills within 150 km"];
-function buildEmpty() {
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-  return {
-    mode: "live",
-    source: "empty",
-    vehicles: [],
-    drivers: [],
-    trips: [],
-    customers: [],
-    orders: [],
-    invoices: [],
-    payables: [],
-    settlements: [],
-    lpos: [],
-    fuelChecks: [],
-    stations: [],
-    fuelRules: FUEL_RULES.map((name) => ({ name, hits: 0, on: true })),
-    jobCards: [],
-    parts: [],
-    tyres: [],
-    services: [],
-    purchaseOrders: [],
-    documents: [],
-    borders: [],
-    incidents: [],
-    users: [{ id: "U-1", name: "Workspace Admin", email: "admin@yourcompany.com", role: "Administrator", branch: "Dar es Salaam (HQ)", status: "Active", last: nowIso, twofa: true }],
-    audit: [{ id: "A0", time: nowIso, user: "System", action: "Workspace created", record: "\u2014", device: "Automatic" }],
-    inbox: [],
-    notifications: [{ id: "N0", mod: "ai", title: "Welcome to FCL Fleet", text: "Your live workspace is ready. Start by adding vehicles and drivers, or import them from Excel.", time: nowIso, read: false, route: "dashboard" }],
-    metrics: null,
-    supervisors: [],
-    breakdowns: [],
-    vouchers: [],
-    chatUsers: [],
-    gateLog: [],
-    dailyAlerts: null,
-    automations: AUTOMATIONS.map((a2, i2) => ({ id: "AU" + i2, name: a2[0], desc: a2[1], channel: a2[2], on: false, sent: 0 })),
-    integrations: [],
-    approvals: APPROVALS.map((a2) => ({ ...a2 })),
-    company: { name: "Your Company Ltd", fy: "Jan \u2013 Dec", tally: "Not linked", currency: "USD", tz: "Africa/Dar_es_Salaam", twofa: true, backups: "Every 6 h \xB7 kept 90 days", retention: "7 years (tax)" },
-    me: { name: "Workspace Admin", role: "Administrator", email: "admin@yourcompany.com" }
-  };
-}
-function buildFcl(F2) {
-  const SNAP = Date.parse(F2.meta.snapshot);
-  const dayOf3 = (dateStr) => dateStr ? Math.max(0, Math.floor((SNAP - Date.parse(dateStr + "T00:00:00+03:00")) / 864e5)) : null;
-  const assetById = {};
-  F2.assets.forEach((a2) => assetById[a2.id] = a2);
-  const regById = (id) => assetById[id] ? assetById[id].reg : null;
-  const recentOpenBd = {};
-  F2.breakdowns.forEach((b2) => {
-    if (b2.status === "open" && SNAP - Date.parse(b2.reported) < 14 * 864e5) recentOpenBd[b2.truck] = b2;
-  });
-  const drivers2 = F2.drivers.map((d2, i2) => ({
-    id: "DR-" + String(i2 + 1).padStart(3, "0"),
-    name: d2.name,
-    nat: "\u2014",
-    phone: null,
-    licClass: "Licence not on file",
-    licNo: null,
-    licExpiry: null,
-    medExpiry: null,
-    score: null,
-    ontime: null,
-    kpl: null,
-    harsh: null,
-    plate: null,
-    status: SNAP - Date.parse(d2.last) < 2 * 864e5 ? "Active (GPS)" : "Not seen 48 h",
-    trips30: null,
-    rest: null,
-    joined: d2.first,
-    advance: 0,
-    branch: "Dar es Salaam (HQ)",
-    lastSeen: d2.last,
-    lastTruck: regById(d2.truck),
-    trucksDriven: d2.trucks,
-    daysDriven: d2.days,
-    source: "Trakzee GPS driver field"
-  }));
-  const drvByName = {};
-  drivers2.forEach((d2) => drvByName[d2.name.toUpperCase()] = d2);
-  const vehicles = [];
-  const trips = [];
-  F2.assets.forEach((a2) => {
-    if (a2.type !== "truck") return;
-    const g2 = a2.gps;
-    const tr2 = a2.tracker;
-    const moving = g2 && g2.speed > 5;
-    const fresh = g2 && SNAP - Date.parse(g2.t) < 6 * 36e5;
-    const remark = tr2 && tr2.remarks || "";
-    let status = "Idle";
-    if (a2.status === "out_of_service") status = "Workshop";
-    else if (tr2 && tr2.phase === "WORKSHOP") status = "Workshop";
-    else if (recentOpenBd[a2.id] && !moving) status = "Breakdown";
-    else if (g2 && g2.border) status = "At border";
-    else if (tr2 && /^ACCIDENT/.test(tr2.phase || "")) status = "Breakdown";
-    else if (tr2 && /waiting e ?seal|loading/i.test(remark) && !moving) status = "Loading";
-    else if (tr2 && ACTIVE_PHASE.test(tr2.phase || "")) status = "On trip";
-    const drv = g2 && g2.driver ? drvByName[g2.driver.toUpperCase()] : a2.driverName ? drvByName[String(a2.driverName).toUpperCase()] || null : null;
-    const ins = a2.ins;
-    const insDays = ins && ins.end ? Math.floor((Date.parse(ins.end) - SNAP) / 864e5) : null;
-    const xy = g2 ? proj(g2.lat, g2.lng) : null;
-    const v2 = {
-      id: "V-" + a2.id,
-      aid: a2.id,
-      plate: a2.reg,
-      model: a2.model ? [a2.make, a2.model].filter(Boolean).join(" ") : "Make / model not on file",
-      make: a2.make || "\u2014",
-      year: a2.year || a2.built || null,
-      trailer: a2.trailer || null,
-      status,
-      branch: "Dar es Salaam (HQ)",
-      owner: a2.owner,
-      odometer: null,
-      nextService: null,
-      gps: g2 ? fresh ? "Online" : "Offline" : "No unit",
-      kpl: null,
-      tank: null,
-      revenueMtd: 0,
-      costMtd: 0,
-      profitMtd: 0,
-      trips30: null,
-      docs: !ins ? "Unknown" : ins.status === "expired" || insDays != null && insDays < 0 ? "Expired" : insDays != null && insDays <= 30 ? "Expiring" : "Valid",
-      driverId: drv ? drv.id : null,
-      chassis: null,
-      insuranceExp: ins ? ins.end : null,
-      lastPing: g2 ? g2.t : null,
-      supervisor: "",
-      lat: g2 ? g2.lat : null,
-      lng: g2 ? g2.lng : null,
-      x: xy ? xy[0] : null,
-      y: xy ? xy[1] : null,
-      speed: g2 ? g2.speed : null,
-      km24: g2 ? g2.km24 : null,
-      km7: g2 ? g2.km7 : null,
-      km30: g2 ? g2.km30 : null,
-      inYard: g2 ? !!g2.inYard : false,
-      border: g2 ? g2.border : null,
-      borderSince: g2 ? g2.borderSince : null,
-      lastMove: g2 ? g2.lastMove : null,
-      near: g2 ? nearest(g2.lat, g2.lng) : null,
-      oos: a2.oosReason,
-      fine: a2.fine,
-      ins,
-      insDays,
-      dangler: a2.dangler || null,
-      driverName: a2.driverName || null,
-      capacity: a2.capacity ?? null,
-      truckType: a2.truckType || null,
-      truckStatus: a2.truckStatus || a2.fleetStatus || null
-    };
-    if (drv) drv.plate = a2.reg;
-    vehicles.push(v2);
-    if (tr2 && ACTIVE_PHASE.test(tr2.phase || "")) {
-      const dt2 = tr2.dates;
-      const going2 = tr2.phase === "OUTBOUND" || tr2.phase !== "INBOUND" && !dt2.atMine && !dt2.loadedMine && !dt2.offloaded;
-      const start = dt2.start || dt2.exitPort || dt2.loaded || dt2.atLoading || null;
-      const day2 = start ? dayOf3(start) : tr2.tripDays != null ? tr2.tripDays + Math.floor((SNAP - Date.parse(tr2.at)) / 864e5) : null;
-      const h2 = health(day2);
-      let prog = xy ? along(xy[0], xy[1]) : 0;
-      if (!going2) prog = 1 - prog;
-      prog = Math.max(0.01, Math.min(0.99, prog));
-      let ts2 = "Moving loaded";
-      if (/^HELD - NO DRIVER/.test(tr2.phase)) ts2 = "Stopped \u2013 driver issue";
-      else if (/^HELD/.test(tr2.phase)) ts2 = "Held \u2013 incident";
-      else if (/^ACCIDENT/.test(tr2.phase)) ts2 = "Stopped \u2013 accident";
-      else if (/queue/i.test(remark)) ts2 = "In queue at border";
-      else if (/licen|new driver|driver/i.test(remark)) ts2 = "Stopped \u2013 driver issue";
-      else if (/e ?seal|gate ?pass|docs|clearance/i.test(remark)) ts2 = /loaded/i.test(remark) ? "Loaded \u2013 waiting for documents" : "Waiting for clearance";
-      else if (/offloading point/i.test(remark) && !/en route/i.test(remark)) ts2 = "Waiting to offload";
-      else if (/loading/i.test(remark) && !moving) ts2 = "Loading";
-      else if (g2 && g2.border) ts2 = "Waiting for clearance";
-      else if (!moving && g2 && SNAP - Date.parse(g2.lastMove || g2.t) > 12 * 36e5) ts2 = "Stopped \u2013 parked";
-      const id = compact2(a2.reg) + "-" + String(tr2.tripNo || 0).padStart(3, "0");
-      trips.push({
-        id,
-        plate: a2.reg,
-        trailer: a2.trailer || tr2.trailer || null,
-        driverId: drv ? drv.id : "",
-        driver: drv ? drv.name : g2 && g2.driver || (tr2.driver ? titleCase(tr2.driver) : ""),
-        customer: going2 ? tr2.client : tr2.retClient || tr2.client,
-        routeId: null,
-        direction: going2 ? "Going" : "Return",
-        route: going2 ? (tr2.from || "Dar es Salaam") + " \u2192 " + (tr2.to || "Kolwezi") : (tr2.alloc || tr2.to || "Kolwezi") + " \u2192 Dar es Salaam",
-        path: "corridor",
-        cargo: going2 ? tr2.cargo || "\u2014" : tr2.retCargo || "Copper",
-        weight: going2 ? tr2.tonsOut : tr2.tonsIn,
-        created: start ? (/* @__PURE__ */ new Date(start + "T06:00:00+03:00")).toISOString() : tr2.at,
-        deadline: start ? new Date(Date.parse(start + "T18:00:00+03:00") + 60 * 864e5).toISOString() : null,
-        day: day2,
-        health: h2,
-        late: day2 != null && day2 > 44 ? (day2 - 44) * 24 : 0,
-        progress: +prog.toFixed(2),
-        stage: status === "Loading" ? 1 : status === "At border" ? 3 : 2,
-        status: status === "At border" ? "At border" : status === "Loading" ? "Loading" : "In transit",
-        tstatus: ts2,
-        why: remark || "On plan",
-        statusAt: g2 ? g2.t : tr2.at,
-        revenue: null,
-        km: null,
-        advance: 0,
-        lpoCount: 0,
-        lpoLitres: 0,
-        x: xy ? xy[0] : 500,
-        y: xy ? xy[1] : 300,
-        near: v2.near ? v2.near.name : tr2.loc,
-        trackerLoc: tr2.loc,
-        seal: "\u2014",
-        pod: !!dt2.pod,
-        tripNo: tr2.tripNo,
-        dates: dt2,
-        cps: (tr2.cps || []).filter((c2) => c2.leg === (going2 ? "Going" : "Return")),
-        allCps: tr2.cps || [],
-        trackerAt: tr2.at,
-        trackerHealth: tr2.health,
-        daysAtLoc: tr2.daysAtLoc,
-        alloc: tr2.alloc,
-        tripRef: tr2.ref || null,
-        delay: tr2.delay || null,
-        phase: tr2.phase,
-        // every tracker trip's source starts "Tracking report": live GPS (server/trakzee/poll) carries those on
-        source: "Tracking report " + new Date(tr2.at).toISOString().slice(0, 10) + (tr2.source === "excel" ? " (Excel)" : "")
-      });
-    }
-  });
-  const activeIds = new Set(trips.map((t2) => t2.id));
-  F2.fin.forEach((f2, i2) => {
-    const reg = f2.truck ? regById(f2.truck) : f2.reg;
-    if (!reg) return;
-    const id0 = f2.id && /^T\d{3}[A-Z]{3}-\d+/.test(f2.id) ? f2.id : "FIN-" + f2.row;
-    const onRoad = trips.find((x3) => x3.plate === reg && x3.status !== "Delivered" && sameTrip(tripStart(x3), f2.start || f2.loadDate));
-    if (onRoad) {
-      onRoad.revenue = f2.rev;
-      onRoad.profit = f2.profit;
-      onRoad.finId = id0;
-      return;
-    }
-    const undated = !f2.start && !f2.end;
-    if (undated && !(f2.rev > 0) && !/complet/i.test(f2.status || "")) return;
-    const id = activeIds.has(id0) ? "FIN-" + id0 : id0;
-    const client = f2.outClient || f2.retClient || "\u2014";
-    trips.push({
-      id: trips.some((x3) => x3.id === id) ? id + "/" + i2 : id,
-      plate: reg,
-      trailer: null,
-      driverId: "",
-      driver: "",
-      customer: client,
-      routeId: null,
-      direction: "Round trip",
-      route: "Dar es Salaam \u2192 " + (f2.outDest || "DRC / Zambia") + " \u2192 Dar es Salaam",
-      path: "corridor",
-      cargo: [f2.outCargo, f2.retCargo].filter(Boolean).join(" / ") || "\u2014",
-      weight: f2.outTons || f2.retTons || null,
-      created: f2.start ? (/* @__PURE__ */ new Date(f2.start + "T06:00:00+03:00")).toISOString() : null,
-      deadline: f2.end ? (/* @__PURE__ */ new Date(f2.end + "T18:00:00+03:00")).toISOString() : null,
-      delivered: f2.end ? (/* @__PURE__ */ new Date(f2.end + "T18:00:00+03:00")).toISOString() : null,
-      day: f2.days,
-      health: null,
-      late: 0,
-      progress: 1,
-      stage: 5,
-      status: "Delivered",
-      tstatus: null,
-      why: undated ? "Closed in Finance register \xB7 dates missing in Finance's register" : "Closed in Finance register",
-      revenue: f2.rev,
-      profit: f2.profit,
-      ppd: f2.ppd,
-      fin: f2,
-      km: null,
-      advance: 0,
-      lpoCount: 0,
-      lpoLitres: 0,
-      x: 0,
-      y: 0,
-      near: "\u2014",
-      seal: "\u2014",
-      pod: true,
-      source: "Finance Fleet_Operations row " + f2.row
-    });
-  });
-  const cust = {};
-  const addC = (name, rev, d2, leg) => {
-    if (!name || name === "\u2014") return;
-    const c2 = cust[name] = cust[name] || { name, trips: 0, revenue: 0, rev26: 0, last: null, legs: {} };
-    c2.trips++;
-    c2.revenue += rev || 0;
-    if (d2 && d2 >= "2026-01-01") c2.rev26 += rev || 0;
-    if (d2 && (!c2.last || d2 > c2.last)) c2.last = d2;
-    c2.legs[leg] = (c2.legs[leg] || 0) + 1;
-  };
-  F2.fin.forEach((f2) => {
-    addC(f2.outClient, f2.outRev, f2.end || f2.start, "Outbound");
-    addC(f2.retClient, f2.retRev, f2.end || f2.start, "Return");
-  });
-  trips.filter((t2) => t2.status !== "Delivered").forEach((t2) => addC(t2.customer, 0, null, "Active"));
-  const customers = Object.values(cust).sort((a2, b2) => b2.revenue - a2.revenue).map((c2, i2) => ({
-    id: "C-" + (101 + i2),
-    name: c2.name,
-    industry: "\u2014",
-    trips: c2.trips,
-    revenue: Math.round(c2.revenue),
-    rev26: Math.round(c2.rev26),
-    ontime: null,
-    outstanding: null,
-    limit: null,
-    dso: null,
-    contact: null,
-    email: null,
-    phone: null,
-    city: "\u2014",
-    since: null,
-    last: c2.last,
-    legs: c2.legs,
-    status: "Active",
-    portal: false
-  }));
-  const since90 = SNAP - 90 * 864e5;
-  const VIA = { gps: "GPS showed the truck moving again", report: "Tracking report", consolidated: "Merged with another episode", reclassified: "Reclassified (not a breakdown)", whatsapp: "WhatsApp message" };
-  const breakdowns = F2.breakdowns.filter((b2) => b2.status === "open" || Date.parse(b2.reported) >= since90).map((b2) => {
-    const open = b2.status === "open";
-    const end = open ? SNAP : Date.parse(b2.resolved);
-    return {
-      id: "BD-" + b2.id,
-      plate: regById(b2.truck) || "\u2014",
-      trip: "",
-      reason: b2.issue,
-      location: b2.loc || "\u2014",
-      reported: b2.reported,
-      etd: b2.promised ? new Date(Date.parse(b2.reported) + b2.promised * 36e5).toISOString() : null,
-      mechanic: b2.owner || "\u2014",
-      load: "\u2014",
-      status: open ? "Reported" : "Back on road",
-      resolved: b2.resolved,
-      downH: Math.max(0, Math.round((end - Date.parse(b2.reported)) / 36e5)),
-      supervisor: "",
-      jobCard: "",
-      updates: b2.updates,
-      via: VIA[b2.via] || "",
-      source: "WhatsApp + GPS (machine-extracted lead)"
-    };
-  }).sort((a2, b2) => a2.reported < b2.reported ? 1 : -1);
-  const jobCards = [];
-  F2.bdManual.forEach((b2, i2) => {
-    const st2 = /resolved|fixed|written off|closed/i.test(b2.status || "") ? "Closed" : /parts/i.test(b2.status || "") ? "Waiting parts" : /^reported$/i.test(b2.status || "") ? "Reported" : "In repair";
-    const opened = b2.date ? (/* @__PURE__ */ new Date(b2.date + "T08:00:00+03:00")).toISOString() : null;
-    jobCards.push({
-      id: b2.ref || "BT-" + String(i2 + 1).padStart(3, "0"),
-      plate: regById(b2.truck) || b2.reg,
-      issue: titleCase(b2.desc || b2.cat || "").replace(/\s+/g, " ").trim(),
-      who: "\u2014",
-      cost: null,
-      ageH: opened ? Math.round((SNAP - Date.parse(opened)) / 36e5) : 0,
-      stage: st2,
-      prio: /accident/i.test(b2.cat || "") || /too long/i.test(b2.flag || "") ? "High" : "Medium",
-      type: b2.cat || "\u2014",
-      opened,
-      loc: b2.loc,
-      cause: b2.cause,
-      action: b2.action,
-      upd: b2.upd,
-      fixed: b2.fixed,
-      daysDown: b2.daysDown,
-      ...b2.ref ? { ref: b2.ref, where: b2.where, paidBy: b2.paidBy, expected: b2.expected, flag: b2.flag, status: b2.status, tripRef: b2.tripRef, check: b2.check, checkNote: b2.checkNote } : {},
-      source: b2.ref ? "Breakdown tracker (Excel)" : "Breakdown tracker (manual)"
-    });
-  });
-  vehicles.filter((v2) => v2.status === "Workshop").forEach((v2) => {
-    const a2 = assetById[v2.aid];
-    const tr2 = a2.tracker;
-    const since = tr2 && tr2.dates.wsIn ? tr2.dates.wsIn : null;
-    const opened = since ? (/* @__PURE__ */ new Date(since + "T08:00:00+03:00")).toISOString() : tr2 ? tr2.at : F2.meta.snapshot;
-    jobCards.unshift({ id: "WS-" + compact2(v2.plate), plate: v2.plate, issue: a2.oosReason || tr2 && tr2.remarks || "In workshop", who: "\u2014", cost: null, ageH: Math.round((SNAP - Date.parse(opened)) / 36e5), stage: "In repair", prio: tr2 && tr2.daysAtLoc > 30 || a2.oosReason ? "High" : "Medium", type: a2.oosReason ? "Out of service" : "Workshop", opened, loc: tr2 && tr2.loc || "FIDCO yard", source: a2.oosReason ? "Fleet register (out of service)" : "Tracking report" });
-  });
-  const documents = F2.assets.filter((a2) => a2.ins && a2.ins.end).map((a2) => ({
-    id: "INS-" + a2.id,
-    kind: a2.type === "truck" ? "truck" : a2.type,
-    name: "Motor insurance \xB7 " + a2.ins.insurer,
-    owner: a2.reg,
-    expiry: (/* @__PURE__ */ new Date(a2.ins.end + "T23:59:00+03:00")).toISOString(),
-    resp: "Fleet admin",
-    renewal: a2.ins.status === "expired" ? "Lapsed" : "Not due",
-    note: a2.ins.note,
-    premium: a2.ins.premium,
-    cur: a2.ins.cur,
-    checked: a2.ins.checked,
-    assetType: a2.type,
-    oos: a2.status === "out_of_service"
-  }));
-  const incidents = F2.fines.filter((f2) => f2.date).sort((a2, b2) => a2.date < b2.date ? 1 : -1).map((f2, i2) => ({
-    id: f2.ref || "FN-" + String(F2.fines.length - i2).padStart(3, "0"),
-    title: f2.type + (f2.loc ? " \xB7 " + f2.loc : ""),
-    detail: (regById(f2.truck) || f2.reg || "\u2014") + (f2.dir ? " \xB7 " + f2.dir : "") + (f2.notes ? " \xB7 " + f2.notes : ""),
-    amount: f2.usd,
-    native: f2.native,
-    cur: f2.cur,
-    tzs: f2.tzs,
-    status: f2.resolved ? "Settled" : "Open",
-    type: f2.type,
-    date: (/* @__PURE__ */ new Date(f2.date + "T08:00:00+03:00")).toISOString(),
-    plate: regById(f2.truck) || f2.reg,
-    downDays: f2.downDays,
-    ...f2.ref ? { tripRef: f2.tripNo || null, country: f2.country || null, rearr: f2.rearr, fine: f2.amount, check: f2.check || null, checkNote: f2.checkNote || null, source: "Fines tracker (Excel)" } : {}
-  }));
-  (F2.claims || []).forEach((c2) => {
-    incidents.push({
-      id: c2.ref,
-      title: "Insurance claim \xB7 " + (c2.type || "type not set") + (c2.loc ? " \xB7 " + c2.loc : ""),
-      detail: (regById(c2.truck) || c2.reg || "\u2014") + (c2.desc ? " \xB7 " + c2.desc : ""),
-      amount: null,
-      status: c2.status || "Not set",
-      type: "Insurance claim",
-      date: c2.date ? (/* @__PURE__ */ new Date(c2.date + "T08:00:00+03:00")).toISOString() : "",
-      plate: regById(c2.truck) || c2.reg || "",
-      claim: c2,
-      source: "Insurance claims tracker (Excel)"
-    });
-  });
-  const notifications = [];
-  const overdue = trips.filter((t2) => t2.health === "Overdue" || t2.health === "Urgent");
-  if (overdue.length) notifications.push({ mod: "trips", title: overdue.length + " trips past day 60", text: overdue.slice(0, 4).map((t2) => t2.plate + " day " + t2.day).join(" \xB7 ") + (overdue.length > 4 ? " \u2026" : ""), time: F2.meta.snapshot, route: "trips" });
-  const lapsed = documents.filter((d2) => Date.parse(d2.expiry) < SNAP && !d2.oos);
-  if (lapsed.length) notifications.push({ mod: "compliance", title: "Insurance lapsed", text: lapsed.map((d2) => d2.owner).join(", ") + " \u2014 TIRA shows no current cover.", time: F2.meta.snapshot, route: "compliance" });
-  const fined = F2.assets.filter((a2) => a2.fine && a2.fine.has);
-  if (fined.length) notifications.push({ mod: "compliance", title: "Unpaid police fines", text: fined.map((a2) => a2.reg + " TZS " + (a2.fine.amount || 0).toLocaleString()).join(" \xB7 "), time: fined[0].fine.checked, route: "compliance" });
-  if (!F2.meta.excel?.trips) notifications.push({ mod: "ai", title: "Tracking report import stopped", text: "No new tracking report since 24 Nov 2026 \u2014 the SharePoint folder was reorganised. GPS is live to 3 Dec.", time: F2.meta.trackerLast, route: "integrations" });
-  const AT = { gps_silence: ["gps", "GPS silent", "tracking"], loaded_no_active_trip: ["trips", "Loaded, no active trip", "trips"], border_crossing_conflict: ["trips", "Border crossing conflict", "trips"], location_conflict: ["gps", "Location conflict", "tracking"] };
-  F2.alerts.slice().sort((a2, b2) => a2.created < b2.created ? 1 : -1).forEach((a2) => {
-    const m2 = AT[a2.type] || ["ai", a2.type, "dashboard"];
-    notifications.push({ mod: m2[0], title: m2[1] + (a2.resolved ? " \xB7 resolved" : ""), text: String(a2.msg || "").replace(/\bT(\d{3})([A-Z]{3})\b/g, "T $1 $2"), time: a2.created, route: m2[2], resolved: !!a2.resolved });
-  });
-  const notifs = notifications.map((n2, i2) => ({ ...n2, id: "N" + i2, read: !!n2.resolved || i2 > 12 }));
-  const PL = /\bT\s?(\d{3})\s?([A-Z]{3})\b/i;
-  const inbox = F2.whatsapp.recent.filter((m2) => m2.x && m2.x.trim()).map((m2, i2) => {
-    const pm = m2.x.match(PL);
-    return { id: "M" + i2, ch: "WhatsApp", from: m2.g + (m2.s ? " \xB7 " + m2.s : ""), text: m2.x, link: pm ? "T " + pm[1] + " " + pm[2].toUpperCase() : "", time: m2.t, read: i2 > 5 };
-  });
-  const gateLog = F2.gateLog.map((g2, i2) => {
-    const reg = regById(g2.truck);
-    const v2 = vehicles.find((x3) => x3.plate === reg);
-    return { id: "G" + i2, plate: reg, trailer: "", driver: v2 && v2.driverId ? (drivers2.find((d2) => d2.id === v2.driverId) || { name: "\u2014" }).name : "\u2014", type: g2.type, yard: "HQ yard", time: g2.t, reason: g2.type === "Entry" ? "GPS: entered HQ geofence" : "GPS: left HQ geofence", guard: "GPS geofence", mins: g2.mins };
-  });
-  const lastOf = (xs2) => xs2.filter(Boolean).sort().pop() || null;
-  const INT = [
-    ["Trakzee GPS", "Telematics", "Live positions, speed, ignition and driver name for every tracked truck, polled every 2 minutes by fcl-ops. This app holds the copy from the 3 Dec export; a live link is set up at go-live.", "Copy from 3 Dec export", "#067647", "GPS", "Snapshot", F2.meta.gpsTo, vehicles.filter((v2) => v2.gps === "Online").length + " of " + vehicles.length + " trucks reporting"],
-    ["SharePoint tracking report", "Operations", "Ops team's daily Excel tracker: trip stages, checkpoints, remarks. fcl-ops stopped importing it on 24 Nov (folder reorganised).", "Copy from 3 Dec export", "#0F6CBD", "SP", "Snapshot", F2.meta.trackerLast, "Last import 24 Nov \xB7 folder reorganised"],
-    ["Finance trip register", "Finance", "Finance's Fleet_Operations workbook (Trip_Entry): revenue, costs and profit per trip. Last imported by fcl-ops on 22 Nov.", "Copy from 3 Dec export", "#1D4ED8", "FIN", "Snapshot", F2.meta.financeLastImport, F2.fin.length + " trips \xB7 currency to confirm"],
-    ["WhatsApp ops groups", "Messaging", "4 operations groups captured; events extracted automatically (breakdowns, loading, border, delivery). Read-only copy: this app cannot send WhatsApp messages until a WhatsApp Business API number is connected.", "Copy from 3 Dec export", "#16A34A", "WA", "Snapshot", F2.whatsapp.recent[0] ? F2.whatsapp.recent[0].t : null, F2.whatsapp.total.toLocaleString() + " messages \xB7 gap 16 Nov \u2013 1 Dec"],
-    ["TIRA insurance register", "Compliance", "Insurance cover, insurer and expiry for every asset.", "Copy from 3 Dec export", "#B42318", "TIRA", "Snapshot", lastOf(documents.map((d2) => d2.checked)), documents.length + " assets checked"],
-    ["Tanzania Police fines", "Compliance", "Traffic-fine portal lookup per truck.", "Copy from 3 Dec export", "#344054", "TPF", "Snapshot", lastOf(F2.assets.map((a2) => a2.fine && a2.fine.checked)), fined.length + " trucks with unpaid fines"],
-    ["TERMIS parking", "Compliance", "Parking debt check per asset.", "Copy from 3 Dec export", "#475467", "PK", "Snapshot", lastOf(F2.assets.map((a2) => a2.parking && a2.parking.checked)), "No bills found"],
-    ["Microsoft Entra ID", "Security", "Single sign-on for FCL staff.", "\u2014", "#2563EB", "ID", "Not connected", null, "Not set up"],
-    ["Fuel & LPO", "Fuel", "Fuel issues, LPOs and station receipts \u2014 no source exists yet.", "\u2014", "#C2410C", "FS", "Not connected", null, "Awaiting master data"],
-    ["Accounting (Tally / other)", "Accounting", "Invoices, payments and costs per truck.", "\u2014", "#1D4ED8", "ACC", "Not connected", null, "\u2014"]
-  ];
-  const XL = F2.meta.excel;
-  if (XL) {
-    const d10 = (s2) => new Date(s2).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Dar_es_Salaam" });
-    const tr2 = XL.trips, fi2 = XL.finance;
-    if (tr2) INT[1] = ["SharePoint tracking report", "Operations", "Ops team's FCL Trip Tracker (Excel): one row per truck with its trip, stage dates, checkpoints, remarks and delay reason. Read from the Excel file at each sync.", "Excel sync", "#0F6CBD", "SP", "Connected", tr2.asOf, "Trip tracker of " + d10(tr2.asOf) + " \xB7 " + (tr2.counts.trucks || 0) + " trucks"];
-    if (fi2) INT[2] = ["Finance trip register", "Finance", "Finance's Fleet_Operations workbook (Trip_Entry): revenue, costs and profit per round trip, and the truck master. Read from the Excel file at each sync.", "Excel sync", "#1D4ED8", "FIN", "Connected", fi2.asOf, F2.fin.length + " trips \xB7 to " + d10(fi2.asOf) + " \xB7 currency to confirm"];
-    const kinds = Object.entries(XL).sort((a2, b2) => a2[1].synced < b2[1].synced ? 1 : a2[1].synced > b2[1].synced ? -1 : a2[0].localeCompare(b2[0]));
-    INT.push(["Excel trackers (SharePoint)", "Operations", "FCL's own Excel files read into the app: " + kinds.map(([, v2]) => v2.file).sort().join(", ") + ". Upload the latest copies on this page to sync them again.", "Excel sync", "#107C41", "XL", "Connected", kinds[0][1].synced, kinds.length + " workbooks \xB7 last sync " + d10(kinds[0][1].synced)]);
-  }
-  const integrations = INT.map((x3, i2) => ({ id: "I" + i2, name: x3[0], cat: x3[1], desc: x3[2], freq: x3[3], color: x3[4], logo: x3[5], status: x3[6], last: x3[7], stat: x3[8] }));
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-  return {
-    mode: "live",
-    source: "fcl",
-    snap: F2.meta.snapshot,
-    build: F2.meta.built || "",
-    vehicles,
-    drivers: drivers2,
-    trips,
-    customers,
-    orders: [],
-    invoices: [],
-    payables: [],
-    settlements: [],
-    lpos: [],
-    fuelChecks: [],
-    stations: [],
-    fuelRules: FUEL_RULES.map((name) => ({ name, hits: 0, on: false })),
-    jobCards,
-    parts: [],
-    tyres: [],
-    services: [],
-    purchaseOrders: [],
-    documents,
-    borders: [],
-    incidents,
-    users: [{ id: "U-1", name: "FCL Administrator", email: "admin@fcl-fleet.local", role: "Administrator", branch: "Dar es Salaam (HQ)", status: "Active", last: nowIso, twofa: false, online: true, todayMins: 0, logins: 1, weekH: 0 }],
-    audit: [
-      { id: "A0", time: nowIso, user: "System", action: "Workspace loaded from fcl-ops export", record: "Snapshot " + F2.meta.snapshot.slice(0, 10), device: "Automatic" },
-      { id: "A1", time: F2.meta.snapshot, user: "System", action: "Imported " + F2.assets.length + " assets, " + trips.length + " trips, " + F2.breakdowns.length + " breakdowns, " + F2.meta.gpsRows.toLocaleString() + " GPS positions", record: "fcl-ops", device: "Importer" }
-    ],
-    inbox,
-    notifications: notifs,
-    metrics: null,
-    supervisors: [],
-    breakdowns,
-    vouchers: [],
-    chatUsers: [],
-    gateLog,
-    dailyAlerts: null,
-    automations: AUTOMATIONS.map((a2, i2) => ({ id: "AU" + i2, name: a2[0], desc: a2[1], channel: a2[2], on: false, sent: 0 })),
-    integrations,
-    approvals: APPROVALS.map((a2) => ({ ...a2 })),
-    company: { name: "Fidahussein & Company Ltd", fy: "Jan \u2013 Dec", tally: "Not linked", currency: "USD (unconfirmed)", tz: "Africa/Dar_es_Salaam", twofa: true, backups: "Every 6 h \xB7 kept 90 days", retention: "7 years (tax)" },
-    me: { name: "FCL Administrator", role: "Administrator", email: "admin@fcl-fleet.local" }
-  };
-}
-
 // server/fleet-chat/data.ts
 import fs from "node:fs";
 import path from "node:path";
@@ -60646,6 +58973,612 @@ function shouldShowDeprecationWarning() {
 }
 if (shouldShowDeprecationWarning()) console.warn("\u26A0\uFE0F  Node.js 20 and below are deprecated and will no longer be supported in future versions of @supabase/supabase-js. Please upgrade to Node.js 22 or later. For more information, visit: https://github.com/orgs/supabase/discussions/45715");
 
+// src/data/reference.ts
+var APPROVALS = [{ "when": "Fuel LPO above 400 L", "who": "Fleet manager approves", "on": true }, { "when": "Driver advance above $500", "who": "Operations head + Accounts", "on": true }, { "when": "Purchase order above $2,000", "who": "Fleet manager + MD", "on": true }, { "when": "Payment above $5,000", "who": "MD approves in app or WhatsApp", "on": true }, { "when": "Quotation margin below 15%", "who": "MD approves before sending", "on": true }, { "when": "Truck with expired document", "who": "Dispatch blocked automatically", "on": true }];
+var AUTOMATIONS = [["Daily management brief", "06:00 \xB7 MD, operations, finance, workshop heads", "WhatsApp"], ["Driver trip instructions", "On trip ticket + LPO creation \xB7 route, stops, deadline", "WhatsApp"], ["Deadline reminders", "24 h and 6 h before delivery \xB7 driver + ops", "WhatsApp"], ["Document expiry alerts", "30 and 7 days before \xB7 licences, insurance, permits", "Email + WhatsApp"], ["Breakdown escalation", "Driver reports \u2192 workshop + recovery within 5 min", "WhatsApp"], ["Fuel discrepancy alert", "Instant \xB7 fleet manager + accounts", "WhatsApp"], ["Customer payment reminders", "At 30, 45 and 60 days \xB7 with invoice PDF", "Email"], ["Customer delivery updates", "At loading, border and delivery \xB7 with live link", "WhatsApp"]];
+
+// src/data/buildFcl.ts
+var LNG0 = 24.6;
+var LAT0 = -5.2;
+var K = 64.1;
+var proj = (lat, lng) => [(lng - LNG0) * K, (LAT0 - lat) * K];
+var C = {
+  dar: ["Dar es Salaam", -6.82, 39.27],
+  mor: ["Morogoro", -6.82, 37.66],
+  mik: ["Mikumi", -7.41, 36.97],
+  iri: ["Iringa", -7.77, 35.69],
+  mak: ["Makambako", -8.85, 34.83],
+  mby: ["Mbeya", -8.91, 33.46],
+  tun: ["Tunduma / Nakonde", -9.3, 32.77],
+  chn: ["Chinsali", -10.55, 32.07],
+  mpi: ["Mpika", -11.83, 31.45],
+  ser: ["Serenje", -13.23, 30.23],
+  mku: ["Mkushi", -13.62, 29.39],
+  kap: ["Kapiri Mposhi", -13.97, 28.68],
+  ndo: ["Ndola", -12.96, 28.64],
+  kas: ["Kasumbalesa", -12.27, 27.8],
+  lub: ["Lubumbashi", -11.66, 27.48],
+  lik: ["Likasi", -10.98, 26.73],
+  fun: ["Fungurume", -10.62, 26.32],
+  kol: ["Kolwezi", -10.72, 25.47]
+};
+var CITIES = {};
+Object.entries(C).forEach(([k2, c2]) => {
+  const p = proj(c2[1], c2[2]);
+  CITIES[k2] = [c2[0], +p[0].toFixed(1), +p[1].toFixed(1)];
+});
+var CORRIDOR = ["dar", "mor", "mik", "iri", "mak", "mby", "tun", "chn", "mpi", "ser", "mku", "kap", "ndo", "kas", "lub", "lik", "fun", "kol"];
+var SEG = [];
+var TOT = 0;
+for (let i2 = 0; i2 < CORRIDOR.length - 1; i2++) {
+  const a2 = CITIES[CORRIDOR[i2]], b2 = CITIES[CORRIDOR[i2 + 1]];
+  const l2 = Math.hypot(b2[1] - a2[1], b2[2] - a2[2]);
+  SEG.push(l2);
+  TOT += l2;
+}
+var along = (x3, y2) => {
+  let best = Infinity, pos = 0, acc = 0;
+  for (let i2 = 0; i2 < SEG.length; i2++) {
+    const a2 = CITIES[CORRIDOR[i2]], b2 = CITIES[CORRIDOR[i2 + 1]];
+    const dx = b2[1] - a2[1], dy = b2[2] - a2[2];
+    let t2 = ((x3 - a2[1]) * dx + (y2 - a2[2]) * dy) / (dx * dx + dy * dy);
+    t2 = Math.max(0, Math.min(1, t2));
+    const d2 = Math.hypot(a2[1] + t2 * dx - x3, a2[2] + t2 * dy - y2);
+    if (d2 < best) {
+      best = d2;
+      pos = acc + t2 * SEG[i2];
+    }
+    acc += SEG[i2];
+  }
+  return pos / TOT;
+};
+var nearest = (lat, lng) => {
+  let best = "", bd = Infinity;
+  Object.values(C).forEach((c2) => {
+    const d2 = Math.hypot(c2[1] - lat, (c2[2] - lng) * Math.cos(lat * Math.PI / 180));
+    if (d2 < bd) {
+      bd = d2;
+      best = c2[0];
+    }
+  });
+  return { name: best, km: Math.round(bd * 111) };
+};
+var FCLMAP = {
+  CITIES,
+  LATLNG: C,
+  PATHS: { corridor: CORRIDOR },
+  proj,
+  along,
+  nearest,
+  big: ["dar", "tun", "kas", "lub", "kol", "ndo"],
+  borders: { tun: "Tunduma", kas: "Kasumbalesa/Sakania" },
+  labels: [["TANZANIA", 640, 70], ["ZAMBIA", 600, 530], ["DR CONGO", 40, 120], ["MALAWI", 560, 430]],
+  water: ["M 300 -10 Q 330 80 360 150 T 420 250", "M 620 260 Q 640 330 650 420 T 680 560", "M 270 230 Q 268 260 276 290"]
+};
+var FCL_RULE = { target: 44, allowed: 60, overdue: 100, text: "FCL tracking rule: on track up to day 44 of a round trip, watch to day 60, overdue to day 100, urgent beyond." };
+var tripStart = (t2) => {
+  const d2 = t2.dates || {};
+  return d2.loaded || d2.start || d2.exitPort || d2.atLoading || d2.wsOut || (t2.created ? String(t2.created).slice(0, 10) : null);
+};
+var sameTrip = (a2, b2) => !!a2 && !!b2 && Math.abs(Date.parse(a2.slice(0, 10)) - Date.parse(b2.slice(0, 10))) <= 20 * 864e5;
+var ACTIVE_PHASE = /^(OUTBOUND|INBOUND|HELD|ACCIDENT)/;
+var health = (day2) => day2 == null ? null : day2 <= 44 ? "On track" : day2 <= 60 ? "Watch" : day2 <= 100 ? "Overdue" : "Urgent";
+var compact = (reg) => reg.replace(/\s+/g, "");
+var titleCase = (s2) => (s2 || "").toLowerCase().replace(/\b([a-z])/g, (m2) => m2.toUpperCase());
+var FUEL_RULES = ["Consumption above route norm + 8%", "Fill larger than tank capacity", "Fill with no GPS stop at station", "Odometer on LPO differs from GPS by > 2%", "Fuel-level sensor drop while parked", "Two fills within 150 km"];
+function buildEmpty() {
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  return {
+    mode: "live",
+    source: "empty",
+    vehicles: [],
+    drivers: [],
+    trips: [],
+    customers: [],
+    orders: [],
+    invoices: [],
+    payables: [],
+    settlements: [],
+    lpos: [],
+    fuelChecks: [],
+    stations: [],
+    fuelRules: FUEL_RULES.map((name) => ({ name, hits: 0, on: true })),
+    jobCards: [],
+    parts: [],
+    tyres: [],
+    services: [],
+    purchaseOrders: [],
+    documents: [],
+    borders: [],
+    incidents: [],
+    users: [{ id: "U-1", name: "Workspace Admin", email: "admin@yourcompany.com", role: "Administrator", branch: "Dar es Salaam (HQ)", status: "Active", last: nowIso, twofa: true }],
+    audit: [{ id: "A0", time: nowIso, user: "System", action: "Workspace created", record: "\u2014", device: "Automatic" }],
+    inbox: [],
+    notifications: [{ id: "N0", mod: "ai", title: "Welcome to FCL Fleet", text: "Your live workspace is ready. Start by adding vehicles and drivers, or import them from Excel.", time: nowIso, read: false, route: "dashboard" }],
+    metrics: null,
+    supervisors: [],
+    breakdowns: [],
+    vouchers: [],
+    chatUsers: [],
+    gateLog: [],
+    dailyAlerts: null,
+    automations: AUTOMATIONS.map((a2, i2) => ({ id: "AU" + i2, name: a2[0], desc: a2[1], channel: a2[2], on: false, sent: 0 })),
+    integrations: [],
+    approvals: APPROVALS.map((a2) => ({ ...a2 })),
+    company: { name: "Your Company Ltd", fy: "Jan \u2013 Dec", tally: "Not linked", currency: "USD", tz: "Africa/Dar_es_Salaam", twofa: true, backups: "Every 6 h \xB7 kept 90 days", retention: "7 years (tax)" },
+    me: { name: "Workspace Admin", role: "Administrator", email: "admin@yourcompany.com" }
+  };
+}
+function buildFcl(F2) {
+  const SNAP = Date.parse(F2.meta.snapshot);
+  const dayOf3 = (dateStr) => dateStr ? Math.max(0, Math.floor((SNAP - Date.parse(dateStr + "T00:00:00+03:00")) / 864e5)) : null;
+  const assetById = {};
+  F2.assets.forEach((a2) => assetById[a2.id] = a2);
+  const regById = (id) => assetById[id] ? assetById[id].reg : null;
+  const recentOpenBd = {};
+  F2.breakdowns.forEach((b2) => {
+    if (b2.status === "open" && SNAP - Date.parse(b2.reported) < 14 * 864e5) recentOpenBd[b2.truck] = b2;
+  });
+  const drivers2 = F2.drivers.map((d2, i2) => ({
+    id: "DR-" + String(i2 + 1).padStart(3, "0"),
+    name: d2.name,
+    nat: "\u2014",
+    phone: null,
+    licClass: "Licence not on file",
+    licNo: null,
+    licExpiry: null,
+    medExpiry: null,
+    score: null,
+    ontime: null,
+    kpl: null,
+    harsh: null,
+    plate: null,
+    status: SNAP - Date.parse(d2.last) < 2 * 864e5 ? "Active (GPS)" : "Not seen 48 h",
+    trips30: null,
+    rest: null,
+    joined: d2.first,
+    advance: 0,
+    branch: "Dar es Salaam (HQ)",
+    lastSeen: d2.last,
+    lastTruck: regById(d2.truck),
+    trucksDriven: d2.trucks,
+    daysDriven: d2.days,
+    source: "Trakzee GPS driver field"
+  }));
+  const drvByName = {};
+  drivers2.forEach((d2) => drvByName[d2.name.toUpperCase()] = d2);
+  const vehicles = [];
+  const trips = [];
+  F2.assets.forEach((a2) => {
+    if (a2.type !== "truck") return;
+    const g2 = a2.gps;
+    const tr2 = a2.tracker;
+    const moving = g2 && g2.speed > 5;
+    const fresh = g2 && SNAP - Date.parse(g2.t) < 6 * 36e5;
+    const remark = tr2 && tr2.remarks || "";
+    let status = "Idle";
+    if (a2.status === "out_of_service") status = "Workshop";
+    else if (tr2 && tr2.phase === "WORKSHOP") status = "Workshop";
+    else if (recentOpenBd[a2.id] && !moving) status = "Breakdown";
+    else if (g2 && g2.border) status = "At border";
+    else if (tr2 && /^ACCIDENT/.test(tr2.phase || "")) status = "Breakdown";
+    else if (tr2 && /waiting e ?seal|loading/i.test(remark) && !moving) status = "Loading";
+    else if (tr2 && ACTIVE_PHASE.test(tr2.phase || "")) status = "On trip";
+    const drv = g2 && g2.driver ? drvByName[g2.driver.toUpperCase()] : a2.driverName ? drvByName[String(a2.driverName).toUpperCase()] || null : null;
+    const ins = a2.ins;
+    const insDays = ins && ins.end ? Math.floor((Date.parse(ins.end) - SNAP) / 864e5) : null;
+    const xy = g2 ? proj(g2.lat, g2.lng) : null;
+    const v2 = {
+      id: "V-" + a2.id,
+      aid: a2.id,
+      plate: a2.reg,
+      model: a2.model ? [a2.make, a2.model].filter(Boolean).join(" ") : "Make / model not on file",
+      make: a2.make || "\u2014",
+      year: a2.year || a2.built || null,
+      trailer: a2.trailer || null,
+      status,
+      branch: "Dar es Salaam (HQ)",
+      owner: a2.owner,
+      odometer: null,
+      nextService: null,
+      gps: g2 ? fresh ? "Online" : "Offline" : "No unit",
+      kpl: null,
+      tank: null,
+      revenueMtd: 0,
+      costMtd: 0,
+      profitMtd: 0,
+      trips30: null,
+      docs: !ins ? "Unknown" : ins.status === "expired" || insDays != null && insDays < 0 ? "Expired" : insDays != null && insDays <= 30 ? "Expiring" : "Valid",
+      driverId: drv ? drv.id : null,
+      chassis: null,
+      insuranceExp: ins ? ins.end : null,
+      lastPing: g2 ? g2.t : null,
+      supervisor: "",
+      lat: g2 ? g2.lat : null,
+      lng: g2 ? g2.lng : null,
+      x: xy ? xy[0] : null,
+      y: xy ? xy[1] : null,
+      speed: g2 ? g2.speed : null,
+      km24: g2 ? g2.km24 : null,
+      km7: g2 ? g2.km7 : null,
+      km30: g2 ? g2.km30 : null,
+      inYard: g2 ? !!g2.inYard : false,
+      border: g2 ? g2.border : null,
+      borderSince: g2 ? g2.borderSince : null,
+      lastMove: g2 ? g2.lastMove : null,
+      near: g2 ? nearest(g2.lat, g2.lng) : null,
+      oos: a2.oosReason,
+      fine: a2.fine,
+      ins,
+      insDays,
+      dangler: a2.dangler || null,
+      driverName: a2.driverName || null,
+      capacity: a2.capacity ?? null,
+      truckType: a2.truckType || null,
+      truckStatus: a2.truckStatus || a2.fleetStatus || null
+    };
+    if (drv) drv.plate = a2.reg;
+    vehicles.push(v2);
+    if (tr2 && ACTIVE_PHASE.test(tr2.phase || "")) {
+      const dt2 = tr2.dates;
+      const going2 = tr2.phase === "OUTBOUND" || tr2.phase !== "INBOUND" && !dt2.atMine && !dt2.loadedMine && !dt2.offloaded;
+      const start = dt2.start || dt2.exitPort || dt2.loaded || dt2.atLoading || null;
+      const day2 = start ? dayOf3(start) : tr2.tripDays != null ? tr2.tripDays + Math.floor((SNAP - Date.parse(tr2.at)) / 864e5) : null;
+      const h2 = health(day2);
+      let prog = xy ? along(xy[0], xy[1]) : 0;
+      if (!going2) prog = 1 - prog;
+      prog = Math.max(0.01, Math.min(0.99, prog));
+      let ts2 = "Moving loaded";
+      if (/^HELD - NO DRIVER/.test(tr2.phase)) ts2 = "Stopped \u2013 driver issue";
+      else if (/^HELD/.test(tr2.phase)) ts2 = "Held \u2013 incident";
+      else if (/^ACCIDENT/.test(tr2.phase)) ts2 = "Stopped \u2013 accident";
+      else if (/queue/i.test(remark)) ts2 = "In queue at border";
+      else if (/licen|new driver|driver/i.test(remark)) ts2 = "Stopped \u2013 driver issue";
+      else if (/e ?seal|gate ?pass|docs|clearance/i.test(remark)) ts2 = /loaded/i.test(remark) ? "Loaded \u2013 waiting for documents" : "Waiting for clearance";
+      else if (/offloading point/i.test(remark) && !/en route/i.test(remark)) ts2 = "Waiting to offload";
+      else if (/loading/i.test(remark) && !moving) ts2 = "Loading";
+      else if (g2 && g2.border) ts2 = "Waiting for clearance";
+      else if (!moving && g2 && SNAP - Date.parse(g2.lastMove || g2.t) > 12 * 36e5) ts2 = "Stopped \u2013 parked";
+      const id = compact(a2.reg) + "-" + String(tr2.tripNo || 0).padStart(3, "0");
+      trips.push({
+        id,
+        plate: a2.reg,
+        trailer: a2.trailer || tr2.trailer || null,
+        driverId: drv ? drv.id : "",
+        driver: drv ? drv.name : g2 && g2.driver || (tr2.driver ? titleCase(tr2.driver) : ""),
+        customer: going2 ? tr2.client : tr2.retClient || tr2.client,
+        routeId: null,
+        direction: going2 ? "Going" : "Return",
+        route: going2 ? (tr2.from || "Dar es Salaam") + " \u2192 " + (tr2.to || "Kolwezi") : (tr2.alloc || tr2.to || "Kolwezi") + " \u2192 Dar es Salaam",
+        path: "corridor",
+        cargo: going2 ? tr2.cargo || "\u2014" : tr2.retCargo || "Copper",
+        weight: going2 ? tr2.tonsOut : tr2.tonsIn,
+        created: start ? (/* @__PURE__ */ new Date(start + "T06:00:00+03:00")).toISOString() : tr2.at,
+        deadline: start ? new Date(Date.parse(start + "T18:00:00+03:00") + 60 * 864e5).toISOString() : null,
+        day: day2,
+        health: h2,
+        late: day2 != null && day2 > 44 ? (day2 - 44) * 24 : 0,
+        progress: +prog.toFixed(2),
+        stage: status === "Loading" ? 1 : status === "At border" ? 3 : 2,
+        status: status === "At border" ? "At border" : status === "Loading" ? "Loading" : "In transit",
+        tstatus: ts2,
+        why: remark || "On plan",
+        statusAt: g2 ? g2.t : tr2.at,
+        revenue: null,
+        km: null,
+        advance: 0,
+        lpoCount: 0,
+        lpoLitres: 0,
+        x: xy ? xy[0] : 500,
+        y: xy ? xy[1] : 300,
+        near: v2.near ? v2.near.name : tr2.loc,
+        trackerLoc: tr2.loc,
+        seal: "\u2014",
+        pod: !!dt2.pod,
+        tripNo: tr2.tripNo,
+        dates: dt2,
+        cps: (tr2.cps || []).filter((c2) => c2.leg === (going2 ? "Going" : "Return")),
+        allCps: tr2.cps || [],
+        trackerAt: tr2.at,
+        trackerHealth: tr2.health,
+        daysAtLoc: tr2.daysAtLoc,
+        alloc: tr2.alloc,
+        tripRef: tr2.ref || null,
+        delay: tr2.delay || null,
+        phase: tr2.phase,
+        // every tracker trip's source starts "Tracking report": live GPS (server/trakzee/poll) carries those on
+        source: "Tracking report " + new Date(tr2.at).toISOString().slice(0, 10) + (tr2.source === "excel" ? " (Excel)" : "")
+      });
+    }
+  });
+  const activeIds = new Set(trips.map((t2) => t2.id));
+  F2.fin.forEach((f2, i2) => {
+    const reg = f2.truck ? regById(f2.truck) : f2.reg;
+    if (!reg) return;
+    const id0 = f2.id && /^T\d{3}[A-Z]{3}-\d+/.test(f2.id) ? f2.id : "FIN-" + f2.row;
+    const onRoad = trips.find((x3) => x3.plate === reg && x3.status !== "Delivered" && sameTrip(tripStart(x3), f2.start || f2.loadDate));
+    if (onRoad) {
+      onRoad.revenue = f2.rev;
+      onRoad.profit = f2.profit;
+      onRoad.finId = id0;
+      return;
+    }
+    const undated = !f2.start && !f2.end;
+    if (undated && !(f2.rev > 0) && !/complet/i.test(f2.status || "")) return;
+    const id = activeIds.has(id0) ? "FIN-" + id0 : id0;
+    const client = f2.outClient || f2.retClient || "\u2014";
+    trips.push({
+      id: trips.some((x3) => x3.id === id) ? id + "/" + i2 : id,
+      plate: reg,
+      trailer: null,
+      driverId: "",
+      driver: "",
+      customer: client,
+      routeId: null,
+      direction: "Round trip",
+      route: "Dar es Salaam \u2192 " + (f2.outDest || "DRC / Zambia") + " \u2192 Dar es Salaam",
+      path: "corridor",
+      cargo: [f2.outCargo, f2.retCargo].filter(Boolean).join(" / ") || "\u2014",
+      weight: f2.outTons || f2.retTons || null,
+      created: f2.start ? (/* @__PURE__ */ new Date(f2.start + "T06:00:00+03:00")).toISOString() : null,
+      deadline: f2.end ? (/* @__PURE__ */ new Date(f2.end + "T18:00:00+03:00")).toISOString() : null,
+      delivered: f2.end ? (/* @__PURE__ */ new Date(f2.end + "T18:00:00+03:00")).toISOString() : null,
+      day: f2.days,
+      health: null,
+      late: 0,
+      progress: 1,
+      stage: 5,
+      status: "Delivered",
+      tstatus: null,
+      why: undated ? "Closed in Finance register \xB7 dates missing in Finance's register" : "Closed in Finance register",
+      revenue: f2.rev,
+      profit: f2.profit,
+      ppd: f2.ppd,
+      fin: f2,
+      km: null,
+      advance: 0,
+      lpoCount: 0,
+      lpoLitres: 0,
+      x: 0,
+      y: 0,
+      near: "\u2014",
+      seal: "\u2014",
+      pod: true,
+      source: "Finance Fleet_Operations row " + f2.row
+    });
+  });
+  const cust = {};
+  const addC = (name, rev, d2, leg) => {
+    if (!name || name === "\u2014") return;
+    const c2 = cust[name] = cust[name] || { name, trips: 0, revenue: 0, rev26: 0, last: null, legs: {} };
+    c2.trips++;
+    c2.revenue += rev || 0;
+    if (d2 && d2 >= "2026-01-01") c2.rev26 += rev || 0;
+    if (d2 && (!c2.last || d2 > c2.last)) c2.last = d2;
+    c2.legs[leg] = (c2.legs[leg] || 0) + 1;
+  };
+  F2.fin.forEach((f2) => {
+    addC(f2.outClient, f2.outRev, f2.end || f2.start, "Outbound");
+    addC(f2.retClient, f2.retRev, f2.end || f2.start, "Return");
+  });
+  trips.filter((t2) => t2.status !== "Delivered").forEach((t2) => addC(t2.customer, 0, null, "Active"));
+  const customers = Object.values(cust).sort((a2, b2) => b2.revenue - a2.revenue).map((c2, i2) => ({
+    id: "C-" + (101 + i2),
+    name: c2.name,
+    industry: "\u2014",
+    trips: c2.trips,
+    revenue: Math.round(c2.revenue),
+    rev26: Math.round(c2.rev26),
+    ontime: null,
+    outstanding: null,
+    limit: null,
+    dso: null,
+    contact: null,
+    email: null,
+    phone: null,
+    city: "\u2014",
+    since: null,
+    last: c2.last,
+    legs: c2.legs,
+    status: "Active",
+    portal: false
+  }));
+  const since90 = SNAP - 90 * 864e5;
+  const VIA = { gps: "GPS showed the truck moving again", report: "Tracking report", consolidated: "Merged with another episode", reclassified: "Reclassified (not a breakdown)", whatsapp: "WhatsApp message" };
+  const breakdowns = F2.breakdowns.filter((b2) => b2.status === "open" || Date.parse(b2.reported) >= since90).map((b2) => {
+    const open = b2.status === "open";
+    const end = open ? SNAP : Date.parse(b2.resolved);
+    return {
+      id: "BD-" + b2.id,
+      plate: regById(b2.truck) || "\u2014",
+      trip: "",
+      reason: b2.issue,
+      location: b2.loc || "\u2014",
+      reported: b2.reported,
+      etd: b2.promised ? new Date(Date.parse(b2.reported) + b2.promised * 36e5).toISOString() : null,
+      mechanic: b2.owner || "\u2014",
+      load: "\u2014",
+      status: open ? "Reported" : "Back on road",
+      resolved: b2.resolved,
+      downH: Math.max(0, Math.round((end - Date.parse(b2.reported)) / 36e5)),
+      supervisor: "",
+      jobCard: "",
+      updates: b2.updates,
+      via: VIA[b2.via] || "",
+      source: "WhatsApp + GPS (machine-extracted lead)"
+    };
+  }).sort((a2, b2) => a2.reported < b2.reported ? 1 : -1);
+  const jobCards = [];
+  F2.bdManual.forEach((b2, i2) => {
+    const st2 = /resolved|fixed|written off|closed/i.test(b2.status || "") ? "Closed" : /parts/i.test(b2.status || "") ? "Waiting parts" : /^reported$/i.test(b2.status || "") ? "Reported" : "In repair";
+    const opened = b2.date ? (/* @__PURE__ */ new Date(b2.date + "T08:00:00+03:00")).toISOString() : null;
+    jobCards.push({
+      id: b2.ref || "BT-" + String(i2 + 1).padStart(3, "0"),
+      plate: regById(b2.truck) || b2.reg,
+      issue: titleCase(b2.desc || b2.cat || "").replace(/\s+/g, " ").trim(),
+      who: "\u2014",
+      cost: null,
+      ageH: opened ? Math.round((SNAP - Date.parse(opened)) / 36e5) : 0,
+      stage: st2,
+      prio: /accident/i.test(b2.cat || "") || /too long/i.test(b2.flag || "") ? "High" : "Medium",
+      type: b2.cat || "\u2014",
+      opened,
+      loc: b2.loc,
+      cause: b2.cause,
+      action: b2.action,
+      upd: b2.upd,
+      fixed: b2.fixed,
+      daysDown: b2.daysDown,
+      ...b2.ref ? { ref: b2.ref, where: b2.where, paidBy: b2.paidBy, expected: b2.expected, flag: b2.flag, status: b2.status, tripRef: b2.tripRef, check: b2.check, checkNote: b2.checkNote } : {},
+      source: b2.ref ? "Breakdown tracker (Excel)" : "Breakdown tracker (manual)"
+    });
+  });
+  vehicles.filter((v2) => v2.status === "Workshop").forEach((v2) => {
+    const a2 = assetById[v2.aid];
+    const tr2 = a2.tracker;
+    const since = tr2 && tr2.dates.wsIn ? tr2.dates.wsIn : null;
+    const opened = since ? (/* @__PURE__ */ new Date(since + "T08:00:00+03:00")).toISOString() : tr2 ? tr2.at : F2.meta.snapshot;
+    jobCards.unshift({ id: "WS-" + compact(v2.plate), plate: v2.plate, issue: a2.oosReason || tr2 && tr2.remarks || "In workshop", who: "\u2014", cost: null, ageH: Math.round((SNAP - Date.parse(opened)) / 36e5), stage: "In repair", prio: tr2 && tr2.daysAtLoc > 30 || a2.oosReason ? "High" : "Medium", type: a2.oosReason ? "Out of service" : "Workshop", opened, loc: tr2 && tr2.loc || "FIDCO yard", source: a2.oosReason ? "Fleet register (out of service)" : "Tracking report" });
+  });
+  const documents = F2.assets.filter((a2) => a2.ins && a2.ins.end).map((a2) => ({
+    id: "INS-" + a2.id,
+    kind: a2.type === "truck" ? "truck" : a2.type,
+    name: "Motor insurance \xB7 " + a2.ins.insurer,
+    owner: a2.reg,
+    expiry: (/* @__PURE__ */ new Date(a2.ins.end + "T23:59:00+03:00")).toISOString(),
+    resp: "Fleet admin",
+    renewal: a2.ins.status === "expired" ? "Lapsed" : "Not due",
+    note: a2.ins.note,
+    premium: a2.ins.premium,
+    cur: a2.ins.cur,
+    checked: a2.ins.checked,
+    assetType: a2.type,
+    oos: a2.status === "out_of_service"
+  }));
+  const incidents = F2.fines.filter((f2) => f2.date).sort((a2, b2) => a2.date < b2.date ? 1 : -1).map((f2, i2) => ({
+    id: f2.ref || "FN-" + String(F2.fines.length - i2).padStart(3, "0"),
+    title: f2.type + (f2.loc ? " \xB7 " + f2.loc : ""),
+    detail: (regById(f2.truck) || f2.reg || "\u2014") + (f2.dir ? " \xB7 " + f2.dir : "") + (f2.notes ? " \xB7 " + f2.notes : ""),
+    amount: f2.usd,
+    native: f2.native,
+    cur: f2.cur,
+    tzs: f2.tzs,
+    status: f2.resolved ? "Settled" : "Open",
+    type: f2.type,
+    date: (/* @__PURE__ */ new Date(f2.date + "T08:00:00+03:00")).toISOString(),
+    plate: regById(f2.truck) || f2.reg,
+    downDays: f2.downDays,
+    ...f2.ref ? { tripRef: f2.tripNo || null, country: f2.country || null, rearr: f2.rearr, fine: f2.amount, check: f2.check || null, checkNote: f2.checkNote || null, source: "Fines tracker (Excel)" } : {}
+  }));
+  (F2.claims || []).forEach((c2) => {
+    incidents.push({
+      id: c2.ref,
+      title: "Insurance claim \xB7 " + (c2.type || "type not set") + (c2.loc ? " \xB7 " + c2.loc : ""),
+      detail: (regById(c2.truck) || c2.reg || "\u2014") + (c2.desc ? " \xB7 " + c2.desc : ""),
+      amount: null,
+      status: c2.status || "Not set",
+      type: "Insurance claim",
+      date: c2.date ? (/* @__PURE__ */ new Date(c2.date + "T08:00:00+03:00")).toISOString() : "",
+      plate: regById(c2.truck) || c2.reg || "",
+      claim: c2,
+      source: "Insurance claims tracker (Excel)"
+    });
+  });
+  const notifications = [];
+  const overdue = trips.filter((t2) => t2.health === "Overdue" || t2.health === "Urgent");
+  if (overdue.length) notifications.push({ mod: "trips", title: overdue.length + " trips past day 60", text: overdue.slice(0, 4).map((t2) => t2.plate + " day " + t2.day).join(" \xB7 ") + (overdue.length > 4 ? " \u2026" : ""), time: F2.meta.snapshot, route: "trips" });
+  const lapsed = documents.filter((d2) => Date.parse(d2.expiry) < SNAP && !d2.oos);
+  if (lapsed.length) notifications.push({ mod: "compliance", title: "Insurance lapsed", text: lapsed.map((d2) => d2.owner).join(", ") + " \u2014 TIRA shows no current cover.", time: F2.meta.snapshot, route: "compliance" });
+  const fined = F2.assets.filter((a2) => a2.fine && a2.fine.has);
+  if (fined.length) notifications.push({ mod: "compliance", title: "Unpaid police fines", text: fined.map((a2) => a2.reg + " TZS " + (a2.fine.amount || 0).toLocaleString()).join(" \xB7 "), time: fined[0].fine.checked, route: "compliance" });
+  if (!F2.meta.excel?.trips) notifications.push({ mod: "ai", title: "Tracking report import stopped", text: "No new tracking report since 24 Nov 2026 \u2014 the SharePoint folder was reorganised. GPS is live to 3 Dec.", time: F2.meta.trackerLast, route: "integrations" });
+  const AT = { gps_silence: ["gps", "GPS silent", "tracking"], loaded_no_active_trip: ["trips", "Loaded, no active trip", "trips"], border_crossing_conflict: ["trips", "Border crossing conflict", "trips"], location_conflict: ["gps", "Location conflict", "tracking"] };
+  F2.alerts.slice().sort((a2, b2) => a2.created < b2.created ? 1 : -1).forEach((a2) => {
+    const m2 = AT[a2.type] || ["ai", a2.type, "dashboard"];
+    notifications.push({ mod: m2[0], title: m2[1] + (a2.resolved ? " \xB7 resolved" : ""), text: String(a2.msg || "").replace(/\bT(\d{3})([A-Z]{3})\b/g, "T $1 $2"), time: a2.created, route: m2[2], resolved: !!a2.resolved });
+  });
+  const notifs = notifications.map((n2, i2) => ({ ...n2, id: "N" + i2, read: !!n2.resolved || i2 > 12 }));
+  const PL = /\bT\s?(\d{3})\s?([A-Z]{3})\b/i;
+  const inbox = F2.whatsapp.recent.filter((m2) => m2.x && m2.x.trim()).map((m2, i2) => {
+    const pm = m2.x.match(PL);
+    return { id: "M" + i2, ch: "WhatsApp", from: m2.g + (m2.s ? " \xB7 " + m2.s : ""), text: m2.x, link: pm ? "T " + pm[1] + " " + pm[2].toUpperCase() : "", time: m2.t, read: i2 > 5 };
+  });
+  const gateLog = F2.gateLog.map((g2, i2) => {
+    const reg = regById(g2.truck);
+    const v2 = vehicles.find((x3) => x3.plate === reg);
+    return { id: "G" + i2, plate: reg, trailer: "", driver: v2 && v2.driverId ? (drivers2.find((d2) => d2.id === v2.driverId) || { name: "\u2014" }).name : "\u2014", type: g2.type, yard: "HQ yard", time: g2.t, reason: g2.type === "Entry" ? "GPS: entered HQ geofence" : "GPS: left HQ geofence", guard: "GPS geofence", mins: g2.mins };
+  });
+  const lastOf = (xs2) => xs2.filter(Boolean).sort().pop() || null;
+  const INT = [
+    ["Trakzee GPS", "Telematics", "Live positions, speed, ignition and driver name for every tracked truck, polled every 2 minutes by fcl-ops. This app holds the copy from the 3 Dec export; a live link is set up at go-live.", "Copy from 3 Dec export", "#067647", "GPS", "Snapshot", F2.meta.gpsTo, vehicles.filter((v2) => v2.gps === "Online").length + " of " + vehicles.length + " trucks reporting"],
+    ["SharePoint tracking report", "Operations", "Ops team's daily Excel tracker: trip stages, checkpoints, remarks. fcl-ops stopped importing it on 24 Nov (folder reorganised).", "Copy from 3 Dec export", "#0F6CBD", "SP", "Snapshot", F2.meta.trackerLast, "Last import 24 Nov \xB7 folder reorganised"],
+    ["Finance trip register", "Finance", "Finance's Fleet_Operations workbook (Trip_Entry): revenue, costs and profit per trip. Last imported by fcl-ops on 22 Nov.", "Copy from 3 Dec export", "#1D4ED8", "FIN", "Snapshot", F2.meta.financeLastImport, F2.fin.length + " trips \xB7 currency to confirm"],
+    ["WhatsApp ops groups", "Messaging", "4 operations groups captured; events extracted automatically (breakdowns, loading, border, delivery). Read-only copy: this app cannot send WhatsApp messages until a WhatsApp Business API number is connected.", "Copy from 3 Dec export", "#16A34A", "WA", "Snapshot", F2.whatsapp.recent[0] ? F2.whatsapp.recent[0].t : null, F2.whatsapp.total.toLocaleString() + " messages \xB7 gap 16 Nov \u2013 1 Dec"],
+    ["TIRA insurance register", "Compliance", "Insurance cover, insurer and expiry for every asset.", "Copy from 3 Dec export", "#B42318", "TIRA", "Snapshot", lastOf(documents.map((d2) => d2.checked)), documents.length + " assets checked"],
+    ["Tanzania Police fines", "Compliance", "Traffic-fine portal lookup per truck.", "Copy from 3 Dec export", "#344054", "TPF", "Snapshot", lastOf(F2.assets.map((a2) => a2.fine && a2.fine.checked)), fined.length + " trucks with unpaid fines"],
+    ["TERMIS parking", "Compliance", "Parking debt check per asset.", "Copy from 3 Dec export", "#475467", "PK", "Snapshot", lastOf(F2.assets.map((a2) => a2.parking && a2.parking.checked)), "No bills found"],
+    ["Microsoft Entra ID", "Security", "Single sign-on for FCL staff.", "\u2014", "#2563EB", "ID", "Not connected", null, "Not set up"],
+    ["Fuel & LPO", "Fuel", "Fuel issues, LPOs and station receipts \u2014 no source exists yet.", "\u2014", "#C2410C", "FS", "Not connected", null, "Awaiting master data"],
+    ["Accounting (Tally / other)", "Accounting", "Invoices, payments and costs per truck.", "\u2014", "#1D4ED8", "ACC", "Not connected", null, "\u2014"]
+  ];
+  const XL = F2.meta.excel;
+  if (XL) {
+    const d10 = (s2) => new Date(s2).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Dar_es_Salaam" });
+    const tr2 = XL.trips, fi2 = XL.finance;
+    if (tr2) INT[1] = ["SharePoint tracking report", "Operations", "Ops team's FCL Trip Tracker (Excel): one row per truck with its trip, stage dates, checkpoints, remarks and delay reason. Read from the Excel file at each sync.", "Excel sync", "#0F6CBD", "SP", "Connected", tr2.asOf, "Trip tracker of " + d10(tr2.asOf) + " \xB7 " + (tr2.counts.trucks || 0) + " trucks"];
+    if (fi2) INT[2] = ["Finance trip register", "Finance", "Finance's Fleet_Operations workbook (Trip_Entry): revenue, costs and profit per round trip, and the truck master. Read from the Excel file at each sync.", "Excel sync", "#1D4ED8", "FIN", "Connected", fi2.asOf, F2.fin.length + " trips \xB7 to " + d10(fi2.asOf) + " \xB7 currency to confirm"];
+    const kinds = Object.entries(XL).sort((a2, b2) => a2[1].synced < b2[1].synced ? 1 : a2[1].synced > b2[1].synced ? -1 : a2[0].localeCompare(b2[0]));
+    INT.push(["Excel trackers (SharePoint)", "Operations", "FCL's own Excel files read into the app: " + kinds.map(([, v2]) => v2.file).sort().join(", ") + ". Upload the latest copies on this page to sync them again.", "Excel sync", "#107C41", "XL", "Connected", kinds[0][1].synced, kinds.length + " workbooks \xB7 last sync " + d10(kinds[0][1].synced)]);
+  }
+  const integrations = INT.map((x3, i2) => ({ id: "I" + i2, name: x3[0], cat: x3[1], desc: x3[2], freq: x3[3], color: x3[4], logo: x3[5], status: x3[6], last: x3[7], stat: x3[8] }));
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  return {
+    mode: "live",
+    source: "fcl",
+    snap: F2.meta.snapshot,
+    build: F2.meta.built || "",
+    vehicles,
+    drivers: drivers2,
+    trips,
+    customers,
+    orders: [],
+    invoices: [],
+    payables: [],
+    settlements: [],
+    lpos: [],
+    fuelChecks: [],
+    stations: [],
+    fuelRules: FUEL_RULES.map((name) => ({ name, hits: 0, on: false })),
+    jobCards,
+    parts: [],
+    tyres: [],
+    services: [],
+    purchaseOrders: [],
+    documents,
+    borders: [],
+    incidents,
+    users: [{ id: "U-1", name: "FCL Administrator", email: "admin@fcl-fleet.local", role: "Administrator", branch: "Dar es Salaam (HQ)", status: "Active", last: nowIso, twofa: false, online: true, todayMins: 0, logins: 1, weekH: 0 }],
+    audit: [
+      { id: "A0", time: nowIso, user: "System", action: "Workspace loaded from fcl-ops export", record: "Snapshot " + F2.meta.snapshot.slice(0, 10), device: "Automatic" },
+      { id: "A1", time: F2.meta.snapshot, user: "System", action: "Imported " + F2.assets.length + " assets, " + trips.length + " trips, " + F2.breakdowns.length + " breakdowns, " + F2.meta.gpsRows.toLocaleString() + " GPS positions", record: "fcl-ops", device: "Importer" }
+    ],
+    inbox,
+    notifications: notifs,
+    metrics: null,
+    supervisors: [],
+    breakdowns,
+    vouchers: [],
+    chatUsers: [],
+    gateLog,
+    dailyAlerts: null,
+    automations: AUTOMATIONS.map((a2, i2) => ({ id: "AU" + i2, name: a2[0], desc: a2[1], channel: a2[2], on: false, sent: 0 })),
+    integrations,
+    approvals: APPROVALS.map((a2) => ({ ...a2 })),
+    company: { name: "Fidahussein & Company Ltd", fy: "Jan \u2013 Dec", tally: "Not linked", currency: "USD (unconfirmed)", tz: "Africa/Dar_es_Salaam", twofa: true, backups: "Every 6 h \xB7 kept 90 days", retention: "7 years (tax)" },
+    me: { name: "FCL Administrator", role: "Administrator", email: "admin@fcl-fleet.local" }
+  };
+}
+
 // src/data/crypto.ts
 var b64 = (s2) => Uint8Array.from(atob(s2), (c2) => c2.charCodeAt(0));
 async function decryptSnapshot(enc, password) {
@@ -60655,6 +59588,138 @@ async function decryptSnapshot(enc, password) {
   const plain = await subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key3, b64(enc.data));
   const bytes = enc.z === "gzip" ? await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : plain;
   return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+// src/data/schema.ts
+var TABLES = {
+  drivers: {
+    table: "drivers",
+    columns: { name: "text", status: "text", plate: "text", phone: "text", nat: "text", licClass: "text", licNo: "text", licExpiry: "date", medExpiry: "date", score: "float", ontime: "float", kpl: "float", harsh: "int", trips30: "int", joined: "text", advance: "float", branch: "text", lastSeen: "text", lastTruck: "text", source: "text" },
+    required: ["name"],
+    indexes: ["plate", "status"]
+  },
+  vehicles: {
+    table: "vehicles",
+    columns: { aid: "text", plate: "text", model: "text", make: "text", year: "int", trailer: "text", status: "text", branch: "text", owner: "text", odometer: "float", nextService: "text", gps: "text", docs: "text", driverId: "text", insuranceExp: "date", lastPing: "timestamptz", supervisor: "text", lat: "float", lng: "float", x: "float", y: "float", speed: "float", km24: "float", km7: "float", km30: "float", inYard: "bool", border: "text", borderSince: "timestamptz", lastMove: "timestamptz", near: "jsonb", insDays: "int" },
+    required: ["plate", "status"],
+    indexes: ["status", "driverId"],
+    refs: { driverId: "drivers(id) on delete set null" }
+  },
+  trips: {
+    table: "trips",
+    columns: { plate: "text", trailer: "text", driverId: "text", driver: "text", customer: "text", direction: "text", route: "text", cargo: "text", weight: "float", created: "timestamptz", deadline: "timestamptz", delivered: "timestamptz", day: "float", health: "text", late: "float", progress: "float", stage: "int", status: "text", tstatus: "text", why: "text", statusAt: "timestamptz", revenue: "float", profit: "float", near: "text", tripNo: "text", source: "text" },
+    required: ["plate", "status"],
+    indexes: ["plate", "status", "customer", "created"]
+  },
+  customers: {
+    table: "customers",
+    columns: { name: "text", industry: "text", trips: "int", revenue: "float", rev26: "float", ontime: "float", outstanding: "float", limit: "float", dso: "float", contact: "text", email: "text", phone: "text", city: "text", since: "date", last: "date", status: "text", portal: "bool" },
+    required: ["name"],
+    indexes: ["name"]
+  },
+  breakdowns: {
+    table: "breakdowns",
+    columns: { plate: "text", trip: "text", reason: "text", location: "text", reported: "timestamptz", etd: "timestamptz", mechanic: "text", load: "text", status: "text", resolved: "timestamptz", downH: "float", supervisor: "text", jobCard: "text", via: "text", source: "text" },
+    indexes: ["plate", "status", "reported"]
+  },
+  jobCards: {
+    table: "job_cards",
+    columns: { plate: "text", issue: "text", who: "text", cost: "float", ageH: "float", stage: "text", prio: "text", type: "text", opened: "timestamptz", loc: "text", source: "text" },
+    indexes: ["plate", "stage"]
+  },
+  documents: {
+    table: "documents",
+    columns: { kind: "text", name: "text", owner: "text", expiry: "timestamptz", resp: "text", renewal: "text", note: "text", premium: "float", cur: "text", assetType: "text", oos: "bool" },
+    indexes: ["owner", "expiry"]
+  },
+  incidents: {
+    table: "incidents",
+    columns: { title: "text", detail: "text", amount: "float", status: "text", type: "text", date: "timestamptz", plate: "text" },
+    indexes: ["plate", "date"]
+  },
+  notifications: {
+    table: "notifications",
+    columns: { mod: "text", title: "text", text: "text", time: "timestamptz", read: "bool", route: "text", resolved: "bool" },
+    indexes: ["time"]
+  },
+  inbox: {
+    table: "inbox_messages",
+    columns: { ch: "text", from: "text", text: "text", link: "text", time: "timestamptz", read: "bool" },
+    indexes: ["time", "link"]
+  },
+  gateLog: {
+    table: "gate_log",
+    columns: { plate: "text", trailer: "text", driver: "text", type: "text", yard: "text", time: "timestamptz", reason: "text", guard: "text", mins: "float" },
+    indexes: ["time", "plate"]
+  },
+  integrations: {
+    table: "integrations",
+    columns: { name: "text", cat: "text", desc: "text", freq: "text", color: "text", logo: "text", status: "text", last: "timestamptz", stat: "text" }
+  },
+  users: {
+    table: "app_users",
+    columns: { name: "text", email: "text", role: "text", branch: "text", status: "text", last: "timestamptz", twofa: "bool" },
+    indexes: ["email"]
+  },
+  audit: {
+    table: "audit_log",
+    columns: { time: "timestamptz", user: "text", action: "text", record: "text", device: "text" },
+    indexes: ["time"]
+  },
+  automations: {
+    table: "automations",
+    columns: { name: "text", desc: "text", channel: "text", on: "bool", sent: "int" }
+  },
+  /* WhatsApp assistant allowlist: the backend (server/fleet-chat/auth.ts) reads it on every message. */
+  chatUsers: {
+    table: "chat_users",
+    columns: { name: "text", phone: "text", role: "text", status: "text", added: "timestamptz", addedBy: "text", lastUsed: "timestamptz" },
+    required: ["phone", "role", "status"],
+    indexes: ["phone"]
+  },
+  /* Modules without an FCL source yet: columns are added when their pages are ported. */
+  orders: { table: "orders", columns: {} },
+  invoices: { table: "invoices", columns: {} },
+  payables: { table: "payables", columns: {} },
+  settlements: { table: "settlements", columns: {} },
+  lpos: { table: "lpos", columns: {} },
+  fuelChecks: { table: "fuel_checks", columns: {} },
+  stations: { table: "stations", columns: {} },
+  parts: { table: "parts", columns: {} },
+  tyres: { table: "tyres", columns: {} },
+  services: { table: "services", columns: {} },
+  purchaseOrders: { table: "purchase_orders", columns: {} },
+  borders: { table: "borders", columns: {} },
+  vouchers: { table: "vouchers", columns: {} }
+};
+var COLLECTIONS = Object.keys(TABLES);
+var SETTINGS_KEYS = ["company", "fuelRules", "approvals", "metrics", "dailyAlerts", "supervisors", "snap", "build"];
+var snake = (s2) => s2.replace(/[A-Z]/g, (c2) => "_" + c2.toLowerCase());
+function toRow(key3, rec) {
+  const def = TABLES[key3];
+  const row = { id: rec.id };
+  const extra = {};
+  for (const [k2, v2] of Object.entries(rec)) {
+    if (k2 === "id") continue;
+    const type = def.columns[k2];
+    if (!type) {
+      if (v2 !== void 0) extra[k2] = v2;
+      continue;
+    }
+    row[snake(k2)] = v2 === "" && type !== "text" ? null : v2 ?? null;
+  }
+  row.extra = extra;
+  return row;
+}
+function fromRow(key3, row) {
+  const def = TABLES[key3];
+  const rec = { id: row.id, ...row.extra || {} };
+  for (const [k2, type] of Object.entries(def.columns)) {
+    let v2 = row[snake(k2)];
+    if (v2 != null && type === "timestamptz") v2 = new Date(v2).toISOString();
+    rec[k2] = v2 ?? null;
+  }
+  return rec;
 }
 
 // src/data/sources/supabase.ts
@@ -60710,6 +59775,46 @@ async function loadSupabase(sb, me2) {
   return { db, F: F2 };
 }
 
+// src/lib/format.ts
+var TZ_OFFSET = 3 * 36e5;
+var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var p2 = (n2) => String(n2).padStart(2, "0");
+var money = (n2, d2) => {
+  if (n2 == null || isNaN(n2)) return "\u2014";
+  const neg = n2 < 0;
+  const a2 = Math.abs(n2);
+  let s2;
+  if (d2 === "k") s2 = a2 >= 1e6 ? "$" + (a2 / 1e6).toFixed(2) + "M" : a2 >= 1e3 ? "$" + (a2 / 1e3).toFixed(a2 >= 1e5 ? 0 : 1) + "k" : "$" + Math.round(a2);
+  else s2 = "$" + a2.toLocaleString("en-US", { maximumFractionDigits: d2 == null ? 0 : d2, minimumFractionDigits: d2 == null ? 0 : d2 });
+  return (neg ? "\u2212" : "") + s2;
+};
+var num = (n2, d2 = 0) => n2 == null || isNaN(n2) ? "\u2014" : Number(n2).toLocaleString("en-US", { maximumFractionDigits: d2, minimumFractionDigits: d2 });
+var pct = (n2, d2 = 0) => n2 == null || isNaN(n2) ? "\u2014" : (n2 * 100).toFixed(d2) + "%";
+var sum = (arr, f2) => arr.reduce((a2, x3) => a2 + (f2(x3) || 0), 0);
+var eat = (x3) => new Date(new Date(x3).getTime() + TZ_OFFSET);
+var date = (iso4, withTime) => {
+  if (!iso4) return "\u2014";
+  const t2 = new Date(iso4);
+  if (isNaN(t2.getTime())) return String(iso4);
+  const d2 = /^\d{4}-\d{2}-\d{2}$/.test(String(iso4)) ? t2 : eat(t2);
+  return withTime ? d2.getUTCDate() + " " + MON[d2.getUTCMonth()] + ", " + p2(d2.getUTCHours()) + ":" + p2(d2.getUTCMinutes()) : d2.getUTCDate() + " " + MON[d2.getUTCMonth()] + " " + d2.getUTCFullYear();
+};
+var refTime = null;
+var setRefTime = (t2) => {
+  refTime = t2;
+};
+var now = () => refTime != null ? refTime : Date.now();
+var ago = (iso4) => {
+  if (!iso4) return "\u2014";
+  const m2 = Math.round((now() - new Date(iso4).getTime()) / 6e4);
+  if (m2 < 1) return "just now";
+  if (m2 < 60) return m2 + " min ago";
+  const h2 = Math.round(m2 / 60);
+  if (h2 < 24) return h2 + " h ago";
+  return Math.round(h2 / 24) + " d ago";
+};
+var uid = (p) => p + Math.random().toString(36).slice(2, 7).toUpperCase();
+
 // src/lib/gpsTrips.ts
 var TOWNS = Object.keys(FCLMAP.LATLNG);
 var IDX = Object.fromEntries(TOWNS.map((k2, i2) => [k2, i2]));
@@ -60717,7 +59822,289 @@ var DAR = FCLMAP.LATLNG.dar;
 var GPS_SOURCE = "GPS (Trakzee)";
 
 // src/lib/tripRules.ts
-var ACTIVE2 = ["Loading", "In transit", "At border"];
+var ACTIVE = ["Loading", "In transit", "At border"];
+
+// src/lib/waAgents.ts
+var BUILTIN = [
+  { id: "fuel", name: "Fuel issued", about: "Litres given to trucks \u2014 loading fuel, return fuel, top-ups", color: "#2E90FA", words: ["fuel", "diesel", "mafuta", "litre", "liter", "ltr", "lts"], skip: ["fuel price"], needTruck: true, extract: "litres", groups: [], on: true, builtin: true },
+  { id: "money", name: "Money paid", about: "Allowances, advances and payments with the amount", color: "#12B76A", words: ["allowance", "posho", "advance", "paid", "payment", "tsh", "tzs", "usd", "lashing", "refund", "lipa"], skip: [], needTruck: false, extract: "money", groups: [], on: true, builtin: true },
+  { id: "breakdown", name: "Breakdowns & repairs", about: "Trucks broken down, tyres, mechanics, spare parts", color: "#F04438", words: ["breakdown", "break down", "broke", "puncture", "burst", "tyre", "tire", "mechanic", "fundi", "garage", "haribika", "overheat", "leak", "clutch", "gearbox", "brake", "spare", "towing"], skip: [], needTruck: true, extract: "money", groups: [], on: true, builtin: true },
+  { id: "docs", name: "Documents & e-seal", about: "Missing papers, e-seal, T1, bond, clearance, manifests", color: "#7A5AF8", words: ["document", "docs", "e-seal", "eseal", "seal", "t1", "bond", "clearance", "manifest", "permit", "release", "rit"], skip: [], needTruck: true, extract: "none", groups: [], on: true, builtin: true },
+  { id: "border", name: "Border & queues", about: "Queues and crossings at Tunduma, Kasumbalesa, Sakania, Nakonde", color: "#F79009", words: ["border", "queue", "crossed", "crossing", "kasumbalesa", "tunduma", "nakonde", "sakania", "whisky"], skip: [], needTruck: true, extract: "none", groups: [], on: true, builtin: true },
+  { id: "police", name: "Police, fines & weighbridge", about: "Traffic police, fines, overload and weighbridge slips", color: "#B42318", words: ["police", "polisi", "trafiki", "traffic", "fine", "faini", "weighbridge", "weigh bridge", "overload", "tanroads"], skip: ["fine thanks", "its fine", "it's fine"], needTruck: false, extract: "money", groups: [], on: true, builtin: true },
+  { id: "accident", name: "Accidents", about: "Accidents, overturns and collisions", color: "#E31B54", words: ["accident", "ajali", "overturn", "collision", "collided", "crash", "rollover"], skip: [], needTruck: false, extract: "none", groups: [], on: true, builtin: true },
+  { id: "loading", name: "Loading & delivery", about: "Loaded, offloaded, delivered, standby for loading", color: "#06AED4", words: ["loaded", "loading", "offload", "delivered", "tipped", "discharge", "standby"], skip: ["loading fuel", "loading allowance"], needTruck: true, extract: "none", groups: [], on: true, builtin: true }
+];
+var esc = (s2) => s2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function wordsRe(words) {
+  const w2 = words.map((x3) => x3.trim()).filter(Boolean);
+  if (!w2.length) return null;
+  return new RegExp("(^|[^\\p{L}\\p{N}])(" + w2.map((x3) => esc(x3).replace(/\s+/g, "\\s*")).join("|") + ")", "iu");
+}
+var PLATE = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
+var normPlate = (s2) => {
+  const c2 = String(s2 || "").replace(/\s+/g, "").toUpperCase();
+  return /^T\d{3}[A-Z]{3}$/.test(c2) ? "T " + c2.slice(1, 4) + " " + c2.slice(4) : c2;
+};
+var LITRES = /(\d[\d,]*(?:\.\d+)?)\s*(?:litres?|liters?|ltrs?|lts|l)\b/gi;
+var MONEY = /(?:(tsh|tzs|usd|zmw|\$|\bk)\s?(\d[\d,]*(?:\.\d+)?))|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?\s?k\b|\d+(?:\.\d+)?(?=\s?(?:\$|tsh|tzs|usd|zmw|\/=)))\s*(tsh|tzs|usd|zmw|\/=|\$)?/gi;
+var num2 = (s2) => parseFloat(s2.replace(/,/g, ""));
+function readValues(text2, kind, plates) {
+  if (kind === "none") return [];
+  const out = [];
+  let last = plates.length === 1 ? plates[0] : null;
+  text2.split(/\n/).forEach((line2) => {
+    const lp = [...new Set([...line2.matchAll(PLATE)].map((x3) => "T " + x3[1] + " " + x3[2]))];
+    if (lp.length) last = lp.length === 1 ? lp[0] : null;
+    const clean3 = line2.replace(PLATE, " ").replace(/\+?\d[\d•\s]{8,}\d/g, " ").replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, " ").replace(/\b\d{1,2}[:.]\d{2}\s?(am|pm)?\b/gi, " ");
+    if (kind === "litres") {
+      if (/\b(oil|coolant|grease|water|adblue)\b/i.test(line2) && !/\b(fuel|diesel|mafuta)\b/i.test(line2)) return;
+      for (const m2 of clean3.matchAll(LITRES)) {
+        const n2 = num2(m2[1]);
+        if (n2 > 0 && n2 <= 5e3) out.push({ n: n2, unit: "L", plate: last, raw: m2[0].trim() });
+      }
+    } else {
+      for (const m2 of clean3.replace(LITRES, " ").matchAll(MONEY)) {
+        let cur = (m2[1] || m2[4] || "").toLowerCase();
+        let n2 = num2(m2[2] || m2[3]);
+        const tail2 = (m2[3] || "").trim().slice(-1).toLowerCase();
+        if (tail2 === "k" && !m2[1]) n2 *= 1e3;
+        if (cur === "k") cur = "zmw";
+        if (cur === "$" || cur === "usd") cur = "usd";
+        if (cur === "tsh" || cur === "/=") cur = "tzs";
+        if (!cur && n2 < 1e3) continue;
+        if (!n2 || n2 > 1e9) continue;
+        out.push({ n: n2, unit: (cur || "tzs?").toUpperCase(), plate: last, raw: m2[0].trim().replace(/,$/, "") });
+      }
+    }
+  });
+  return out;
+}
+var fmtVal = (v2) => v2.unit === "L" ? v2.n.toLocaleString() + " L" : (v2.unit === "TZS?" ? "TZS " : v2.unit + " ") + v2.n.toLocaleString() + (v2.unit === "TZS?" ? "*" : "");
+
+// src/lib/truckNotes.ts
+var KIND_META = {
+  location: { label: "Location", icon: "pin", tone: "blue" },
+  issue: { label: "Issue / repair", icon: "wrench", tone: "red" },
+  fixed: { label: "Sorted", icon: "check", tone: "green" },
+  receipt: { label: "Receipt pending", icon: "receipt", tone: "amber" },
+  insurance: { label: "Insurance claim", icon: "shield", tone: "purple" },
+  money: { label: "Money asked", icon: "dollar", tone: "green" },
+  payment: { label: "Paid (M-Pesa)", icon: "dollar", tone: "green" },
+  driver: { label: "Driver", icon: "user", tone: "blue" },
+  docs: { label: "Documents / POD", icon: "file", tone: "gray" },
+  police: { label: "Police / fine", icon: "shield", tone: "red" },
+  update: { label: "Update", icon: "message", tone: "gray" }
+};
+var W = (words) => new RegExp("(^|[^\\p{L}\\p{N}])(" + words + ")", "iu");
+var SECTIONS = [
+  [/^\W*un-?booked\b/i, "unbooked"],
+  [/^\W*booked\b/i, "booked"],
+  [/^\W*(repairs?|matengenezo|workshop|breakdowns?)\W*$/i, "issue"],
+  [/^\W*pending\s+(rcts?|receipts?|risiti)|^\W*(rcts?|receipts?|risiti)\s+pending/i, "receipt"],
+  [/^\W*insurance|^\W*claims?\b|^\W*bima\b/i, "insurance"]
+];
+var FIXED = W("sorted|fixed|repaired|resolved|done|completed|released|back on (the )?road|imetengenezwa|imepona|tayari|imeachiliwa|imekamilika");
+var NOT_FIXED = W("not (yet )?(sorted|fixed|done|repaired)|bado|to be fixed|waiting|to fix|will sort|tutatengeneza");
+var INSURANCE = W("insurance|claim|stolen|missing|theft|bima|imeibiwa|wizi");
+var POLICE = W("police|polisi|trafiki|traffic|fine|faini|notification|admission of guilt");
+var RECEIPT = W("rcts?|receipts?|risiti|risit");
+var ISSUE = W("repairs?|issues?|problems?|tyres?|tires?|pancha|puncture|brake|brakeshoe|battery|fuel system|boya|engine|injini|gear|clutch|leak|fundi|mechanic|service|breakdown|break down|haribika|imeharibika|imekufa|overheat|spring|radiator|alternator|starter|flasher|welding|bearing|hose|kiper|propeller|differential|shock|door|mirror|light|taa|imeungua");
+var REFUND = W("refund|advance|allowance|posho|lipa|paid|payment");
+var DRIVER = W("driver|dereva|madereva");
+var DOCS = W("pods?|documents?|docs|t1|permit|e-?seal|manifest|clearance|bond|gate ?pass|copper pods?|exit note|exit notes|staff ?room");
+var MONEY2 = /\b(tsh|tzs|usd|zmw|kwacha)\b|\$\s?\d|\bk\s?\d|\d\s?k\b|\/=|\/-|\d{1,3}(,\d{3})+/i;
+var TOWN = /\b(tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka)\b/i;
+var PLACE = /\b(yard|offloading(?: point)?|loading(?: point)?|loaded|tunduma|nakonde|chinsali|kasumbalesa|sakania|whisky|lubumbashi|kolwezi|likasi|ndola|kitwe|kapiri|mpika|mbeya|iringa|morogoro|mikumi|makambako|dar(?: es salaam)?|kisarawe|dcg|mine|border|matumbo|kasama|chingola|solwezi|lusaka|mufulira|isaka|parking|garage|workshop)\b/i;
+var PLATE2 = /\bT\s?(\d{3})\s?([A-Z]{3})\b/gi;
+var INTRO = /\b(kindly find|find (the )?(report|below|attached)|here below|summary report|report (for|of) (the|this|today)|as (per )?below|as follows)\b/i;
+var clean = (t2) => t2.replace(/\+?\d{3}\s?•+[\s•]*\d*/g, " ").replace(/•+[\s•]*\d*/g, " ").replace(/\b0\d{3}\s?\d{3}\s?\d{3}\b/g, " ").replace(/\b255\d{9}\b/g, " ").replace(/@[\p{L}\p{N}_]+(\s+user)?/gu, " ").replace(/^your next ride could be[^\n]*?win\.\s*/i, "");
+function fleetOf(plates) {
+  const count = /* @__PURE__ */ new Map();
+  for (const p of plates) {
+    const n2 = normPlate(p);
+    if (!/^T \d{3} [A-Z]{3}$/.test(n2)) continue;
+    const d2 = n2.slice(2, 5);
+    count.set(d2, [.../* @__PURE__ */ new Set([...count.get(d2) || [], n2])]);
+  }
+  return { byDigits: new Map([...count].filter(([, v2]) => v2.length === 1).map(([d2, v2]) => [d2, v2[0]])) };
+}
+function trucksIn(line2, F2) {
+  const plates = [];
+  let rest = line2.replace(PLATE2, (_m, d2, l2) => {
+    plates.push("T " + d2 + " " + l2.toUpperCase());
+    return " ";
+  });
+  rest = rest.replace(/(^|[^\d,.:/\\$])(\d{3})(?![\d,.:]|\s?(?:k\b|kg|km|tons?|ltrs?|litres?|liters?|lts|l\b|\/=|\/-|000|pcs|hrs?|days?|mins?))/gi, (m2, pre, d2) => {
+    if (/(day|siku|tsh|tzs|usd|zmw|rct of|of)\s*$/i.test(line2.slice(0, line2.indexOf(m2) + pre.length))) return m2;
+    const p = F2.byDigits.get(d2);
+    if (!p) return m2;
+    plates.push(p);
+    return pre + " ";
+  });
+  if (plates.length) rest = rest.replace(/(^|\s)[Tt](?=\s|$)/g, " ");
+  return { plates: [...new Set(plates)], rest: rest.replace(/^[\s.\-–—•*_:)(]*(?:\d{1,2}[.)]\s+)?/, "").replace(/\s*[/,&]+\s*(?=[/,&\s]*$)/, "").replace(/\s{2,}/g, " ").replace(/^[-–—_:,.\s/]+|[-–—_:,\s/]+$/g, "").trim() };
+}
+function money2(s2) {
+  const m2 = s2.match(/(tsh|tzs|usd|zmw|\$|k)\s?([\d,]+(?:\.\d+)?)|([\d,]{3,}(?:\.\d+)?)\s?(k\b|\/=|\/-|tsh|tzs)?/i);
+  if (!m2) return "";
+  if (m2[2]) {
+    const c2 = m2[1].toLowerCase();
+    return (c2 === "k" || c2 === "zmw" ? "ZMW" : c2 === "$" || c2 === "usd" ? "USD" : "TZS") + " " + m2[2].replace(/\.00$/, "");
+  }
+  if (m2[4] && /^k$/i.test(m2[4])) return "TZS " + m2[3] + "k";
+  return /,\d{3}/.test(m2[3]) ? "TZS " + m2[3].replace(/\.00$/, "").replace(/\/[=-]$/, "") : "";
+}
+function kindOf(rest, section2) {
+  if (section2 && section2 !== "update") return section2;
+  if (FIXED.test(rest) && !NOT_FIXED.test(rest)) return "fixed";
+  if (INSURANCE.test(rest)) return DOCS.test(rest) && !/insurance|claim|bima|stolen|theft|imeibiwa|wizi/i.test(rest) ? "docs" : "insurance";
+  if (RECEIPT.test(rest)) return "receipt";
+  if (POLICE.test(rest)) return "police";
+  if (REFUND.test(rest)) return "money";
+  if (DRIVER.test(rest)) return "driver";
+  if (ISSUE.test(rest)) return "issue";
+  if (DOCS.test(rest)) return "docs";
+  if (MONEY2.test(rest)) return "money";
+  if (PLACE.test(rest)) return "location";
+  return "update";
+}
+function notesOf(m2, F2, paysFor) {
+  const text2 = clean(m2.text);
+  const out = [];
+  const add2 = (plate2, kind, line2, extra = {}) => {
+    const lit = line2.match(/(\d+(?:\.\d+)?)\s*(ltrs?|litres?|liters?|lts)\b/i);
+    const day2 = line2.match(/\b(?:day|siku)\s*(\d{1,3})\b/i);
+    const place2 = line2.match(TOWN)?.[0] || line2.match(PLACE)?.[0] || "";
+    out.push({ key: m2.id + ":" + out.length, plate: plate2, kind, t: m2.t, g: m2.g, who: m2.who, text: line2.slice(0, 220), place: place2 ? place2[0].toUpperCase() + place2.slice(1).toLowerCase() : "", amount: money2(line2), litres: lit ? +lit[1] : 0, days: day2 ? +day2[1] : 0, booking: "", seen: 1, first: m2.t, msg: m2, ...extra });
+  };
+  const pay = text2.match(/confirmed\.?\s*tsh\s?([\d,]+(?:\.\d+)?)\s+(?:sent to|paid to)\s+(.+?)\s+on\s+\d/i);
+  if (pay) {
+    const trucks = /* @__PURE__ */ new Set();
+    text2.split("\n").forEach((l2) => trucksIn(l2, F2).plates.forEach((p) => trucks.add(p)));
+    const linked = !trucks.size && paysFor ? paysFor : null;
+    if (linked) linked.plates.forEach((p) => trucks.add(p));
+    const to2 = pay[2].replace(/[-–\s]+$/, "").replace(/^\W+/, "").trim();
+    trucks.forEach((p) => add2(p, "payment", "M-Pesa TZS " + pay[1].replace(/\.00$/, "") + " sent to " + to2 + (linked ? " \xB7 for \u201C" + linked.line.slice(0, 60) + "\u201D" : "") + (trucks.size > 1 ? " (for " + trucks.size + " trucks)" : ""), { amount: "TZS " + pay[1].replace(/\.00$/, "") }));
+    return out;
+  }
+  let section2 = "";
+  let booking = "";
+  let ctx = [];
+  let bare = false;
+  let head2 = "";
+  let headNext = false;
+  const lines = text2.split(/\n/).map((raw) => raw.replace(/\s+/g, " ").trim());
+  const blank = (l2) => !l2 || /^[*\-_=~.\s]+$/.test(l2);
+  const trucksNext = (i2) => {
+    for (let j2 = i2 + 1; j2 < lines.length; j2++) if (!blank(lines[j2])) return trucksIn(lines[j2], F2).plates.length > 0;
+    return false;
+  };
+  let afterBlank = true;
+  for (let i2 = 0; i2 < lines.length; i2++) {
+    const line2 = lines[i2];
+    if (blank(line2)) {
+      if (/^[*\-_=~]{3,}/.test(line2)) ctx = [];
+      afterBlank = true;
+      headNext = false;
+      continue;
+    }
+    const wasBlank = afterBlank;
+    afterBlank = false;
+    const { plates, rest } = trucksIn(line2, F2);
+    if (!plates.length) {
+      const sec = SECTIONS.find(([re2]) => re2.test(line2));
+      if (sec && (trucksNext(i2) || !ctx.length)) {
+        const k3 = sec[1];
+        if (k3 === "booked" || k3 === "unbooked") {
+          booking = k3;
+          section2 = "location";
+        } else {
+          section2 = k3;
+          booking = "";
+        }
+        ctx = [];
+        continue;
+      }
+      bare = false;
+      const k0 = kindOf(line2, "");
+      const nameOnly = k0 === "update" && /^[\p{L}'. ]+$/u.test(line2) && line2.split(" ").length <= 3;
+      const heading = trucksNext(i2) && (wasBlank || !ctx.length);
+      if (heading) ctx = [];
+      head2 = heading && !nameOnly && line2.replace(/[^\p{L}]/gu, "").length >= 6 && !/^(good (morning|afternoon|evening)|hi|hello|salaam|habari)\b[\s\w]{0,12}$/i.test(line2) && !/\?|\b(pls|please|kindly|any) update\b|\bupdate (this|on)\b|\bvipi\b/i.test(line2) && !INTRO.test(line2) ? line2 : "";
+      headNext = !!head2;
+      if (ctx.length && line2.length > 2 && !nameOnly) ctx.forEach((p) => add2(p, k0, line2));
+      continue;
+    }
+    if (rest.replace(/\W/g, "").length <= 2 || rest.length < 40 && PLACE.test(rest) && !/\s\w+\s\w+\s\w+\s\w+/.test(rest)) {
+      const only = rest.replace(/\W/g, "").length <= 2;
+      ctx = bare && only ? [.../* @__PURE__ */ new Set([...ctx, ...plates])] : plates;
+      bare = only;
+      if (rest.replace(/\W/g, "").length > 2) {
+        plates.forEach((p) => add2(p, booking ? "location" : kindOf(rest, section2), rest, { booking }));
+        if (head2 && headNext && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
+      } else if (head2 && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
+      continue;
+    }
+    if (head2 && headNext && !section2 && !booking) plates.forEach((p) => add2(p, kindOf(head2, ""), head2));
+    ctx = [];
+    bare = false;
+    if (!headNext) head2 = "";
+    const k2 = booking ? "location" : kindOf(rest, section2);
+    plates.forEach((p) => add2(p, k2, rest, { booking }));
+  }
+  return out;
+}
+var ETA = /\beta\b\s*(?:to\s+)?([a-z][a-z ]{0,20}?)?\s*[:\-–=]?\s*(\d{1,2})\s*[./-]\s*(\d{1,2})(?:\s*[./-]\s*(\d{2,4}))?(?![\d.])/i;
+function etaOf(n2) {
+  const m2 = n2.text.match(ETA);
+  if (!m2) return null;
+  const d2 = +m2[2], mo2 = +m2[3];
+  if (d2 < 1 || d2 > 31 || mo2 < 1 || mo2 > 12) return null;
+  let y2 = m2[4] ? +m2[4] < 100 ? 2e3 + +m2[4] : +m2[4] : new Date(n2.t).getUTCFullYear();
+  if (!m2[4]) {
+    const at2 = Date.UTC(y2, mo2 - 1, d2);
+    if (at2 < n2.t - 60 * 864e5) y2++;
+    else if (at2 > n2.t + 300 * 864e5) y2--;
+  }
+  const word = (m2[1] || "").trim();
+  const to2 = TOWN.test(word) ? word : n2.place;
+  return { date: y2 + "-" + String(mo2).padStart(2, "0") + "-" + String(d2).padStart(2, "0"), to: to2 ? /^dar\b/i.test(to2) ? "Dar es Salaam" : to2[0].toUpperCase() + to2.slice(1).toLowerCase() : "" };
+}
+var norm = (s2) => s2.toLowerCase().replace(/\bday\s*\d+\b/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function buildNotes(msgs, fleetPlates2) {
+  const F2 = fleetOf(fleetPlates2);
+  const last = /* @__PURE__ */ new Map();
+  const all = [];
+  for (const m2 of [...msgs].sort((a2, b2) => a2.t - b2.t)) {
+    const prev = last.get(m2.g);
+    const open = prev && !prev.paid && m2.t - prev.t <= 3 * 36e5 ? prev : void 0;
+    const ns2 = notesOf(m2, F2, open);
+    all.push(...ns2);
+    if (ns2.some((n2) => n2.kind === "payment")) {
+      if (open && ns2.some((n2) => n2.text.includes(" \xB7 for \u201C"))) open.paid = true;
+      continue;
+    }
+    const asks = ns2.filter((n2) => n2.kind === "money" || n2.amount && n2.kind !== "insurance");
+    if (asks.length) last.set(m2.g, { plates: [...new Set(asks.map((n2) => n2.plate))], line: ns2.map((n2) => n2.text).find((x3) => !/^\W*(tsh|tzs|k|usd)?\s?[\d,.]+\W*$/i.test(x3)) || asks[0].text, t: m2.t, paid: false });
+  }
+  all.sort((a2, b2) => b2.t - a2.t);
+  const by = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Map();
+  for (const n2 of all) {
+    const claim = n2.kind === "insurance" ? n2.text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b/) : null;
+    const k2 = n2.plate + "|" + n2.kind + "|" + (claim ? "claim " + +claim[1] + "." + +claim[2] + "." + claim[3].slice(-2) : norm(n2.text));
+    const newer = seen.get(k2);
+    if (newer) {
+      newer.seen++;
+      newer.first = n2.t;
+      continue;
+    }
+    seen.set(k2, n2);
+    (by.get(n2.plate) || by.set(n2.plate, []).get(n2.plate)).push(n2);
+  }
+  return by;
+}
 
 // src/lib/liveData.ts
 var H = 36e5;
@@ -60816,7 +60203,7 @@ function liveDb(db, I2) {
   });
   const tripOf = /* @__PURE__ */ new Map();
   trips.forEach((t2) => {
-    if (ACTIVE2.includes(t2.status)) {
+    if (ACTIVE.includes(t2.status)) {
       const o2 = tripOf.get(t2.plate);
       if (!o2 || String(t2.created) > String(o2.created)) tripOf.set(t2.plate, t2);
     }
@@ -61042,6 +60429,619 @@ _Live \xB7 GPS updated ${date(w2.live.at, true)} EAT_`;
 _FCL data as of ${date(snap, true)} EAT \xB7 live GPS not available_` : "";
 }
 
+// src/lib/xlsxTemplate.ts
+var CRC = (() => {
+  const t2 = new Uint32Array(256);
+  for (let n2 = 0; n2 < 256; n2++) {
+    let c2 = n2;
+    for (let k2 = 0; k2 < 8; k2++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
+    t2[n2] = c2 >>> 0;
+  }
+  return t2;
+})();
+
+// src/lib/fuel.ts
+var isFuel = (l2) => !!l2 && l2.v === 2;
+var fuelRecs = (lpos) => lpos.filter(isFuel);
+var round = (n2, cur) => cur === "USD" ? Math.round(n2 * 100) / 100 : Math.round(n2);
+var lineAmount = (litres, rate, cur) => round(litres * rate, cur);
+function parseFuelMessage(text2) {
+  const t2 = String(text2 || "");
+  const plates = [...new Set([...t2.toUpperCase().matchAll(/\bT\s*(\d{3})\s*([A-Z]{3})\b/g)].map((m2) => "T " + m2[1] + " " + m2[2]))];
+  const n2 = (s2) => s2 ? +s2.replace(/,/g, "") || null : null;
+  const litres = n2(/(\d[\d,]*(?:\.\d+)?)\s*(?:l\b|lt|ltr|ltrs|litre|litres|liter|liters)/i.exec(t2)?.[1]);
+  const rate = n2(/(?:rate|@|price|bei)\s*[:=]?\s*(?:tzs|tsh|tshs|usd|\$)?\s*(\d[\d,]*(?:\.\d+)?)/i.exec(t2)?.[1]);
+  const currency = /\busd\b|\$/i.test(t2) ? "USD" : /\b(tzs|tsh|tshs)\b/i.test(t2) ? "TZS" : null;
+  return { plates, litres, rate, currency };
+}
+var nextFuelId = (lpos) => "FR-" + String(Math.max(0, ...lpos.map((l2) => String(l2.id)).filter((s2) => s2.startsWith("FR-")).map((s2) => +s2.slice(3) || 0)) + 1).padStart(4, "0");
+function blankFuel(p) {
+  const rate = p.rate || 0;
+  return {
+    v: 2,
+    trip: "",
+    driver: "",
+    rate,
+    amount: lineAmount(p.litres, rate, p.currency || "TZS"),
+    currency: "TZS",
+    supplier: "",
+    supplierTin: "",
+    description: "Diesel",
+    note: "",
+    source: "app",
+    waText: "",
+    requested: (/* @__PURE__ */ new Date()).toISOString(),
+    requestedBy: "",
+    status: "Requested",
+    lpoNo: "",
+    lpoDate: "",
+    issued: "",
+    issuedBy: "",
+    vat: 0,
+    invoice: null,
+    diffs: [],
+    cancelled: "",
+    cancelReason: "",
+    ...p
+  };
+}
+
+// src/lib/groupAgentRules.ts
+var W2 = (id) => BUILTIN.find((b2) => b2.id === id)?.words || [];
+var RULES = [
+  { kind: "fixed", label: "Back on road", does: "Closes the truck's open breakdown; downtime from the two message times", words: ["back on road", "back on the road", "fixed", "repaired", "sorted", "resumed", "moving again", "imetengenezwa", "imepona"], skip: ["not fixed", "be fixed", "get fixed", "being fixed", "not repaired", "be repaired", "not yet", "bado"] },
+  { kind: "accident", label: "Accident", does: "Opens an incident (Collision) and alerts Insurance & fines", words: W2("accident") },
+  { kind: "breakdown", label: "Breakdown", does: "Opens a breakdown and a job card, marks the truck Breakdown", words: ["breakdown", "break down", "broke down", "broken down", "haribika", "imeharibika", "imekufa", "overheat", "towing", "tow truck", "stranded", "burst", "puncture", "engine failure", "not starting", "failed to start", "won't start", "hazimi"] },
+  { kind: "job", label: "Repair / job card", does: "Opens a job card (or adds to the repair job card opened from WhatsApp in the last 48 h)", words: ["job card", "jobcard", "service", "servicing", "repair", "mechanic", "fundi", "garage", "workshop", "spare", "replace", "tyre", "tire", "gearbox", "clutch", "brake", "alternator", "starter", "battery", "radiator", "turbo", "oil change", "grease", "welding", "leak", "matengenezo"], skip: ["customs service", "customs services", "pay service", "pay services", "clearing service", "clearing services", "agency services", "customer service"] },
+  { kind: "fine", label: "Police & fines", does: "Kept with the amounts read; no record", words: W2("police"), skip: BUILTIN.find((b2) => b2.id === "police")?.skip, extract: "money" },
+  { kind: "fuel", label: "Fuel", does: "Kept with the litres read; no record", words: W2("fuel"), skip: ["fuel price"], extract: "litres" },
+  { kind: "money", label: "Money", does: "Kept with the amounts read; no record", words: W2("money"), extract: "money" },
+  { kind: "docs", label: "Documents", does: "Kept; no record", words: W2("docs") },
+  { kind: "border", label: "Border", does: "Kept; no record", words: W2("border") }
+];
+var RECORDING = ["breakdown", "fixed", "job", "accident"];
+var KIND_LABEL = { ...Object.fromEntries(RULES.map((r3) => [r3.kind, r3.label])), update: "Truck update", report: "Report request", other: "Other" };
+var COMPILED = RULES.map((r3) => ({ ...r3, re: wordsRe(r3.words), skipRe: wordsRe(r3.skip || []) }));
+function classify(text2) {
+  return COMPILED.find((r3) => r3.re.test(text2) && !(r3.skipRe && r3.skipRe.test(text2))) || null;
+}
+var REPORTS = [
+  [/over ?speed|speeding/, "overspeed_report", "Overspeed"],
+  [/night/, "night_driving_report", "Night driving"],
+  [/geo ?fence/, "geofence_report", "Geofence"],
+  [/movement|mileage|distance|\bkm\b/, "daily_movement_report", "Daily movement"],
+  [/driver/, "driver_performance_report", "Driver performance"],
+  [/transit position/, "transit_position_report", "Transit position"],
+  [/transit|on the road/, "transit_report", "Transit"],
+  [/break ?downs?/, "breakdown_report", "Breakdowns"],
+  [/border/, "border_report", "Border"],
+  [/yard/, "yard_report", "Yard"],
+  [/overdue|late/, "overdue_trips", "Overdue trips"],
+  [/compliance|insurance/, "compliance_report", "Compliance"],
+  [/alert/, "alerts", "Alerts"],
+  [/fleet|status/, "fleet_status", "Fleet status"]
+];
+var REPORT_INTENTS = REPORTS.map((r3) => r3[1]);
+var REPORT_WORD = /\b(over ?speed(ing)?|speeding|driving|night|movement|mileage|distance|geo ?fences?|drivers?|performance|position|transit|break ?downs?|border|yard|overdue|compliance|insurance|alerts?|status|fleet)\s+reports?\b/;
+function reportCommand(text2) {
+  const t2 = text2.trim();
+  const low = t2.toLowerCase();
+  if (t2.length > 80) return null;
+  if (/^[#/!]\s*(reports?|help|menu)\s*[.!?]*$/.test(low) || /^reports?\s*[.!?]*$/.test(low)) return { intent: "help", name: "List of reports", plate: "" };
+  if (!/^[#/!]/.test(t2) && !/^fleet status\b/.test(low) && !REPORT_WORD.test(low)) return null;
+  const hit = REPORTS.find(([re2]) => re2.test(low));
+  if (!hit) return null;
+  const p = t2.match(/\bT\s?(\d{3})\s?([A-Z]{3})\b/i);
+  return { intent: hit[1], name: hit[2], plate: p ? "T " + p[1] + " " + p[2].toUpperCase() : "", text: t2 };
+}
+var REPORT_HELP = "\u{1F4CA} *FCL Fleet* \xB7 Reports you can ask for here (send the words):\n" + ["overspeed report", "night driving report", "movement report", "geofence report", "driver report", "transit position report", "transit report", "breakdown report", "border report", "yard report", "overdue report", "compliance report", "alerts report", "fleet status"].map((x3) => "\u2022 " + x3).join("\n") + '\nAdd a truck for one truck only, e.g. "overspeed report T939EQK".\nAdd a day or period, e.g. "movement report yesterday", "overspeed report 5 Dec", "night driving report last week". Without one, the report is for yesterday.';
+
+// src/lib/groupAgent.ts
+function truckUpdate(text2, fleetPlates2) {
+  const n2 = [...buildNotes([{ id: "m", g: "", t: 0, who: "", text: text2 }], fleetPlates2)].map(([p, ns2]) => [p, ns2.filter((x3) => !/\?\s*$/.test(x3.text) && x3.text.replace(/[^\p{L}]/gu, "").length > 3)]).filter(([, ns2]) => ns2.length);
+  if (!n2.length) return null;
+  return { plates: n2.map(([p]) => p), note: n2.map(([p, ns2]) => p + " \xB7 " + KIND_META[ns2[0].kind].label + ": " + ns2[0].text).join("; ") };
+}
+var PLATE3 = /\bT\s?(\d{3})\s?([A-Z]{3})\b/g;
+var PLATE_ANY_CASE = /\b[Tt]\s?(\d{3})\s?([A-Za-z]{3})\b/g;
+var SHORT = /\b(?:[Tt]\s?|truck\s+|gari\s+|lori\s+)(\d{3})\b(?![,.]\d)(?!\s{0,2}[A-Za-z]{3}\b)/gi;
+var BARE = /(?<![\d,.])\d{3}(?!\d)(?:\s*(?:\/|,|&|\bna\b|\band\b)\s*\d{3}(?![\d]|[,.]\d))+/gi;
+var UNIT_AFTER = /^\s*(?:l\b|lit|ltr|lts|km|kg|tsh|tzs|usd|\/=|\/-|%|k\b)/i;
+var compact2 = (s2) => String(s2 || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+var iso = (t2) => new Date(t2).toISOString();
+var ACTIVE2 = ["Loading", "In transit", "At border"];
+var findTruck = (db, plate2) => db.vehicles.find((v2) => compact2(v2.plate) === compact2(plate2));
+function trucksIn2(db, text2) {
+  const named = [...new Set([...text2.matchAll(PLATE3)].map((x3) => normPlate("T" + x3[1] + x3[2])))];
+  for (const x3 of text2.matchAll(PLATE_ANY_CASE)) {
+    const p = normPlate("T" + x3[1] + x3[2].toUpperCase());
+    if (!named.includes(p) && findTruck(db, p)) named.push(p);
+  }
+  const fleet = named.map((p) => findTruck(db, p) || db.vehicles.find((v2) => v2.trailer && compact2(v2.trailer) === compact2(p))).filter((v2) => !!v2);
+  for (const v2 of shortTrucks(db, text2)) if (!fleet.includes(v2)) {
+    fleet.push(v2);
+    named.push(v2.plate);
+  }
+  if (!named.length) {
+    const v2 = loneTruck(db, text2);
+    if (v2) {
+      fleet.push(v2);
+      named.push(v2.plate);
+    }
+  }
+  return { named: named.filter((p) => !fleet.some((v2) => v2.trailer && compact2(v2.trailer) === compact2(p))), fleet: [...new Set(fleet)] };
+}
+function fleetNumbers(db) {
+  const byNum = /* @__PURE__ */ new Map();
+  db.vehicles.forEach((v2) => {
+    const d2 = compact2(v2.plate).slice(1, 4);
+    if (/^\d{3}$/.test(d2)) byNum.set(d2, byNum.has(d2) ? null : v2);
+  });
+  return byNum;
+}
+var LONE = /(?<![\w,.+/:#-])(?<!\d\s)\d{3}(?![\w%])(?!\s\d)(?![,.:/-]\d)/g;
+var LONE_UNIT = /^\s*(?:l\b|lit|ltr|lts|km|kg|tsh|tzs|usd|zmw|kwacha|dollars?|\$|days?|hrs?|hours?|h\b|pcs?|pic|\/=|\/-|%|k\b)/i;
+var LONE_BEFORE = /(?:tsh|tzs|usd|zmw|\$|k|rate|no\.?|lpo|inv|invoice|day|days|ref|receipt|rct|km)\s*$/i;
+function loneTruck(db, text2) {
+  const byNum = fleetNumbers(db);
+  const hits = /* @__PURE__ */ new Set();
+  for (const x3 of text2.matchAll(LONE)) {
+    const i2 = x3.index || 0;
+    if (LONE_UNIT.test(text2.slice(i2 + 3)) || LONE_BEFORE.test(text2.slice(Math.max(0, i2 - 12), i2))) continue;
+    const v2 = byNum.get(x3[0]);
+    if (v2) hits.add(v2);
+  }
+  return hits.size === 1 ? [...hits][0] : null;
+}
+function shortTrucks(db, text2) {
+  const byNum = fleetNumbers(db);
+  const plain = text2.replace(PLATE_ANY_CASE, (s2) => " ".repeat(s2.length));
+  const out = [];
+  for (const x3 of plain.matchAll(SHORT)) {
+    const v2 = byNum.get(x3[1]);
+    if (v2) out.push(v2);
+  }
+  for (const x3 of plain.matchAll(BARE)) {
+    if (UNIT_AFTER.test(plain.slice((x3.index || 0) + x3[0].length))) continue;
+    const vs2 = (x3[0].match(/\d{3}/g) || []).map((d2) => byNum.get(d2));
+    if (vs2.length > 1 && vs2.every(Boolean)) out.push(...vs2);
+  }
+  return [...new Set(out)];
+}
+var summary = (text2, max = 180) => {
+  const s2 = text2.replace(/\s+/g, " ").trim();
+  return s2.length > max ? s2.slice(0, max - 1).trimEnd() + "\u2026" : s2;
+};
+function placeIn(text2) {
+  const m2 = text2.match(/\b(?:at|near|around|pale|karibu na)\s+([A-Z][A-Za-z'-]{2,}(?:\s[A-Z][A-Za-z'-]{2,})?)/);
+  return m2 ? m2[1] : null;
+}
+var nextId = (ids, prefix, floor, pad2 = 0) => prefix + String(Math.max(floor, ...ids.filter((i2) => String(i2).startsWith(prefix)).map((i2) => +String(i2).slice(prefix.length) || 0)) + 1).padStart(pad2, "0");
+function add(db, ops, key3, prefix, floor, pad2, rec) {
+  const list = db[key3] ??= [];
+  const id = nextId(list.map((x3) => String(x3.id)), prefix, floor, pad2);
+  const full = { ...rec, id };
+  list.unshift(full);
+  ops.push({ op: "insert", key: key3, rec: full });
+  return id;
+}
+function change(ops, key3, rec, patch) {
+  Object.assign(rec, patch);
+  ops.push({ op: "upsert", key: key3, rec: { ...rec } });
+}
+function setStatus(ops, v2, status) {
+  if (v2.status === status) return;
+  v2.status = status;
+  ops.push({ op: "vehicle", id: v2.id, status });
+}
+function trail(db, ops, m2, action, record, notif) {
+  const time = (/* @__PURE__ */ new Date()).toISOString();
+  const a2 = { id: uid("A"), time, user: "WhatsApp group \xB7 " + m2.group + (m2.senderName ? " \xB7 " + m2.senderName : ""), action, record, device: "WhatsApp group agent" };
+  db.audit.unshift(a2);
+  ops.push({ op: "upsert", key: "audit", rec: a2 });
+  if (notif) {
+    const n2 = { id: uid("N"), ...notif, time, read: false };
+    db.notifications.unshift(n2);
+    ops.push({ op: "upsert", key: "notifications", rec: n2 });
+  }
+}
+var origin = (m2) => ({ group: m2.group, jid: m2.jid, msg: m2.id, sender: m2.senderName || m2.sender, at: iso(m2.t) });
+var updates = (rec, m2) => [...rec.waUpdates || [], { at: iso(m2.t), group: m2.group, sender: m2.senderName || m2.sender, text: summary(m2.text, 600) }].slice(-30);
+function openRepair(db, plate2, t2) {
+  const lastWord = (j2) => Math.max(Date.parse(String(j2.opened || "")) || 0, ...(j2.waUpdates || []).map((u2) => Date.parse(u2.at) || 0));
+  return db.jobCards.find((j2) => j2.plate === plate2 && j2.type === "Repair" && j2.stage !== "Closed" && j2.source === "WhatsApp group" && Math.abs(t2 - lastWord(j2)) < 72 * 36e5);
+}
+var openBreakdown = (db, plate2) => (db.breakdowns || []).filter((b2) => b2.plate === plate2 && b2.status !== "Back on road").sort((a2, b2) => a2.reported < b2.reported ? 1 : -1)[0];
+function apply(db, m2, kind, v2, ops) {
+  const base2 = { kind, plates: [v2.plate] };
+  if (kind === "breakdown") {
+    const open = openBreakdown(db, v2.plate);
+    if (open) {
+      change(ops, "breakdowns", open, { waUpdates: updates(open, m2) });
+      return { ...base2, status: "linked", records: [{ type: "breakdown", id: open.id }], note: "Added to the open breakdown " + open.id };
+    }
+    const t2 = db.trips.find((x3) => x3.plate === v2.plate && ACTIVE2.includes(x3.status));
+    const reason = summary(m2.text);
+    const location2 = placeIn(m2.text) || (v2.near ? "near " + v2.near.name : "\u2014");
+    const card = openRepair(db, v2.plate, m2.t);
+    if (card) change(ops, "jobCards", card, { waUpdates: updates(card, m2) });
+    const jid = card ? card.id : add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v2.plate, issue: reason + " \xB7 " + location2, who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "High", type: "Breakdown", opened: iso(m2.t), source: "WhatsApp group", wa: origin(m2) });
+    const bid = add(db, ops, "breakdowns", "BD-", 640, 0, { plate: v2.plate, trip: t2?.id || null, reason, location: location2, reported: iso(m2.t), etd: null, mechanic: "Unassigned", load: t2 ? t2.direction === "Return" ? "Empty" : "Loaded" : "\u2014", status: "Reported", resolved: null, downH: 0, supervisor: v2.supervisor || "", jobCard: jid, via: "WhatsApp group", source: "WhatsApp group", wa: origin(m2) });
+    setStatus(ops, v2, "Breakdown");
+    trail(db, ops, m2, "Breakdown read from WhatsApp group", bid, { mod: "workshop", title: "Breakdown from WhatsApp", text: bid + " \xB7 " + v2.plate + " \xB7 " + location2 + " \xB7 " + summary(m2.text, 90), route: "workshop" });
+    return { ...base2, status: "recorded", records: [{ type: "breakdown", id: bid }, { type: "jobCard", id: jid }], note: "Breakdown " + bid + (card ? " opened with the open job card " + jid : " and job card " + jid + " opened") + "; truck marked Breakdown" };
+  }
+  if (kind === "fixed") {
+    const open = openBreakdown(db, v2.plate);
+    if (!open) return { ...base2, status: "noted", records: [], note: v2.plate + " has no open breakdown to close" };
+    const downH = Math.max(0, Math.round((m2.t - Date.parse(open.reported)) / 36e5));
+    change(ops, "breakdowns", open, { status: "Back on road", resolved: iso(m2.t), downH, waUpdates: updates(open, m2) });
+    if (v2.status === "Breakdown") setStatus(ops, v2, open.trip ? "On trip" : "Idle");
+    trail(db, ops, m2, "Back on road (WhatsApp group)", open.id);
+    return { ...base2, status: "updated", records: [{ type: "breakdown", id: open.id }], note: open.id + " closed: back on road after " + downH + " h" };
+  }
+  if (kind === "job") {
+    const recent = openRepair(db, v2.plate, m2.t);
+    if (recent) {
+      change(ops, "jobCards", recent, { waUpdates: updates(recent, m2) });
+      return { ...base2, status: "linked", records: [{ type: "jobCard", id: recent.id }], note: "Added to job card " + recent.id + " (open, talked about in the last 72 h)" };
+    }
+    const id = add(db, ops, "jobCards", "JC-", 2301, 0, { plate: v2.plate, issue: summary(m2.text), who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "Normal", type: "Repair", opened: iso(m2.t), loc: placeIn(m2.text) || "", source: "WhatsApp group", wa: origin(m2) });
+    trail(db, ops, m2, "Job card read from WhatsApp group", id);
+    return { ...base2, status: "recorded", records: [{ type: "jobCard", id }], note: "Job card " + id + " opened" };
+  }
+  if (kind === "accident") {
+    const recent = db.incidents.find((x3) => x3.plate === v2.plate && x3.type === "Collision" && x3.date && Math.abs(m2.t - Date.parse(x3.date)) < 48 * 36e5);
+    if (recent) {
+      change(ops, "incidents", recent, { waUpdates: updates(recent, m2) });
+      return { ...base2, status: "linked", records: [{ type: "incident", id: recent.id }], note: "Added to incident " + recent.id };
+    }
+    const place2 = placeIn(m2.text);
+    const id = add(db, ops, "incidents", "INC-", 418, 4, { title: "Accident \xB7 " + v2.plate + (place2 ? ", " + place2 : ""), detail: v2.plate + " \xB7 " + summary(m2.text, 500), amount: 0, status: "Investigating", type: "Collision", date: iso(m2.t), plate: v2.plate, downDays: 0, source: "WhatsApp group", wa: origin(m2) });
+    trail(db, ops, m2, "Accident read from WhatsApp group", id, { mod: "compliance", title: "Accident reported on WhatsApp", text: id + " \xB7 " + v2.plate + " \xB7 " + summary(m2.text, 90), route: "compliance" });
+    return { ...base2, status: "recorded", records: [{ type: "incident", id }], note: "Incident " + id + " opened" };
+  }
+  return { ...base2, status: "noted", records: [], note: "" };
+}
+var LITRES_RE = /\d\s*(?:l|lt|lts|ltr|ltrs|lit(?:er|re|a)s?)\b/i;
+var RATE_BAND = { TZS: [1500, 7e3], USD: [0.8, 3] };
+var NOT_FUEL = /\b(oil|grease|coolant|hydraulic|adblue|water|maji)\b/i;
+var supplierOf = (group) => /nufast/i.test(group) ? "Nufast" : /petro\s*africa/i.test(group) ? "Petroafrica" : "";
+function fuelLines(db, text2) {
+  const whole = parseFuelMessage(text2);
+  const cur = whole.currency || "TZS";
+  const ok = (l2) => !!l2 && l2 >= 10 && l2 <= 2e3;
+  const rateOf = (r3, c2) => r3 && r3 >= RATE_BAND[c2][0] && r3 <= RATE_BAND[c2][1] ? r3 : 0;
+  const items = [];
+  let unsure = false;
+  const pieces = text2.split(/\n/).flatMap((line2) => trucksIn2(db, line2).fleet.length > 1 ? line2.split(/(?=\b[Tt]\s?\d{3}\s?[A-Za-z]{3}\b)/) : [line2]);
+  for (const piece of pieces) {
+    if (!LITRES_RE.test(piece) || NOT_FUEL.test(piece)) continue;
+    const p = parseFuelMessage(piece);
+    const { fleet } = trucksIn2(db, piece);
+    if (ok(p.litres) && fleet.length === 1) items.push({ v: fleet[0], litres: p.litres, rate: rateOf(p.rate || whole.rate, p.currency || cur), currency: p.currency || cur });
+    else unsure = true;
+  }
+  if (!items.length && !NOT_FUEL.test(text2)) {
+    const { fleet } = trucksIn2(db, text2);
+    const many = (text2.match(new RegExp(LITRES_RE.source, "gi")) || []).length;
+    if (ok(whole.litres) && many === 1 && (fleet.length === 1 || fleet.length > 1 && /\b(each|kila)\b/i.test(text2)))
+      return { items: fleet.map((v2) => ({ v: v2, litres: whole.litres, rate: rateOf(whole.rate, cur), currency: cur })), unsure: false };
+  }
+  return { items, unsure: unsure && !!items.length };
+}
+function fuelFrom(db, m2, ops) {
+  const { items, unsure } = fuelLines(db, m2.text);
+  if (!items.length) return null;
+  db.lpos ??= [];
+  const records = [], notes2 = [];
+  for (const it2 of items) {
+    const dup = fuelRecs(db.lpos).find((r3) => r3.source === "whatsapp" && r3.plate === it2.v.plate && r3.litres === it2.litres && r3.status !== "Cancelled" && Math.abs(Date.parse(r3.requested) - m2.t) < 12 * 36e5);
+    if (dup) {
+      records.push({ type: "fuel", id: dup.id });
+      notes2.push(dup.id + " (already saved): " + it2.v.plate + " " + it2.litres + " L");
+      continue;
+    }
+    const t2 = db.trips.find((x3) => x3.plate === it2.v.plate && ACTIVE2.includes(x3.status));
+    const rec = {
+      ...blankFuel({
+        id: nextFuelId(db.lpos),
+        plate: it2.v.plate,
+        litres: it2.litres,
+        rate: it2.rate,
+        currency: it2.currency,
+        amount: lineAmount(it2.litres, it2.rate, it2.currency),
+        supplier: supplierOf(m2.group),
+        source: "whatsapp",
+        waText: summary(m2.text, 600),
+        requested: iso(m2.t),
+        requestedBy: (m2.senderName || m2.sender || "WhatsApp") + " \xB7 " + m2.group,
+        trip: t2?.id || "",
+        note: "From the WhatsApp group " + m2.group
+      }),
+      wa: origin(m2)
+    };
+    db.lpos.unshift(rec);
+    ops.push({ op: "insert", key: "lpos", rec });
+    records.push({ type: "fuel", id: rec.id });
+    notes2.push(rec.id + ": " + it2.v.plate + " " + it2.litres + " L" + (it2.rate ? " \xD7 " + it2.rate.toLocaleString("en-US") + " = " + it2.currency + " " + rec.amount.toLocaleString("en-US") : " (no rate written)"));
+  }
+  const made = records.filter((r3) => !notes2.find((n2) => n2.startsWith(r3.id + " (already")));
+  if (made.length) trail(db, ops, m2, "Fuel request read from WhatsApp group", made.map((r3) => r3.id).join(", "), { mod: "fuel", title: "Fuel from WhatsApp", text: notes2.join("; "), route: "fuel" });
+  return { kind: "fuel", status: unsure ? "review" : "recorded", plates: [...new Set(items.map((i2) => i2.v.plate))], records, note: notes2.join("; ") + (unsure ? " \xB7 some lines give litres with no clear truck: check them" : "") };
+}
+function truckPieces(db, text2) {
+  const out = [];
+  let cur = null;
+  for (const raw of text2.split(/\n|[.;•](?=\s*[Tt]\s?\d{3})/)) {
+    const p = raw.trim();
+    if (!p) {
+      if (cur?.body) cur = null;
+      continue;
+    }
+    const { fleet } = trucksIn2(db, p);
+    if (fleet.length === 1) {
+      cur = { v: fleet[0], text: p, body: false };
+      out.push(cur);
+      continue;
+    }
+    if (fleet.length > 1) {
+      cur = null;
+      continue;
+    }
+    if (cur) {
+      cur.text += "\n" + p;
+      cur.body = true;
+    }
+  }
+  return out.map(({ v: v2, text: t2 }) => ({ v: v2, text: t2 }));
+}
+function eachTruck(db, m2, ops, all) {
+  const done = [];
+  for (const p of truckPieces(db, m2.text)) {
+    const kind = classify(p.text)?.kind;
+    if (!kind || !RECORDING.includes(kind) || asksQuestion(p.text)) continue;
+    done.push(apply(db, { ...m2, text: p.text }, kind, p.v, ops));
+  }
+  if (!done.length) return null;
+  const did = done.flatMap((d2) => d2.plates);
+  const rest = all.filter((p) => !did.includes(p));
+  const rank = ["recorded", "updated", "linked", "noted"];
+  return {
+    kind: done[0].kind,
+    status: rank.find((s2) => done.some((d2) => d2.status === s2)) || "noted",
+    plates: all,
+    records: done.flatMap((d2) => d2.records),
+    parts: done,
+    note: done.map((d2) => d2.plates[0] + ": " + d2.note).join("; ") + (rest.length ? " \xB7 nothing to record for " + rest.join(", ") : "")
+  };
+}
+var ASKS = /^\W*(?:where|which|who|whose|what|when|how|why|is|are|does|did|can|could|any|list|show|tell me|status of|open (?:job ?cards|breakdowns|trips|alerts)\b|je|vipi|wapi|ngapi|gani|lini)\b/i;
+var asksQuestion = (text2) => text2.length < 220 && (text2.includes("?") || ASKS.test(text2));
+function decide(db, m2, ops) {
+  const rule = classify(m2.text);
+  const asks = asksQuestion(m2.text);
+  const { named, fleet } = trucksIn2(db, m2.text);
+  const plates = fleet.map((v2) => v2.plate);
+  if (!ASKS.test(m2.text) && (rule?.kind === "fuel" || LITRES_RE.test(m2.text) && (!rule || ["money", "docs", "border"].includes(rule.kind) || /\b(fuel|diesel|dizeli|mafuta)\b/i.test(m2.text)))) {
+    const f2 = fuelFrom(db, m2, ops);
+    if (f2) return f2;
+  }
+  if (fleet.length > 1 && !asks) {
+    const e2 = eachTruck(db, m2, ops, plates);
+    if (e2) return e2;
+  }
+  if (!rule) {
+    const u2 = truckUpdate(m2.text, db.vehicles.map((v2) => v2.plate));
+    return u2 ? { kind: "update", status: "noted", plates: [.../* @__PURE__ */ new Set([...plates, ...u2.plates])], records: [], note: u2.note } : { kind: "other", status: "skipped", plates, records: [], note: "" };
+  }
+  if (!RECORDING.includes(rule.kind)) {
+    const vals = rule.extract ? readValues(m2.text, rule.extract, plates) : [];
+    const u2 = truckUpdate(m2.text, db.vehicles.map((v2) => v2.plate));
+    return { kind: rule.kind, status: "noted", plates: [.../* @__PURE__ */ new Set([...plates, ...u2?.plates || []])], records: [], note: vals.map((x3) => fmtVal(x3) + (x3.plate ? " \xB7 " + x3.plate : "")).join("; ") || u2?.note || "" };
+  }
+  const review2 = (note, why) => ({ kind: rule.kind, status: "review", plates, records: [], note, why });
+  if (asks) return review2("Reads as a question", "question");
+  if (!fleet.length && !named.length && m2.context) {
+    const c2 = trucksIn2(db, m2.context).fleet;
+    if (c2.length === 1) {
+      const out = apply(db, m2, rule.kind, c2[0], ops);
+      return { ...out, note: out.note + (out.note ? " \xB7 " : "") + "truck from the message it follows" };
+    }
+  }
+  if (!fleet.length) return named.length ? review2(named.join(", ") + (named.length > 1 ? " are" : " is") + " not in the FCL fleet", "unknown") : review2("No truck number in the message", "none");
+  if (fleet.length > 1) return review2("Names " + fleet.length + " trucks (" + plates.join(", ") + "): pick the one to record", "multi");
+  return apply(db, m2, rule.kind, fleet[0], ops);
+}
+function needsTruck(db, text2) {
+  const rule = classify(text2);
+  return !!rule && RECORDING.includes(rule.kind) && !asksQuestion(text2) && !trucksIn2(db, text2).named.length;
+}
+var MARK = "*FCL Fleet*";
+var isOwnReply = (text2) => /^\W{0,4}\*?FCL Fleet\*?\s·/.test(text2.trim()) || /OpenStreetMap contributors_?\s*$/.test(text2.trim());
+var REPLY_WINDOW = 30 * 6e4;
+var ref = (out, type) => out.records.find((r3) => r3.type === type)?.id;
+function replyText(out) {
+  if (out.parts) {
+    const rs2 = out.parts.map(replyText).filter(Boolean);
+    return rs2.length ? rs2.join("\n") : null;
+  }
+  const plate2 = out.plates[0] ? "*" + out.plates[0] + "*" : "the truck";
+  if (out.status === "recorded") {
+    if (out.kind === "breakdown") return `\u2705 ${MARK} \xB7 Breakdown *${ref(out, "breakdown")}* recorded for ${plate2}` + (ref(out, "jobCard") ? ` (job card ${ref(out, "jobCard")})` : "") + ". Truck marked Breakdown.";
+    if (out.kind === "job") return `\u2705 ${MARK} \xB7 Job card *${ref(out, "jobCard")}* opened for ${plate2}.`;
+    if (out.kind === "accident") return `\u{1F6A8} ${MARK} \xB7 Accident recorded for ${plate2}: incident *${ref(out, "incident")}*.`;
+  }
+  if (out.status === "updated" && out.kind === "fixed") {
+    const h2 = out.note.match(/after (\d+) h/);
+    return `\u2705 ${MARK} \xB7 ${plate2} back on road. Breakdown ${ref(out, "breakdown")} closed` + (h2 ? ` after ${h2[1]} h down.` : ".");
+  }
+  if (out.status === "review" && out.why === "multi") return `\u26A0\uFE0F ${MARK} \xB7 Not recorded: this message names ${out.plates.length} trucks (${out.plates.join(", ")}). Send one truck per message.`;
+  if (out.status === "review" && out.why === "unknown") return `\u26A0\uFE0F ${MARK} \xB7 Not recorded: ${out.note}. Check the truck number.`;
+  return null;
+}
+
+// src/lib/xlsx.ts
+var COMPANY = "FIDAHUSSEIN & COMPANY LTD (FCL)";
+var x = (s2) => String(s2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+var col = (i2) => {
+  let s2 = "";
+  i2++;
+  while (i2 > 0) {
+    const m2 = (i2 - 1) % 26;
+    s2 = String.fromCharCode(65 + m2) + s2;
+    i2 = Math.floor((i2 - 1) / 26);
+  }
+  return s2;
+};
+var STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="7"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF071577"/><name val="Arial"/></font><font><b/><sz val="12"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF667085"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF9C0006"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF006100"/><name val="Arial"/></font></fonts>
+<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFC7CE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC6EFCE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFEB9C"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/></patternFill></fill></fills>
+<borders count="2"><border/><border><left style="thin"><color rgb="FF999999"/></left><right style="thin"><color rgb="FF999999"/></right><top style="thin"><color rgb="FF999999"/></top><bottom style="thin"><color rgb="FF999999"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="13">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="6" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+</cellXfs>
+</styleSheet>`;
+function sheetXml(sh) {
+  const n2 = sh.cols.length;
+  const lastC = col(n2);
+  const cell = (r3, c2, v2, s2) => {
+    const ref2 = col(c2) + r3;
+    if (v2 == null || v2 === "") return `<c r="${ref2}" s="${s2}"/>`;
+    if (typeof v2 === "number" && isFinite(v2)) return `<c r="${ref2}" s="${s2}"><v>${v2}</v></c>`;
+    return `<c r="${ref2}" s="${s2}" t="inlineStr"><is><t xml:space="preserve">${x(v2)}</t></is></c>`;
+  };
+  const rows = [];
+  const band = (r3, text2, s2, ht2) => rows.push(`<row r="${r3}"${ht2 ? ` ht="${ht2}" customHeight="1"` : ""}>${cell(r3, 1, text2, s2)}</row>`);
+  band(2, COMPANY, 1, 22);
+  band(3, sh.title, 2, 18);
+  if (sh.sub) band(4, sh.sub, 3);
+  const H4 = 6;
+  rows.push(`<row r="${H4}" ht="44" customHeight="1">${sh.cols.map((c2, i2) => cell(H4, i2 + 1, c2.label, 4)).join("")}</row>`);
+  sh.rows.forEach((row, ri2) => {
+    const r3 = H4 + 1 + ri2;
+    rows.push(`<row r="${r3}">${row.map((v2, ci2) => {
+      const f2 = sh.fill ? sh.fill(ri2, ci2, v2, row) : null;
+      const s2 = f2 === "red" ? 7 : f2 === "green" ? 8 : f2 === "amber" ? 9 : sh.cols[ci2].align === "left" ? 6 : 5;
+      return cell(r3, ci2 + 1, v2, s2);
+    }).join("")}</row>`);
+  });
+  let end = H4 + sh.rows.length;
+  if (sh.total) {
+    end++;
+    const e2 = end;
+    rows.push(`<row r="${e2}">${sh.total.map((v2, ci2) => cell(e2, ci2 + 1, v2, sh.cols[ci2].align === "left" ? 11 : 10)).join("")}</row>`);
+  }
+  if (sh.note) {
+    end += 2;
+    rows.push(`<row r="${end}">${cell(end, 1, sh.note, 12)}</row>`);
+  }
+  const merges = [2, 3].concat(sh.sub ? [4] : []).map((r3) => `<mergeCell ref="B${r3}:${lastC}${r3}"/>`);
+  const cols = `<cols><col min="1" max="1" width="2.5" customWidth="1"/>${sh.cols.map((c2, i2) => `<col min="${i2 + 2}" max="${i2 + 2}" width="${c2.width || 14}" customWidth="1"/>`).join("")}</cols>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${H4}" topLeftCell="A${H4 + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join("")}</sheetData><mergeCells count="${merges.length}">${merges.join("")}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+}
+var CRC2 = (() => {
+  const t2 = new Uint32Array(256);
+  for (let n2 = 0; n2 < 256; n2++) {
+    let c2 = n2;
+    for (let k2 = 0; k2 < 8; k2++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
+    t2[n2] = c2 >>> 0;
+  }
+  return t2;
+})();
+var crc32 = (b2) => {
+  let c2 = 4294967295;
+  for (let i2 = 0; i2 < b2.length; i2++) c2 = CRC2[(c2 ^ b2[i2]) & 255] ^ c2 >>> 8;
+  return (c2 ^ 4294967295) >>> 0;
+};
+function zip(files, when = /* @__PURE__ */ new Date()) {
+  const enc = new TextEncoder();
+  const parts = [];
+  const central = [];
+  let off = 0;
+  const d2 = when;
+  const time = d2.getHours() << 11 | d2.getMinutes() << 5 | d2.getSeconds() >> 1;
+  const date2 = d2.getFullYear() - 1980 << 9 | d2.getMonth() + 1 << 5 | d2.getDate();
+  files.forEach(([name, text2]) => {
+    const nb = enc.encode(name), data = enc.encode(text2), crc = crc32(data);
+    const h2 = new DataView(new ArrayBuffer(30));
+    h2.setUint32(0, 67324752, true);
+    h2.setUint16(4, 20, true);
+    h2.setUint16(6, 2048, true);
+    h2.setUint16(8, 0, true);
+    h2.setUint16(10, time, true);
+    h2.setUint16(12, date2, true);
+    h2.setUint32(14, crc, true);
+    h2.setUint32(18, data.length, true);
+    h2.setUint32(22, data.length, true);
+    h2.setUint16(26, nb.length, true);
+    h2.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h2.buffer), nb, data);
+    const c2 = new DataView(new ArrayBuffer(46));
+    c2.setUint32(0, 33639248, true);
+    c2.setUint16(4, 20, true);
+    c2.setUint16(6, 20, true);
+    c2.setUint16(8, 2048, true);
+    c2.setUint16(10, 0, true);
+    c2.setUint16(12, time, true);
+    c2.setUint16(14, date2, true);
+    c2.setUint32(16, crc, true);
+    c2.setUint32(20, data.length, true);
+    c2.setUint32(24, data.length, true);
+    c2.setUint16(28, nb.length, true);
+    c2.setUint32(42, off, true);
+    central.push(new Uint8Array(c2.buffer), nb);
+    off += 30 + nb.length + data.length;
+  });
+  const csize = central.reduce((a2, b2) => a2 + b2.length, 0);
+  const e2 = new DataView(new ArrayBuffer(22));
+  e2.setUint32(0, 101010256, true);
+  e2.setUint16(8, files.length, true);
+  e2.setUint16(10, files.length, true);
+  e2.setUint32(12, csize, true);
+  e2.setUint32(16, off, true);
+  const all = [...parts, ...central, new Uint8Array(e2.buffer)];
+  const out = new Uint8Array(all.reduce((a2, b2) => a2 + b2.length, 0));
+  let p = 0;
+  for (const b2 of all) {
+    out.set(b2, p);
+    p += b2.length;
+  }
+  return out;
+}
+function workbookFiles(sheets) {
+  const used = {};
+  const names = sheets.map((s2) => {
+    let n2 = String(s2.name || "Sheet").replace(/[\\/?*[\]:]/g, " ").slice(0, 31);
+    while (used[n2]) n2 = n2.slice(0, 28) + " " + (Object.keys(used).length + 1);
+    used[n2] = 1;
+    return n2;
+  });
+  return [
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_s2, i2) => `<Override PartName="/xl/worksheets/sheet${i2 + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n2, i2) => `<sheet name="${x(n2)}" sheetId="${i2 + 1}" r:id="rId${i2 + 1}"/>`).join("")}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_s2, i2) => `<Relationship Id="rId${i2 + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i2 + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", STYLES]
+  ].concat(sheets.map((s2, i2) => [`xl/worksheets/sheet${i2 + 1}.xml`, sheetXml(s2)]));
+}
+var buildXlsx = (sheets, when) => zip(workbookFiles(sheets), when);
+
 // src/pages/reports/data.ts
 var RP_DEFAULT = { tab: "fleet", sub: "general", preset: "yesterday", scope: "fleet", truck: "", limit: 85, curfew: 21, group: "truck", zone: "all", dgrade: "all" };
 var gpsDays = (F2) => F2.gpsDays || {};
@@ -61199,7 +61199,7 @@ var NONPERF = ["In workshop", "Breakdown", "No GPS fix in 24 h", "No active trip
 function transitData(F2, db) {
   const C3 = FCLMAP.CITIES;
   const fT = FCLMAP.along(C3.tun[1], C3.tun[2]), fK = FCLMAP.along(C3.kas[1], C3.kas[2]);
-  const trips = db.trips.filter((t2) => ACTIVE2.includes(t2.status));
+  const trips = db.trips.filter((t2) => ACTIVE.includes(t2.status));
   const tripOf = (p) => trips.find((t2) => t2.plate === p);
   const snap = snapMs(F2);
   return db.vehicles.map((v2) => {
@@ -62539,16 +62539,16 @@ var workList = (p) => (Array.isArray(p.work_requested) ? p.work_requested : Stri
 async function createJobCard(c2, p) {
   const { v: v2, msg } = findVehicle(c2.w.db, p.vehicle_plate);
   if (!v2) return notFound(msg);
-  const work = workList(p);
-  if (!work.length) return notFound(`What work is needed on ${v2.plate}? e.g. "Job card for ${v2.plate} \u2014 work: check turbo; check diff"`);
+  const work2 = workList(p);
+  if (!work2.length) return notFound(`What work is needed on ${v2.plate}? e.g. "Job card for ${v2.plate} \u2014 work: check turbo; check diff"`);
   const blocked = canWrite(c2);
   if (blocked) return blocked;
   const id = nextId2(c2.w.db.jobCards.map((j2) => j2.id), "JC-", 2301);
-  await insert(c2, "jobCards", { id, plate: v2.plate, issue: work.join("; "), who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "Normal", type: "Repair", opened: (/* @__PURE__ */ new Date()).toISOString(), source: "WhatsApp" });
-  await trail2(c2, "Opened job card from WhatsApp", id, { mod: "workshop", title: "Job card opened", text: id + " \xB7 " + v2.plate + " \xB7 " + work.join("; "), route: "workshop" });
+  await insert(c2, "jobCards", { id, plate: v2.plate, issue: work2.join("; "), who: "Unassigned", cost: null, ageH: 0, stage: "Reported", prio: "Normal", type: "Repair", opened: (/* @__PURE__ */ new Date()).toISOString(), source: "WhatsApp" });
+  await trail2(c2, "Opened job card from WhatsApp", id, { mod: "workshop", title: "Job card opened", text: id + " \xB7 " + v2.plate + " \xB7 " + work2.join("; "), route: "workshop" });
   invalidate();
   return text(`Job card *${id}* opened for *${v2.plate}*:
-${work.map((x3) => "\u2022 " + x3).join("\n")}
+${work2.map((x3) => "\u2022 " + x3).join("\n")}
 It is in Workshop in the FCL Fleet app.`);
 }
 async function reportBreakdown(c2, p) {
@@ -62740,6 +62740,7 @@ async function call(path3, body) {
   if (!token) throw new Error("WHAPI_TOKEN is not set on the server");
   const r3 = await fetch(base() + path3, {
     method: body ? "POST" : "GET",
+    signal: AbortSignal.timeout(25e3),
     headers: { authorization: "Bearer " + token, accept: "application/json", ...body ? { "content-type": "application/json" } : {} },
     body: body ? JSON.stringify(body) : void 0
   });
@@ -62754,12 +62755,16 @@ function pdfOf(m2) {
   if (!/pdf/i.test(d2.mime_type || "") && !/\.pdf$/i.test(name)) return null;
   return { id: String(d2.id || ""), link: String(d2.link || ""), name, size: Number(d2.file_size) || 0 };
 }
-async function downloadMedia(doc, max = 10 * 1024 * 1024) {
+async function downloadMedia(doc, max = 10 * 1024 * 1024, wait = 2e4) {
   const get2 = async (url, auth) => {
     const token = process.env.WHAPI_TOKEN;
     if (auth && !token) throw new Error("WHAPI_TOKEN is not set on the server");
-    const r3 = await fetch(url, { headers: auth ? { authorization: "Bearer " + token } : {}, signal: AbortSignal.timeout(2e4) });
+    const r3 = await fetch(url, { headers: auth ? { authorization: "Bearer " + token } : {}, signal: AbortSignal.timeout(wait) });
     if (!r3.ok) throw new Error("answered " + r3.status);
+    if (Number(r3.headers.get("content-length")) > max) {
+      void r3.body?.cancel();
+      throw new Error("the file is over " + Math.round(max / 1048576) + " MB");
+    }
     const b2 = new Uint8Array(await r3.arrayBuffer());
     if (b2.length > max) throw new Error("the file is over " + Math.round(max / 1048576) + " MB");
     return b2;
@@ -64087,8 +64092,8 @@ async function paymentExpense(sb, m2, fleet) {
 async function review(sb, r3, fleet, known2 = []) {
   const plates = [...new Set(r3.lines.map((l2) => l2.plate).filter(Boolean))];
   const day2 = Date.parse((r3.date || r3.created.slice(0, 10)) + "T12:00:00Z");
-  const iso3 = (t2) => new Date(t2).toISOString().slice(0, 10);
-  const near = plates.length && Number.isFinite(day2) ? await sb.from("receipts").select("data").overlaps("plates", plates).gte("receipt_date", iso3(day2 - 14 * 864e5)).lte("receipt_date", iso3(day2 + 14 * 864e5)).neq("id", r3.id).limit(500) : null;
+  const iso4 = (t2) => new Date(t2).toISOString().slice(0, 10);
+  const near = plates.length && Number.isFinite(day2) ? await sb.from("receipts").select("data").overlaps("plates", plates).gte("receipt_date", iso4(day2 - 14 * 864e5)).lte("receipt_date", iso4(day2 + 14 * 864e5)).neq("id", r3.id).limit(500) : null;
   const same = r3.docNo ? await sb.from("receipts").select("data").eq("doc_no", r3.docNo).neq("id", r3.id).limit(20) : null;
   const bad = near?.error || same?.error;
   if (bad) console.error("receipts check", bad.message);
@@ -64134,8 +64139,8 @@ async function saveExpenses(sb, rs2) {
     updated_at: r3.updated
   }));
   const { error } = await sb.from("receipts").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
-  if (error) console.error("receipts", error.message);
-  else await tellFinance(sb, rs2);
+  if (error) throw new Error("receipts: " + error.message);
+  await tellFinance(sb, rs2);
 }
 var expenseNote = (r3) => {
   const plates = [...new Set(r3.lines.map((l2) => l2.plate).filter(Boolean))];
@@ -64784,6 +64789,11 @@ async function sameOrder(sb, rc) {
   return data?.[0]?.id || "";
 }
 async function pdfExpense(sb, m2, fleet, bytesGiven) {
+  const ask = { unread: false };
+  const p = await readOne(sb, m2, fleet, ask, bytesGiven);
+  return ask.unread ? { ...p, unread: true } : p;
+}
+async function readOne(sb, m2, fleet, ask, bytesGiven) {
   const d2 = m2.doc;
   let bytes;
   if (bytesGiven) bytes = bytesGiven;
@@ -64800,7 +64810,9 @@ async function pdfExpense(sb, m2, fleet, bytesGiven) {
   const r3 = readPdf(text2, label, fleet);
   const named = docPlates(label, "", fleet);
   const scanned = r3.form === "scanned";
-  const ai2 = scanned || r3.dir !== "none" && !r3.total ? await aiReadPdf(bytes, d2.name, d2.caption) : null;
+  const needsAi = scanned || r3.dir !== "none" && !r3.total;
+  const ai2 = needsAi ? await aiReadPdf(bytes, d2.name, d2.caption) : null;
+  ask.unread = needsAi && !ai2 && !!process.env.GEMINI_API_KEY;
   const keep = async (key3) => {
     const { error } = await sb.storage.from("receipts").upload(key3, bytes, { contentType: "application/pdf", upsert: true });
     if (error) console.error("receipts bucket", key3, error.message);
@@ -64850,7 +64862,7 @@ async function pdfMessage(sb, m2, fleet, bytes) {
     capRc.hash = p.rc.hash;
   }
   capRc = await review(sb, capRc, fleet, p.rc?.kind === "order" ? ["the PDF is an LPO, an order and not a payment: approve it only if no invoice for it is on file"] : []);
-  return { rc: capRc, docs: [], failed: false, note: expenseNote(capRc) + " (from the caption" + (capRc.files.length ? "; PDF attached" : "") + ")" };
+  return { rc: capRc, docs: [], failed: false, ...p.failed || p.unread ? { unread: true } : {}, note: expenseNote(capRc) + " (from the caption" + (capRc.files.length ? "; PDF attached" : "") + ")" };
 }
 
 // server/whatsapp/agent.ts
@@ -64985,7 +64997,7 @@ async function contextFor(c2, m2) {
   const { data } = await c2.sb.from("wa_messages").select("text").eq("id", m2.quoted.id).maybeSingle();
   return data?.text || void 0;
 }
-async function handle(c2, m2, by) {
+async function handle(c2, m2, by, errs) {
   const ops = [];
   try {
     let out;
@@ -65000,8 +65012,36 @@ async function handle(c2, m2, by) {
     console.error("group-agent", m2.id, e2);
     if (ops.length) invalidate();
     if (by) throw e2;
+    errs?.push(e2.message);
     return { kind: classify(m2.text)?.kind || "other", status: "review", plates: [], records: [], note: "Not recorded: " + e2.message };
   }
+}
+function madeFrom(db, m2) {
+  const at2 = iso2(m2.t), who = m2.senderName || m2.sender;
+  const from = (x3) => {
+    const r3 = x3;
+    return r3.wa?.msg === m2.id || !!r3.waUpdates?.some((u2) => u2.at === at2 && u2.sender === who);
+  };
+  const pick = (type, xs2) => (xs2 || []).filter(from).map((x3) => ({ type, id: String(x3.id) }));
+  return [...pick("breakdown", db.breakdowns), ...pick("jobCard", db.jobCards), ...pick("incident", db.incidents), ...pick("fuel", db.lpos)];
+}
+var LATE = 24 * 36e5;
+function tooLate(db, m2) {
+  if (Date.now() - m2.t < LATE) return null;
+  const copy = { ...db, audit: [], notifications: [], ...structuredClone({ vehicles: db.vehicles, breakdowns: db.breakdowns, jobCards: db.jobCards, incidents: db.incidents, lpos: db.lpos }) };
+  const ops = [], out = decide(copy, m2, ops);
+  if (!ops.some((o2) => o2.op === "vehicle" || ["breakdowns", "jobCards", "incidents"].includes(o2.key))) return null;
+  return { kind: out.kind, status: "review", plates: out.plates, records: [], note: "Read late, so not recorded automatically: record it by hand if it still matters" };
+}
+async function firstPart(c2, m2, o2, prev, errs) {
+  if (o2.take) {
+    if (prev?.processed_at && prev.records?.length) return { kind: prev.kind, status: prev.status, plates: prev.plates || [], records: prev.records, note: String(prev.note || "").split(" \xB7 ").filter((x3) => !/^(?:PDF |Not finished)/.test(x3)).join(" \xB7 ") };
+    const made = madeFrom(c2.db, m2);
+    if (made.length) return { kind: classify(m2.text)?.kind || "other", status: "review", plates: [], records: made, note: "Recorded, then interrupted: check nothing is missing" };
+    const late = o2.careful ? tooLate(c2.db, m2) : null;
+    if (late) return late;
+  }
+  return handle(c2, m2, void 0, errs);
 }
 function withPdf(out, p) {
   const plates = [.../* @__PURE__ */ new Set([...out.plates, ...p.rc?.lines.map((l2) => l2.plate).filter(Boolean) || [], ...p.docs.map((x3) => x3.owner)])];
@@ -65011,8 +65051,8 @@ function withPdf(out, p) {
   const made = out.records.filter((r3) => r3.type !== "document").length > 0;
   return { ...out, kind: made ? out.kind : docRefs.length ? "docs" : "money", plates, records, note: [out.note, p.note].filter(Boolean).join(" \xB7 "), status: made ? out.status : docRefs.length ? "recorded" : unsure ? "review" : "noted" };
 }
-async function ingest(msgs, originUrl) {
-  const res = { mode: "supabase", received: msgs.length, marked: 0, processed: 0, recorded: 0, review: 0 };
+async function ingest(msgs, originUrl, o2 = {}) {
+  const res = { mode: "supabase", received: msgs.length, marked: 0, processed: 0, recorded: 0, review: 0, money: 0, failed: [] };
   if (!msgs.length) return res;
   const sb = supabaseAdmin();
   if (!sb) return { ...res, mode: "demo" };
@@ -65024,10 +65064,16 @@ async function ingest(msgs, originUrl) {
   const mine = msgs.filter((m2) => marked.has(m2.jid)).map((m2) => ({ ...m2, group: marked.get(m2.jid) || m2.group }));
   res.marked = mine.length;
   if (!mine.length) return res;
+  const prev = /* @__PURE__ */ new Map();
+  if (o2.take) for (let i2 = 0; i2 < mine.length; i2 += 100) {
+    const { data, error: e3 } = await sb.from("wa_messages").select("id,kind,status,plates,records,note,processed_at").in("id", mine.slice(i2, i2 + 100).map((m2) => m2.id));
+    if (e3) throw new Error("wa_messages: " + e3.message);
+    (data || []).forEach((x3) => prev.set(x3.id, x3));
+  }
   const { data: claimed, error: e2 } = await sb.from("wa_messages").upsert(mine.map((m2) => ({ id: m2.id, group_jid: m2.jid, group_name: m2.group, sender: m2.sender, sender_name: m2.senderName, text: m2.text.slice(0, 4e3), sent_at: iso2(m2.t), status: "pending" })), { onConflict: "id", ignoreDuplicates: true }).select("id");
   if (e2) throw new Error("wa_messages: " + e2.message);
-  const mineIds = new Set((claimed || []).map((r3) => r3.id));
-  const { data: stuck } = await sb.from("wa_messages").select("id").in("id", mine.map((m2) => m2.id).filter((id) => !mineIds.has(id))).eq("status", "pending").lt("created_at", iso2(Date.now() - 5 * 6e4));
+  const mineIds = new Set((o2.take ? mine : claimed || []).map((r3) => r3.id));
+  const { data: stuck } = o2.take ? { data: [] } : await sb.from("wa_messages").select("id").in("id", mine.map((m2) => m2.id).filter((id) => !mineIds.has(id))).eq("status", "pending").lt("created_at", iso2(Date.now() - 5 * 6e4));
   (stuck || []).forEach((r3) => mineIds.add(r3.id));
   const todo = mine.filter((m2) => mineIds.has(m2.id)).sort((a2, b2) => a2.t - b2.t);
   if (!todo.length) return res;
@@ -65036,39 +65082,58 @@ async function ingest(msgs, originUrl) {
   const rows = [];
   const fleet = fleetPlates(c2.db);
   const row = (m2, out, reply) => ({ reply, id: m2.id, group_jid: m2.jid, group_name: m2.group, sender: m2.sender, sender_name: m2.senderName, text: m2.text.slice(0, 4e3), sent_at: iso2(m2.t), kind: out.kind, status: out.status, plates: out.plates, records: out.records, note: out.note, processed_at: (/* @__PURE__ */ new Date()).toISOString() });
+  const saveNew = async (rc) => {
+    if (o2.take) await sb.from("receipts").delete().eq("id", rc.id).eq("checked", false).eq("data->>total", "0");
+    await saveExpenses(sb, [rc]);
+  };
   for (const m2 of todo) {
-    const cmd = reportCommand(m2.text);
-    let out, rep;
-    if (cmd) {
-      out = { kind: "report", status: "noted", plates: cmd.plate ? [cmd.plate] : [], records: [], note: cmd.name + (cmd.intent === "help" ? "" : " report") + " asked" };
-      rep = !replies.has(m2.jid) ? "replies off" : Date.now() - m2.t > REPLY_WINDOW ? "not sent: older than 30 min when read" : await sendGroupReport(m2.jid, m2.id, cmd, originUrl);
-    } else if (m2.doc) {
-      const cap = m2.doc.caption;
-      out = cap ? await handle(c2, { ...m2, text: cap, context: await contextFor(c2, { ...m2, text: cap }) }) : { kind: "money", status: "noted", plates: [], records: [], note: "" };
-      const p = await pdfMessage(sb, m2, fleet);
-      if (p.rc) await saveExpenses(sb, [p.rc]);
-      out = withPdf(out, p);
-      rep = "";
-    } else {
-      out = await handle(c2, { ...m2, context: await contextFor(c2, m2) });
-      const read = out.records.some((r3) => r3.type === "fuel") ? null : expenseOf(m2, fleet) || await paymentExpense(sb, m2, fleet);
-      const rc = read && await review(sb, read, fleet);
-      if (rc) {
-        await saveExpenses(sb, [rc]);
-        const plates = [.../* @__PURE__ */ new Set([...out.plates, ...rc.lines.map((l2) => l2.plate).filter(Boolean)])];
-        out = { ...out, plates, kind: out.kind === "other" || out.kind === "update" ? "money" : out.kind, status: !rc.checked && !out.records.length ? "review" : out.status === "skipped" ? "noted" : out.status, note: [out.kind === "update" ? "" : out.note, expenseNote(rc)].filter(Boolean).join(" \xB7 ") };
+    const cmd = reportCommand(m2.text), errs = [];
+    let out = { kind: "other", status: "review", plates: [], records: [], note: "" }, rep = "";
+    try {
+      if (cmd) {
+        out = { kind: "report", status: "noted", plates: cmd.plate ? [cmd.plate] : [], records: [], note: cmd.name + (cmd.intent === "help" ? "" : " report") + " asked" };
+        rep = !replies.has(m2.jid) ? "replies off" : o2.quiet ? "not sent: read again later" : Date.now() - m2.t > REPLY_WINDOW ? "not sent: older than 30 min when read" : await sendGroupReport(m2.jid, m2.id, cmd, originUrl);
+      } else if (m2.doc) {
+        const cap = m2.doc.caption;
+        out = cap || prev.get(m2.id)?.records?.length ? await firstPart(c2, { ...m2, text: cap, context: await contextFor(c2, { ...m2, text: cap }) }, o2, prev.get(m2.id), errs) : { kind: "money", status: "noted", plates: [], records: [], note: "" };
+        const p = await pdfMessage(sb, m2, fleet, o2.files?.get(m2.id));
+        if (p.rc) {
+          await saveNew(p.rc);
+          res.money++;
+        }
+        if (p.failed || p.unread) errs.push(p.failed ? p.note : "the PDF could not be read by Gemini");
+        out = withPdf(out, p);
+        rep = "";
+      } else {
+        out = await firstPart(c2, { ...m2, context: await contextFor(c2, m2) }, o2, prev.get(m2.id), errs);
+        const read = out.records.some((r3) => r3.type === "fuel") ? null : expenseOf(m2, fleet) || await paymentExpense(sb, m2, fleet);
+        const rc = read && await review(sb, read, fleet);
+        if (rc) {
+          await saveNew(rc);
+          res.money++;
+          const plates = [.../* @__PURE__ */ new Set([...out.plates, ...rc.lines.map((l2) => l2.plate).filter(Boolean)])];
+          out = { ...out, plates, kind: out.kind === "other" || out.kind === "update" ? "money" : out.kind, status: !rc.checked && !out.records.length ? "review" : out.status === "skipped" ? "noted" : out.status, note: [out.kind === "update" ? "" : out.note, expenseNote(rc)].filter(Boolean).join(" \xB7 ") };
+        }
+        rep = replies.has(m2.jid) && !o2.quiet ? await replyInGroup(m2, out) : replyText(out) ? o2.quiet ? "not sent: read again later" : "replies off" : "";
+        const q2 = !rep && !o2.quiet && !m2.fromMe && replies.has(m2.jid) ? botQuestion(m2.text, fleet, bs2) : null;
+        if (q2) {
+          rep = await answerInGroup(sb, m2, q2, originUrl);
+          if (rep.startsWith("sent") && !out.records.length) out = { ...out, kind: "report", status: "noted", note: [out.note, "Question answered by the bot"].filter(Boolean).join(" \xB7 ") };
+        }
       }
-      rep = replies.has(m2.jid) ? await replyInGroup(m2, out) : replyText(out) ? "replies off" : "";
-      const q2 = !rep && !m2.fromMe && replies.has(m2.jid) ? botQuestion(m2.text, fleet, bs2) : null;
-      if (q2) {
-        rep = await answerInGroup(sb, m2, q2, originUrl);
-        if (rep.startsWith("sent") && !out.records.length) out = { ...out, kind: "report", status: "noted", note: [out.note, "Question answered by the bot"].filter(Boolean).join(" \xB7 ") };
-      }
+    } catch (e3) {
+      console.error("group-agent", m2.id, e3);
+      errs.push(e3.message);
+      out = { ...out, status: out.records.length ? out.status : "review", note: [out.note, "Not finished: " + e3.message].filter(Boolean).join(" \xB7 ") };
     }
     if (out.records.length) {
       const { error: e3 } = await sb.from("wa_messages").upsert(row(m2, out, rep));
-      if (e3) console.error("wa_messages", m2.id, e3.message);
+      if (e3) {
+        console.error("wa_messages", m2.id, e3.message);
+        errs.push("wa_messages: " + e3.message);
+      }
     } else rows.push(row(m2, out, rep));
+    if (errs.length) res.failed.push({ id: m2.id, error: errs.join("; ") });
     res.processed++;
     if (out.records.length) res.recorded++;
     if (out.status === "review") res.review++;
@@ -65087,6 +65152,163 @@ async function ingest(msgs, originUrl) {
   }
   if (res.recorded) invalidate();
   return res;
+}
+
+// server/whatsapp/originals.ts
+var BUCKET = "whatsapp";
+var MAX_FILE = 25 * 1024 * 1024;
+var MAX_FILE_TRIES = 8;
+var STALE = 5 * 6e4;
+var CHECK_EVERY = 55 * 6e4;
+var READ_FROM = Date.parse("2026-12-11T00:00:00Z");
+var iso3 = (t2) => new Date(t2).toISOString();
+var later = (tries) => iso3(Date.now() + Math.min(12 * 36e5, 10 * 6e4 * 2 ** Math.max(0, tries - 1)) - 6e4);
+var noTable = (e2) => !!e2 && (e2.code === "PGRST205" || e2.code === "42P01");
+var COLS = "id,group_jid,group_name,sent_at,payload,file_status,file_key,file_name,file_type,file_tries,status,tries";
+function mediaOf(m2) {
+  for (const v2 of Object.values(m2)) {
+    if (!v2 || typeof v2 !== "object" || Array.isArray(v2)) continue;
+    const x3 = v2;
+    if (typeof x3.mime_type !== "string" || !(x3.id || x3.link)) continue;
+    return { id: String(x3.id || ""), link: String(x3.link || ""), mime: x3.mime_type.split(";")[0].trim(), name: String(x3.file_name || x3.filename || ""), size: Number(x3.file_size) || 0 };
+  }
+  return null;
+}
+var EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp4": "m4a", "video/mp4": "mp4" };
+function keyOf(r3) {
+  const own = r3.file_name.match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase();
+  return r3.sent_at.slice(0, 7) + "/" + r3.id.replace(/[^A-Za-z0-9_-]/g, "_") + "." + (own || EXT[r3.file_type] || "bin");
+}
+function rowOf(m2, group, source) {
+  const f2 = mediaOf(m2), big = !!f2 && f2.size > MAX_FILE;
+  return {
+    id: String(m2.id),
+    group_jid: String(m2.chat_id),
+    group_name: group,
+    sender_name: String(m2.from_name || ""),
+    sent_at: iso3((m2.timestamp || Date.now() / 1e3) * 1e3),
+    type: String(m2.type || ""),
+    // Postgres cannot hold the null character
+    payload: JSON.parse(JSON.stringify(m2).replace(/\\u0000/g, "")),
+    source,
+    file_status: !f2 ? "none" : big ? "too_big" : "waiting",
+    file_name: f2?.name || "",
+    file_type: f2?.mime || "",
+    file_size: f2?.size || null,
+    status: fromWhapi(m2) ? "new" : "kept",
+    tries: 0
+  };
+}
+async function store(sb, raws, marked, source) {
+  const mine = new Map(raws.filter((m2) => m2.id && marked.has(String(m2.chat_id)) && groupAllowed(String(m2.chat_id)) && !/^(action|system)$/.test(String(m2.type)) && !isOwnReply(messageText(m2))).map((m2) => [String(m2.id), m2]));
+  const rows = [...mine.values()].map((m2) => rowOf(m2, marked.get(String(m2.chat_id)), source)), out = [];
+  for (let i2 = 0; i2 < rows.length; i2 += 100) {
+    const part = rows.slice(i2, i2 + 100);
+    const { data: old, error: e1 } = await sb.from("wa_messages").select("id").in("id", part.map((r3) => r3.id)).neq("status", "pending");
+    if (e1) throw new Error("wa_messages: " + e1.message);
+    const done = new Set((old || []).map((r3) => r3.id));
+    part.forEach((r3) => {
+      if (done.has(r3.id)) r3.status = "done";
+    });
+    const now2 = source === "check" ? null : iso3(Date.now());
+    const { data, error } = await sb.from("wa_originals").upsert(part.map((r3) => now2 && r3.status === "new" ? { ...r3, status: "working", tries: 1, claimed_at: now2 } : { ...r3, claimed_at: null }), { onConflict: "id", ignoreDuplicates: true }).select(COLS);
+    if (noTable(error)) return null;
+    if (error) throw new Error("wa_originals: " + error.message);
+    out.push(...data || []);
+  }
+  return out;
+}
+async function keepFiles(sb, rows, until) {
+  const got = /* @__PURE__ */ new Map();
+  const queue = rows.filter((r3) => r3.file_status === "waiting").sort((a2, b2) => Number(b2.file_type === "application/pdf") - Number(a2.file_type === "application/pdf"));
+  const one = async (r3) => {
+    const f2 = mediaOf(r3.payload);
+    if (!f2) return;
+    let set;
+    try {
+      const bytes = await downloadMedia(f2, MAX_FILE, 15e3);
+      const key3 = keyOf(r3);
+      const { error: error2 } = await sb.storage.from(BUCKET).upload(key3, bytes, { contentType: r3.file_type || "application/octet-stream", upsert: true });
+      if (error2) throw new Error("could not be stored: " + error2.message);
+      if (pdfOf(r3.payload)) got.set(r3.id, bytes);
+      set = { file_status: "saved", file_key: key3, file_size: bytes.length, file_error: "" };
+    } catch (e2) {
+      const msg = e2.message, tries = r3.file_tries + 1;
+      set = { file_status: /is over \d+ MB/.test(msg) ? "too_big" : tries >= MAX_FILE_TRIES ? "failed" : "waiting", file_tries: tries, file_error: msg.slice(0, 300), file_next: later(tries) };
+    }
+    Object.assign(r3, set);
+    const { error } = await sb.from("wa_originals").update(set).eq("id", r3.id);
+    if (error) console.error("wa_originals file", r3.id, error.message);
+  };
+  await Promise.all([0, 1, 2].map(async () => {
+    while (Date.now() < until) {
+      const r3 = queue.shift();
+      if (!r3) return;
+      await one(r3);
+    }
+  }));
+  return got;
+}
+async function keptFile(sb, r3) {
+  if (r3.file_status !== "saved" || !r3.file_key) return null;
+  const { data, error } = await sb.storage.from(BUCKET).download(r3.file_key);
+  if (error) {
+    console.error("whatsapp bucket", r3.file_key, error.message);
+    return null;
+  }
+  return new Uint8Array(await data.arrayBuffer());
+}
+async function work(sb, rows, origin2, o2) {
+  const files = o2.files || /* @__PURE__ */ new Map(), none = { mode: "supabase", received: rows.length, marked: rows.length, processed: 0, recorded: 0, review: 0, failed: [] };
+  if (!rows.length) return none;
+  let res = none, all = "";
+  try {
+    const msgs = [];
+    for (const r3 of rows) {
+      const m2 = fromWhapi(r3.payload);
+      if (!m2) continue;
+      if (m2.doc && !files.has(r3.id)) {
+        if (r3.file_status === "waiting") (await keepFiles(sb, [r3], o2.until ?? Date.now() + 1e3)).forEach((b2, id) => files.set(id, b2));
+        if (!files.has(r3.id)) {
+          const b2 = await keptFile(sb, r3);
+          if (b2) files.set(r3.id, b2);
+        }
+      }
+      msgs.push({ ...m2, group: r3.group_name || m2.group });
+    }
+    res = await ingest(msgs, origin2, { take: true, quiet: o2.quiet, careful: o2.careful, files });
+    if (res.mode === "demo") all = "the database could not be read";
+  } catch (e2) {
+    console.error("whatsapp originals", e2);
+    all = e2.message;
+  }
+  const why = new Map(res.failed.map((f2) => [f2.id, f2.error]));
+  const ok = rows.filter((r3) => !all && !why.has(r3.id)).map((r3) => r3.id), now2 = iso3(Date.now());
+  for (let i2 = 0; i2 < ok.length; i2 += 100) {
+    const { error } = await sb.from("wa_originals").update({ status: "done", error: "", processed_at: now2 }).in("id", ok.slice(i2, i2 + 100));
+    if (error) console.error("wa_originals", error.message);
+  }
+  for (const r3 of rows) {
+    if (!all && !why.has(r3.id)) continue;
+    const { error } = await sb.from("wa_originals").update({ status: "failed", error: (all || why.get(r3.id)).slice(0, 300), next_try: later(r3.tries) }).eq("id", r3.id);
+    if (error) console.error("wa_originals", r3.id, error.message);
+  }
+  return all ? { ...res, failed: rows.map((r3) => ({ id: r3.id, error: all })) } : res;
+}
+async function markedGroups(sb) {
+  const { data, error } = await sb.from("wa_groups").select("jid,name,marked_at").eq("marked", true);
+  if (error) throw new Error("wa_groups: " + error.message);
+  return data || [];
+}
+async function receive(sb, raws, source, origin2) {
+  const start = Date.now(), marked = new Map((await markedGroups(sb)).map((g2) => [g2.jid, g2.name]));
+  const fresh = await store(sb, raws, marked, source);
+  if (!fresh) return ingest(raws.map(fromWhapi).filter((m2) => !!m2), origin2);
+  const files = await keepFiles(sb, fresh.filter((r3) => pdfOf(r3.payload)), start + 1e4);
+  const todo = fresh.filter((r3) => r3.status === "working");
+  const res = await work(sb, todo, origin2, { files, until: start + 1e4 });
+  await keepFiles(sb, fresh.filter((r3) => !pdfOf(r3.payload)), start + 35e3);
+  return { ...res, received: raws.length, marked: raws.filter((m2) => marked.has(String(m2.chat_id))).length };
 }
 
 // server/api/whapi-webhook.ts
@@ -65108,9 +65330,10 @@ async function POST(req) {
     return json({ error: "Body must be JSON" }, 400);
   }
   if (body.event?.event && body.event.event !== "post") return json({ ok: true, ignored: body.event.event });
-  const msgs = (body.messages || []).map(fromWhapi).filter((m2) => !!m2);
+  const sb = supabaseAdmin();
+  if (!sb) return json({ ok: true, mode: "demo" });
   try {
-    return json({ ok: true, ...await ingest(msgs, url.origin) });
+    return json({ ok: true, ...await receive(sb, body.messages || [], "webhook", url.origin) });
   } catch (e2) {
     console.error("whapi-webhook", e2);
     return json({ error: e2.message }, 500);

@@ -36,6 +36,7 @@ async function call<T>(path: string, body?: object): Promise<T> {
   if (!token) throw new Error('WHAPI_TOKEN is not set on the server');
   const r = await fetch(base() + path, {
     method: body ? 'POST' : 'GET',
+    signal: AbortSignal.timeout(25000),
     headers: { authorization: 'Bearer ' + token, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -79,6 +80,12 @@ export async function groupMessages(jid: string, since: number, max = 400): Prom
   return out.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 }
 
+/** One page (100) of a group's messages from `since` (unix seconds), oldest first. */
+export async function messagePage(jid: string, since: number, offset: number): Promise<WhapiMessage[]> {
+  const r = await call<{ messages?: WhapiMessage[] }>(`/messages/list/${encodeURIComponent(jid)}?count=100&offset=${offset}&time_from=${Math.floor(since)}&sort=asc`);
+  return (r.messages || []).map((m) => ({ ...m, chat_id: m.chat_id || jid }));
+}
+
 /** The readable text of a message: text, link preview, or a photo/video/document caption. */
 export const messageText = (m: WhapiMessage) =>
   String(m.text?.body || m.link_preview?.body || m.image?.caption || m.video?.caption || m.document?.caption || '').trim();
@@ -96,12 +103,14 @@ export function pdfOf(m: WhapiMessage): { id: string; link: string; name: string
 export const getMessage = (id: string) => call<WhapiMessage>('/messages/' + encodeURIComponent(id));
 
 /** Downloads a file posted in a group: from the link Whapi gives (auto download), else GET /media/{id}. */
-export async function downloadMedia(doc: { id: string; link: string }, max = 10 * 1024 * 1024): Promise<Uint8Array> {
+export async function downloadMedia(doc: { id: string; link: string }, max = 10 * 1024 * 1024, wait = 20000): Promise<Uint8Array> {
   const get = async (url: string, auth: boolean) => {
     const token = process.env.WHAPI_TOKEN;
     if (auth && !token) throw new Error('WHAPI_TOKEN is not set on the server');
-    const r = await fetch(url, { headers: auth ? { authorization: 'Bearer ' + token } : {}, signal: AbortSignal.timeout(20000) });
+    const r = await fetch(url, { headers: auth ? { authorization: 'Bearer ' + token } : {}, signal: AbortSignal.timeout(wait) });
     if (!r.ok) throw new Error('answered ' + r.status);
+    // a large file is not downloaded at all
+    if (Number(r.headers.get('content-length')) > max) { void r.body?.cancel(); throw new Error('the file is over ' + Math.round(max / 1048576) + ' MB'); }
     const b = new Uint8Array(await r.arrayBuffer());
     if (b.length > max) throw new Error('the file is over ' + Math.round(max / 1048576) + ' MB');
     return b;
