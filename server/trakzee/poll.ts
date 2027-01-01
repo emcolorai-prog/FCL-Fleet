@@ -9,6 +9,8 @@ import { GPS_SOURCE, advance, carryRecord, carryStep, seedCarry, tripRecord, zon
 import { isBadLogin, login, readLive, type Fix } from './client';
 import { eventsBetween, placeOf, type Fence, type Place } from './places';
 import { MOVED_KM, kmSince } from '../../src/lib/liveData';
+import { STOP_MIN, placeIdAt, visitStep, type Visit } from '../../src/lib/siteVisits';
+import { visitRow } from './visits';
 
 export const LOCK = 'trakzee_login_failed_at', LOCK_MIN = 30;
 export const LAST = 'gps_last_poll';
@@ -22,6 +24,8 @@ const KM = 'gps_km24';
 const CARRY = 'gps_carry';
 /** The driver Trakzee shows in each truck: { plate: [name, when] }. */
 const DRIVERS = 'gps_drivers';
+/** Each truck's last visit to a site or border post (lib/siteVisits), null when it has had none yet. */
+export const VISITS = 'gps_visits';
 /** Live GPS points are kept from here (gps_track): a carried trip is replayed from them once. */
 const TRACK_FROM = '2026-12-03T00:00:00Z';
 const POLL_GAP = 90e3;
@@ -84,13 +88,16 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
     setting<Record<string, Place | null>>(sb, PLACES),
   ]);
   // GPS trips (lib/gpsTrips): the open one of each truck, and where each truck was on the corridor
-  const [{ data: openRows }, zonesBefore, { data: repRows }, carryBefore, driversBefore] = await Promise.all([
+  const [{ data: openRows }, zonesBefore, { data: repRows }, carryBefore, driversBefore, visitsBefore] = await Promise.all([
     sb.from('trips').select('*').eq('source', GPS_SOURCE).neq('status', 'Delivered'),
     setting<Record<string, At | null>>(sb, ZONES),
     sb.from('trips').select('*').like('source', 'Tracking report%').neq('status', 'Delivered'),
     setting<Record<string, Carry>>(sb, CARRY),
     setting<Record<string, [string, string]>>(sb, DRIVERS),
+    setting<Record<string, Visit | null>>(sb, VISITS),
   ]);
+  const visits: Record<string, Visit | null> = { ...(visitsBefore || {}) };
+  const visitUps = new Map<string, Visit>();
   const carry: Record<string, Carry> = { ...(carryBefore || {}) };
   const drivers: Record<string, [string, string]> = { ...(driversBefore || {}) };
   let carryChanged = false;
@@ -140,6 +147,18 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
     const was = placesBefore ? placesBefore[plate] ?? null : null;
     const here = placeOf(f.lat, f.lng, fences, was);
     places[plate] = here;
+    // site and border visits, kept for the trip tracker's dates: written when a truck arrives, leaves, or has
+    // stood long enough to count as a stop (the same fix read twice changes nothing)
+    const vWas = visits[plate] ?? null;
+    if (!vWas || at > vWas.seen) {
+      const pid = placeIdAt(f.lat, f.lng, here?.kind === 'yard', vWas && !vWas.left ? vWas.place : null);
+      for (const n of visitStep(vWas, plate, { at, lat: f.lat, lng: f.lng, speed: f.speed }, pid, !(plate in visits))) {
+        const same = vWas && vWas.place === n.place && vWas.arrived === n.arrived;
+        if (!same || vWas.left !== n.left || (n.still >= STOP_MIN && vWas.still < STOP_MIN)) visitUps.set(n.place + n.arrived + plate, n);
+        visits[plate] = n;
+      }
+      if (!(plate in visits)) visits[plate] = null;
+    }
     const step = p ? km(p, f) : 0;
     const rows = (kmBefore[plate] || []).filter(([h]) => h > hour - 24);
     // a jump of more than 60 km in one poll is a GPS glitch or a gap, not driving
@@ -212,9 +231,10 @@ export async function poll(sb: SupabaseClient, force = false): Promise<PollResul
   if (track.length) await sb.from('gps_track').upsert(track, { onConflict: 'plate,at', ignoreDuplicates: true });
   if (notes.length) await sb.from('notifications').upsert(notes, { ignoreDuplicates: true });
   if (gate.length) await sb.from('gate_log').upsert(gate, { ignoreDuplicates: true });
+  if (visitUps.size) { const { error } = await sb.from('site_visits').upsert([...visitUps.values()].map(visitRow)); if (error) console.error('site_visits', error.message); }
   if (tripDels.length) await sb.from('trips').delete().in('id', tripDels).eq('source', GPS_SOURCE);
   if (tripUps.length) { const { error } = await sb.from('trips').upsert(tripUps); if (error) console.error('gps trips', error.message); }
-  const keep: { key: string; value: unknown }[] = [{ key: PLACES, value: { ...(placesBefore || {}), ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...(zonesBefore || {}), ...zones } }, { key: DRIVERS, value: drivers }];
+  const keep: { key: string; value: unknown }[] = [{ key: PLACES, value: { ...(placesBefore || {}), ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...(zonesBefore || {}), ...zones } }, { key: DRIVERS, value: drivers }, { key: VISITS, value: visits }];
   if (carryChanged) keep.push({ key: CARRY, value: carry });
   await sb.from('workspace_settings').upsert(keep);
   await closeMoved(sb, kmNow);

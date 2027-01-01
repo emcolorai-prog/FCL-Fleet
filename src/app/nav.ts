@@ -4,7 +4,7 @@ import type { IconName } from '../components/ui/Icon';
 export interface NavItem { id: string; label: string; icon: IconName }
 export const NAV: [string, NavItem[]][] = [
   ['Today', [{ id: 'dashboard', label: 'Home', icon: 'dashboard' }, { id: 'tracking', label: 'Live map', icon: 'map' }]],
-  ['Trips', [{ id: 'trips', label: 'Trips', icon: 'route' }, { id: 'tickets', label: 'Trip tickets', icon: 'flag' }]],
+  ['Trips', [{ id: 'trips', label: 'Trips', icon: 'route' }, { id: 'trackers', label: 'Trackers', icon: 'clipboard' }, { id: 'tickets', label: 'Trip tickets', icon: 'flag' }]],
   ['Trucks', [{ id: 'fleet', label: 'Trucks', icon: 'truck' }, { id: 'costs', label: 'Truck costs', icon: 'receipt' }, { id: 'workshop', label: 'Breakdowns & repairs', icon: 'wrench' }, { id: 'drivers', label: 'Drivers', icon: 'users' }]],
   ['Money', [{ id: 'receipts', label: 'Receipts & expenses', icon: 'camera' }, { id: 'finance', label: 'Finance', icon: 'dollar' }, { id: 'customers', label: 'Customers', icon: 'briefcase' }]],
   ['Checks', [{ id: 'compliance', label: 'Insurance & fines', icon: 'shield' }, { id: 'reports', label: 'Reports', icon: 'chart' }]],

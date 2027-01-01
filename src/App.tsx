@@ -28,6 +28,7 @@ function preloadPages() {
   next(0);
 }
 const Tracking = page(() => import('./pages/Tracking'), 'Tracking');
+const Trackers = page(() => import('./pages/Trackers'), 'Trackers');
 const Fuel = page(() => import('./pages/Fuel'), 'Fuel');
 const Workshop = page(() => import('./pages/Workshop'), 'Workshop');
 const Inventory = page(() => import('./pages/Inventory'), 'Inventory');
@@ -50,6 +51,7 @@ const PAGES: Record<string, ComponentType> = {
   dashboard: Dashboard,
   tracking: Tracking,
   trips: Trips,
+  trackers: Trackers,
   tickets: TripTickets,
   fleet: Fleet,
   drivers: Drivers,

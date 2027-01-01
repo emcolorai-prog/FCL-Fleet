@@ -27,9 +27,9 @@ var __export = (target, all) => {
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    for (let key2 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key2) && key2 !== except)
+        __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
   }
   return to;
 };
@@ -101,15 +101,15 @@ function __rest(s, e) {
     }
   return t;
 }
-function __decorate(decorators, target, key, desc) {
-  var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
-  if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
-  else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
-  return c > 3 && r && Object.defineProperty(target, key, r), r;
+function __decorate(decorators, target, key2, desc) {
+  var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key2) : desc, d;
+  if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key2, desc);
+  else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key2, r) : d(target, key2)) || r;
+  return c > 3 && r && Object.defineProperty(target, key2, r), r;
 }
 function __param(paramIndex, decorator) {
-  return function(target, key) {
-    decorator(target, key, paramIndex);
+  return function(target, key2) {
+    decorator(target, key2, paramIndex);
   };
 }
 function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
@@ -117,7 +117,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
     if (f !== void 0 && typeof f !== "function") throw new TypeError("Function expected");
     return f;
   }
-  var kind = contextIn.kind, key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
+  var kind = contextIn.kind, key2 = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
   var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
   var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
   var _, done = false;
@@ -129,7 +129,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
       if (done) throw new TypeError("Cannot add initializers after decoration has completed");
       extraInitializers.push(accept(f || null));
     };
-    var result = (0, decorators[i])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key], context);
+    var result = (0, decorators[i])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key2], context);
     if (kind === "accessor") {
       if (result === void 0) continue;
       if (result === null || typeof result !== "object") throw new TypeError("Object expected");
@@ -138,7 +138,7 @@ function __esDecorate(ctor, descriptorIn, decorators, contextIn, initializers, e
       if (_ = accept(result.init)) initializers.unshift(_);
     } else if (_ = accept(result)) {
       if (kind === "field") initializers.unshift(_);
-      else descriptor[key] = _;
+      else descriptor[key2] = _;
     }
   }
   if (target) Object.defineProperty(target, contextIn.name, descriptor);
@@ -844,7 +844,7 @@ var require_FunctionsClient = __commonJS({
               url.searchParams.set("forceFunctionRegion", region);
             }
             let body;
-            const hasContentTypeHeader = !!headers && Object.keys(headers).some((key) => key.toLowerCase() === "content-type");
+            const hasContentTypeHeader = !!headers && Object.keys(headers).some((key2) => key2.toLowerCase() === "content-type");
             if (functionArgs && !hasContentTypeHeader) {
               if (typeof Blob !== "undefined" && functionArgs instanceof Blob || functionArgs instanceof ArrayBuffer) {
                 _headers["Content-Type"] = functionArgs.type || "application/octet-stream";
@@ -1278,7 +1278,7 @@ var require_serializer = __commonJS({
         if (!obj || typeof obj !== "object") {
           return {};
         }
-        return Object.fromEntries(Object.entries(obj).filter(([key]) => keys.includes(key)));
+        return Object.fromEntries(Object.entries(obj).filter(([key2]) => keys.includes(key2)));
       }
     };
     Serializer.DEFAULT_METADATA_KEYS = ["persist"];
@@ -1479,9 +1479,9 @@ var require_phoenix_cjs = __commonJS({
     };
     var __copyProps2 = (to, from, except, desc) => {
       if (from && typeof from === "object" || typeof from === "function") {
-        for (let key of __getOwnPropNames2(from))
-          if (!__hasOwnProp2.call(to, key) && key !== except)
-            __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+        for (let key2 of __getOwnPropNames2(from))
+          if (!__hasOwnProp2.call(to, key2) && key2 !== except)
+            __defProp2(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc2(from, key2)) || desc.enumerable });
       }
       return to;
     };
@@ -2068,8 +2068,8 @@ var require_phoenix_cjs = __commonJS({
       static xhrRequest(req, method, endPoint, headers, body, timeout, ontimeout, callback) {
         req.open(method, endPoint, true);
         req.timeout = timeout;
-        for (let [key, value] of Object.entries(headers)) {
-          req.setRequestHeader(key, value);
+        for (let [key2, value] of Object.entries(headers)) {
+          req.setRequestHeader(key2, value);
         }
         req.onerror = () => callback && callback(null);
         req.onreadystatechange = () => {
@@ -2097,12 +2097,12 @@ var require_phoenix_cjs = __commonJS({
       }
       static serialize(obj, parentKey) {
         let queryStr = [];
-        for (var key in obj) {
-          if (!Object.prototype.hasOwnProperty.call(obj, key)) {
+        for (var key2 in obj) {
+          if (!Object.prototype.hasOwnProperty.call(obj, key2)) {
             continue;
           }
-          let paramKey = parentKey ? `${parentKey}[${key}]` : key;
-          let paramVal = obj[key];
+          let paramKey = parentKey ? `${parentKey}[${key2}]` : key2;
+          let paramVal = obj[key2];
           if (typeof paramVal === "object") {
             queryStr.push(this.serialize(paramVal, paramKey));
           } else {
@@ -2376,28 +2376,28 @@ var require_phoenix_cjs = __commonJS({
         newState = this.toNullProtoObj(newState);
         let joins = /* @__PURE__ */ Object.create(null);
         let leaves = /* @__PURE__ */ Object.create(null);
-        this.map(state, (key, presence) => {
-          if (!newState[key]) {
-            leaves[key] = presence;
+        this.map(state, (key2, presence) => {
+          if (!newState[key2]) {
+            leaves[key2] = presence;
           }
         });
-        this.map(newState, (key, newPresence) => {
-          let currentPresence = state[key];
+        this.map(newState, (key2, newPresence) => {
+          let currentPresence = state[key2];
           if (currentPresence) {
             let newRefs = newPresence.metas.map((m) => m.phx_ref);
             let curRefs = currentPresence.metas.map((m) => m.phx_ref);
             let joinedMetas = newPresence.metas.filter((m) => curRefs.indexOf(m.phx_ref) < 0);
             let leftMetas = currentPresence.metas.filter((m) => newRefs.indexOf(m.phx_ref) < 0);
             if (joinedMetas.length > 0) {
-              joins[key] = newPresence;
-              joins[key].metas = joinedMetas;
+              joins[key2] = newPresence;
+              joins[key2].metas = joinedMetas;
             }
             if (leftMetas.length > 0) {
-              leaves[key] = this.clone(currentPresence);
-              leaves[key].metas = leftMetas;
+              leaves[key2] = this.clone(currentPresence);
+              leaves[key2].metas = leftMetas;
             }
           } else {
-            joins[key] = newPresence;
+            joins[key2] = newPresence;
           }
         });
         return this.syncDiff(state, { joins, leaves }, onJoin, onLeave);
@@ -2427,18 +2427,18 @@ var require_phoenix_cjs = __commonJS({
           onLeave = function() {
           };
         }
-        this.map(joins, (key, newPresence) => {
-          let currentPresence = state[key];
-          state[key] = this.clone(newPresence);
+        this.map(joins, (key2, newPresence) => {
+          let currentPresence = state[key2];
+          state[key2] = this.clone(newPresence);
           if (currentPresence) {
-            let joinedRefs = state[key].metas.map((m) => m.phx_ref);
+            let joinedRefs = state[key2].metas.map((m) => m.phx_ref);
             let curMetas = currentPresence.metas.filter((m) => joinedRefs.indexOf(m.phx_ref) < 0);
-            state[key].metas.unshift(...curMetas);
+            state[key2].metas.unshift(...curMetas);
           }
-          onJoin(key, currentPresence, newPresence);
+          onJoin(key2, currentPresence, newPresence);
         });
-        this.map(leaves, (key, leftPresence) => {
-          let currentPresence = state[key];
+        this.map(leaves, (key2, leftPresence) => {
+          let currentPresence = state[key2];
           if (!currentPresence) {
             return;
           }
@@ -2446,9 +2446,9 @@ var require_phoenix_cjs = __commonJS({
           currentPresence.metas = currentPresence.metas.filter((p) => {
             return refsToRemove.indexOf(p.phx_ref) < 0;
           });
-          onLeave(key, currentPresence, leftPresence);
+          onLeave(key2, currentPresence, leftPresence);
           if (currentPresence.metas.length === 0) {
-            delete state[key];
+            delete state[key2];
           }
         });
         return state;
@@ -2464,12 +2464,12 @@ var require_phoenix_cjs = __commonJS({
        */
       static list(presences, chooser) {
         if (!chooser) {
-          chooser = function(key, pres) {
+          chooser = function(key2, pres) {
             return pres;
           };
         }
-        return this.map(presences, (key, presence) => {
-          return chooser(key, presence);
+        return this.map(presences, (key2, presence) => {
+          return chooser(key2, presence);
         });
       }
       // private
@@ -2479,7 +2479,7 @@ var require_phoenix_cjs = __commonJS({
       * @param {(key: string, obj: PresenceState) => T} func
       */
       static map(obj, func) {
-        return Object.getOwnPropertyNames(obj).map((key) => func(key, obj[key]));
+        return Object.getOwnPropertyNames(obj).map((key2) => func(key2, obj[key2]));
       }
       // Presence keys are chosen on the server and may collide with
       // Object.prototype properties ("__proto__", "constructor", ...), so any
@@ -2492,8 +2492,8 @@ var require_phoenix_cjs = __commonJS({
           return obj;
         }
         let cleaned = /* @__PURE__ */ Object.create(null);
-        Object.getOwnPropertyNames(obj).forEach((key) => {
-          cleaned[key] = obj[key];
+        Object.getOwnPropertyNames(obj).forEach((key2) => {
+          cleaned[key2] = obj[key2];
         });
         return cleaned;
       }
@@ -2966,11 +2966,11 @@ var require_phoenix_cjs = __commonJS({
         this.conn.onmessage = (event) => this.onConnMessage(event);
         this.conn.onclose = (event) => this.onConnClose(event);
       }
-      getSession(key) {
-        return this.sessionStore && this.sessionStore.getItem(key);
+      getSession(key2) {
+        return this.sessionStore && this.sessionStore.getItem(key2);
       }
-      storeSession(key, val) {
-        this.sessionStore && this.sessionStore.setItem(key, val);
+      storeSession(key2, val) {
+        this.sessionStore && this.sessionStore.setItem(key2, val);
       }
       connectWithFallback(fallbackTransport, fallbackThreshold = 2500) {
         clearTimeout(this.fallbackTimer);
@@ -3181,8 +3181,8 @@ var require_phoenix_cjs = __commonJS({
        *                 `onOpen`, `onClose`, `onError,` and `onMessage`
        */
       off(refs) {
-        for (let key in this.stateChangeCallbacks) {
-          this.stateChangeCallbacks[key] = this.stateChangeCallbacks[key].filter(([ref]) => {
+        for (let key2 in this.stateChangeCallbacks) {
+          this.stateChangeCallbacks[key2] = this.stateChangeCallbacks[key2].filter(([ref]) => {
             return refs.indexOf(ref) === -1;
           });
         }
@@ -3327,12 +3327,12 @@ var require_presenceAdapter = __commonJS({
       constructor(channel, opts) {
         const phoenixOptions = phoenixPresenceOptions(opts);
         this.presence = new phoenix_1.Presence(channel.getChannel(), phoenixOptions);
-        this.presence.onJoin((key, currentPresence, newPresence) => {
-          const onJoinPayload = _PresenceAdapter.onJoinPayload(key, currentPresence, newPresence);
+        this.presence.onJoin((key2, currentPresence, newPresence) => {
+          const onJoinPayload = _PresenceAdapter.onJoinPayload(key2, currentPresence, newPresence);
           channel.getChannel().trigger("presence", onJoinPayload);
         });
-        this.presence.onLeave((key, currentPresence, leftPresence) => {
-          const onLeavePayload = _PresenceAdapter.onLeavePayload(key, currentPresence, leftPresence);
+        this.presence.onLeave((key2, currentPresence, leftPresence) => {
+          const onLeavePayload = _PresenceAdapter.onLeavePayload(key2, currentPresence, leftPresence);
           channel.getChannel().trigger("presence", onLeavePayload);
         });
         this.presence.onSync(() => {
@@ -3367,28 +3367,28 @@ var require_presenceAdapter = __commonJS({
        */
       static transformState(state) {
         state = cloneState(state);
-        return Object.getOwnPropertyNames(state).reduce((newState, key) => {
-          const presences = state[key];
-          newState[key] = transformState(presences);
+        return Object.getOwnPropertyNames(state).reduce((newState, key2) => {
+          const presences = state[key2];
+          newState[key2] = transformState(presences);
           return newState;
         }, {});
       }
-      static onJoinPayload(key, currentPresence, newPresence) {
+      static onJoinPayload(key2, currentPresence, newPresence) {
         const currentPresences = parseCurrentPresences(currentPresence);
         const newPresences = transformState(newPresence);
         return {
           event: "join",
-          key,
+          key: key2,
           currentPresences,
           newPresences
         };
       }
-      static onLeavePayload(key, currentPresence, leftPresence) {
+      static onLeavePayload(key2, currentPresence, leftPresence) {
         const currentPresences = parseCurrentPresences(currentPresence);
         const leftPresences = transformState(leftPresence);
         return {
           event: "leave",
-          key,
+          key: key2,
           currentPresences,
           leftPresences
         };
@@ -4652,18 +4652,18 @@ var require_RealtimeClient = __commonJS({
         clear() {
           store.clear();
         },
-        getItem(key) {
-          return store.has(key) ? store.get(key) : null;
+        getItem(key2) {
+          return store.has(key2) ? store.get(key2) : null;
         },
         key(index) {
           var _a;
           return (_a = Array.from(store.keys())[index]) !== null && _a !== void 0 ? _a : null;
         },
-        removeItem(key) {
-          store.delete(key);
+        removeItem(key2) {
+          store.delete(key2);
         },
-        setItem(key, value) {
-          store.set(key, String(value));
+        setItem(key2, value) {
+          store.set(key2, String(value));
         }
       };
     }
@@ -5814,14 +5814,14 @@ var require_helpers = __commonJS({
       if (url.hash && url.hash[0] === "#") {
         try {
           const hashSearchParams = new URLSearchParams(url.hash.substring(1));
-          hashSearchParams.forEach((value, key) => {
-            result[key] = value;
+          hashSearchParams.forEach((value, key2) => {
+            result[key2] = value;
           });
         } catch (_e) {
         }
       }
-      url.searchParams.forEach((value, key) => {
-        result[key] = value;
+      url.searchParams.forEach((value, key2) => {
+        result[key2] = value;
       });
       return result;
     }
@@ -5836,12 +5836,12 @@ var require_helpers = __commonJS({
       return typeof maybeResponse === "object" && maybeResponse !== null && "status" in maybeResponse && "ok" in maybeResponse && "json" in maybeResponse && typeof maybeResponse.json === "function";
     };
     exports.looksLikeFetchResponse = looksLikeFetchResponse;
-    var setItemAsync = async (storage, key, data) => {
-      await storage.setItem(key, JSON.stringify(data));
+    var setItemAsync = async (storage, key2, data) => {
+      await storage.setItem(key2, JSON.stringify(data));
     };
     exports.setItemAsync = setItemAsync;
-    var getItemAsync = async (storage, key) => {
-      const value = await storage.getItem(key);
+    var getItemAsync = async (storage, key2) => {
+      const value = await storage.getItem(key2);
       if (!value) {
         return null;
       }
@@ -5852,8 +5852,8 @@ var require_helpers = __commonJS({
       }
     };
     exports.getItemAsync = getItemAsync;
-    var removeItemAsync = async (storage, key) => {
-      await storage.removeItem(key);
+    var removeItemAsync = async (storage, key2) => {
+      await storage.removeItem(key2);
     };
     exports.removeItemAsync = removeItemAsync;
     var Deferred = class _Deferred {
@@ -7450,14 +7450,14 @@ var require_local_storage = __commonJS({
     exports.memoryLocalStorageAdapter = memoryLocalStorageAdapter;
     function memoryLocalStorageAdapter(store = {}) {
       return {
-        getItem: (key) => {
-          return store[key] || null;
+        getItem: (key2) => {
+          return store[key2] || null;
         },
-        setItem: (key, value) => {
-          store[key] = value;
+        setItem: (key2, value) => {
+          store[key2] = value;
         },
-        removeItem: (key) => {
-          delete store[key];
+        removeItem: (key2) => {
+          delete store[key2];
         }
       };
     }
@@ -8200,23 +8200,23 @@ var require_webauthn = __commonJS({
       for (const source of sources) {
         if (!source)
           continue;
-        for (const key in source) {
-          const value = source[key];
+        for (const key2 in source) {
+          const value = source[key2];
           if (value === void 0)
             continue;
           if (Array.isArray(value)) {
-            result[key] = value;
+            result[key2] = value;
           } else if (isArrayBufferLike(value)) {
-            result[key] = value;
+            result[key2] = value;
           } else if (isObject(value)) {
-            const existing = result[key];
+            const existing = result[key2];
             if (isObject(existing)) {
-              result[key] = deepMerge(existing, value);
+              result[key2] = deepMerge(existing, value);
             } else {
-              result[key] = deepMerge(value);
+              result[key2] = deepMerge(value);
             }
           } else {
-            result[key] = value;
+            result[key2] = value;
           }
         }
       }
@@ -13449,12 +13449,12 @@ var require_GoTrueClient = __commonJS({
         }
       }
       async fetchJwk(kid, jwks = { keys: [] }) {
-        let jwk = jwks.keys.find((key) => key.kid === kid);
+        let jwk = jwks.keys.find((key2) => key2.kid === kid);
         if (jwk) {
           return jwk;
         }
         const now = Date.now();
-        jwk = this.jwks.keys.find((key) => key.kid === kid);
+        jwk = this.jwks.keys.find((key2) => key2.kid === kid);
         if (jwk && this.jwks_cached_at + constants_1.JWKS_TTL > now) {
           return jwk;
         }
@@ -13469,7 +13469,7 @@ var require_GoTrueClient = __commonJS({
         }
         this.jwks = data;
         this.jwks_cached_at = now;
-        jwk = data.keys.find((key) => key.kid === kid);
+        jwk = data.keys.find((key2) => key2.kid === kid);
         if (!jwk) {
           return null;
         }
@@ -14332,8 +14332,8 @@ var PostgrestBuilder = class {
     const _fetch = this.fetch;
     const executeWithRetry = async () => {
       const headers = {};
-      _this.headers.forEach((value, key) => {
-        headers[key] = value;
+      _this.headers.forEach((value, key2) => {
+        headers[key2] = value;
       });
       const res$1 = await fetchWithRetry(_fetch, _this.url.toString(), {
         method: _this.method,
@@ -14829,9 +14829,9 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * ```
   */
   order(column, { ascending = true, nullsFirst, foreignTable, referencedTable = foreignTable } = {}) {
-    const key = referencedTable ? `${referencedTable}.order` : "order";
-    const existingOrder = this.url.searchParams.get(key);
-    this.url.searchParams.set(key, `${existingOrder ? `${existingOrder},` : ""}${column}.${ascending ? "asc" : "desc"}${nullsFirst === void 0 ? "" : nullsFirst ? ".nullsfirst" : ".nullslast"}`);
+    const key2 = referencedTable ? `${referencedTable}.order` : "order";
+    const existingOrder = this.url.searchParams.get(key2);
+    this.url.searchParams.set(key2, `${existingOrder ? `${existingOrder},` : ""}${column}.${ascending ? "asc" : "desc"}${nullsFirst === void 0 ? "" : nullsFirst ? ".nullsfirst" : ".nullslast"}`);
     return this;
   }
   /**
@@ -14935,8 +14935,8 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * ```
   */
   limit(rows, { foreignTable, referencedTable = foreignTable } = {}) {
-    const key = typeof referencedTable === "undefined" ? "limit" : `${referencedTable}.limit`;
-    this.url.searchParams.set(key, `${rows}`);
+    const key2 = typeof referencedTable === "undefined" ? "limit" : `${referencedTable}.limit`;
+    this.url.searchParams.set(key2, `${rows}`);
     return this;
   }
   /**
@@ -15926,8 +15926,8 @@ var PostgrestFilterBuilder = class extends PostgrestTransformBuilder {
   * ```
   */
   or(filters, { foreignTable, referencedTable = foreignTable } = {}) {
-    const key = referencedTable ? `${referencedTable}.or` : "or";
-    this.url.searchParams.append(key, `(${filters})`);
+    const key2 = referencedTable ? `${referencedTable}.or` : "or";
+    this.url.searchParams.append(key2, `(${filters})`);
     return this;
   }
   filter(column, operator, value) {
@@ -17691,8 +17691,8 @@ var PostgrestClient = class PostgrestClient2 {
     headers.set("Accept", "application/openapi+json");
     if (_this.schemaName) headers.set("Accept-Profile", _this.schemaName);
     const requestHeaders = {};
-    headers.forEach((value, key) => {
-      requestHeaders[key] = value;
+    headers.forEach((value, key2) => {
+      requestHeaders[key2] = value;
     });
     const fetchImpl = (_this$fetch = _this.fetch) !== null && _this$fetch !== void 0 ? _this$fetch : globalThis.fetch;
     let res;
@@ -17967,9 +17967,9 @@ var IcebergError = class extends Error {
 function buildUrl(baseUrl, path, query) {
   const url = new URL(path, baseUrl);
   if (query) {
-    for (const [key, value] of Object.entries(query)) {
+    for (const [key2, value] of Object.entries(query)) {
       if (value !== void 0) {
-        url.searchParams.set(key, value);
+        url.searchParams.set(key2, value);
       }
     }
   }
@@ -18562,13 +18562,13 @@ var StorageUnknownError = class extends StorageError {
 function setHeader(headers, name, value) {
   const result = _objectSpread22({}, headers);
   const nameLower = name.toLowerCase();
-  for (const key of Object.keys(result)) if (key.toLowerCase() === nameLower) delete result[key];
+  for (const key2 of Object.keys(result)) if (key2.toLowerCase() === nameLower) delete result[key2];
   result[nameLower] = value;
   return result;
 }
 function normalizeHeaders(headers) {
   const result = {};
-  for (const [key, value] of Object.entries(headers)) result[key.toLowerCase()] = value;
+  for (const [key2, value] of Object.entries(headers)) result[key2.toLowerCase()] = value;
   return result;
 }
 var resolveFetch = (customFetch) => {
@@ -18584,8 +18584,8 @@ var recursiveToCamel = (item) => {
   if (Array.isArray(item)) return item.map((el) => recursiveToCamel(el));
   else if (typeof item === "function" || item !== Object(item)) return item;
   const result = {};
-  Object.entries(item).forEach(([key, value]) => {
-    const newKey = key.replace(/([-_][a-z])/gi, (c) => c.toUpperCase().replace(/[-_]/g, ""));
+  Object.entries(item).forEach(([key2, value]) => {
+    const newKey = key2.replace(/([-_][a-z])/gi, (c) => c.toUpperCase().replace(/[-_]/g, ""));
     result[newKey] = recursiveToCamel(value);
   });
   return result;
@@ -18636,7 +18636,7 @@ var _getRequestParams = (method, options, parameters, body) => {
     var _contentType;
     const headers = (options === null || options === void 0 ? void 0 : options.headers) || {};
     let contentType;
-    for (const [key, value] of Object.entries(headers)) if (key.toLowerCase() === "content-type") contentType = value;
+    for (const [key2, value] of Object.entries(headers)) if (key2.toLowerCase() === "content-type") contentType = value;
     params.headers = setHeader(headers, "Content-Type", (_contentType = contentType) !== null && _contentType !== void 0 ? _contentType : "application/json");
     params.body = JSON.stringify(body);
   } else params.body = body;
@@ -18890,7 +18890,7 @@ var StorageFileApi = class extends BaseApiClient {
         if (metadata) headers["x-metadata"] = _this.toBase64(_this.encodeMetadata(metadata));
         if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
       }
-      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key, value);
+      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key2, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key2, value);
       const cleanPath = _this._removeEmptyFolders(path);
       const data = await (method == "PUT" ? put : post)(_this.fetch, _this._getRequestUrl("object", cleanPath), body, _objectSpread22({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}));
       return {
@@ -19027,7 +19027,7 @@ var StorageFileApi = class extends BaseApiClient {
         if (metadata) headers["x-metadata"] = _this3.toBase64(_this3.encodeMetadata(metadata));
         if ((typeof ReadableStream !== "undefined" && body instanceof ReadableStream || body && typeof body === "object" && "pipe" in body && typeof body.pipe === "function") && !options.duplex) options.duplex = "half";
       }
-      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key, value);
+      if (fileOptions === null || fileOptions === void 0 ? void 0 : fileOptions.headers) for (const [key2, value] of Object.entries(fileOptions.headers)) headers = setHeader(headers, key2, value);
       return {
         path: cleanPath,
         fullPath: (await put(_this3.fetch, url.toString(), body, _objectSpread22({ headers }, (options === null || options === void 0 ? void 0 : options.duplex) ? { duplex: options.duplex } : {}))).Key
@@ -21584,7 +21584,7 @@ function formatClientEnvironment(environment) {
     ["runtime-version", environment.runtimeVersion],
     ["framework", environment.framework],
     ["framework-version", environment.frameworkVersion]
-  ].filter(([, value]) => value).map(([key, value]) => `${key}=${value}`);
+  ].filter(([, value]) => value).map(([key2, value]) => `${key2}=${value}`);
 }
 var CLIENT_INFO_HEADER = "X-Client-Info";
 var DEFAULT_HEADERS2 = { [CLIENT_INFO_HEADER]: [`supabase-js/${version2}`, ...formatClientEnvironment(detectClientEnvironment())].join("; ") };
@@ -21668,13 +21668,13 @@ var resolveFetch2 = (customFetch) => {
 var resolveHeadersConstructor = () => {
   return Headers;
 };
-var isNewApiKey = (key) => key.startsWith("sb_publishable_") || key.startsWith("sb_secret_");
+var isNewApiKey = (key2) => key2.startsWith("sb_publishable_") || key2.startsWith("sb_secret_");
 var TEMP_KEY_PREFIX = "sb_temp_";
 var warnedKeySubtypes = /* @__PURE__ */ new Set();
-var checkApiKeyFormat = (key) => {
+var checkApiKeyFormat = (key2) => {
   var _key$match$, _key$match;
-  if (!key.startsWith("sb_") || isNewApiKey(key) || key.startsWith(TEMP_KEY_PREFIX)) return;
-  const subtype = (_key$match$ = (_key$match = key.match(/^sb_[a-zA-Z0-9]+_/)) === null || _key$match === void 0 ? void 0 : _key$match[0]) !== null && _key$match$ !== void 0 ? _key$match$ : "unknown";
+  if (!key2.startsWith("sb_") || isNewApiKey(key2) || key2.startsWith(TEMP_KEY_PREFIX)) return;
+  const subtype = (_key$match$ = (_key$match = key2.match(/^sb_[a-zA-Z0-9]+_/)) === null || _key$match === void 0 ? void 0 : _key$match[0]) !== null && _key$match$ !== void 0 ? _key$match$ : "unknown";
   if (warnedKeySubtypes.has(subtype)) return;
   warnedKeySubtypes.add(subtype);
   console.warn("@supabase/supabase-js: Unrecognized Supabase API key format. The client will proceed and send this key as-is; if you see authentication errors you may need to upgrade @supabase/supabase-js to a version that recognizes this key type.");
@@ -21767,8 +21767,8 @@ function encodeClientInfoValue(value) {
 function clientInfoKeys(header) {
   const keys = /* @__PURE__ */ new Set();
   for (const segment of header.split(";").slice(1)) {
-    const key = segment.split("=")[0].trim().toLowerCase();
-    if (key) keys.add(key);
+    const key2 = segment.split("=")[0].trim().toLowerCase();
+    if (key2) keys.add(key2);
   }
   return keys;
 }
@@ -21780,13 +21780,13 @@ function appendClientInfo(headers, callerHeaders, clientInfo) {
   const defaultName = Object.keys(headers).reverse().find(isClientInfoHeader);
   let value = String((_ref = (_ref2 = callerName !== void 0 ? callerHeaders === null || callerHeaders === void 0 ? void 0 : callerHeaders[callerName] : void 0) !== null && _ref2 !== void 0 ? _ref2 : defaultName !== void 0 ? headers[defaultName] : void 0) !== null && _ref !== void 0 ? _ref : "");
   const seen = clientInfoKeys(value);
-  for (const [key, raw] of entries) {
-    if (!/^[A-Za-z0-9_-]+$/.test(key)) throw new Error(`Invalid global.clientInfo key "${key}": expected only letters, numbers, underscores or hyphens.`);
-    if (RESERVED_CLIENT_INFO_KEYS.has(key.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key}": this parameter is reserved by the SDK.`);
-    if (seen.has(key.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key}": the X-Client-Info header already has this parameter.`);
-    if (typeof raw !== "string" || raw.trim() === "") throw new Error(`Invalid global.clientInfo value for "${key}": must be a non-empty string.`);
-    seen.add(key.toLowerCase());
-    value += `; ${key}=${encodeClientInfoValue(raw.trim())}`;
+  for (const [key2, raw] of entries) {
+    if (!/^[A-Za-z0-9_-]+$/.test(key2)) throw new Error(`Invalid global.clientInfo key "${key2}": expected only letters, numbers, underscores or hyphens.`);
+    if (RESERVED_CLIENT_INFO_KEYS.has(key2.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key2}": this parameter is reserved by the SDK.`);
+    if (seen.has(key2.toLowerCase())) throw new Error(`Invalid global.clientInfo key "${key2}": the X-Client-Info header already has this parameter.`);
+    if (typeof raw !== "string" || raw.trim() === "") throw new Error(`Invalid global.clientInfo value for "${key2}": must be a non-empty string.`);
+    seen.add(key2.toLowerCase());
+    value += `; ${key2}=${encodeClientInfoValue(raw.trim())}`;
   }
   const result = {};
   for (const [name, headerValue] of Object.entries(headers)) if (!isClientInfoHeader(name)) result[name] = headerValue;
@@ -22286,7 +22286,7 @@ var SupabaseClient = class {
       fetch: fetch$1,
       lockAcquireTimeout,
       skipAutoInitialize,
-      hasCustomAuthorizationHeader: Object.keys(this.headers).some((key) => key.toLowerCase() === "authorization")
+      hasCustomAuthorizationHeader: Object.keys(this.headers).some((key2) => key2.toLowerCase() === "authorization")
     });
   }
   _initRealtimeClient(options) {
@@ -22506,8 +22506,8 @@ var TABLES = {
 };
 var COLLECTIONS = Object.keys(TABLES);
 var snake = (s) => s.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
-function toRow(key, rec) {
-  const def = TABLES[key];
+function toRow(key2, rec) {
+  const def = TABLES[key2];
   const row = { id: rec.id };
   const extra = {};
   for (const [k, v] of Object.entries(rec)) {
@@ -22522,8 +22522,8 @@ function toRow(key, rec) {
   row.extra = extra;
   return row;
 }
-function fromRow(key, row) {
-  const def = TABLES[key];
+function fromRow(key2, row) {
+  const def = TABLES[key2];
   const rec = { id: row.id, ...row.extra || {} };
   for (const [k, type] of Object.entries(def.columns)) {
     let v = row[snake(k)];
@@ -22553,7 +22553,9 @@ var POSTS = [
   { id: "tun", name: "Tunduma", lat: -9.3, lng: 32.7736, r: 10 },
   { id: "nak", name: "Nakonde", lat: -9.3314, lng: 32.7617, r: 10 },
   { id: "kas", name: "Kasumbalesa", lat: -12.27, lng: 27.8, r: 8 },
-  { id: "sak", name: "Sakania / Mokambo", lat: -12.7495, lng: 28.5664, r: 8 }
+  { id: "sak", name: "Sakania / Mokambo", lat: -12.7495, lng: 28.5664, r: 8 },
+  // the same crossing's Zambian side, where FCL's trucks queue: 12 km from the DRC post
+  { id: "sak", name: "Sakania / Mokambo", lat: -12.8565, lng: 28.5458, r: 4 }
 ];
 var ENTER_KM = 6;
 var LEAVE_KM = 10;
@@ -22585,9 +22587,9 @@ var same = (a, b) => (a?.kind ?? "") + (a?.id ?? "") === (b?.kind ?? "") + (b?.i
 var fresh = (at) => ({ opened: at, stages: { DAR_LOAD: at }, leg: "Going", left: false, far: -1, farAt: null, dest: "", stayId: "", stayAt: null, closed: null });
 function advance(trip, was, here, at, pos) {
   const out = { trip, changed: false };
-  const set = (t2, key, when = at) => {
-    if (!t2.stages[key]) {
-      t2.stages[key] = when;
+  const set = (t2, key2, when = at) => {
+    if (!t2.stages[key2]) {
+      t2.stages[key2] = when;
       out.changed = true;
     }
   };
@@ -22786,8 +22788,8 @@ var FRESH = 6 * 36e5;
 var TTL = { demo: 30 * 6e4, supabase: 6e4 };
 function supabaseAdmin() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+  const key2 = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && key2 ? createClient(url, key2, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 }
 
 // server/whatsapp/staff.ts
@@ -22945,6 +22947,110 @@ function eventsBetween(plate, was, now) {
   return out;
 }
 
+// src/lib/sites.ts
+var S = (id, name, kind, from, at, km3 = 1, aka = []) => ({ id, name, kind, country: kind === "dar" ? "Tanzania" : "DRC", at, km: km3, from, aka });
+var SITES = [
+  // Dar es Salaam
+  S("dcg", "DCG Kisarawe", "dar", "gps+map", [[-6.9469, 39.0057]], 1.5, ["DCG"]),
+  S("aficd", "AFICD Mchicha", "dar", "gps+map", [[-6.85368, 39.23022]], 0.6, ["AFICD", "Mchicha", "Tazara Mchicha"]),
+  S("vikindu", "Bridge Vikindu", "dar", "gps", [[-6.99502, 39.30703]], 1, ["Vikindu"]),
+  S("tazara", "Tazara Bravo", "dar", "gps+map", [[-6.84695, 39.24398]], 0.6),
+  S("agl", "AGL Mwananchi", "dar", "map", [[-6.8154, 39.2234]], 0.6, ["Mwananchi"]),
+  S("honest", "Honest Vigunguti", "dar", "waiting", [], 0.6, ["Honest", "Vigunguti", "Vingunguti"]),
+  S("kicd", "KICD Kurasini", "dar", "waiting", [], 0.6, ["KICD"]),
+  S("bridge", "Bridge Warehouse Kurasini", "dar", "waiting", [], 0.6, ["Bridge Warehouse", "Bridge Kurasini"]),
+  // mines and sites in the DRC
+  S("tcc", "TCC Mine", "mine", "gps+map", [[-10.64082, 25.478]], 0.55),
+  S("comika", "Comika Mine", "mine", "gps+map", [[-10.87493, 26.56865]], 1.5),
+  S("lcs", "LCS Mine", "mine", "gps+map", [[-10.82724, 25.68671]], 1.5),
+  S("tfm", "TFM Mine", "mine", "gps+map", [[-10.56397, 26.30506], [-10.5705, 26.1966], [-10.6395, 26.2893]], 1.5),
+  S("commus", "Commus Mine", "mine", "gps+map", [[-10.74736, 25.42443]], 1.5),
+  S("sicomine", "Sicomine", "mine", "gps+map", [[-10.72728, 25.38108]], 1.5, ["Sicomines"]),
+  S("mumi", "Mumi Mine", "mine", "map", [[-10.795, 25.8015]], 2, ["Mutanda"]),
+  S("lamikal", "Lamikal Mine", "mine", "map", [[-10.6377, 25.9904]], 1.5),
+  S("metalkol", "Metalkol", "mine", "map", [[-10.6414, 25.4217]], 1.5),
+  S("thomas", "Thomas Mine", "mine", "map", [[-10.6681, 25.4817]], 1),
+  S("jinxun", "Jinxun Mine", "mine", "map", [[-10.8115, 25.7251]], 1.2, ["Jin Xun"]),
+  S("mmt", "MMT Mine", "mine", "map", [[-10.639, 25.4882]], 0.55),
+  S("kcc", "KCC Mine", "mine", "map", [[-10.6794, 25.391]], 1.2),
+  S("kfm", "KFM Mine", "mine", "map", [[-10.7686, 25.9996]], 1.5, ["Kisanfu"]),
+  S("kpm", "KPM Mine", "mine", "map", [[-10.9696, 26.6619]], 1.5),
+  S("musonoi", "Musonoi Mine", "mine", "map", [[-10.6982, 25.4626]], 1.2),
+  S("cdm", "CDM Lukini", "mine", "map", [[-11.5173, 27.4287]], 1.2, ["CDM", "Lukuni"]),
+  S("hanrui", "Hanrui", "mine", "map", [[-10.6427, 25.4698]], 0.5),
+  S("kik", "KIK Mine", "mine", "waiting", [], 1, ["KIK Mine Kolwezi"]),
+  S("kingakila", "Kingakila Mine", "mine", "waiting", [], 1, ["Kinga Kila"]),
+  S("connex", "Connex", "mine", "waiting", [], 1),
+  S("kamoto", "Kamoto Mine", "mine", "waiting", [], 1),
+  S("luilu", "Luilu Mine", "mine", "waiting", [], 1),
+  S("chemaf", "Chemaf Mine", "mine", "waiting", [], 1),
+  S("zhanfei", "Zhanfei Mine", "mine", "waiting", [], 1),
+  S("hcm", "HCM Mine", "mine", "waiting", [], 1)
+];
+var key = (s) => s.toLowerCase().replace(/\bmines?\b/g, "").replace(/[^a-z0-9]/g, "");
+var BY_NAME = new Map(SITES.flatMap((s) => [s.name, ...s.aka || []].map((n) => [key(n), s])));
+var kmBetween = (aLat, aLng, bLat, bLng) => {
+  const r = Math.PI / 180, dLat = (bLat - aLat) * r, dLng = (bLng - aLng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+function siteAt(lat, lng, was = null) {
+  let best = null, bd = Infinity;
+  for (const s of SITES) for (const [a, b] of s.at) {
+    const d = kmBetween(lat, lng, a, b);
+    const r = d / (was === s.id ? s.km * 1.5 : s.km);
+    if (r <= 1 && r < bd) {
+      bd = r;
+      best = s;
+    }
+  }
+  return best;
+}
+
+// src/lib/siteVisits.ts
+var POSTS2 = [
+  // 13 km: the queue on the Tanzanian side stands at -9.24, 32.84
+  { id: "tunduma", name: "Tunduma", lat: -9.3, lng: 32.7736, km: 13 },
+  { id: "nakonde", name: "Nakonde", lat: -9.3314, lng: 32.7617, km: 10 },
+  { id: "kas", name: "Kasumbalesa", lat: -12.27, lng: 27.8, km: 7 },
+  { id: "sak114", name: "Sakania 114 (Zambian side)", lat: -12.8565, lng: 28.5458, km: 4 },
+  { id: "sak200", name: "Sakania 200 (DRC side)", lat: -12.7495, lng: 28.5664, km: 7 },
+  { id: "whisky", name: "Whisky", lat: -12.1798, lng: 27.7798, km: 3 },
+  { id: "lubumbashi", name: "Lubumbashi", lat: -11.66, lng: 27.48, km: 10 }
+];
+var KAS_LAT = -12.267;
+var KAS_OVER = 2e-3;
+var STOP_MIN = 30;
+var AWAY_MIN = 90;
+function placeIdAt(lat, lng, inYard, was) {
+  if (inYard) return "yard";
+  const s = siteAt(lat, lng, was);
+  if (s) return s.id;
+  const near = POSTS2.map((p) => ({ p, d: kmBetween(lat, lng, p.lat, p.lng) })).filter((x) => x.d <= x.p.km).sort((a, b) => a.d - b.d)[0];
+  if (near?.p.id !== "kas") return near ? near.p.id : null;
+  const line = KAS_LAT + (was === "kas114" ? KAS_OVER : was === "kas200" ? -KAS_OVER : 0);
+  return lat > line ? "kas200" : "kas114";
+}
+var min = (a, b) => (Date.parse(b) - Date.parse(a)) / 6e4;
+function visitStep(v, plate, q, place, first = false) {
+  const still = (q.speed ?? 0) <= 3;
+  if (v && !v.left && v.place === place) {
+    const n = { ...v, seen: q.at, stopAt: still ? v.stopAt || q.at : null };
+    if (n.stopAt) n.still = Math.max(v.still, Math.round(min(n.stopAt, q.at)));
+    return [n];
+  }
+  const out = [];
+  if (v && !v.left) out.push({ ...v, left: q.at, stopAt: null });
+  if (place) {
+    if (v && v.left && v.place === place && min(v.left, q.at) < AWAY_MIN) return [{ ...v, left: null, seen: q.at, stopAt: still ? q.at : null }];
+    out.push({ plate, place, arrived: q.at, seen: q.at, left: null, still: 0, stopAt: still ? q.at : null, ...first ? { early: true } : {} });
+  }
+  return out;
+}
+
+// server/trakzee/visits.ts
+var visitRow = (v) => ({ plate: v.plate, place: v.place, arrived_at: v.arrived, seen_at: v.seen, left_at: v.left, still_min: v.still, early: !!v.early, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+
 // server/trakzee/poll.ts
 var LOCK = "trakzee_login_failed_at";
 var LOCK_MIN = 30;
@@ -22954,6 +23060,7 @@ var ZONES = "gps_zones";
 var KM = "gps_km24";
 var CARRY = "gps_carry";
 var DRIVERS = "gps_drivers";
+var VISITS = "gps_visits";
 var TRACK_FROM = "2026-12-03T00:00:00Z";
 var POLL_GAP = 9e4;
 var TOKEN_LIFE = 20 * 36e5;
@@ -22968,8 +23075,8 @@ var km2 = (a, b) => {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
 };
-async function setting(sb, key) {
-  const { data } = await sb.from("workspace_settings").select("value").eq("key", key).maybeSingle();
+async function setting(sb, key2) {
+  const { data } = await sb.from("workspace_settings").select("value").eq("key", key2).maybeSingle();
   return data?.value ?? null;
 }
 async function token(sb, fresh2) {
@@ -23010,13 +23117,16 @@ async function poll(sb, force = false) {
     sb.from("fcl_snapshot").select("data").eq("key", "geofences").maybeSingle(),
     setting(sb, PLACES)
   ]);
-  const [{ data: openRows }, zonesBefore, { data: repRows }, carryBefore, driversBefore] = await Promise.all([
+  const [{ data: openRows }, zonesBefore, { data: repRows }, carryBefore, driversBefore, visitsBefore] = await Promise.all([
     sb.from("trips").select("*").eq("source", GPS_SOURCE).neq("status", "Delivered"),
     setting(sb, ZONES),
     sb.from("trips").select("*").like("source", "Tracking report%").neq("status", "Delivered"),
     setting(sb, CARRY),
-    setting(sb, DRIVERS)
+    setting(sb, DRIVERS),
+    setting(sb, VISITS)
   ]);
+  const visits = { ...visitsBefore || {} };
+  const visitUps = /* @__PURE__ */ new Map();
   const carry = { ...carryBefore || {} };
   const drivers = { ...driversBefore || {} };
   let carryChanged = false;
@@ -23068,6 +23178,16 @@ async function poll(sb, force = false) {
     const was = placesBefore ? placesBefore[plate] ?? null : null;
     const here = placeOf(f.lat, f.lng, fences, was);
     places[plate] = here;
+    const vWas = visits[plate] ?? null;
+    if (!vWas || at > vWas.seen) {
+      const pid = placeIdAt(f.lat, f.lng, here?.kind === "yard", vWas && !vWas.left ? vWas.place : null);
+      for (const n of visitStep(vWas, plate, { at, lat: f.lat, lng: f.lng, speed: f.speed }, pid, !(plate in visits))) {
+        const same2 = vWas && vWas.place === n.place && vWas.arrived === n.arrived;
+        if (!same2 || vWas.left !== n.left || n.still >= STOP_MIN && vWas.still < STOP_MIN) visitUps.set(n.place + n.arrived + plate, n);
+        visits[plate] = n;
+      }
+      if (!(plate in visits)) visits[plate] = null;
+    }
     const step = p ? km2(p, f) : 0;
     const rows = (kmBefore[plate] || []).filter(([h]) => h > hour - 24);
     if (step > 0.05 && step < 60) {
@@ -23144,12 +23264,16 @@ async function poll(sb, force = false) {
   if (track.length) await sb.from("gps_track").upsert(track, { onConflict: "plate,at", ignoreDuplicates: true });
   if (notes.length) await sb.from("notifications").upsert(notes, { ignoreDuplicates: true });
   if (gate.length) await sb.from("gate_log").upsert(gate, { ignoreDuplicates: true });
+  if (visitUps.size) {
+    const { error } = await sb.from("site_visits").upsert([...visitUps.values()].map(visitRow));
+    if (error) console.error("site_visits", error.message);
+  }
   if (tripDels.length) await sb.from("trips").delete().in("id", tripDels).eq("source", GPS_SOURCE);
   if (tripUps.length) {
     const { error } = await sb.from("trips").upsert(tripUps);
     if (error) console.error("gps trips", error.message);
   }
-  const keep = [{ key: PLACES, value: { ...placesBefore || {}, ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...zonesBefore || {}, ...zones } }, { key: DRIVERS, value: drivers }];
+  const keep = [{ key: PLACES, value: { ...placesBefore || {}, ...places } }, { key: KM, value: kmNow }, { key: ZONES, value: { ...zonesBefore || {}, ...zones } }, { key: DRIVERS, value: drivers }, { key: VISITS, value: visits }];
   if (carryChanged) keep.push({ key: CARRY, value: carry });
   await sb.from("workspace_settings").upsert(keep);
   await closeMoved(sb, kmNow);

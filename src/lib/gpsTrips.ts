@@ -56,6 +56,8 @@ const POSTS: { id: string; name: string; lat: number; lng: number; r: number }[]
   { id: 'nak', name: 'Nakonde', lat: -9.3314, lng: 32.7617, r: 10 },
   { id: 'kas', name: 'Kasumbalesa', lat: -12.27, lng: 27.8, r: 8 },
   { id: 'sak', name: 'Sakania / Mokambo', lat: -12.7495, lng: 28.5664, r: 8 },
+  // the same crossing's Zambian side, where FCL's trucks queue: 12 km from the DRC post
+  { id: 'sak', name: 'Sakania / Mokambo', lat: -12.8565, lng: 28.5458, r: 4 },
 ];
 const ENTER_KM = 6, LEAVE_KM = 10;
 /** Where the truck is, for trips: the HQ yard (from its geofence), a border post, or a corridor town
